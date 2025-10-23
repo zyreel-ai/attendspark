@@ -1,9 +1,42 @@
+'use client';
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Loader2 } from 'lucide-react';
 import Logo from '@/components/logo';
+import { useAuth } from '@/firebase';
+import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
+import { useEffect } from 'react';
+import { useUser } from '@/firebase/auth/use-user';
+import { useRouter } from 'next/navigation';
 
 export default function WelcomePage() {
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    // If there's no user and we're not in the middle of loading one, sign in anonymously.
+    if (!user && !isUserLoading) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
+
+  // If user is logged in (not anonymous), redirect to dashboard
+  useEffect(() => {
+    if (user && !user.isAnonymous && !isUserLoading) {
+      router.push('/dashboard');
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || (user && !user.isAnonymous)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-8">
       <div className="absolute top-8 left-8">
@@ -36,5 +69,3 @@ export default function WelcomePage() {
     </div>
   );
 }
-
-    

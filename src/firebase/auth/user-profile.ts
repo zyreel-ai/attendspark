@@ -1,0 +1,36 @@
+'use client';
+
+import {
+  doc,
+  setDoc,
+  serverTimestamp,
+  type Firestore,
+} from 'firebase/firestore';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+
+type UserProfileData = {
+  name: string;
+  email: string;
+  college: string;
+};
+
+/**
+ * Creates a user profile document in Firestore.
+ * This is intended to be called when a new user registers.
+ */
+export function createUserProfile(
+  firestore: Firestore,
+  userId: string,
+  data: UserProfileData
+) {
+  const userProfileRef = doc(firestore, 'users', userId);
+
+  const profileData = {
+    ...data,
+    id: userId,
+    joinedDate: serverTimestamp(),
+  };
+
+  // Uses a non-blocking write to avoid delaying the UI.
+  setDocumentNonBlocking(userProfileRef, profileData, { merge: true });
+}
