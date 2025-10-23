@@ -9,10 +9,11 @@ import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 import { useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useRouter } from 'next/navigation';
+import { useAuthUser } from '@/firebase/provider';
 
 export default function WelcomePage() {
   const auth = useAuth();
-  const { user, isUserLoading } = useUser();
+  const { user, isUserLoading } = useAuthUser();
   const router = useRouter();
 
   useEffect(() => {

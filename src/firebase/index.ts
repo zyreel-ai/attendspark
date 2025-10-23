@@ -49,3 +49,5 @@ export * from './non-blocking-login';
 export * from './errors';
 export * from './error-emitter';
 export * from './auth/use-user';
+// Export useAuthUser from provider as 'useUser' is the combined hook
+export { useAuthUser as useRawAuthUser } from './provider';

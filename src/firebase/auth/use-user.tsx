@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useDoc, useFirebase, useUser as useAuthUser, useMemoFirebase } from '@/firebase';
+import { useDoc, useFirebase, useAuthUser, useMemoFirebase } from '@/firebase';
 import { doc, type DocumentData } from 'firebase/firestore';
 import type { User as FirebaseUser } from 'firebase/auth';
 

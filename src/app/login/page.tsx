@@ -28,7 +28,7 @@ import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect } from 'react';
-import { useUser } from '@/firebase/auth/use-user';
+import { useAuthUser } from '@/firebase/provider';
 import { Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
@@ -40,7 +40,7 @@ export default function LoginPage() {
   const auth = useAuth();
   const router = useRouter();
   const { toast } = useToast();
-  const { user, isUserLoading } = useUser();
+  const { user, isUserLoading } = useAuthUser();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -94,7 +94,7 @@ export default function LoginPage() {
             <CardDescription>
               Enter your email below to login to your account
             </CardDescription>
-          </CardHeader>
+          </Header>
           <CardContent>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
