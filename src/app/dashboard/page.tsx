@@ -1,12 +1,32 @@
+'use client';
+
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Upload } from "lucide-react";
+import { Search, Upload, Loader2 } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { NoteCard } from "@/components/note-card";
-import { mockNotes } from "@/lib/placeholder-data";
 import Link from "next/link";
+import { useCollection, useFirestore } from "@/firebase";
+import { collection } from "firebase/firestore";
+import type { Note } from "@/lib/placeholder-data";
+import { useMemoFirebase } from "@/firebase/provider";
 
 export default function DashboardPage() {
+  const firestore = useFirestore();
+
+  const notesCollectionRef = useMemoFirebase(
+    () => (firestore ? collection(firestore, "notes") : null),
+    [firestore]
+  );
+  
+  const { data: notes, isLoading: isLoadingNotes } = useCollection<Note>(notesCollectionRef);
+
+  const trendingNotes = notes ? [...notes].sort((a, b) => b.downloadCount - a.downloadCount).slice(0, 4) : [];
+  const recentNotes = notes ? [...notes].sort((a, b) => new Date(b.uploadDate).getTime() - new Date(a.uploadDate).getTime()).slice(0, 4) : [];
+  // Simple recommendation logic: reverse of recent
+  const recommendedNotes = recentNotes ? [...recentNotes].reverse() : [];
+
+
   return (
     <DashboardLayout>
       <div className="relative">
@@ -31,32 +51,40 @@ export default function DashboardPage() {
             </Button>
         </div>
 
-        <section>
-          <h2 className="text-2xl font-bold font-headline mb-4">Trending Notes</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {mockNotes.slice(0, 4).map((note) => (
-              <NoteCard key={note.id} note={note} />
-            ))}
+        {isLoadingNotes ? (
+          <div className="flex justify-center items-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin" />
           </div>
-        </section>
+        ) : (
+          <>
+            <section>
+              <h2 className="text-2xl font-bold font-headline mb-4">Trending Notes</h2>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                {trendingNotes.map((note) => (
+                  <NoteCard key={note.id} note={note} />
+                ))}
+              </div>
+            </section>
 
-        <section className="mt-8">
-          <h2 className="text-2xl font-bold font-headline mb-4">Recently Uploaded</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {mockNotes.slice(4, 8).map((note) => (
-              <NoteCard key={note.id} note={note} />
-            ))}
-          </div>
-        </section>
+            <section className="mt-8">
+              <h2 className="text-2xl font-bold font-headline mb-4">Recently Uploaded</h2>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                {recentNotes.map((note) => (
+                  <NoteCard key={note.id} note={note} />
+                ))}
+              </div>
+            </section>
 
-        <section className="mt-8">
-          <h2 className="text-2xl font-bold font-headline mb-4">Recommended for You</h2>
-           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {[...mockNotes].reverse().slice(0, 4).map((note) => (
-              <NoteCard key={note.id} note={note} />
-            ))}
-          </div>
-        </section>
+            <section className="mt-8">
+              <h2 className="text-2xl font-bold font-headline mb-4">Recommended for You</h2>
+               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                {recommendedNotes.map((note) => (
+                  <NoteCard key={note.id} note={note} />
+                ))}
+              </div>
+            </section>
+          </>
+        )}
 
         <Button asChild className="fixed bottom-8 right-8 h-16 w-16 rounded-full shadow-2xl bg-accent hover:bg-accent/90">
           <Link href="/upload">
@@ -68,5 +96,3 @@ export default function DashboardPage() {
     </DashboardLayout>
   );
 }
-
-    
