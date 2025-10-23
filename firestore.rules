@@ -1,0 +1,141 @@
+/**
+ * @fileOverview
+ * This ruleset enforces a strict user-ownership model for NoteShare, ensuring that users can only access their own data.
+ *
+ * Data Structure:
+ * - User profiles are stored under `/users/{userId}`.
+ * - Notes are stored under `/users/{userId}/notes/{noteId}`, with the `userId` duplicated within each note for efficient authorization.
+ * - Favorite notes are stored under `/users/{userId}/favoriteNotes/{favoriteNoteId}`.
+ * - Trending notes are stored under `/trendingNotes/{trendingNoteId}` and are publicly readable.
+ *
+ * Key Security Decisions:
+ * - Users can only create, read, update, and delete their own user documents and associated notes and favorite notes.
+ * - Listing notes and favorite notes is restricted to the owner of the user document.
+ * - Trending notes are publicly readable but only writeable through backend processes (not implemented in these rules).
+ * - Relational integrity is enforced to ensure that user IDs in subcollections match the path.
+ *
+ * Denormalization for Authorization:
+ * - The `Note` entity includes a `userId` field to allow for ownership checks without additional `get()` operations.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Allows users to manage their own profile.
+     * @path /users/{userId}
+     * @allow (create) - Authenticated user creates their profile with matching UID.
+     * @allow (get) - Authenticated user reads their own profile.
+     * @allow (update) - Authenticated user updates their own profile.
+     * @allow (delete) - Authenticated user deletes their own profile.
+     * @deny (create) - User attempts to create a profile with a different UID.
+     * @deny (get) - User attempts to read another user's profile.
+     * @deny (update) - User attempts to update another user's profile.
+     * @deny (delete) - User attempts to delete another user's profile.
+     * @principle Enforces document ownership for all operations on user profiles.
+     */
+    match /users/{userId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == request.auth.uid;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows users to manage their own notes.
+     * @path /users/{userId}/notes/{noteId}
+     * @allow (create) - Authenticated user creates a note under their profile.
+     * @allow (get) - Authenticated user reads their own note.
+     * @allow (update) - Authenticated user updates their own note.
+     * @allow (delete) - Authenticated user deletes their own note.
+     * @deny (create) - User attempts to create a note with a different user ID.
+     * @deny (get) - User attempts to read another user's note.
+     * @deny (update) - User attempts to update another user's note.
+     * @deny (delete) - User attempts to delete another user's note.
+     * @principle Enforces document ownership for all operations on notes.
+     */
+    match /users/{userId}/notes/{noteId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows users to manage their favorite notes.
+     * @path /users/{userId}/favoriteNotes/{favoriteNoteId}
+     * @allow (create) - Authenticated user creates a favorite note under their profile.
+     * @allow (get) - Authenticated user reads their own favorite note.
+     * @allow (update) - Authenticated user updates their own favorite note.
+     * @allow (delete) - Authenticated user deletes their own favorite note.
+     * @deny (create) - User attempts to create a favorite note with a different user ID.
+     * @deny (get) - User attempts to read another user's favorite note.
+     * @deny (update) - User attempts to update another user's favorite note.
+     * @deny (delete) - User attempts to delete another user's favorite note.
+     * @principle Enforces document ownership for all operations on favorite notes.
+     */
+    match /users/{userId}/favoriteNotes/{favoriteNoteId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+       function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows public read access to trending notes, write access is not implemented.
+     * @path /trendingNotes/{trendingNoteId}
+     * @allow (get) - Any user can read trending notes.
+     * @allow (list) - Any user can list trending notes.
+     * @deny (create) - No user can create trending notes through the client.
+     * @deny (update) - No user can update trending notes through the client.
+     * @deny (delete) - No user can delete trending notes through the client.
+     * @principle Allows public read access while restricting write access.
+     */
+    match /trendingNotes/{trendingNoteId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
