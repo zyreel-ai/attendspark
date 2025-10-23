@@ -31,18 +31,26 @@ import {
   LogOut,
   Settings,
   Loader2,
+  Search,
 } from "lucide-react";
 import Logo from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/firebase/auth/use-user";
 import { useAuth } from "@/firebase";
 
-const navItems = [
+const sidebarNavItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
   { href: "/upload", icon: Upload, label: "Upload Notes" },
   { href: "/saved", icon: Bookmark, label: "Saved Notes" },
   { href: "/profile", icon: UserIcon, label: "Profile" },
 ];
+
+const bottomNavItems = [
+    { href: "/dashboard", icon: Home, label: "Home" },
+    { href: "/search", icon: Search, label: "Search" },
+    { href: "/saved", icon: Bookmark, label: "Saved" },
+    { href: "/profile", icon: UserIcon, label: "Profile" },
+]
 
 export default function DashboardLayout({
   children,
@@ -55,7 +63,9 @@ export default function DashboardLayout({
   const router = useRouter();
 
   const handleLogout = async () => {
-    await auth.signOut();
+    if (auth) {
+      await auth.signOut();
+    }
     router.push('/');
   };
 
@@ -65,7 +75,7 @@ export default function DashboardLayout({
     }
   }, [user, isUserLoading, router]);
 
-  const NavLink = ({ href, icon: Icon, label }: typeof navItems[0]) => (
+  const NavLink = ({ href, icon: Icon, label }: typeof sidebarNavItems[0]) => (
     <Link
       href={href}
       className={cn(
@@ -78,15 +88,31 @@ export default function DashboardLayout({
     </Link>
   );
 
+  const BottomNavLink = ({ href, icon: Icon, label }: typeof bottomNavItems[0]) => {
+    const isActive = pathname === href;
+    return (
+        <Link
+            href={href}
+            className={cn(
+                "flex flex-col items-center gap-1 p-2 rounded-md transition-colors",
+                isActive ? "text-primary" : "text-muted-foreground hover:text-primary"
+            )}
+        >
+            <Icon className="h-6 w-6" />
+            <span className="text-xs font-medium">{label}</span>
+        </Link>
+    );
+  };
+
   const navContent = (
     <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
-      {navItems.map((item) => (
+      {sidebarNavItems.map((item) => (
         <NavLink key={item.href} {...item} />
       ))}
     </nav>
   );
 
-  if (isUserLoading) {
+  if (isUserLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -107,7 +133,7 @@ export default function DashboardLayout({
         </div>
       </div>
       <div className="flex flex-col">
-        <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6">
+        <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6 sticky top-0 z-10">
           <Sheet>
             <SheetTrigger asChild>
               <Button
@@ -133,13 +159,13 @@ export default function DashboardLayout({
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar className="h-8 w-8">
                       <AvatarImage src={user.photoURL || undefined} alt={user.name} />
-                      <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                      <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>{user.name}</DropdownMenuLabel>
+                <DropdownMenuLabel>{user.name || "User"}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link href="/profile"><Settings className="mr-2 h-4 w-4" />Profile</Link>
@@ -152,9 +178,16 @@ export default function DashboardLayout({
             </DropdownMenu>
           )}
         </header>
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background">
+        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background pb-24 md:pb-6">
           {children}
         </main>
+         <nav className="fixed bottom-0 left-0 right-0 z-10 border-t bg-card p-2 md:hidden">
+            <div className="grid h-full max-w-lg grid-cols-4 mx-auto font-medium">
+                {bottomNavItems.map(item => (
+                    <BottomNavLink key={item.href} {...item} />
+                ))}
+            </div>
+        </nav>
       </div>
     </div>
   );
