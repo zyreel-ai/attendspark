@@ -116,6 +116,8 @@ export default function OnboardingPage() {
 
       if(photoURL) {
         updateData.photoURL = photoURL;
+      } else {
+        updateData.photoURL = '';
       }
 
 

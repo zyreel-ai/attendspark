@@ -111,7 +111,7 @@ export default function EditProfilePage() {
           college: data.college,
           studyField: data.studyField,
           course: data.course,
-          photoURL: photoURL,
+          photoURL: photoURL || '',
       }
 
       await updateDoc(userDocRef, updateData);
