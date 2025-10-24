@@ -10,7 +10,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import Logo from '@/components/logo';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -33,7 +32,7 @@ import { Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
   email: z.string().email('Invalid email address.'),
-  password: z.string().min(6, 'Password must be at least 6 characters.'),
+  password: z.string().min(1, 'Password is required.'),
 });
 
 export default function LoginPage() {
@@ -53,7 +52,7 @@ export default function LoginPage() {
   const { isSubmitting } = form.formState;
 
   useEffect(() => {
-    if (user && !isUserLoading) {
+    if (user && !user.isAnonymous) {
       router.push('/dashboard');
     }
   }, [user, isUserLoading, router]);
@@ -61,6 +60,7 @@ export default function LoginPage() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
       initiateEmailSignIn(auth, values.email, values.password);
+      // The onAuthStateChanged listener will handle the redirect.
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -79,7 +79,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <div className="flex justify-center mb-4">
@@ -92,7 +92,7 @@ export default function LoginPage() {
           <CardHeader>
             <CardTitle className="text-2xl">Sign In</CardTitle>
             <CardDescription>
-              Enter your email below to login to your account
+              Enter your email and password to sign in.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -125,7 +125,7 @@ export default function LoginPage() {
                           <FormLabel>Password</FormLabel>
                           <Link
                             href="#"
-                            className="ml-auto inline-block text-sm underline"
+                            className="ml-auto inline-block text-sm text-primary hover:underline"
                           >
                             Forgot your password?
                           </Link>
@@ -145,7 +145,7 @@ export default function LoginPage() {
             </Form>
             <div className="mt-4 text-center text-sm">
               Don&apos;t have an account?{' '}
-              <Link href="/register" className="underline">
+              <Link href="/register" className="font-semibold text-primary hover:underline">
                 Register
               </Link>
             </div>
