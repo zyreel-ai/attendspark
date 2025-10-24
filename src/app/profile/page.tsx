@@ -4,7 +4,7 @@ import DashboardLayout from '@/components/layout/dashboard-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useAuth, useAuthUser, useFirestore, useUser } from '@/firebase';
+import { useAuth, useFirestore, useUser } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/provider';
 import type { Note } from '@/lib/placeholder-data';
@@ -27,7 +27,6 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function ProfilePage() {
   const { user: userProfile, isUserLoading } = useUser();
-  const { user: authUser } = useAuthUser();
   const firestore = useFirestore();
   const auth = useAuth();
   const router = useRouter();
@@ -35,21 +34,21 @@ export default function ProfilePage() {
 
   const userNotesQuery = useMemoFirebase(
     () =>
-      firestore && authUser
+      firestore && userProfile
         ? query(
             collection(firestore, 'notes'),
-            where('uploaderId', '==', authUser.uid)
+            where('uploaderId', '==', userProfile.id)
           )
         : null,
-    [firestore, authUser]
+    [firestore, userProfile]
   );
   
   const savedNotesQuery = useMemoFirebase(
     () =>
-      firestore && authUser
-        ? collection(firestore, 'users', authUser.uid, 'favoriteNotes')
+      firestore && userProfile
+        ? collection(firestore, 'users', userProfile.id, 'favoriteNotes')
         : null,
-    [firestore, authUser]
+    [firestore, userProfile]
   );
 
   const { data: userUploads, isLoading: isLoadingUploads } =
@@ -96,7 +95,7 @@ export default function ProfilePage() {
     return (
       <DashboardLayout>
         <div className="text-center">
-          <p>You must be logged in to view this page.</p>
+          <p>Could not load user profile. You may need to log in again.</p>
           <Button asChild className="mt-4">
             <Link href="/login">Go to Login</Link>
           </Button>
