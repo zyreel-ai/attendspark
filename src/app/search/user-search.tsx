@@ -2,10 +2,10 @@
 
 import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
-import { Search as SearchIcon, Users, User, GraduationCap } from "lucide-react";
+import { Search as SearchIcon, Users, GraduationCap } from "lucide-react";
 import React from "react";
-import { useFirestore } from "@/firebase";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { useFirestore, useUser } from "@/firebase";
+import { collection, query, getDocs } from "firebase/firestore";
 import type { UserProfile } from "@/firebase/auth/use-user";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
@@ -20,6 +20,7 @@ export function UserSearch() {
   const [users, setUsers] = React.useState<UserProfile[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
   const firestore = useFirestore();
+  const { user: currentUser } = useUser();
 
   const handleSearch = React.useCallback(async (term: string) => {
     if (!firestore || !term) {
@@ -36,7 +37,8 @@ export function UserSearch() {
       const results: UserProfile[] = [];
       allUsersSnapshot.forEach(doc => {
           const userData = { id: doc.id, ...doc.data() } as UserProfile;
-          if (userData.name?.toLowerCase().includes(searchTermLower)) {
+          // Exclude the current user from search results
+          if (userData.id !== currentUser?.id && userData.name?.toLowerCase().includes(searchTermLower)) {
               results.push(userData);
           }
       });
@@ -48,7 +50,7 @@ export function UserSearch() {
     } finally {
       setIsLoading(false);
     }
-  }, [firestore]);
+  }, [firestore, currentUser]);
 
 
   React.useEffect(() => {
@@ -96,7 +98,7 @@ export function UserSearch() {
                           <CardContent className="p-4 flex items-center gap-4">
                               <Avatar className="h-16 w-16">
                                   <AvatarImage src={user.photoURL || undefined} alt={user.name} />
-                                  <AvatarFallback className="text-2xl">{user.name?.charAt(0) || 'U'}</AvatarFallback>
+                                  <AvatarFallback className="text-2xl">{user.name?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
                               </Avatar>
                               <div className="flex-1">
                                   <h3 className="font-bold text-lg">{user.name}</h3>

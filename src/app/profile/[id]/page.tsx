@@ -2,7 +2,6 @@
 
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useFirestore, useDoc, useUser } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -15,9 +14,7 @@ import {
   Lightbulb,
   FileUp,
 } from 'lucide-react';
-import Link from 'next/link';
 import { collection, query, where, doc } from 'firebase/firestore';
-import { useMemo } from 'react';
 import { NoteCard } from '@/components/note-card';
 import { useParams, notFound, useRouter } from 'next/navigation';
 
