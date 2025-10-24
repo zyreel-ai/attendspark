@@ -160,10 +160,10 @@ export default function NotePreviewPage() {
       // 1. Delete the main note document
       batch.delete(noteRef);
 
-      // 2. Query all user favorite collections for this noteId
-      const allUsersFavNotesQuery = query(collection(firestore, "users"), where("favoriteNotes", "!=", null));
-      const usersSnapshot = await getDocs(allUsersFavNotesQuery);
-      
+      // 2. Query all users and delete the favorite note from their subcollection
+      const usersCollectionRef = collection(firestore, 'users');
+      const usersSnapshot = await getDocs(usersCollectionRef);
+
       for (const userDoc of usersSnapshot.docs) {
           const userFavNotesCollection = collection(firestore, "users", userDoc.id, "favoriteNotes");
           const favNoteQuery = query(userFavNotesCollection, where("noteId", "==", note.id));
@@ -179,9 +179,9 @@ export default function NotePreviewPage() {
       toast({ title: "Note Deleted", description: "The note has been permanently removed." });
       router.push('/profile');
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting note:", error);
-      toast({ title: "Error", description: "Could not delete note.", variant: "destructive" });
+      toast({ title: "Error", description: `Could not delete note: ${error.message}`, variant: "destructive" });
       setIsDeleting(false);
     }
   }
