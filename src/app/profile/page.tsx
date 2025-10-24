@@ -4,8 +4,10 @@ import DashboardLayout from '@/components/layout/dashboard-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import { mockNotes } from '@/lib/placeholder-data';
+import { useAuthUser, useFirestore, useUser } from '@/firebase';
+import { useCollection } from '@/firebase/firestore/use-collection';
+import { useMemoFirebase } from '@/firebase/provider';
+import type { Note } from '@/lib/placeholder-data';
 import {
   Upload,
   Bookmark,
@@ -13,30 +15,43 @@ import {
   Edit,
   LogOut,
   Loader2,
+  GraduationCap,
+  BookCopy,
+  Lightbulb,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useUser } from '@/firebase/auth/use-user';
-import { useAuth } from '@/firebase';
 import { useRouter } from 'next/navigation';
+import { collection, query, where } from 'firebase/firestore';
 
 export default function ProfilePage() {
   const { user: userProfile, isUserLoading } = useUser();
+  const { user: authUser } = useAuthUser();
+  const firestore = useFirestore();
   const auth = useAuth();
   const router = useRouter();
 
-  // For now, we continue using mockNotes for the list of uploads
-  const userUploads = mockNotes
-    .filter(
-      (note) => note.uploader.name === 'Alex Doe' || note.uploader.name === 'Jane Smith'
-    )
-    .slice(0, 3);
-  
+  const userNotesQuery = useMemoFirebase(
+    () =>
+      firestore && authUser
+        ? query(
+            collection(firestore, 'notes'),
+            where('uploaderId', '==', authUser.uid)
+          )
+        : null,
+    [firestore, authUser]
+  );
+
+  const { data: userUploads, isLoading: isLoadingUploads } =
+    useCollection<Note>(userNotesQuery);
+
   const handleLogout = async () => {
-    await auth.signOut();
+    if (auth) {
+      await auth.signOut();
+    }
     router.push('/');
   };
 
-  if (isUserLoading) {
+  if (isUserLoading || isLoadingUploads) {
     return (
       <DashboardLayout>
         <div className="flex justify-center items-center h-full">
@@ -45,9 +60,9 @@ export default function ProfilePage() {
       </DashboardLayout>
     );
   }
-  
+
   if (!userProfile) {
-     return (
+    return (
       <DashboardLayout>
         <div className="text-center">
           <p>You must be logged in to view this page.</p>
@@ -62,26 +77,27 @@ export default function ProfilePage() {
   return (
     <DashboardLayout>
       <div className="w-full">
-        <Card className="mb-8">
-          <CardContent className="p-6">
-            <div className="flex flex-col md:flex-row items-center gap-6">
-              <Avatar className="h-24 w-24 border-4 border-primary">
-                <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.name} />
-                <AvatarFallback className="text-3xl">
+        {/* Profile Header Card */}
+        <Card className="mb-8 overflow-hidden">
+          <div className="h-24 bg-gradient-to-r from-primary to-accent" />
+          <CardContent className="p-6 pt-0">
+            <div className="flex flex-col md:flex-row items-center gap-6 -mt-16">
+              <Avatar className="h-32 w-32 border-4 border-background bg-background shadow-lg">
+                <AvatarImage
+                  src={userProfile.photoURL || undefined}
+                  alt={userProfile.name}
+                />
+                <AvatarFallback className="text-4xl">
                   {userProfile.name.charAt(0)}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex-1 text-center md:text-left">
-                <h1 className="text-3xl font-bold font-headline">{userProfile.name}</h1>
+              <div className="flex-1 text-center md:text-left mt-4 md:mt-16">
+                <h1 className="text-3xl font-bold font-headline">
+                  {userProfile.name}
+                </h1>
                 <p className="text-muted-foreground">{userProfile.email}</p>
-                <div className="flex items-center justify-center md:justify-start gap-2 mt-2 text-sm text-muted-foreground">
-                  <Calendar className="h-4 w-4" />
-                  <span>
-                    Joined on {new Date(userProfile.joinedDate).toLocaleDateString()}
-                  </span>
-                </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 self-center md:self-start md:mt-6">
                 <Button variant="outline">
                   <Edit className="mr-2 h-4 w-4" /> Edit Profile
                 </Button>
@@ -90,18 +106,40 @@ export default function ProfilePage() {
                 </Button>
               </div>
             </div>
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2">
+                    <GraduationCap className="h-5 w-5"/>
+                    <span>{userProfile.college || 'Not Specified'}</span>
+                </div>
+                 <div className="flex items-center gap-2">
+                    <BookCopy className="h-5 w-5"/>
+                    <span>{userProfile.studyField || 'Not Specified'}</span>
+                </div>
+                 <div className="flex items-center gap-2">
+                    <Lightbulb className="h-5 w-5"/>
+                    <span>{userProfile.course || 'Not Specified'}</span>
+                </div>
+            </div>
+            {userProfile.bio && (
+                 <div className="mt-4 pt-4 border-t">
+                    <h3 className="font-semibold mb-1">Bio</h3>
+                    <p className="text-sm text-muted-foreground">{userProfile.bio}</p>
+                </div>
+            )}
           </CardContent>
         </Card>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
+        {/* Stats Section */}
+        <div className="grid gap-6 md:grid-cols-3 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Notes Uploaded</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Notes Uploaded
+              </CardTitle>
               <Upload className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">12</div>
-              <p className="text-xs text-muted-foreground">+2 this month</p>
+              <div className="text-2xl font-bold">{userUploads?.length || 0}</div>
             </CardContent>
           </Card>
           <Card>
@@ -110,41 +148,60 @@ export default function ProfilePage() {
               <Bookmark className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">28</div>
-              <p className="text-xs text-muted-foreground">You have 5 unread notes</p>
+              <div className="text-2xl font-bold">0</div>
+               <p className="text-xs text-muted-foreground">Functionality coming soon</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Joined Date</CardTitle>
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {new Date(userProfile.joinedDate?.toDate ? userProfile.joinedDate.toDate() : userProfile.joinedDate).toLocaleDateString()}
+              </div>
             </CardContent>
           </Card>
         </div>
 
+        {/* My Uploaded Notes Section */}
         <div>
           <h2 className="text-2xl font-bold font-headline mb-4">
             My Uploaded Notes
           </h2>
           <Card>
             <CardContent className="p-0">
-              <div className="divide-y">
-                {userUploads.map((note) => (
-                  <div
-                    key={note.id}
-                    className="flex items-center justify-between p-4 hover:bg-muted/50"
-                  >
-                    <div>
-                      <Link
-                        href={`/notes/${note.id}`}
-                        className="font-semibold hover:underline"
-                      >
-                        {note.title}
-                      </Link>
-                      <p className="text-sm text-muted-foreground">
-                        {note.subject} - Uploaded on {note.uploadDate}
-                      </p>
+              {userUploads && userUploads.length > 0 ? (
+                <div className="divide-y">
+                  {userUploads.map((note) => (
+                    <div
+                      key={note.id}
+                      className="flex items-center justify-between p-4 hover:bg-muted/50"
+                    >
+                      <div>
+                        <Link
+                          href={`/notes/${note.id}`}
+                          className="font-semibold hover:underline"
+                        >
+                          {note.title}
+                        </Link>
+                        <p className="text-sm text-muted-foreground">
+                          {note.subjectName} - Uploaded on{' '}
+                          {new Date(note.uploadDate?.toDate ? note.uploadDate.toDate() : note.uploadDate).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={`/notes/${note.id}`}>View</Link>
+                      </Button>
                     </div>
-                    <Button variant="outline" size="sm" asChild>
-                      <Link href={`/notes/${note.id}`}>View</Link>
-                    </Button>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-8 text-center text-muted-foreground">
+                  You haven&apos;t uploaded any notes yet.
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

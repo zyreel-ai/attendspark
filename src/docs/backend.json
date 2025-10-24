@@ -19,6 +19,27 @@
           "description": "User's email address.",
           "format": "email"
         },
+        "photoURL": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of the user's profile picture."
+        },
+        "bio": {
+            "type": "string",
+            "description": "A short biography of the user."
+        },
+        "college": {
+            "type": "string",
+            "description": "The college or university the user attends."
+        },
+        "studyField": {
+            "type": "string",
+            "description": "The user's primary field of study (e.g., Computer Science)."
+        },
+        "course": {
+            "type": "string",
+            "description": "The specific course or program the user is enrolled in."
+        },
         "joinedDate": {
           "type": "string",
           "description": "Date when the user joined the application.",
@@ -79,6 +100,10 @@
           "type": "string",
           "description": "URL of the note thumbnail image.",
           "format": "uri"
+        },
+        "thumbnailImageHint": {
+          "type": "string",
+          "description": "AI hint for the thumbnail image."
         },
         "uploadDate": {
           "type": "string",

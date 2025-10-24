@@ -12,6 +12,10 @@ export interface UserProfile {
   email: string;
   joinedDate: any; // Can be Timestamp or Date
   photoURL?: string;
+  bio?: string;
+  college?: string;
+  studyField?: string;
+  course?: string;
 }
 
 // This combines Firebase Auth user data with the Firestore profile data.
