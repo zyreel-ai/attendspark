@@ -1,28 +1,23 @@
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
-    // Helper function to check if a user is authenticated.
-    function isAuthenticated() {
-      return request.auth != null;
+
+    // Note files
+    match /notes/{userId}/{noteId}/{allFiles=**} {
+      // Allow read access to anyone
+      allow read: if true;
+      
+      // Allow write access only to the authenticated user who owns the content
+      allow write: if request.auth != null 
+                   && request.auth.uid == userId
+                   && request.resource.size < 10 * 1024 * 1024 // 10MB limit
+                   && request.resource.contentType.matches('application/pdf|image/.*|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     }
 
-    // Rules for user avatars
-    match /avatars/{userId}/{fileName} {
-      // Allow anyone to read user avatars (for profile pictures).
-      allow read;
-      // Allow a user to write (create, update, delete) their own avatar.
-      allow write: if isAuthenticated() && request.auth.uid == userId;
-    }
-
-    // Rules for note files
-    match /notes/{userId}/{fileName} {
-      // Allow anyone to read note files (assuming notes can be public).
-      // You might want to tighten this rule if notes are private and require
-      // checking against a Firestore document.
-      allow read;
-      // Allow an authenticated user to write files only to their own user folder.
-      allow write: if isAuthenticated() && request.auth.uid == userId;
+    // Profile pictures
+    match /avatars/{userId}/{allFiles=**} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }

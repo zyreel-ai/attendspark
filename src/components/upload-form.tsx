@@ -5,9 +5,10 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  addDoc,
+  doc,
   collection,
   serverTimestamp,
+  setDoc,
 } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
@@ -102,23 +103,28 @@ export default function UploadForm() {
 
     try {
         const storage = getStorage();
-        const storageRef = ref(storage, `notes/${user.id}/${Date.now()}_${file.name}`);
+        // Generate a new note ID client-side to use for both Storage and Firestore
+        const notesCollectionRef = collection(firestore, 'notes');
+        const noteDocRef = doc(notesCollectionRef);
+        const noteId = noteDocRef.id;
+
+        // Use the new path structure as requested
+        const storageRef = ref(storage, `notes/${user.id}/${noteId}/${file.name}`);
         
         // Step 1: Await the file upload to Firebase Storage
         const uploadTask = await uploadBytes(storageRef, file);
         
         // Step 2: Await getting the download URL
         const fileUrl = await getDownloadURL(uploadTask.ref);
-
-        const notesCollectionRef = collection(firestore, 'notes');
         
         const noteData = {
+            id: noteId,
             title: values.title,
             subjectName: values.subject,
             semester: values.semester,
             description: values.description,
             fileUrl: fileUrl,
-            thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/225`,
+            thumbnailUrl: `https://picsum.photos/seed/${noteId}/400/225`,
             thumbnailImageHint: 'note document',
             uploadDate: serverTimestamp(),
             downloadCount: 0,
@@ -129,8 +135,8 @@ export default function UploadForm() {
             status: values.isDraft ? 'draft' : 'published',
         };
         
-        // Step 3: Await the database document creation
-        const docRef = await addDoc(notesCollectionRef, noteData);
+        // Step 3: Await setting the document in Firestore with the pre-generated ID
+        await setDoc(noteDocRef, noteData);
         
         toast({
             title: 'Success!',
@@ -138,7 +144,7 @@ export default function UploadForm() {
         });
 
         // Step 4: Redirect only after everything is confirmed
-        router.push(`/notes/${docRef.id}`);
+        router.push(`/notes/${noteId}`);
 
     } catch (error: any) {
       console.error('Upload failed:', error);
@@ -148,7 +154,6 @@ export default function UploadForm() {
         variant: 'destructive',
       });
     } finally {
-        // This will run whether the upload succeeds or fails
         setIsSubmitting(false);
     }
   }
@@ -240,7 +245,7 @@ export default function UploadForm() {
                     />
                   </FormControl>
                   <FormDescription>
-                    Upload a PDF, image, or Word document.
+                    Upload a PDF, image, or Word document. Max 10MB.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
