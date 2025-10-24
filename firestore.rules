@@ -9,7 +9,6 @@
  * - /users/{userId}/notes/{noteId}: Notes specific to a user, accessible only by that user. Includes denormalized 'userId' field for authorization independence.
  * - /users/{userId}/favoriteNotes/{favoriteNoteId}: Favorite notes of a user, accessible only by that user.
  * - /notes/{noteId}: Publicly readable notes.  Write access is restricted to ensure data integrity (TODO: write access is currently denied and must be implemented by the back-end server using the Admin SDK).
- * - /trendingNotes/{trendingNoteId}: Publicly readable trending notes. Write access is restricted to ensure data integrity (TODO: write access is currently denied and must be implemented by the back-end server using the Admin SDK).
  *
  * Key Security Decisions:
  * - User profiles are private and writable only by the user.
@@ -40,7 +39,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false; // Disallow listing all users.
-      allow create: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId) && resource.data.id == userId;
       allow delete: if isExistingOwner(userId);
     }
@@ -64,28 +63,6 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows users to manage their own notes within their user-specific collection.
-     * @path /users/{userId}/notes/{noteId}
-     * @allow (create) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can create a note in their own collection.
-     * @allow (get) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can read a note in their own collection.
-     * @allow (list) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can list notes in their own collection.
-     * @allow (update) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can update a note in their own collection, ensuring ownership and immutability of userId.
-     * @allow (delete) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can delete a note in their own collection.
-     * @deny (create) User with ID 'otherUserId' cannot create a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
-     * @deny (get) User with ID 'otherUserId' cannot read a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
-     * @deny (update) User with ID 'otherUserId' cannot update a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
-     * @deny (delete) User with ID 'otherUserId' cannot delete a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
-     * @principle Enforces document ownership and relational integrity for user-specific notes.
-     */
-    match /users/{userId}/notes/{noteId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) && resource.data.userId == userId && resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
      * @description Allows users to manage their favorite notes.
      * @path /users/{userId}/favoriteNotes/{favoriteNoteId}
      * @allow (create) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can create a favorite note entry.
@@ -102,9 +79,49 @@ service cloud.firestore {
     match /users/{userId}/favoriteNotes/{favoriteNoteId} {
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) && resource.data.userId == userId && resource.data.userId == resource.data.userId;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
       allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows users to manage their own notes within their user-specific collection.
+     * @path /users/{userId}/notes/{noteId}
+     * @allow (create) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can create a note in their own collection.
+     * @allow (get) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can read a note in their own collection.
+     * @allow (list) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can list notes in their own collection.
+     * @allow (update) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can update a note in their own collection, ensuring ownership and immutability of userId.
+     * @allow (delete) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can delete a note in their own collection.
+     * @deny (create) User with ID 'otherUserId' cannot create a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
+     * @deny (get) User with ID 'otherUserId' cannot read a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
+     * @deny (update) User with ID 'otherUserId' cannot update a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
+     * @deny (delete) User with ID 'otherUserId' cannot delete a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
+     * @principle Enforces document ownership and relational integrity for user-specific notes.
+     */
+    match /users/{userId}/notes/{noteId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.uploaderId == userId;
+      allow update: if isOwner(userId) && resource.data.uploaderId == userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+        /**
+     * @description Allows anyone to read comments, but restricts creation, updates, and deletions.
+     * @path /notes/{noteId}/comments/{commentId}
+     * @allow (get) Any user can read a comment.
+     * @allow (list) Any user can list comments.
+     * @allow (create) Any signed in user can create a comment.
+     * @deny (update) No one can directly update comments in this collection.
+     * @deny (delete) No one can directly delete comments in this collection.
+     * @principle Public read access with restricted writes (using backend Admin SDK).
+     */
+    match /notes/{noteId}/comments/{commentId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update: if false; // Not allowed for this prototype.
+      allow delete: if false; // Not allowed for this prototype.
     }
 
     /**
