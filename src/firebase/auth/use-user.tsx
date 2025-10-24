@@ -10,7 +10,6 @@ export interface UserProfile {
   id: string;
   name: string;
   email: string;
-  college: string;
   joinedDate: any; // Can be Timestamp or Date
   photoURL?: string;
 }
@@ -63,7 +62,7 @@ export function useUser(): UseUserResult {
         isAnonymous: authUser.isAnonymous,
         // Ensure name and email from profile take precedence
         name: userProfile.name || authUser.displayName || 'Anonymous',
-        email: userProfile.email || authUser.email || '',
+        email: user-profile.email || authUser.email || '',
         photoURL: userProfile.photoURL || authUser.photoURL || undefined,
       };
     }
@@ -73,7 +72,6 @@ export function useUser(): UseUserResult {
       id: authUser.uid,
       name: authUser.displayName || 'Anonymous User',
       email: authUser.email || '',
-      college: '', // Not available in auth data
       joinedDate: authUser.metadata.creationTime
         ? new Date(authUser.metadata.creationTime)
         : new Date(),

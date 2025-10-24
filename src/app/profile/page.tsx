@@ -73,7 +73,7 @@ export default function ProfilePage() {
               </Avatar>
               <div className="flex-1 text-center md:text-left">
                 <h1 className="text-3xl font-bold font-headline">{userProfile.name}</h1>
-                <p className="text-muted-foreground">{userProfile.college}</p>
+                <p className="text-muted-foreground">{userProfile.email}</p>
                 <div className="flex items-center justify-center md:justify-start gap-2 mt-2 text-sm text-muted-foreground">
                   <Calendar className="h-4 w-4" />
                   <span>

@@ -11,7 +11,6 @@ import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 type UserProfileData = {
   name: string;
   email: string;
-  college: string;
 };
 
 /**

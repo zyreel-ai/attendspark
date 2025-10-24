@@ -19,10 +19,6 @@
           "description": "User's email address.",
           "format": "email"
         },
-        "college": {
-          "type": "string",
-          "description": "User's college or institution."
-        },
         "joinedDate": {
           "type": "string",
           "description": "Date when the user joined the application.",
@@ -33,7 +29,6 @@
         "id",
         "name",
         "email",
-        "college",
         "joinedDate"
       ]
     },

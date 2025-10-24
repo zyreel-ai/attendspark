@@ -32,7 +32,6 @@ import { Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
-  college: z.string().min(2, 'College must be at least 2 characters.'),
   email: z.string().email('Invalid email address.'),
   password: z.string().min(6, 'Password must be at least 6 characters.'),
 });
@@ -47,7 +46,6 @@ export default function RegisterPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
-      college: '',
       email: '',
       password: '',
     },
@@ -68,7 +66,6 @@ export default function RegisterPage() {
         await createUserProfile(firestore, user.uid, {
           name: values.name,
           email: values.email,
-          college: values.college,
         });
 
         toast({
@@ -114,19 +111,6 @@ export default function RegisterPage() {
                       <FormLabel>Name</FormLabel>
                       <FormControl>
                         <Input placeholder="Max Robinson" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="college"
-                  render={({ field }) => (
-                    <FormItem className="grid gap-2">
-                      <FormLabel>College</FormLabel>
-                      <FormControl>
-                        <Input placeholder="State University" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
