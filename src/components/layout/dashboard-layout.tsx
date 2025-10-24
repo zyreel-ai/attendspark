@@ -40,7 +40,6 @@ import Logo from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/firebase/auth/use-user";
 import { useAuth } from "@/firebase";
-import { useAuthUser } from "@/firebase/provider";
 
 const sidebarNavItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
