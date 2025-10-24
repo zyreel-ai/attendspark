@@ -39,7 +39,7 @@ export default function WelcomePage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-8">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-white p-8">
       <div className="absolute top-8 left-8">
         <Logo />
       </div>
@@ -50,9 +50,9 @@ export default function WelcomePage() {
           <BookOpen className="h-16 w-16 rotate-12 transform text-secondary-foreground/30" />
         </div>
         <h1 className="text-5xl font-bold font-headline tracking-tight text-foreground md:text-6xl">
-          Welcome to NoteShare
+          Welcome to studyconnect
         </h1>
-        <p className="mt-4 max-w-xl text-lg text-muted-foreground md:text-xl">
+        <p className="mt-4 max-w-xl text-lg text-slate-600 md:text-xl">
           Upload, Search & Share Notes Instantly
         </p>
         <div className="mt-8 flex flex-col gap-4 sm:flex-row">
@@ -65,7 +65,7 @@ export default function WelcomePage() {
         </div>
       </main>
       <footer className="text-center text-sm text-muted-foreground">
-        © {new Date().getFullYear()} NoteShare. All rights reserved.
+        © {new Date().getFullYear()} studyconnect. All rights reserved.
       </footer>
     </div>
   );
