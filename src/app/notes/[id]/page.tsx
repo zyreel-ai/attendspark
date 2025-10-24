@@ -13,7 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ShareDialog } from "@/components/share-dialog";
 import { useCollection, useDoc, useFirestore } from "@/firebase";
-import { doc, collection, addDoc, serverTimestamp, increment, updateDoc, deleteDoc, query, where, getDocs } from "firebase/firestore";
+import { doc, collection, addDoc, serverTimestamp, increment, updateDoc, deleteDoc, query, where } from "firebase/firestore";
 import { useMemoFirebase, useAuthUser } from "@/firebase/provider";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -30,6 +30,7 @@ export default function NotePreviewPage() {
   const [isCommenting, setIsCommenting] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [favoriteNoteId, setFavoriteNoteId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const noteRef = useMemoFirebase(
     () => (firestore && id ? doc(firestore, "notes", id as string) : null),
@@ -47,8 +48,8 @@ export default function NotePreviewPage() {
   );
 
   const favoriteNoteQuery = useMemoFirebase(() => {
-    if (!favoriteNotesCollectionRef || !note) return null;
-    return query(favoriteNotesCollectionRef, where("noteId", "==", note.id));
+    if (!favoriteNotesCollectionRef || !id) return null;
+    return query(favoriteNotesCollectionRef, where("noteId", "==", id as string));
   }, [favoriteNotesCollectionRef, id]);
 
   const { data: favoriteNotes } = useCollection<FavoriteNote>(favoriteNoteQuery);
@@ -66,6 +67,7 @@ export default function NotePreviewPage() {
   const { data: note, isLoading: isLoadingNote } = useDoc<Note>(noteRef);
   const { data: comments, isLoading: isLoadingComments } = useCollection<Comment>(commentsCollectionRef);
   
+  const isOwner = currentUser && note && currentUser.uid === note.uploaderId;
 
   const handlePostComment = async () => {
     if (!commentText.trim() || !currentUser || !commentsCollectionRef) return;
@@ -90,8 +92,6 @@ export default function NotePreviewPage() {
   const handleDownload = async () => {
     if (!note || !noteRef) return;
     try {
-      // In a real scenario, you'd use a service worker for offline or more robust downloads.
-      // For now, we'll just open the file URL.
       window.open(note.fileUrl, '_blank');
       await updateDoc(noteRef, {
         downloadCount: increment(1)
@@ -141,6 +141,20 @@ export default function NotePreviewPage() {
     }
   };
 
+  const handleDeleteNote = async () => {
+    if (!isOwner || !noteRef) return;
+    setIsDeleting(true);
+    try {
+      await deleteDoc(noteRef);
+      toast({ title: "Note Deleted", description: "The note has been removed." });
+      router.push('/profile');
+    } catch (error) {
+      console.error("Error deleting note:", error);
+      toast({ title: "Error", description: "Could not delete note.", variant: "destructive" });
+      setIsDeleting(false);
+    }
+  }
+
 
   if (isLoadingNote) {
     return (
@@ -173,13 +187,12 @@ export default function NotePreviewPage() {
             {/* File Preview */}
             <Card className="overflow-hidden">
                 <CardContent className="p-0">
-                    <div className="w-full aspect-[16/9] bg-muted rounded-lg flex items-center justify-center border">
+                    <div className="w-full aspect-[16/9] bg-muted rounded-lg flex items-center justify-center border relative">
                         <Image
                         alt={`Preview of ${note.title}`}
-                        className="object-contain max-h-full max-w-full"
-                        height="720"
+                        className="object-contain"
+                        fill
                         src={note.fileUrl}
-                        width="1280"
                         data-ai-hint={note.thumbnailImageHint}
                         />
                     </div>
@@ -242,7 +255,7 @@ export default function NotePreviewPage() {
             <Card>
               <CardContent className="p-4 grid grid-cols-3 gap-2">
                   <Button variant="outline" className="flex-1" onClick={handleDownload}><Download /> <span className="hidden sm:inline-block ml-2">Download</span></Button>
-                  <Button variant={isSaved ? "secondary" : "outline"} className="flex-1" onClick={handleSaveToggle}>
+                  <Button variant={isSaved ? "secondary" : "outline"} className="flex-1" onClick={handleSaveToggle} disabled={!currentUser || currentUser.isAnonymous}>
                     <Bookmark className={isSaved ? "fill-current" : ""} /> 
                     <span className="hidden sm:inline-block ml-2">{isSaved ? "Saved" : "Save"}</span>
                   </Button>
@@ -289,6 +302,21 @@ export default function NotePreviewPage() {
                     </div>
                 </CardContent>
             </Card>
+
+            {isOwner && (
+              <Card className="mt-6 border-destructive">
+                <CardHeader>
+                  <CardTitle className="text-destructive">Danger Zone</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground mb-4">Deleting this note is a permanent action and cannot be undone.</p>
+                  <Button variant="destructive" className="w-full" onClick={handleDeleteNote} disabled={isDeleting}>
+                    {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                    Delete this Note
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
       </div>

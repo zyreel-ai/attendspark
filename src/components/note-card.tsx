@@ -7,10 +7,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Download, Calendar, User } from "lucide-react";
+import { Download, Calendar, User, Bookmark } from "lucide-react";
 import { useAuthUser, useFirestore } from "@/firebase";
-import { doc, deleteDoc } from "firebase/firestore";
+import { doc, deleteDoc, addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 type NoteCardProps = {
   note: Note | FavoriteNote;
@@ -22,6 +23,8 @@ export function NoteCard({ note, className, isSavedNote = false }: NoteCardProps
   const { user } = useAuthUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const [isSaved, setIsSaved] = useState(isSavedNote);
+
 
   const isFavoriteNote = (n: Note | FavoriteNote): n is FavoriteNote => 'noteId' in n;
 
@@ -43,10 +46,33 @@ export function NoteCard({ note, className, isSavedNote = false }: NoteCardProps
     try {
         const favDocRef = doc(firestore, "users", user.uid, "favoriteNotes", note.id);
         await deleteDoc(favDocRef);
+        setIsSaved(false);
         toast({ title: "Removed", description: "Note removed from your saved list." });
     } catch (error) {
         console.error("Error removing saved note:", error);
         toast({ title: "Error", description: "Could not remove the note.", variant: "destructive" });
+    }
+  }
+
+  const handleSave = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+     if (!user || !firestore || isFavoriteNote(note)) return;
+
+    try {
+        const favoriteNotesCollectionRef = collection(firestore, "users", user.uid, "favoriteNotes");
+        await addDoc(favoriteNotesCollectionRef, {
+            noteId: note.id,
+            title: note.title,
+            subjectName: note.subjectName,
+            thumbnailUrl: note.thumbnailUrl,
+            saveDate: serverTimestamp()
+        });
+        setIsSaved(true);
+        toast({ title: "Saved!", description: "Note added to your library." });
+    } catch (error) {
+        console.error("Error saving note:", error);
+        toast({ title: "Error", description: "Could not save note.", variant: "destructive" });
     }
   }
 
@@ -87,13 +113,13 @@ export function NoteCard({ note, className, isSavedNote = false }: NoteCardProps
             <Button size="sm" variant="ghost" className="w-full" asChild>
                 <Link href={`/notes/${noteId}`}>Preview</Link>
             </Button>
-            {isSavedNote ? (
-                 <Button size="sm" variant="ghost" className="w-full" onClick={handleRemove}>
-                    Remove
+            {isSaved ? (
+                 <Button size="sm" variant="secondary" className="w-full" onClick={handleRemove}>
+                    <Bookmark className="mr-2 h-4 w-4 fill-current"/> Saved
                 </Button>
             ) : (
-                <Button size="sm" variant="ghost" className="w-full" asChild>
-                     <Link href={`/notes/${noteId}`}>Save</Link>
+                <Button size="sm" variant="ghost" className="w-full" onClick={handleSave} disabled={!user || user.isAnonymous}>
+                     <Bookmark className="mr-2 h-4 w-4"/> Save
                 </Button>
             )}
         </div>

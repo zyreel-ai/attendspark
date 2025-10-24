@@ -4,7 +4,7 @@ import DashboardLayout from '@/components/layout/dashboard-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useAuth, useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/provider';
 import type { Note } from '@/lib/placeholder-data';
@@ -13,7 +13,6 @@ import {
   Bookmark,
   Calendar,
   Edit,
-  LogOut,
   Loader2,
   GraduationCap,
   BookCopy,
@@ -21,15 +20,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { collection, query, where, doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ProfilePage() {
   const { user: userProfile, isUserLoading } = useUser();
   const firestore = useFirestore();
-  const auth = useAuth();
-  const router = useRouter();
   const { toast } = useToast();
 
   const userNotesQuery = useMemoFirebase(
@@ -55,13 +51,6 @@ export default function ProfilePage() {
     useCollection<Note>(userNotesQuery);
 
   const { data: savedNotes, isLoading: isLoadingSaved } = useCollection<any>(savedNotesQuery);
-
-  const handleLogout = async () => {
-    if (auth) {
-      await auth.signOut();
-      router.push('/');
-    }
-  };
 
   const handleDeleteNote = async (noteId: string) => {
     if (!firestore) return;
@@ -134,9 +123,6 @@ export default function ProfilePage() {
                   <Link href="/profile/edit">
                     <Edit className="mr-2 h-4 w-4" /> Edit Profile
                   </Link>
-                </Button>
-                <Button variant="destructive" onClick={handleLogout}>
-                  <LogOut className="mr-2 h-4 w-4" /> Logout
                 </Button>
               </div>
             </div>

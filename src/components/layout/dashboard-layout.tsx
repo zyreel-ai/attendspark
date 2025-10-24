@@ -31,7 +31,6 @@ import {
   Bookmark,
   User as UserIcon,
   LogOut,
-  Settings,
   Loader2,
   Search,
   ArrowLeft,
@@ -183,6 +182,9 @@ export default function DashboardLayout({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link href="/profile"><UserIcon className="mr-2 h-4 w-4" />Profile</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/profile/edit"><Edit className="mr-2 h-4 w-4" />Edit Profile</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
