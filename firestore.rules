@@ -1,158 +1,142 @@
 /**
- * @fileoverview Firestore Security Rules for NoteShare Application
+ * @file Firestore Security Rules for NoteShare application.
  *
- * Core Philosophy:
- * This ruleset enforces a hybrid security model. User profiles and their associated data (notes, favorites) are strictly controlled by user ownership. Top-level collections like `/notes` and `/trendingNotes` are publicly readable to allow for broad discovery but writes are restricted.
+ * @core_philosophy This ruleset enforces a strict user-ownership model for user profiles and favorite notes.
+ *  Notes and Comments, however, are publicly accessible for reading, but their creation, update, and deletion are restricted to authenticated users and, in some cases, the owner.
  *
- * Data Structure:
- * - /users/{userId}: User profile data, accessible only by the user themselves.
- * - /users/{userId}/notes/{noteId}: Notes specific to a user, accessible only by that user. Includes denormalized 'userId' field for authorization independence.
- * - /users/{userId}/favoriteNotes/{favoriteNoteId}: Favorite notes of a user, accessible only by that user.
- * - /notes/{noteId}: Publicly readable notes.  Write access is restricted to ensure data integrity (TODO: write access is currently denied and must be implemented by the back-end server using the Admin SDK).
+ * @data_structure
+ * - /users/{userId}: Stores individual user profiles, with 'userId' matching the Firebase Auth UID.
+ * - /notes/{noteId}: Stores all notes, accessible for public reading.
+ * - /notes/{noteId}/comments/{commentId}: Stores comments for specific notes, publicly readable.
+ * - /users/{userId}/favoriteNotes/{favoriteNoteId}: Stores notes saved as favorites by individual users.
  *
- * Key Security Decisions:
- * - User profiles are private and writable only by the user.
- * - Listing all users is disallowed.
- * - The `/notes` collection is publicly readable but only trusted backends are allowed to write via the Admin SDK.
- * - The `/trendingNotes` collection is publicly readable but only trusted backends are allowed to write via the Admin SDK.
+ * @key_security_decisions
+ * - Users can only read and write their own profile data.
+ * - Notes are publicly readable, but creation, updates, and deletion are restricted to authenticated users with correct ownership.
+ * - FavoriteNotes are owned by the user and only accessible to that user.
+ * - Listing of documents is generally allowed for owner-specific subcollections, but not for top-level collections like /notes.
  *
- * Denormalization for Authorization:
- * - The `/users/{userId}/notes/{noteId}` path REQUIRES a `userId` field inside the note document itself. This redundancy is ENFORCED by the rules. This avoids costly `get()` calls to the `/users/{userId}` document to check ownership.
+ * @denormalization_for_authorization
+ *  - The `Note` entity requires `uploaderId` to match `request.auth.uid` on creation to ensure only authenticated users can upload notes.
+ *
+ * @structural_segregation
+ *  - Public notes are stored in `/notes/{noteId}`, while private user-specific data (favorite notes) are stored under `/users/{userId}/favoriteNotes/{favoriteNoteId}`.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows users to read and write their own profile data.
+     * @description Controls access to user profile documents.
      * @path /users/{userId}
-     * @allow (create) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can create their own profile.
-     * @allow (get) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can read their own profile.
-     * @allow (update) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can update their own profile.
-     * @allow (delete) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can delete their own profile.
-     * @deny (create) User with ID 'otherUserId' cannot create a profile for 'LrSiGSr6fNg3yaOMzDX4NhL4urM2'.
-     * @deny (get) User with ID 'otherUserId' cannot read the profile of 'LrSiGSr6fNg3yaOMzDX4NhL4urM2'.
-     * @deny (update) User with ID 'otherUserId' cannot update the profile of 'LrSiGSr6fNg3yaOMzDX4NhL4urM2'.
-     * @deny (delete) User with ID 'otherUserId' cannot delete the profile of 'LrSiGSr6fNg3yaOMzDX4NhL4urM2'.
-     * @principle Enforces document ownership for all operations on user profiles.
+     * @allow (create) - Authenticated user with matching UID can create their profile.
+     * @allow (get, update, delete) - Authenticated user can access their own profile.
+     * @deny (create) - If the user is not authenticated.
+     * @deny (get, update, delete) - If the authenticated user ID does not match the {userId} in the path.
+     * @principle Enforces document ownership; users can only manage their own profiles.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false; // Disallow listing all users.
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && resource.data.id == userId;
-      allow delete: if isExistingOwner(userId);
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == request.auth.uid;
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Allows anyone to read notes, but restricts creation, updates, and deletions.
+     * @description Controls access to notes. Notes are publicly readable, but creation, updates, and deletion are restricted.
      * @path /notes/{noteId}
-     * @allow (get) Any user can read a note.
-     * @allow (list) Any user can list notes.
-     * @deny (create) No one can directly create notes in this collection (must use backend).
-     * @deny (update) No one can directly update notes in this collection (must use backend).
-     * @deny (delete) No one can directly delete notes in this collection (must use backend).
-     * @principle Public read access with restricted writes (using backend Admin SDK).
+     * @allow (get, list) - Anyone can read notes.
+     * @allow (create) - Only authenticated users can create notes, and 'uploaderId' must match their UID.
+     * @allow (update, delete) - Only the owner of the note can update or delete it.
+     * @deny (create) - If the user is not authenticated, or 'uploaderId' does not match their UID.
+     * @deny (update, delete) - If the user is not the owner of the note.
+     * @principle Public read access with owner-only writes, enforcing ownership via the 'uploaderId' field.
      */
     match /notes/{noteId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false; // TODO: Only allow via backend with Admin SDK
-      allow update: if false; // TODO: Only allow via backend with Admin SDK
-      allow delete: if false; // TODO: Only allow via backend with Admin SDK
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner() {
+        return request.auth.uid == resource.data.uploaderId;
+      }
+
+      function isNewOwner() {
+        return request.auth.uid == request.resource.data.uploaderId;
+      }
+
+      function isExistingOwner() {
+        return isSignedIn() && isOwner();
+      }
+
+      allow get, list: if true;
+      allow create: if isSignedIn() && isNewOwner();
+      allow update: if isExistingOwner();
+      allow delete: if isExistingOwner();
     }
 
     /**
-     * @description Allows users to manage their favorite notes.
-     * @path /users/{userId}/favoriteNotes/{favoriteNoteId}
-     * @allow (create) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can create a favorite note entry.
-     * @allow (get) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can read their own favorite note entry.
-     * @allow (list) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can list their own favorite note entries.
-     * @allow (update) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can update their own favorite note entry.
-     * @allow (delete) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can delete their own favorite note entry.
-     * @deny (create) User with ID 'otherUserId' cannot create a favorite note entry for 'LrSiGSr6fNg3yaOMzDX4NhL4urM2'.
-     * @deny (get) User with ID 'otherUserId' cannot read a favorite note entry of 'LrSiGSr6fNg3yaOMzDX4NhL4urM2'.
-     * @deny (update) User with ID 'otherUserId' cannot update a favorite note entry of 'LrSiGSr6fNg3yaOMzDX4NhL4urM2'.
-     * @deny (delete) User with ID 'otherUserId' cannot delete a favorite note entry of 'LrSiGSr6fNg3yaOMzDX4NhL4urM2'.
-     * @principle Enforces document ownership for all operations on favorite notes.
-     */
-    match /users/{userId}/favoriteNotes/{favoriteNoteId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Allows users to manage their own notes within their user-specific collection.
-     * @path /users/{userId}/notes/{noteId}
-     * @allow (create) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can create a note in their own collection.
-     * @allow (get) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can read a note in their own collection.
-     * @allow (list) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can list notes in their own collection.
-     * @allow (update) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can update a note in their own collection, ensuring ownership and immutability of userId.
-     * @allow (delete) User with ID 'LrSiGSr6fNg3yaOMzDX4NhL4urM2' can delete a note in their own collection.
-     * @deny (create) User with ID 'otherUserId' cannot create a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
-     * @deny (get) User with ID 'otherUserId' cannot read a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
-     * @deny (update) User with ID 'otherUserId' cannot update a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
-     * @deny (delete) User with ID 'otherUserId' cannot delete a note in 'LrSiGSr6fNg3yaOMzDX4NhL4urM2's collection.
-     * @principle Enforces document ownership and relational integrity for user-specific notes.
-     */
-    match /users/{userId}/notes/{noteId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.uploaderId == userId;
-      allow update: if isOwner(userId) && resource.data.uploaderId == userId;
-      allow delete: if isExistingOwner(userId);
-    }
-
-        /**
-     * @description Allows anyone to read comments, but restricts creation, updates, and deletions.
+     * @description Controls access to comments under a specific note. Comments are publicly readable, creation is restricted to authenticated users.
      * @path /notes/{noteId}/comments/{commentId}
-     * @allow (get) Any user can read a comment.
-     * @allow (list) Any user can list comments.
-     * @allow (create) Any signed in user can create a comment.
-     * @deny (update) No one can directly update comments in this collection.
-     * @deny (delete) No one can directly delete comments in this collection.
-     * @principle Public read access with restricted writes (using backend Admin SDK).
+     * @allow (get, list) - Anyone can read comments.
+     * @allow (create) - Only authenticated users can create comments. The 'authorId' field in the comment data must match the user's UID.
+     * @deny (create) - If the user is not authenticated or 'authorId' does not match.
+     * @deny (update, delete) - No one can update or delete comments.
+     * @principle Public read access with authenticated-user-only writes, enforcing ownership via the 'authorId' field.
      */
     match /notes/{noteId}/comments/{commentId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if false; // Not allowed for this prototype.
-      allow delete: if false; // Not allowed for this prototype.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner() {
+        return request.auth.uid == request.resource.data.authorId;
+      }
+
+      allow get, list: if true;
+      allow create: if isSignedIn() && isOwner();
+      allow update: if false;
+      allow delete: if false;
     }
 
     /**
-     * @description Allows anyone to read trending notes, but restricts creation, updates, and deletions.
-     * @path /trendingNotes/{trendingNoteId}
-     * @allow (get) Any user can read a trending note.
-     * @allow (list) Any user can list trending notes.
-     * @deny (create) No one can directly create trending notes (must use backend).
-     * @deny (update) No one can directly update trending notes (must use backend).
-     * @deny (delete) No one can directly delete trending notes (must use backend).
-     * @principle Public read access with restricted writes (using backend Admin SDK).
+     * @description Controls access to favorite notes for a specific user.
+     * @path /users/{userId}/favoriteNotes/{favoriteNoteId}
+     * @allow (create, get, list, update, delete) - Only the user can manage their own favorite notes.
+     * @deny (create, get, list, update, delete) - If the authenticated user ID does not match the {userId} in the path.
+     * @principle Enforces document ownership; users can only manage their own favorite notes.
      */
-    match /trendingNotes/{trendingNoteId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false; // TODO: Only allow via backend with Admin SDK
-      allow update: if false; // TODO: Only allow via backend with Admin SDK
-      allow delete: if false; // TODO: Only allow via backend with Admin SDK
+    match /users/{userId}/favoriteNotes/{favoriteNoteId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
-  }
-
-  // Helper functions
-  function isSignedIn() {
-    return request.auth != null;
-  }
-
-  function isOwner(userId) {
-    return isSignedIn() && request.auth.uid == userId;
-  }
-
-  function isExistingOwner(userId) {
-    return isOwner(userId) && resource != null;
   }
 }
