@@ -127,7 +127,7 @@ export default function UploadForm() {
             description: 'Your note has been uploaded.',
         });
         
-        router.push(`/notes/${newNoteDoc.id}`);
+        router.push(`/dashboard`);
         form.reset();
 
     } catch (error) {
