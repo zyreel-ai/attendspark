@@ -9,9 +9,7 @@ import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/provider';
 import type { Note, FavoriteNote } from '@/lib/placeholder-data';
 import {
-  Plus,
   Bookmark,
-  Calendar,
   Edit,
   Loader2,
   GraduationCap,
@@ -25,7 +23,7 @@ import {
 import Link from 'next/link';
 import { collection, query, where, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { Badge } from '@/components/ui/badge';
+import { useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function ProfilePage() {
@@ -56,12 +54,15 @@ export default function ProfilePage() {
 
   const { data: savedNotes, isLoading: isLoadingSaved } = useCollection<FavoriteNote>(savedNotesQuery);
 
-  const publishedNotes = useMemoFirebase(() => userUploads?.filter(note => note.status === 'published') || [], [userUploads]);
-  const draftNotes = useMemoFirebase(() => userUploads?.filter(note => note.status === 'draft') || [], [userUploads]);
+  const publishedNotes = useMemo(() => userUploads?.filter(note => note.status === 'published') || [], [userUploads]);
+  const draftNotes = useMemo(() => userUploads?.filter(note => note.status === 'draft') || [], [userUploads]);
 
 
   const handleDeleteNote = async (noteId: string) => {
     if (!firestore) return;
+    const confirmed = window.confirm("Are you sure you want to delete this note?");
+    if (!confirmed) return;
+
     try {
       await deleteDoc(doc(firestore, 'notes', noteId));
       setUserUploads(prev => prev?.filter(note => note.id !== noteId) || null);
@@ -117,8 +118,6 @@ export default function ProfilePage() {
       </DashboardLayout>
     );
   }
-  
-  const joinedDate = userProfile.joinedDate?.toDate ? userProfile.joinedDate.toDate() : (userProfile.joinedDate ? new Date(userProfile.joinedDate) : new Date());
 
   return (
     <DashboardLayout>
@@ -184,7 +183,7 @@ export default function ProfilePage() {
               <FileUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{publishedNotes?.length || 0}</div>
+              <div className="text-2xl font-bold">{publishedNotes.length}</div>
             </CardContent>
           </Card>
           <Card>
@@ -202,7 +201,7 @@ export default function ProfilePage() {
               <FileText className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{draftNotes?.length || 0}</div>
+              <div className="text-2xl font-bold">{draftNotes.length}</div>
             </CardContent>
           </Card>
         </div>
@@ -213,14 +212,14 @@ export default function ProfilePage() {
             My Notes
           </h2>
           <Tabs defaultValue="published">
-              <TabsList>
-                  <TabsTrigger value="published">Published ({publishedNotes?.length || 0})</TabsTrigger>
-                  <TabsTrigger value="drafts">Drafts ({draftNotes?.length || 0})</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="published">Published ({publishedNotes.length})</TabsTrigger>
+                  <TabsTrigger value="drafts">Drafts ({draftNotes.length})</TabsTrigger>
               </TabsList>
               <TabsContent value="published">
                 <Card>
                     <CardContent className="p-0">
-                    {publishedNotes && publishedNotes.length > 0 ? (
+                    {publishedNotes.length > 0 ? (
                         <div className="divide-y">
                         {publishedNotes.map((note) => (
                             <div
@@ -259,7 +258,7 @@ export default function ProfilePage() {
                <TabsContent value="drafts">
                  <Card>
                     <CardContent className="p-0">
-                    {draftNotes && draftNotes.length > 0 ? (
+                    {draftNotes.length > 0 ? (
                         <div className="divide-y">
                         {draftNotes.map((note) => (
                             <div

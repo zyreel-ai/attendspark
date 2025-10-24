@@ -36,7 +36,6 @@ import { useFirestore } from '@/firebase';
 import { useUser } from '@/firebase/auth/use-user';
 import { useRouter } from 'next/navigation';
 import { Switch } from './ui/switch';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const formSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters.'),
@@ -98,83 +97,59 @@ export default function UploadForm() {
     setIsSubmitting(true);
     toast({
         title: 'Uploading...',
-        description: 'Your note is being uploaded in the background.',
+        description: 'Please wait while your note is being uploaded.',
     });
 
     try {
-        // Start the non-blocking upload process
         const storage = getStorage();
         const storageRef = ref(storage, `notes/${user.id}/${Date.now()}_${file.name}`);
         
-        uploadBytes(storageRef, file).then(snapshot => {
-            getDownloadURL(snapshot.ref).then(fileUrl => {
-                const notesCollectionRef = collection(firestore, 'notes');
-                
-                const noteData = {
-                    title: values.title,
-                    subjectName: values.subject,
-                    semester: values.semester,
-                    description: values.description,
-                    fileUrl: fileUrl,
-                    thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/225`,
-                    thumbnailImageHint: 'note document',
-                    uploadDate: serverTimestamp(),
-                    downloadCount: 0,
-                    viewCount: 0,
-                    uploaderId: user.id,
-                    uploaderName: user.name,
-                    uploaderAvatar: user.photoURL || '',
-                    status: values.isDraft ? 'draft' : 'published',
-                };
-                
-                // Add document non-blockingly but capture the promise
-                addDocumentNonBlocking(notesCollectionRef, noteData)
-                    .then((docRef) => {
-                        toast({
-                            title: 'Success!',
-                            description: `Your note "${values.title}" has been uploaded.`,
-                        });
-                        // Redirect once we have the ID.
-                        router.push(`/notes/${docRef.id}`);
-                    })
-                    .catch(dbError => {
-                         console.error('Firestore write failed:', dbError);
-                        toast({
-                            title: 'Database Error',
-                            description: 'Could not save note details. Please try again.',
-                            variant: 'destructive',
-                        });
-                    });
-            }).catch(urlError => {
-                console.error('Failed to get download URL:', urlError);
-                toast({
-                    title: 'Storage Error',
-                    description: 'Could not get file URL. Please try again.',
-                    variant: 'destructive',
-                });
-            })
-        }).catch(uploadError => {
-            console.error('Upload failed:', uploadError);
-            toast({
-                title: 'Upload Error',
-                description: 'Could not upload the file. Please try again.',
-                variant: 'destructive',
-            });
+        // Step 1: Await the file upload to Firebase Storage
+        const uploadTask = await uploadBytes(storageRef, file);
+        
+        // Step 2: Await getting the download URL
+        const fileUrl = await getDownloadURL(uploadTask.ref);
+
+        const notesCollectionRef = collection(firestore, 'notes');
+        
+        const noteData = {
+            title: values.title,
+            subjectName: values.subject,
+            semester: values.semester,
+            description: values.description,
+            fileUrl: fileUrl,
+            thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/225`,
+            thumbnailImageHint: 'note document',
+            uploadDate: serverTimestamp(),
+            downloadCount: 0,
+            viewCount: 0,
+            uploaderId: user.id,
+            uploaderName: user.name,
+            uploaderAvatar: user.photoURL || '',
+            status: values.isDraft ? 'draft' : 'published',
+        };
+        
+        // Step 3: Await the database document creation
+        const docRef = await addDoc(notesCollectionRef, noteData);
+        
+        toast({
+            title: 'Success!',
+            description: `Your note "${values.title}" has been uploaded.`,
         });
 
-        // For a non-blocking UI, reset the form state immediately.
-        form.reset();
-        setIsSubmitting(false);
+        // Step 4: Redirect only after everything is confirmed
+        router.push(`/notes/${docRef.id}`);
 
     } catch (error: any) {
-      // This catch block is for immediate errors (unlikely with non-blocking).
-      console.error('Immediate submission error:', error);
+      console.error('Upload failed:', error);
       toast({
-        title: 'Submission Error',
-        description: error.message || 'An unexpected error occurred.',
+        title: 'Upload Failed',
+        description: error.message || 'Could not upload the note. Please try again.',
         variant: 'destructive',
       });
-      setIsSubmitting(false);
+    } finally {
+        // This will run whether the upload succeeds or fails
+        setIsSubmitting(false);
     }
   }
 
