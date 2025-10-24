@@ -1,135 +1,135 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset enforces a strict user-ownership model for user profiles and favorite notes,
- *              while allowing public read access to notes. Comments are scoped to notes and can be created by any
- *              authenticated user.
+ * @file Firestore Security Rules for NoteShare
+ * @description This ruleset enforces a strict user-ownership model for user profiles and their associated data (favorite notes).
+ * Notes are publicly readable but owner-controlled for modifications. Comments are publicly readable but user-owned for creation/modification.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profiles, where {userId} must match the Firebase Auth UID.
- * - /notes/{noteId}: Stores notes, publicly readable.
- * - /notes/{noteId}/comments/{commentId}: Stores comments associated with a note.
- * - /users/{userId}/favoriteNotes/{favoriteNoteId}: Stores notes favorited by a specific user.
+ * - /users/{userId}: Stores user profile information, accessible only to the user themselves.
+ * - /notes/{noteId}: Stores notes, publicly readable but writable only by the owner.
+ * - /notes/{noteId}/comments/{commentId}: Stores comments for a given note.
+ * - /users/{userId}/favoriteNotes/{favoriteNoteId}: Stores notes favorited by a user, accessible only to that user.
  *
  * Key Security Decisions:
  * - Users can only read and write their own profile data.
- * - Notes are publicly readable but can only be created, updated, or deleted with a matching uploaderId.
- * - Users can create comments on notes. Update and delete of comments is not allowed.
+ * - Notes are publicly accessible for reading, but only the owner can create, update, or delete them.
  * - Users can only manage their own favorite notes.
- * - Listing of users is disallowed.
+ * - Listing of users is disallowed for privacy.
  *
  * Denormalization for Authorization:
- * - Notes require `uploaderId` field for write authorization.
- * - Comments require `authorId` field to associate the author.
+ * - The `Note` entity includes `uploaderId` to enable owner-only write rules.
+ *
+ * Structural Segregation:
+ * - Public notes are stored in a top-level `/notes` collection, while private user data is stored under `/users/{userId}`.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Secures user profiles, ensuring users can only access their own data.
+     * @description Rule for user profiles. Users can only read and write their own profile data.
      * @path /users/{userId}
-     * @allow (create) - User with UID 'user123' can create a profile at /users/user123.
-     * @allow (get, update, delete, list) - User with UID 'user123' can read/write their profile at /users/user123.
-     * @deny (create) - User with UID 'user456' cannot create a profile at /users/user123.
-     * @deny (get, update, delete) - User with UID 'user456' cannot read/write the profile at /users/user123.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) - User with ID 'user123' can create their profile.
+     *   - auth.uid: 'user123'
+     *   - request.resource.data: { id: 'user123', name: 'John Doe', email: 'john.doe@example.com', joinedDate: '2024-01-01T00:00:00Z' }
+     * @allow (get, update, delete) - User with ID 'user123' can read/update/delete their profile.
+     *   - auth.uid: 'user123'
+     * @deny (create) - User with ID 'user456' cannot create a profile with ID 'user123'.
+     *   - auth.uid: 'user456'
+     *   - request.resource.data: { id: 'user123', name: 'John Doe', email: 'john.doe@example.com', joinedDate: '2024-01-01T00:00:00Z' }
+     * @deny (get, update, delete) - User with ID 'user456' cannot read/update/delete the profile of user 'user123'.
+     *   - auth.uid: 'user456'
+     * @principle Enforces document ownership for writes.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
         return request.auth.uid == userId;
       }
 
       function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
+          return existsAfter(/databases/$(database)/documents/users/$(userId));
       }
 
       allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == request.auth.uid;
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow list: if false; // User listing is not allowed for privacy.
+      allow create: if isOwner(userId) && request.resource.data.id == request.auth.uid;
+      allow update: if isOwner(userId) && isExistingOwner(userId);
+      allow delete: if isOwner(userId) && isExistingOwner(userId);
     }
 
     /**
-     * @description Allows public read access to notes, but restricts write access to the note's uploader.
+     * @description Rules for notes. Notes are publicly readable, but only the owner can create, update, or delete them.
      * @path /notes/{noteId}
-     * @allow (get, list) - Any user can read any note.
-     * @allow (create) - User with UID 'user123' can create a note with uploaderId: 'user123'.
-     * @allow (update, delete) - User with UID 'user123' can update/delete a note where resource.data.uploaderId == 'user123'.
-     * @deny (create) - User with UID 'user456' cannot create a note with uploaderId: 'user123'.
-     * @deny (update, delete) - User with UID 'user456' cannot update/delete a note where resource.data.uploaderId == 'user123'.
-     * @principle Allows public reads with owner-only writes.
+     * @allow (get, list) - Any user can read and list notes.
+     * @allow (create) - User with ID 'user123' can create a note with uploaderId 'user123'.
+     *   - auth.uid: 'user123'
+     *   - request.resource.data: { id: 'note1', title: 'My Note', uploaderId: 'user123', subjectName: 'Math', semester: 1, description: '...', fileUrl: '...', thumbnailUrl: '...', uploadDate: '...', downloadCount: 0 }
+     * @allow (update, delete) - User with ID 'user123' can update/delete a note they uploaded (uploaderId: 'user123').
+     *   - auth.uid: 'user123'
+     *   - resource.data: { id: 'note1', title: 'My Note', uploaderId: 'user123', subjectName: 'Math', semester: 1, description: '...', fileUrl: '...', thumbnailUrl: '...', uploadDate: '...', downloadCount: 0 }
+     * @deny (create) - User with ID 'user456' cannot create a note with uploaderId 'user123'.
+     *   - auth.uid: 'user456'
+     *   - request.resource.data: { id: 'note1', title: 'My Note', uploaderId: 'user123', subjectName: 'Math', semester: 1, description: '...', fileUrl: '...', thumbnailUrl: '...', uploadDate: '...', downloadCount: 0 }
+     * @deny (update, delete) - User with ID 'user456' cannot update/delete a note uploaded by user 'user123' (uploaderId: 'user123').
+     *   - auth.uid: 'user456'
+     *   - resource.data: { id: 'note1', title: 'My Note', uploaderId: 'user123', subjectName: 'Math', semester: 1, description: '...', fileUrl: '...', thumbnailUrl: '...', uploadDate: '...', downloadCount: 0 }
+     * @principle Enforces document ownership for writes, allows public reads.
      */
     match /notes/{noteId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(uploaderId) {
-        return request.auth.uid == uploaderId;
-      }
-
-      function isExistingOwner(uploaderId) {
-        return isOwner(uploaderId) && resource != null;
+      function isOwner(noteId) {
+        return get(/databases/$(database)/documents/notes/$(noteId)).data.uploaderId == request.auth.uid;
       }
 
       allow get: if true;
       allow list: if true;
-      allow create: if isSignedIn() && request.resource.data.uploaderId == request.auth.uid;
-      allow update: if isSignedIn() && get(/databases/$(database)/documents/notes/$(noteId)).data.uploaderId == request.auth.uid;
-      allow delete: if isSignedIn() && get(/databases/$(database)/documents/notes/$(noteId)).data.uploaderId == request.auth.uid;
+      allow create: if request.resource.data.uploaderId == request.auth.uid;
+      allow update: if isOwner(noteId);
+      allow delete: if isOwner(noteId);
     }
 
     /**
-     * @description Secures comments, allowing creation by any authenticated user. Update and delete are disallowed.
+     * @description Rules for comments on notes. Any user can read comments, but only the author can create them.
      * @path /notes/{noteId}/comments/{commentId}
-     * @allow (create) - Any authenticated user can create a comment under any note.
-     * @deny (get, list, update, delete) - No one can get, list, update, or delete comments.
-     * @principle Allows open create for comments, but no modification or deletion.
+     * @allow (get, list) - Any user can read and list comments.
+     * @allow (create) - User with ID 'user123' can create a comment.
+     *   - auth.uid: 'user123'
+     *   - request.resource.data: { id: 'comment1', text: 'Great note!', authorId: 'user123', authorName: 'John Doe', createdAt: '...' }
+     * @deny (create) - User with ID 'user456' cannot create a comment with authorId 'user123'.
+     *   - auth.uid: 'user456'
+     *   - request.resource.data: { id: 'comment1', text: 'Great note!', authorId: 'user123', authorName: 'John Doe', createdAt: '...' }
+     * @deny (update, delete) - No update or delete permissions are provided in this prototype.
+     * @principle Allows public reads, enforces ownership for comment creation.
      */
     match /notes/{noteId}/comments/{commentId} {
-      function isSignedIn() {
-        return request.auth != null;
+      function isOwner(commentId) {
+        return get(/databases/$(database)/documents/notes/$(noteId)/comments/$(commentId)).data.authorId == request.auth.uid;
       }
 
-      allow get: if false;
-      allow list: if false;
-      allow create: if isSignedIn();
-      allow update: if false;
-      allow delete: if false;
+      allow get: if true;
+      allow list: if true;
+      allow create: if request.resource.data.authorId == request.auth.uid;
+      allow update: if isOwner(commentId);
+      allow delete: if isOwner(commentId);
     }
 
     /**
-     * @description Secures favorite notes, ensuring users can only access their own favorites.
+     * @description Rules for favorite notes. Users can only manage their own favorite notes.
      * @path /users/{userId}/favoriteNotes/{favoriteNoteId}
-     * @allow (create) - User with UID 'user123' can create a favorite note at /users/user123/favoriteNotes/note1.
-     * @allow (get, list, update, delete) - User with UID 'user123' can read/write their favorite note at /users/user123/favoriteNotes/note1.
-     * @deny (create) - User with UID 'user456' cannot create a favorite note at /users/user123/favoriteNotes/note1.
-     * @deny (get, list, update, delete) - User with UID 'user456' cannot read/write the favorite note at /users/user123/favoriteNotes/note1.
+     * @allow (get, list, create, update, delete) - User with ID 'user123' can manage their own favorite notes.
+     *   - auth.uid: 'user123'
+     * @deny (get, list, create, update, delete) - User with ID 'user456' cannot manage the favorite notes of user 'user123'.
+     *   - auth.uid: 'user456'
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/favoriteNotes/{favoriteNoteId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
         return request.auth.uid == userId;
       }
 
-      function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
   }
 }

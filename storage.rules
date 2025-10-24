@@ -1,17 +1,16 @@
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
     
-    // Allow users to upload note files into their own designated folder.
-    // Allow any authenticated user to read any note file.
+    // Allow users to upload notes into their own designated folder.
+    // Any authenticated user can read any note file.
     match /notes/{userId}/{allPaths=**} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
     // Allow users to upload their own avatar.
-    // Allow any authenticated user to read any avatar.
+    // Any authenticated user can view any avatar.
     match /avatars/{userId}/{allPaths=**} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == userId;
