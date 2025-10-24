@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useDoc, useFirebase, useAuthUser, useMemoFirebase } from '@/firebase';
+import { useDoc, useFirestore, useAuthUser, useMemoFirebase } from '@/firebase';
 import { doc, type DocumentData } from 'firebase/firestore';
 import type { User as FirebaseUser } from 'firebase/auth';
 
@@ -31,7 +31,7 @@ export interface UseUserResult {
  * @returns {UseUserResult} An object containing the combined user data, loading state, and any errors.
  */
 export function useUser(): UseUserResult {
-  const { firestore } = useFirebase();
+  const firestore = useFirestore();
   const {
     user: authUser,
     isUserLoading: isAuthLoading,
@@ -62,7 +62,7 @@ export function useUser(): UseUserResult {
         isAnonymous: authUser.isAnonymous,
         // Ensure name and email from profile take precedence
         name: userProfile.name || authUser.displayName || 'Anonymous',
-        email: user-profile.email || authUser.email || '',
+        email: userProfile.email || authUser.email || '',
         photoURL: userProfile.photoURL || authUser.photoURL || undefined,
       };
     }
