@@ -59,7 +59,7 @@ export default function WelcomePage() {
             <Link href="/login">Sign In</Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="font-bold">
-            <Link href="/register">Register</Link>
+            <Link href="/register">Get Started</Link>
           </Button>
         </div>
       </main>
