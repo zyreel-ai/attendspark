@@ -32,9 +32,9 @@ const profileFormSchema = z.object({
     message: 'Name must be at least 2 characters.',
   }),
   bio: z.string().max(160, { message: 'Bio must not be longer than 160 characters.' }).optional(),
-  college: z.string().optional(),
-  studyField: z.string().optional(),
-  course: z.string().optional(),
+  college: z.string().min(1, 'College/University is required.'),
+  studyField: z.string().min(1, 'Field of Study is required.'),
+  course: z.string().min(1, 'Course/Program is required.'),
   photo: z.any().optional(),
 });
 
@@ -174,7 +174,7 @@ export default function OnboardingPage() {
                         <FormLabel>Profile Photo</FormLabel>
                         <div className="flex items-center gap-4">
                             <Avatar className="h-24 w-24">
-                                <AvatarImage src={photoPreview || undefined} alt={user.name} />
+                                <AvatarImage src={photoPreview || undefined} alt={user.name || ''} />
                                 <AvatarFallback className="text-3xl">{user.name?.charAt(0) || 'U'}</AvatarFallback>
                             </Avatar>
                             <FormControl>
