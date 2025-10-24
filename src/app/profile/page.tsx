@@ -19,11 +19,14 @@ import {
   Lightbulb,
   Trash2,
   Send,
+  FileText,
+  FileUp,
 } from 'lucide-react';
 import Link from 'next/link';
 import { collection, query, where, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function ProfilePage() {
   const { user: userProfile, isUserLoading } = useUser();
@@ -52,6 +55,10 @@ export default function ProfilePage() {
   const { data: userUploads, isLoading: isLoadingUploads, setData: setUserUploads } = useCollection<Note>(userNotesQuery);
 
   const { data: savedNotes, isLoading: isLoadingSaved } = useCollection<FavoriteNote>(savedNotesQuery);
+
+  const publishedNotes = useMemoFirebase(() => userUploads?.filter(note => note.status === 'published') || [], [userUploads]);
+  const draftNotes = useMemoFirebase(() => userUploads?.filter(note => note.status === 'draft') || [], [userUploads]);
+
 
   const handleDeleteNote = async (noteId: string) => {
     if (!firestore) return;
@@ -172,12 +179,12 @@ export default function ProfilePage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
-                Notes Uploaded
+                Published Notes
               </CardTitle>
-              <Plus className="h-4 w-4 text-muted-foreground" />
+              <FileUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{userUploads?.length || 0}</div>
+              <div className="text-2xl font-bold">{publishedNotes?.length || 0}</div>
             </CardContent>
           </Card>
           <Card>
@@ -187,18 +194,15 @@ export default function ProfilePage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{savedNotes?.length || 0}</div>
-               <p className="text-xs text-muted-foreground">Saved in your library</p>
             </CardContent>
           </Card>
-          <Card>
+           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Joined Date</CardTitle>
-              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium">Drafts</CardTitle>
+              <FileText className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {joinedDate.toLocaleDateString()}
-              </div>
+              <div className="text-2xl font-bold">{draftNotes?.length || 0}</div>
             </CardContent>
           </Card>
         </div>
@@ -206,57 +210,95 @@ export default function ProfilePage() {
         {/* My Uploaded Notes Section */}
         <div>
           <h2 className="text-2xl font-bold font-headline mb-4">
-            My Uploaded Notes
+            My Notes
           </h2>
-          <Card>
-            <CardContent className="p-0">
-              {userUploads && userUploads.length > 0 ? (
-                <div className="divide-y">
-                  {userUploads.map((note) => (
-                    <div
-                      key={note.id}
-                      className="flex items-center justify-between p-4 hover:bg-muted/50"
-                    >
-                      <div className="flex-1 overflow-hidden flex items-center gap-4">
-                        <Link
-                          href={`/notes/${note.id}`}
-                          className="font-semibold hover:underline truncate flex-1"
-                        >
-                          {note.title}
-                        </Link>
-                        {note.status === 'draft' ? (
-                            <Badge variant="outline">Draft</Badge>
-                        ) : (
-                            <Badge variant="secondary">Published</Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2 ml-4">
-                        {note.status === 'draft' && (
-                            <Button variant="outline" size="sm" onClick={() => handlePublishNote(note.id)}>
-                                <Send className="h-4 w-4 mr-2"/> Publish
-                            </Button>
-                        )}
-                        <Button variant="ghost" size="icon" asChild>
-                          <Link href={`/notes/${note.id}`}><Edit className="h-4 w-4" /></Link>
+          <Tabs defaultValue="published">
+              <TabsList>
+                  <TabsTrigger value="published">Published ({publishedNotes?.length || 0})</TabsTrigger>
+                  <TabsTrigger value="drafts">Drafts ({draftNotes?.length || 0})</TabsTrigger>
+              </TabsList>
+              <TabsContent value="published">
+                <Card>
+                    <CardContent className="p-0">
+                    {publishedNotes && publishedNotes.length > 0 ? (
+                        <div className="divide-y">
+                        {publishedNotes.map((note) => (
+                            <div
+                            key={note.id}
+                            className="flex items-center justify-between p-4 hover:bg-muted/50"
+                            >
+                            <Link
+                                href={`/notes/${note.id}`}
+                                className="font-semibold hover:underline truncate flex-1"
+                            >
+                                {note.title}
+                            </Link>
+                            <div className="flex items-center gap-2 ml-4">
+                                <Button variant="ghost" size="icon" asChild>
+                                    <Link href={`/notes/${note.id}`}><Edit className="h-4 w-4" /></Link>
+                                </Button>
+                                <Button variant="destructive" size="icon" onClick={() => handleDeleteNote(note.id)}>
+                                    <Trash2 className="h-4 w-4" />
+                                    <span className="sr-only">Delete note</span>
+                                </Button>
+                            </div>
+                            </div>
+                        ))}
+                        </div>
+                    ) : (
+                        <div className="p-8 text-center text-muted-foreground">
+                        You haven't published any notes yet.
+                        <Button asChild className="mt-4 block mx-auto">
+                            <Link href="/upload">Upload a note</Link>
                         </Button>
-                         <Button variant="destructive" size="icon" onClick={() => handleDeleteNote(note.id)}>
-                            <Trash2 className="h-4 w-4" />
-                            <span className="sr-only">Delete note</span>
+                        </div>
+                    )}
+                    </CardContent>
+                </Card>
+              </TabsContent>
+               <TabsContent value="drafts">
+                 <Card>
+                    <CardContent className="p-0">
+                    {draftNotes && draftNotes.length > 0 ? (
+                        <div className="divide-y">
+                        {draftNotes.map((note) => (
+                            <div
+                            key={note.id}
+                            className="flex items-center justify-between p-4 hover:bg-muted/50"
+                            >
+                            <Link
+                                href={`/notes/${note.id}`}
+                                className="font-semibold hover:underline truncate flex-1"
+                            >
+                                {note.title}
+                            </Link>
+                            <div className="flex items-center gap-2 ml-4">
+                                <Button variant="outline" size="sm" onClick={() => handlePublishNote(note.id)}>
+                                    <Send className="h-4 w-4 mr-2"/> Publish
+                                </Button>
+                                <Button variant="ghost" size="icon" asChild>
+                                    <Link href={`/notes/${note.id}`}><Edit className="h-4 w-4" /></Link>
+                                </Button>
+                                <Button variant="destructive" size="icon" onClick={() => handleDeleteNote(note.id)}>
+                                    <Trash2 className="h-4 w-4" />
+                                    <span className="sr-only">Delete note</span>
+                                </Button>
+                            </div>
+                            </div>
+                        ))}
+                        </div>
+                    ) : (
+                        <div className="p-8 text-center text-muted-foreground">
+                        You have no drafts.
+                         <Button asChild className="mt-4 block mx-auto">
+                            <Link href="/upload">Upload a note</Link>
                         </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-8 text-center text-muted-foreground">
-                  You haven&apos;t uploaded any notes yet.
-                   <Button asChild className="mt-4 block mx-auto">
-                    <Link href="/upload">Upload your first note</Link>
-                   </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                        </div>
+                    )}
+                    </CardContent>
+                </Card>
+              </TabsContent>
+          </Tabs>
         </div>
       </div>
     </DashboardLayout>
