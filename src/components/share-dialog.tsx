@@ -22,10 +22,12 @@ const ShareIcon = ({ children }: { children: React.ReactNode }) => (
 );
 
 
-export function ShareDialog({ noteId }: { noteId: string }) {
+export function ShareDialog({ noteId, children }: { noteId: string, children: React.ReactNode }) {
     const [hasCopied, setHasCopied] = useState(false);
     const { toast } = useToast();
-    const shareLink = `${window.location.origin}/notes/${noteId}`;
+    // This check is necessary to prevent errors during server-side rendering
+    const shareLink = typeof window !== 'undefined' ? `${window.location.origin}/notes/${noteId}` : '';
+
 
     const copyToClipboard = () => {
         navigator.clipboard.writeText(shareLink).then(() => {
@@ -56,7 +58,7 @@ export function ShareDialog({ noteId }: { noteId: string }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline"><Share2 className="mr-2 h-4 w-4" /> Share</Button>
+        {children || <Button variant="outline"><Share2 className="mr-2 h-4 w-4" /> Share</Button>}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -86,5 +88,3 @@ export function ShareDialog({ noteId }: { noteId: string }) {
     </Dialog>
   );
 }
-
-    
