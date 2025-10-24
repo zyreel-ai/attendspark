@@ -88,7 +88,8 @@ export default function NotePreviewPage() {
         authorId: currentUser.uid,
         authorName: currentUser.displayName,
         authorAvatar: currentUser.photoURL || '',
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
+        id: ''
       });
       setCommentText("");
     } catch (error) {
@@ -136,7 +137,8 @@ export default function NotePreviewPage() {
                 title: note.title,
                 subjectName: note.subjectName,
                 thumbnailUrl: note.thumbnailUrl,
-                saveDate: serverTimestamp()
+                saveDate: serverTimestamp(),
+                id: ''
             });
             toast({ title: "Saved!", description: "Note added to your library." });
         } catch (error) {
@@ -375,3 +377,5 @@ export default function NotePreviewPage() {
     </DashboardLayout>
   );
 }
+
+    
