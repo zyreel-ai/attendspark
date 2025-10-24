@@ -7,30 +7,40 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { NoteCard } from "@/components/note-card";
 import Link from "next/link";
 import { useCollection, useFirestore } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { collection, limit, query, orderBy } from "firebase/firestore";
 import type { Note } from "@/lib/placeholder-data";
 import { useMemoFirebase } from "@/firebase/provider";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 export default function DashboardPage() {
   const firestore = useFirestore();
+  const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState('');
 
   const notesCollectionRef = useMemoFirebase(
     () => (firestore ? collection(firestore, "notes") : null),
     [firestore]
   );
   
-  const { data: notes, isLoading: isLoadingNotes } = useCollection<Note>(notesCollectionRef);
+  const trendingQuery = useMemoFirebase(() => (notesCollectionRef ? query(notesCollectionRef, orderBy('downloadCount', 'desc'), limit(4)) : null), [notesCollectionRef]);
+  const recentQuery = useMemoFirebase(() => (notesCollectionRef ? query(notesCollectionRef, orderBy('uploadDate', 'desc'), limit(4)) : null), [notesCollectionRef]);
+  // Simple recommendation logic for now
+  const recommendedQuery = useMemoFirebase(() => (notesCollectionRef ? query(notesCollectionRef, orderBy('downloadCount', 'asc'), limit(4)) : null), [notesCollectionRef]);
 
-  const trendingNotes = notes ? [...notes].sort((a, b) => b.downloadCount - a.downloadCount).slice(0, 4) : [];
-  const recentNotes = notes ? [...notes].sort((a, b) => {
-    // Handle both Date objects and Firestore Timestamps
-    const dateA = a.uploadDate.seconds ? a.uploadDate.toDate() : new Date(a.uploadDate);
-    const dateB = b.uploadDate.seconds ? b.uploadDate.toDate() : new Date(b.uploadDate);
-    return dateB.getTime() - dateA.getTime();
-  }).slice(0, 4) : [];
 
-  // Simple recommendation logic: reverse of recent for now
-  const recommendedNotes = notes ? [...notes].sort((a, b) => a.downloadCount - b.downloadCount).slice(0, 4) : [];
+  const { data: trendingNotes, isLoading: isLoadingTrending } = useCollection<Note>(trendingQuery);
+  const { data: recentNotes, isLoading: isLoadingRecent } = useCollection<Note>(recentQuery);
+  const { data: recommendedNotes, isLoading: isLoadingRecommended } = useCollection<Note>(recommendedQuery);
+
+  const isLoadingNotes = isLoadingTrending || isLoadingRecent || isLoadingRecommended;
+  
+  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if(searchTerm.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
+    }
+  }
 
 
   return (
@@ -45,17 +55,19 @@ export default function DashboardPage() {
             </p>
         </div>
         
-        <div className="relative mx-auto max-w-2xl mb-12">
+        <form onSubmit={handleSearchSubmit} className="relative mx-auto max-w-2xl mb-12">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
                 type="search"
                 placeholder="Search notes by subject, title, or topic..."
                 className="w-full rounded-full pl-10 h-12 text-lg shadow-sm"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
             />
             <Button type="submit" className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full h-9 w-24 bg-primary hover:bg-primary/90">
                 Search
             </Button>
-        </div>
+        </form>
 
         {isLoadingNotes ? (
           <div className="flex justify-center items-center h-64">
@@ -66,7 +78,7 @@ export default function DashboardPage() {
             <section>
               <h2 className="text-2xl font-bold font-headline mb-4">Trending Notes</h2>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                {trendingNotes.map((note) => (
+                {trendingNotes?.map((note) => (
                   <NoteCard key={note.id} note={note} />
                 ))}
               </div>
@@ -75,7 +87,7 @@ export default function DashboardPage() {
             <section className="mt-8">
               <h2 className="text-2xl font-bold font-headline mb-4">Recently Uploaded</h2>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                {recentNotes.map((note) => (
+                {recentNotes?.map((note) => (
                   <NoteCard key={note.id} note={note} />
                 ))}
               </div>
@@ -84,7 +96,7 @@ export default function DashboardPage() {
             <section className="mt-8">
               <h2 className="text-2xl font-bold font-headline mb-4">Recommended for You</h2>
                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                {recommendedNotes.map((note) => (
+                {recommendedNotes?.map((note) => (
                   <NoteCard key={note.id} note={note} />
                 ))}
               </div>
