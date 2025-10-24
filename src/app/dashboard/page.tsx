@@ -29,7 +29,7 @@ export default function DashboardPage() {
   const { data: recentNotes, isLoading: isLoadingRecent } = useCollection<Note>(recentQuery);
   const { data: recommendedNotes, isLoading: isLoadingRecommended } = useCollection<Note>(recommendedQuery);
 
-  const isLoading = isLoadingTrending || isLoadingRecent || isLoadingRecommended;
+  const isLoading = !firestore || isLoadingTrending || isLoadingRecent || isLoadingRecommended;
 
 
   return (
