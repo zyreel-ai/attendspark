@@ -7,7 +7,6 @@ import Logo from '@/components/logo';
 import { useAuth } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 import { useEffect } from 'react';
-import { useUser } from '@/firebase/auth/use-user';
 import { useRouter } from 'next/navigation';
 import { useAuthUser } from '@/firebase/provider';
 

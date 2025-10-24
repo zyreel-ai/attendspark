@@ -29,6 +29,8 @@ import { useToast } from '@/hooks/use-toast';
 import { createUserProfile } from '@/firebase/auth/user-profile';
 import { useFirestore } from '@/firebase';
 import { Loader2 } from 'lucide-react';
+import { useEffect } from 'react';
+import { useAuthUser } from '@/firebase/provider';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -41,6 +43,7 @@ export default function RegisterPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const { user: authUser, isUserLoading } = useAuthUser();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -53,6 +56,13 @@ export default function RegisterPage() {
 
   const { isSubmitting } = form.formState;
 
+  useEffect(() => {
+    if (authUser && !authUser.isAnonymous) {
+      router.push('/dashboard');
+    }
+  }, [authUser, router]);
+
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
       const userCredential = await createUserWithEmailAndPassword(
@@ -62,7 +72,7 @@ export default function RegisterPage() {
       );
       const user = userCredential.user;
 
-      if (user) {
+      if (user && firestore) {
         await createUserProfile(firestore, user.uid, {
           name: values.name,
           email: values.email,
@@ -81,6 +91,14 @@ export default function RegisterPage() {
         description: error.message,
       });
     }
+  }
+
+  if (isUserLoading || (authUser && !authUser.isAnonymous)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
   }
 
   return (

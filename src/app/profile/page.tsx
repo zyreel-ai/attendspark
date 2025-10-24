@@ -59,8 +59,8 @@ export default function ProfilePage() {
   const handleLogout = async () => {
     if (auth) {
       await auth.signOut();
+      router.push('/');
     }
-    router.push('/');
   };
 
   if (isUserLoading || isLoadingUploads || isLoadingSaved) {
@@ -85,6 +85,8 @@ export default function ProfilePage() {
       </DashboardLayout>
     );
   }
+  
+  const joinedDate = userProfile.joinedDate?.toDate ? userProfile.joinedDate.toDate() : (userProfile.joinedDate ? new Date(userProfile.joinedDate) : new Date());
 
   return (
     <DashboardLayout>
@@ -173,7 +175,7 @@ export default function ProfilePage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {new Date(userProfile.joinedDate?.toDate ? userProfile.joinedDate.toDate() : userProfile.joinedDate).toLocaleDateString()}
+                {joinedDate.toLocaleDateString()}
               </div>
             </CardContent>
           </Card>

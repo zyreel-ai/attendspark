@@ -55,12 +55,17 @@ export default function LoginPage() {
     if (user && !user.isAnonymous) {
       router.push('/dashboard');
     }
-  }, [user, isUserLoading, router]);
+  }, [user, router]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
       initiateEmailSignIn(auth, values.email, values.password);
-      // The onAuthStateChanged listener will handle the redirect.
+      // The onAuthStateChanged listener in FirebaseProvider will handle state change
+      // and the useEffect above will handle the redirect.
+       toast({
+        title: 'Signing In...',
+        description: 'You will be redirected shortly.',
+      });
     } catch (error: any) {
       toast({
         variant: 'destructive',
