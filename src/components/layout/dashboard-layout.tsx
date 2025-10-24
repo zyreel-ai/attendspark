@@ -25,7 +25,7 @@ import {
 import {
   Home,
   Menu,
-  Upload,
+  Plus,
   Bookmark,
   User as UserIcon,
   LogOut,
@@ -41,7 +41,7 @@ import { useAuth } from "@/firebase";
 
 const sidebarNavItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
-  { href: "/upload", icon: Upload, label: "Upload Notes" },
+  { href: "/upload", icon: Plus, label: "Upload Notes" },
   { href: "/saved", icon: Bookmark, label: "Saved Notes" },
   { href: "/profile", icon: UserIcon, label: "Profile" },
 ];
@@ -177,7 +177,7 @@ export default function DashboardLayout({
                 <DropdownMenuLabel>{user.name || "User"}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link href="/profile"><Settings className="mr-2 h-4 w-4" />Profile</Link>
+                  <Link href="/profile"><UserIcon className="mr-2 h-4 w-4" />Profile</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>

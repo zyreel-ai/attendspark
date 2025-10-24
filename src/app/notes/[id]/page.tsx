@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Download, Bookmark, Calendar, User, MessageCircle, Send, Loader2, Share2, Trash2 } from "lucide-react";
+import { Download, Bookmark, Calendar, User, MessageCircle, Send, Loader2, ShareSquare, Trash2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ShareDialog } from "@/components/share-dialog";
@@ -245,7 +245,7 @@ export default function NotePreviewPage() {
                     <span className="hidden sm:inline-block ml-2">{isSaved ? "Saved" : "Save"}</span>
                   </Button>
                   <ShareDialog noteId={note.id}>
-                    <Button variant="outline" className="flex-1"><Share2 /> <span className="hidden sm:inline-block ml-2">Share</span></Button>
+                    <Button variant="outline" className="flex-1"><ShareSquare /> <span className="hidden sm:inline-block ml-2">Share</span></Button>
                   </ShareDialog>
               </CardContent>
             </Card>

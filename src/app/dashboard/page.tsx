@@ -2,7 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Upload, Loader2 } from "lucide-react";
+import { Search, Plus, Loader2 } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { NoteCard } from "@/components/note-card";
 import Link from "next/link";
@@ -106,7 +106,7 @@ export default function DashboardPage() {
 
         <Button asChild className="fixed bottom-8 right-8 h-16 w-16 rounded-full shadow-2xl bg-accent hover:bg-accent/90">
           <Link href="/upload">
-            <Upload className="h-6 w-6" />
+            <Plus className="h-6 w-6" />
             <span className="sr-only">Upload Note</span>
           </Link>
         </Button>

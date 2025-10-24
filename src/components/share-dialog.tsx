@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Share2, Copy, Check } from "lucide-react";
+import { ShareSquare, Copy, Check } from "lucide-react";
 import React, { useState } from "react";
 
 const ShareIcon = ({ children }: { children: React.ReactNode }) => (
@@ -59,7 +59,7 @@ export function ShareDialog({ noteId, children }: { noteId: string, children: Re
   return (
     <Dialog>
       <DialogTrigger asChild>
-        {children || <Button variant="outline"><Share2 className="mr-2 h-4 w-4" /> Share</Button>}
+        {children || <Button variant="outline"><ShareSquare className="mr-2 h-4 w-4" /> Share</Button>}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>

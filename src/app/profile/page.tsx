@@ -9,7 +9,7 @@ import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/provider';
 import type { Note, FavoriteNote } from '@/lib/placeholder-data';
 import {
-  Upload,
+  Plus,
   Bookmark,
   Calendar,
   Edit,
@@ -152,7 +152,7 @@ export default function ProfilePage() {
               <CardTitle className="text-sm font-medium">
                 Notes Uploaded
               </CardTitle>
-              <Upload className="h-4 w-4 text-muted-foreground" />
+              <Plus className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{userUploads?.length || 0}</div>

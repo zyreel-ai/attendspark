@@ -24,7 +24,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Upload } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -231,7 +231,7 @@ export default function UploadForm() {
                 </>
               ) : (
                 <>
-                  <Upload className="mr-2 h-4 w-4" /> Upload Note
+                  <Plus className="mr-2 h-4 w-4" /> Upload Note
                 </>
               )}
             </Button>
