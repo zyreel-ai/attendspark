@@ -50,7 +50,7 @@ export default function WelcomePage() {
           <BookOpen className="h-16 w-16 rotate-12 transform text-secondary-foreground/30" />
         </div>
         <h1 className="text-5xl font-bold font-headline tracking-tight text-foreground md:text-6xl">
-          Welcome to studyconnect
+          Welcome to students notes
         </h1>
         <p className="mt-4 max-w-xl text-lg text-slate-600 md:text-xl">
           Upload, Search & Share Notes Instantly
@@ -65,7 +65,7 @@ export default function WelcomePage() {
         </div>
       </main>
       <footer className="text-center text-sm text-muted-foreground">
-        © {new Date().getFullYear()} studyconnect. All rights reserved.
+        © {new Date().getFullYear()} students notes. All rights reserved.
       </footer>
     </div>
   );

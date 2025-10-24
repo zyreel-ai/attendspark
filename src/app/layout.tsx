@@ -5,7 +5,7 @@ import { FirebaseClientProvider } from '@/firebase';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 export const metadata: Metadata = {
-  title: 'studyconnect',
+  title: 'students notes',
   description: 'Upload, Search & Share Notes Instantly',
 };
 

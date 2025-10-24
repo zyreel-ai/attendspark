@@ -94,7 +94,7 @@ export default function LoginPage() {
             <CardDescription>
               Enter your email below to login to your account
             </CardDescription>
-          </Header>
+          </CardHeader>
           <CardContent>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
