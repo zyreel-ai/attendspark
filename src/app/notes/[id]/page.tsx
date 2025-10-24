@@ -8,15 +8,19 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Download, Bookmark, Calendar, User, MessageCircle, Send, Loader2, ShareSquare, Trash2 } from "lucide-react";
+import { Download, Bookmark, Calendar, User, MessageCircle, Send, Loader2, ShareSquare, Trash2, Eye } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ShareDialog } from "@/components/share-dialog";
 import { useCollection, useDoc, useFirestore } from "@/firebase";
-import { doc, collection, addDoc, serverTimestamp, increment, updateDoc, deleteDoc, query, where } from "firebase/firestore";
+import { doc, collection, addDoc, serverTimestamp, increment, updateDoc, deleteDoc, query, where, getDocs } from "firebase/firestore";
 import { useMemoFirebase, useAuthUser } from "@/firebase/provider";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+
+const isImageFile = (url: string) => {
+    return /\.(jpg|jpeg|png|gif)$/i.test(url);
+}
 
 export default function NotePreviewPage() {
   const params = useParams();
@@ -37,6 +41,12 @@ export default function NotePreviewPage() {
     [firestore, id]
   );
   
+  useEffect(() => {
+    if (noteRef) {
+        updateDoc(noteRef, { viewCount: increment(1) }).catch(console.error);
+    }
+  }, [noteRef])
+
   const commentsCollectionRef = useMemoFirebase(
     () => (noteRef ? collection(noteRef, "comments") : null),
     [noteRef]
@@ -114,8 +124,6 @@ export default function NotePreviewPage() {
         try {
             const favDocRef = doc(firestore, "users", currentUser.uid, "favoriteNotes", favoriteNoteId);
             await deleteDoc(favDocRef);
-            setIsSaved(false);
-            setFavoriteNoteId(null);
             toast({ title: "Unsaved", description: "Note removed from your library." });
         } catch (error) {
             console.error("Error unsaving note:", error);
@@ -124,15 +132,13 @@ export default function NotePreviewPage() {
     } else {
         // Save
         try {
-            const favDoc = await addDoc(favoriteNotesCollectionRef, {
+            await addDoc(favoriteNotesCollectionRef, {
                 noteId: note.id,
                 title: note.title,
                 subjectName: note.subjectName,
                 thumbnailUrl: note.thumbnailUrl,
                 saveDate: serverTimestamp()
             });
-            setIsSaved(true);
-            setFavoriteNoteId(favDoc.id);
             toast({ title: "Saved!", description: "Note added to your library." });
         } catch (error) {
             console.error("Error saving note:", error);
@@ -142,11 +148,27 @@ export default function NotePreviewPage() {
   };
 
   const handleDeleteNote = async () => {
-    if (!isOwner || !noteRef) return;
+    if (!isOwner || !noteRef || !firestore) return;
     setIsDeleting(true);
     try {
+      // Also delete from anyone's saved notes
+      const favNotesQuery = query(collection(firestore, 'users'), where('favoriteNotes.noteId', '==', noteRef.id));
+      const querySnapshot = await getDocs(favNotesQuery);
+      const batch = writeBatch(firestore);
+      querySnapshot.forEach(userDoc => {
+          const userFavNotesRef = collection(userDoc.ref, 'favoriteNotes');
+          const userFavNoteQuery = query(userFavNotesRef, where('noteId', '==', noteRef.id));
+          getDocs(userFavNoteQuery).then(favsSnapshot => {
+              favsSnapshot.forEach(favDoc => {
+                  batch.delete(favDoc.ref);
+              })
+          })
+      });
+      await batch.commit();
+
+
       await deleteDoc(noteRef);
-      toast({ title: "Note Deleted", description: "The note has been removed." });
+      toast({ title: "Note Deleted", description: "The note has been permanently removed." });
       router.push('/profile');
     } catch (error) {
       console.error("Error deleting note:", error);
@@ -171,6 +193,7 @@ export default function NotePreviewPage() {
   }
 
   const formattedUploadDate = note.uploadDate?.toDate ? note.uploadDate.toDate().toLocaleDateString() : new Date(note.uploadDate).toLocaleDateString();
+  const fileIsImage = isImageFile(note.fileUrl);
 
   return (
     <DashboardLayout showBackButton>
@@ -180,7 +203,10 @@ export default function NotePreviewPage() {
             
             {/* Note Header */}
             <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold font-headline leading-tight tracking-tight">{note.title}</h1>
+                <div className="flex justify-between items-start">
+                    <h1 className="text-3xl font-bold font-headline leading-tight tracking-tight">{note.title}</h1>
+                    {note.status === 'draft' && <Badge variant="outline">Draft</Badge>}
+                </div>
                 <Badge variant="secondary" className="w-fit">{note.subjectName}</Badge>
             </div>
 
@@ -188,13 +214,22 @@ export default function NotePreviewPage() {
             <Card className="overflow-hidden">
                 <CardContent className="p-0">
                     <div className="w-full aspect-[16/9] bg-muted rounded-lg flex items-center justify-center border relative">
-                        <Image
-                        alt={`Preview of ${note.title}`}
-                        className="object-contain"
-                        fill
-                        src={note.fileUrl}
-                        data-ai-hint={note.thumbnailImageHint}
-                        />
+                        {fileIsImage ? (
+                             <Image
+                                alt={`Preview of ${note.title}`}
+                                className="object-contain"
+                                fill
+                                src={note.fileUrl}
+                                data-ai-hint={note.thumbnailImageHint}
+                                />
+                        ): (
+                            <div className="text-center text-muted-foreground p-8">
+                                <p className='font-bold text-lg'>No preview available for this file type.</p>
+                                <Button onClick={handleDownload} className="mt-4">
+                                    <Download className="mr-2 h-4 w-4"/> Download File
+                                </Button>
+                            </div>
+                        )}
                     </div>
                 </CardContent>
             </Card>
@@ -298,6 +333,14 @@ export default function NotePreviewPage() {
                         <div>
                             <p className="text-muted-foreground">Downloads</p>
                             <p className="font-semibold">{note.downloadCount}</p>
+                        </div>
+                    </div>
+                     <Separator />
+                    <div className="flex items-center gap-3">
+                        <Eye className="h-5 w-5 text-muted-foreground" />
+                        <div>
+                            <p className="text-muted-foreground">Views</p>
+                            <p className="font-semibold">{note.viewCount}</p>
                         </div>
                     </div>
                 </CardContent>

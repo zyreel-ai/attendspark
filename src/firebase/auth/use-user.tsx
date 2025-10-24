@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useDoc, useFirestore, useAuthUser, useMemoFirebase } from '@/firebase';
-import { doc, type DocumentData } from 'firebase/firestore';
+import { doc, type DocumentData, Timestamp } from 'firebase/firestore';
 import type { User as FirebaseUser } from 'firebase/auth';
 
 // This is the shape of the user profile data stored in Firestore.
@@ -10,7 +10,7 @@ export interface UserProfile {
   id: string;
   name: string;
   email: string;
-  joinedDate: any; // Can be Timestamp or Date
+  joinedDate: Timestamp; // Standardize on Firestore Timestamp
   photoURL?: string;
   bio?: string;
   college?: string;
@@ -42,51 +42,55 @@ export function useUser(): UseUserResult {
     userError: authError,
   } = useAuthUser();
 
-  // Create a memoized document reference to the user's profile in Firestore.
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !authUser) return null;
     return doc(firestore, 'users', authUser.uid);
   }, [firestore, authUser]);
 
-  // Use the useDoc hook to fetch the user profile data.
   const {
     data: userProfile,
     isLoading: isProfileLoading,
     error: profileError,
   } = useDoc<UserProfile>(userProfileRef);
 
-  // Combine the auth user and profile data, giving precedence to profile data.
   const combinedUser = useMemo((): CombinedUser | null => {
-    if (!authUser) return null;
+    // If we are loading auth or profile, and don't have a user yet, we are not ready.
+    if (!authUser || (isProfileLoading && !userProfile) ) {
+        return null;
+    }
     
-    // If we have a profile, combine it with auth data
+    // Once we have an auth user, we can create a base object.
+    const baseUser = {
+      id: authUser.uid,
+      isAnonymous: authUser.isAnonymous,
+      name: authUser.displayName || 'Anonymous User',
+      email: authUser.email || '',
+      photoURL: authUser.photoURL || undefined,
+      joinedDate: authUser.metadata.creationTime ? Timestamp.fromDate(new Date(authUser.metadata.creationTime)) : Timestamp.now(),
+    };
+
+    // If the profile has loaded, merge it, giving profile data precedence.
     if (userProfile) {
       return {
+        ...baseUser,
         ...userProfile,
-        isAnonymous: authUser.isAnonymous,
-        // Ensure name and email from profile take precedence
-        name: userProfile.name || authUser.displayName || 'Anonymous',
-        email: userProfile.email || authUser.email || '',
-        photoURL: userProfile.photoURL || authUser.photoURL || undefined,
+        name: userProfile.name || baseUser.name,
+        email: userProfile.email || baseUser.email,
+        photoURL: userProfile.photoURL || baseUser.photoURL,
       };
     }
 
-    // If there's no profile yet (e.g., during sign-up), create a fallback from auth data.
-    return {
-      id: authUser.uid,
-      name: authUser.displayName || 'Anonymous User',
-      email: authUser.email || '',
-      joinedDate: authUser.metadata.creationTime
-        ? new Date(authUser.metadata.creationTime)
-        : new Date(),
-      isAnonymous: authUser.isAnonymous,
-      photoURL: authUser.photoURL || undefined,
-    };
-  }, [authUser, userProfile]);
+    // If profile is not loaded yet but we have an auth user, return the base representation.
+    // This prevents UI flicker where the user temporarily has no name.
+    return baseUser as CombinedUser;
+
+  }, [authUser, userProfile, isProfileLoading]);
 
   return {
     user: combinedUser,
-    isUserLoading: isAuthLoading || isProfileLoading,
+    // The overall loading state is true if we are loading auth OR if we are loading the profile
+    // and haven't got a combined user object yet.
+    isUserLoading: isAuthLoading || (isProfileLoading && !combinedUser),
     userError: authError || profileError,
   };
 }

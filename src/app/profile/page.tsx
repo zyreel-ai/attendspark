@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useFirestore, useUser } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/provider';
-import type { Note } from '@/lib/placeholder-data';
+import type { Note, FavoriteNote } from '@/lib/placeholder-data';
 import {
   Plus,
   Bookmark,
@@ -18,10 +18,12 @@ import {
   BookCopy,
   Lightbulb,
   Trash2,
+  Send,
 } from 'lucide-react';
 import Link from 'next/link';
-import { collection, query, where, doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
 
 export default function ProfilePage() {
   const { user: userProfile, isUserLoading } = useUser();
@@ -47,15 +49,15 @@ export default function ProfilePage() {
     [firestore, userProfile]
   );
 
-  const { data: userUploads, isLoading: isLoadingUploads } =
-    useCollection<Note>(userNotesQuery);
+  const { data: userUploads, isLoading: isLoadingUploads, setData: setUserUploads } = useCollection<Note>(userNotesQuery);
 
-  const { data: savedNotes, isLoading: isLoadingSaved } = useCollection<any>(savedNotesQuery);
+  const { data: savedNotes, isLoading: isLoadingSaved } = useCollection<FavoriteNote>(savedNotesQuery);
 
   const handleDeleteNote = async (noteId: string) => {
     if (!firestore) return;
     try {
       await deleteDoc(doc(firestore, 'notes', noteId));
+      setUserUploads(prev => prev?.filter(note => note.id !== noteId) || null);
       toast({
         title: 'Note Deleted',
         description: 'The note has been successfully removed.',
@@ -69,6 +71,22 @@ export default function ProfilePage() {
       });
     }
   };
+
+  const handlePublishNote = async (noteId: string) => {
+      if (!firestore) return;
+      try {
+          const noteRef = doc(firestore, 'notes', noteId);
+          await updateDoc(noteRef, { status: 'published' });
+           setUserUploads(prev => prev?.map(note => note.id === noteId ? {...note, status: 'published'} : note) || null);
+          toast({
+              title: 'Note Published!',
+              description: 'Your note is now visible to everyone.'
+          })
+      } catch (error) {
+          console.error("Error publishing note:", error);
+          toast({ title: 'Error', description: 'Could not publish note.', variant: 'destructive'})
+      }
+  }
 
   if (isUserLoading || isLoadingUploads || isLoadingSaved) {
     return (
@@ -109,7 +127,7 @@ export default function ProfilePage() {
                   alt={userProfile.name}
                 />
                 <AvatarFallback className="text-4xl">
-                  {userProfile.name.charAt(0)}
+                  {userProfile.name.charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 text-center md:text-left mt-4 md:mt-16">
@@ -199,21 +217,27 @@ export default function ProfilePage() {
                       key={note.id}
                       className="flex items-center justify-between p-4 hover:bg-muted/50"
                     >
-                      <div className="flex-1 overflow-hidden">
+                      <div className="flex-1 overflow-hidden flex items-center gap-4">
                         <Link
                           href={`/notes/${note.id}`}
-                          className="font-semibold hover:underline truncate"
+                          className="font-semibold hover:underline truncate flex-1"
                         >
                           {note.title}
                         </Link>
-                        <p className="text-sm text-muted-foreground">
-                          {note.subjectName} - Uploaded on{' '}
-                          {new Date(note.uploadDate?.toDate ? note.uploadDate.toDate() : note.uploadDate).toLocaleDateString()}
-                        </p>
+                        {note.status === 'draft' ? (
+                            <Badge variant="outline">Draft</Badge>
+                        ) : (
+                            <Badge variant="secondary">Published</Badge>
+                        )}
                       </div>
                       <div className="flex items-center gap-2 ml-4">
-                        <Button variant="outline" size="sm" asChild>
-                          <Link href={`/notes/${note.id}`}>View</Link>
+                        {note.status === 'draft' && (
+                            <Button variant="outline" size="sm" onClick={() => handlePublishNote(note.id)}>
+                                <Send className="h-4 w-4 mr-2"/> Publish
+                            </Button>
+                        )}
+                        <Button variant="ghost" size="icon" asChild>
+                          <Link href={`/notes/${note.id}`}><Edit className="h-4 w-4" /></Link>
                         </Button>
                          <Button variant="destructive" size="icon" onClick={() => handleDeleteNote(note.id)}>
                             <Trash2 className="h-4 w-4" />
@@ -226,6 +250,9 @@ export default function ProfilePage() {
               ) : (
                 <div className="p-8 text-center text-muted-foreground">
                   You haven&apos;t uploaded any notes yet.
+                   <Button asChild className="mt-4 block mx-auto">
+                    <Link href="/upload">Upload your first note</Link>
+                   </Button>
                 </div>
               )}
             </CardContent>

@@ -12,7 +12,6 @@ import React, {
 import { FirebaseApp } from 'firebase/app';
 import { Firestore } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
-import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 interface FirebaseProviderProps {
   children: ReactNode;
@@ -111,7 +110,6 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   return (
     <FirebaseContext.Provider value={firebaseContextValue}>
       <AuthContext.Provider value={authContextValue}>
-        <FirebaseErrorListener />
         {children}
       </AuthContext.Provider>
     </FirebaseContext.Provider>

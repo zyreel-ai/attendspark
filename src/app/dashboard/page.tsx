@@ -6,7 +6,7 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { NoteCard } from "@/components/note-card";
 import Link from "next/link";
 import { useCollection, useFirestore } from "@/firebase";
-import { collection, limit, query, orderBy } from "firebase/firestore";
+import { collection, limit, query, orderBy, where } from "firebase/firestore";
 import type { Note } from "@/lib/placeholder-data";
 import { useMemoFirebase } from "@/firebase/provider";
 
@@ -18,10 +18,11 @@ export default function DashboardPage() {
     [firestore]
   );
   
-  const trendingQuery = useMemoFirebase(() => (notesCollectionRef ? query(notesCollectionRef, orderBy('downloadCount', 'desc'), limit(4)) : null), [notesCollectionRef]);
-  const recentQuery = useMemoFirebase(() => (notesCollectionRef ? query(notesCollectionRef, orderBy('uploadDate', 'desc'), limit(4)) : null), [notesCollectionRef]);
-  // Simple recommendation logic for now
-  const recommendedQuery = useMemoFirebase(() => (notesCollectionRef ? query(notesCollectionRef, orderBy('downloadCount', 'asc'), limit(4)) : null), [notesCollectionRef]);
+  const publishedNotesQuery = useMemoFirebase(() => (notesCollectionRef ? query(notesCollectionRef, where('status', '==', 'published')) : null), [notesCollectionRef]);
+
+  const trendingQuery = useMemoFirebase(() => (publishedNotesQuery ? query(publishedNotesQuery, orderBy('downloadCount', 'desc'), limit(4)) : null), [publishedNotesQuery]);
+  const recentQuery = useMemoFirebase(() => (publishedNotesQuery ? query(publishedNotesQuery, orderBy('uploadDate', 'desc'), limit(4)) : null), [publishedNotesQuery]);
+  const recommendedQuery = useMemoFirebase(() => (publishedNotesQuery ? query(publishedNotesQuery, orderBy('viewCount', 'desc'), limit(4)) : null), [publishedNotesQuery]);
 
 
   const { data: trendingNotes, isLoading: isLoadingTrending } = useCollection<Note>(trendingQuery);

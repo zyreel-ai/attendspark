@@ -24,7 +24,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus } from 'lucide-react';
+import { Loader2, Plus, ArrowUp, Send, FileCheck } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -35,6 +35,7 @@ import {
 import { useFirestore } from '@/firebase';
 import { useUser } from '@/firebase/auth/use-user';
 import { useRouter } from 'next/navigation';
+import { Switch } from './ui/switch';
 
 const formSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters.'),
@@ -48,25 +49,14 @@ const formSchema = z.object({
     .min(10, 'Description must be at least 10 characters.')
     .max(200, 'Description must be at most 200 characters.'),
   file: z.any().refine((files) => files?.length === 1, 'File is required.'),
+  isDraft: z.boolean().default(false),
 });
 
-const uploadFile = async (file: File, userId: string): Promise<string> => {
-    const storage = getStorage();
-    const storageRef = ref(storage, `notes/${userId}/${Date.now()}_${file.name}`);
-    
-    await uploadBytes(storageRef, file);
-    const downloadURL = await getDownloadURL(storageRef);
-    
-    return downloadURL;
-};
-
 export default function UploadForm() {
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user } = useUser();
   const router = useRouter();
-
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -75,8 +65,11 @@ export default function UploadForm() {
       subject: '',
       semester: 1,
       description: '',
+      isDraft: false,
     },
   });
+  
+  const { isSubmitting } = form.formState;
 
   const fileRef = form.register('file');
 
@@ -90,8 +83,6 @@ export default function UploadForm() {
       return;
     }
     
-    setIsSubmitting(true);
-
     const file = values.file[0];
     if (!file) {
       toast({
@@ -99,21 +90,26 @@ export default function UploadForm() {
         description: 'No file selected.',
         variant: 'destructive',
       });
-      setIsSubmitting(false);
       return;
     }
 
     try {
-        const fileUrl = await uploadFile(file, user.id);
-
+        // Step 1: Upload the file to Firebase Storage
+        const storage = getStorage();
+        const storageRef = ref(storage, `notes/${user.id}/${Date.now()}_${file.name}`);
+        await uploadBytes(storageRef, file);
+        const fileUrl = await getDownloadURL(storageRef);
+        
+        // Step 2: Add the note metadata to Firestore
         const notesCollectionRef = collection(firestore, 'notes');
-        await addDoc(notesCollectionRef, {
+        const docRef = await addDoc(notesCollectionRef, {
             title: values.title,
             subjectName: values.subject,
             semester: values.semester,
             description: values.description,
             fileUrl: fileUrl,
-            thumbnailUrl: 'https://picsum.photos/seed/notethumb/400/225',
+            // A simple thumbnail for now. This could be a generated image in a real app.
+            thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/225`,
             thumbnailImageHint: 'note document',
             uploadDate: serverTimestamp(),
             downloadCount: 0,
@@ -121,26 +117,24 @@ export default function UploadForm() {
             uploaderId: user.id,
             uploaderName: user.name,
             uploaderAvatar: user.photoURL || '',
-            status: 'published',
+            status: values.isDraft ? 'draft' : 'published',
         });
 
         toast({
             title: 'Success!',
-            description: 'Your note has been uploaded.',
+            description: `Your note "${values.title}" has been uploaded.`,
         });
         
-        router.push(`/dashboard`);
+        router.push(`/notes/${docRef.id}`);
         form.reset();
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Upload failed:', error);
       toast({
         title: 'Upload Error',
-        description: 'Could not upload the note. Please try again.',
+        description: error.message || 'Could not upload the note. Please try again.',
         variant: 'destructive',
       });
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
@@ -235,6 +229,28 @@ export default function UploadForm() {
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="isDraft"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                  <div className="space-y-0.5">
+                    <FormLabel>Save as Draft</FormLabel>
+                    <FormDescription>
+                      If checked, the note will only be visible to you on your profile.
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
             <Button
               type="submit"
               disabled={isSubmitting}
@@ -246,7 +262,7 @@ export default function UploadForm() {
                 </>
               ) : (
                 <>
-                  <Plus className="mr-2 h-4 w-4" /> Upload Note
+                  <FileCheck className="mr-2 h-4 w-4" /> Publish Note
                 </>
               )}
             </Button>

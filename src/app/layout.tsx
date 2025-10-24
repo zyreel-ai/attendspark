@@ -23,7 +23,6 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <FirebaseClientProvider>
-          <FirebaseErrorListener />
           {children}
         </FirebaseClientProvider>
         <Toaster />

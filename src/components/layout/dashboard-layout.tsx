@@ -173,7 +173,7 @@ export default function DashboardLayout({
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar className="h-8 w-8">
                       <AvatarImage src={user.photoURL || undefined} alt={user.name} />
-                      <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
+                      <AvatarFallback>{user.name ? user.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
                 </Button>
