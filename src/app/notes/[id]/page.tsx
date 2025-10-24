@@ -1,20 +1,22 @@
 'use client';
 
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Note } from "@/lib/placeholder-data";
+import { Note, Comment, FavoriteNote } from "@/lib/placeholder-data";
 import { notFound, useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Download, Bookmark, Calendar, User, MessageCircle, Send, Loader2, Share2, ArrowLeft } from "lucide-react";
+import { Download, Bookmark, Calendar, User, MessageCircle, Send, Loader2, Share2, Trash2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ShareDialog } from "@/components/share-dialog";
-import { useDoc, useFirestore } from "@/firebase";
-import { doc } from "firebase/firestore";
+import { useCollection, useDoc, useFirestore } from "@/firebase";
+import { doc, collection, addDoc, serverTimestamp, increment, updateDoc, deleteDoc, query, where, getDocs } from "firebase/firestore";
 import { useMemoFirebase, useAuthUser } from "@/firebase/provider";
+import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function NotePreviewPage() {
   const params = useParams();
@@ -22,13 +24,120 @@ export default function NotePreviewPage() {
   const { id } = params;
   const firestore = useFirestore();
   const { user: currentUser } = useAuthUser();
+  const { toast } = useToast();
+
+  const [commentText, setCommentText] = useState("");
+  const [isCommenting, setIsCommenting] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [favoriteNoteId, setFavoriteNoteId] = useState<string | null>(null);
 
   const noteRef = useMemoFirebase(
     () => (firestore && id ? doc(firestore, "notes", id as string) : null),
     [firestore, id]
   );
   
+  const commentsCollectionRef = useMemoFirebase(
+    () => (noteRef ? collection(noteRef, "comments") : null),
+    [noteRef]
+  );
+
+  const favoriteNotesCollectionRef = useMemoFirebase(
+    () => (firestore && currentUser ? collection(firestore, "users", currentUser.uid, "favoriteNotes") : null),
+    [firestore, currentUser]
+  );
+
   const { data: note, isLoading: isLoadingNote } = useDoc<Note>(noteRef);
+  const { data: comments, isLoading: isLoadingComments } = useCollection<Comment>(commentsCollectionRef);
+  
+  useEffect(() => {
+    if (!favoriteNotesCollectionRef || !note) return;
+    const q = query(favoriteNotesCollectionRef, where("noteId", "==", note.id));
+    getDocs(q).then((snapshot) => {
+      if (!snapshot.empty) {
+        setIsSaved(true);
+        setFavoriteNoteId(snapshot.docs[0].id);
+      } else {
+        setIsSaved(false);
+        setFavoriteNoteId(null);
+      }
+    });
+  }, [favoriteNotesCollectionRef, note]);
+
+
+  const handlePostComment = async () => {
+    if (!commentText.trim() || !currentUser || !commentsCollectionRef) return;
+    setIsCommenting(true);
+    try {
+      await addDoc(commentsCollectionRef, {
+        text: commentText,
+        authorId: currentUser.uid,
+        authorName: currentUser.displayName,
+        authorAvatar: currentUser.photoURL || '',
+        createdAt: serverTimestamp()
+      });
+      setCommentText("");
+    } catch (error) {
+      console.error("Error posting comment:", error);
+      toast({ title: "Error", description: "Could not post comment.", variant: "destructive" });
+    } finally {
+      setIsCommenting(false);
+    }
+  };
+  
+  const handleDownload = async () => {
+    if (!note || !noteRef) return;
+    try {
+      // In a real scenario, you'd use a service worker for offline or more robust downloads.
+      // For now, we'll just open the file URL.
+      window.open(note.fileUrl, '_blank');
+      await updateDoc(noteRef, {
+        downloadCount: increment(1)
+      });
+      toast({ title: "Downloading...", description: "Your download will begin shortly." });
+    } catch (error) {
+      console.error("Error downloading file:", error);
+      toast({ title: "Error", description: "Could not download the file.", variant: "destructive" });
+    }
+  };
+
+  const handleSaveToggle = async () => {
+    if (!currentUser || !note || !favoriteNotesCollectionRef || !firestore) {
+        toast({ title: "Please log in", description: "You need to be logged in to save notes.", variant: "destructive" });
+        return;
+    }
+
+    if (isSaved && favoriteNoteId) {
+        // Unsave
+        try {
+            const favDocRef = doc(firestore, "users", currentUser.uid, "favoriteNotes", favoriteNoteId);
+            await deleteDoc(favDocRef);
+            setIsSaved(false);
+            setFavoriteNoteId(null);
+            toast({ title: "Unsaved", description: "Note removed from your library." });
+        } catch (error) {
+            console.error("Error unsaving note:", error);
+            toast({ title: "Error", description: "Could not remove note from library.", variant: "destructive" });
+        }
+    } else {
+        // Save
+        try {
+            const favDoc = await addDoc(favoriteNotesCollectionRef, {
+                noteId: note.id,
+                title: note.title,
+                subjectName: note.subjectName,
+                thumbnailUrl: note.thumbnailUrl,
+                saveDate: serverTimestamp()
+            });
+            setIsSaved(true);
+            setFavoriteNoteId(favDoc.id);
+            toast({ title: "Saved!", description: "Note added to your library." });
+        } catch (error) {
+            console.error("Error saving note:", error);
+            toast({ title: "Error", description: "Could not save note.", variant: "destructive" });
+        }
+    }
+  };
+
 
   if (isLoadingNote) {
     return (
@@ -69,6 +178,7 @@ export default function NotePreviewPage() {
                         src={note.fileUrl}
                         width="1280"
                         data-ai-hint={note.thumbnailImageHint}
+                        unoptimized // Required for external URLs that are not in next.config.ts
                         />
                     </div>
                 </CardContent>
@@ -77,7 +187,7 @@ export default function NotePreviewPage() {
             {/* Comments Section */}
             <Card>
                 <CardHeader>
-                <CardTitle className="flex items-center gap-2"><MessageCircle /> Comments</CardTitle>
+                <CardTitle className="flex items-center gap-2"><MessageCircle /> Comments ({comments?.length || 0})</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                     {currentUser && !currentUser.isAnonymous && (
@@ -87,21 +197,38 @@ export default function NotePreviewPage() {
                                 <AvatarFallback>{currentUser.displayName?.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div className="w-full">
-                                <Textarea placeholder="Write a comment..." className="mb-2"/>
-                                <Button><Send className="mr-2 h-4 w-4" /> Post Comment</Button>
+                                <Textarea 
+                                  placeholder="Write a comment..." 
+                                  className="mb-2"
+                                  value={commentText}
+                                  onChange={(e) => setCommentText(e.target.value)}
+                                  disabled={isCommenting}
+                                />
+                                <Button onClick={handlePostComment} disabled={isCommenting || !commentText.trim()}>
+                                  {isCommenting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                                  Post Comment
+                                </Button>
                             </div>
                         </div>
                     )}
-                    {/* Example Comment */}
-                    <div className="flex gap-4">
-                        <Avatar>
-                            <AvatarFallback>J</AvatarFallback>
-                        </Avatar>
-                        <div>
-                            <p className="font-semibold">Jane Doe <span className="text-xs font-normal text-muted-foreground ml-2">2 days ago</span></p>
-                            <p>This is super helpful, thanks for sharing!</p>
-                        </div>
-                    </div>
+                    {isLoadingComments ? (
+                      <div className="flex items-center justify-center p-4"><Loader2 className="h-6 w-6 animate-spin"/></div>
+                    ) : comments && comments.length > 0 ? (
+                        comments.map(comment => (
+                          <div key={comment.id} className="flex gap-4">
+                              <Avatar>
+                                  <AvatarImage src={comment.authorAvatar} alt={comment.authorName}/>
+                                  <AvatarFallback>{comment.authorName.charAt(0)}</AvatarFallback>
+                              </Avatar>
+                              <div>
+                                  <p className="font-semibold">{comment.authorName} <span className="text-xs font-normal text-muted-foreground ml-2">{comment.createdAt?.toDate().toLocaleDateString()}</span></p>
+                                  <p>{comment.text}</p>
+                              </div>
+                          </div>
+                        ))
+                    ) : (
+                      <p className="text-center text-muted-foreground py-4">No comments yet. Be the first to share your thoughts!</p>
+                    )}
                 </CardContent>
             </Card>
         </div>
@@ -112,8 +239,11 @@ export default function NotePreviewPage() {
             {/* Actions Bar */}
             <Card>
               <CardContent className="p-4 grid grid-cols-3 gap-2">
-                  <Button variant="outline" className="flex-1"><Download /> <span className="hidden sm:inline-block ml-2">Download</span></Button>
-                  <Button variant="outline" className="flex-1"><Bookmark /> <span className="hidden sm:inline-block ml-2">Save</span></Button>
+                  <Button variant="outline" className="flex-1" onClick={handleDownload}><Download /> <span className="hidden sm:inline-block ml-2">Download</span></Button>
+                  <Button variant={isSaved ? "secondary" : "outline"} className="flex-1" onClick={handleSaveToggle}>
+                    <Bookmark className={isSaved ? "fill-current" : ""} /> 
+                    <span className="hidden sm:inline-block ml-2">{isSaved ? "Saved" : "Save"}</span>
+                  </Button>
                   <ShareDialog noteId={note.id}>
                     <Button variant="outline" className="flex-1"><Share2 /> <span className="hidden sm:inline-block ml-2">Share</span></Button>
                   </ShareDialog>

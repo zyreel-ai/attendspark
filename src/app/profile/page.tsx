@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth, useAuthUser, useFirestore, useUser } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/provider';
-import type { Note } from '@/lib/placeholder-data';
+import type { Note, FavoriteNote } from '@/lib/placeholder-data';
 import {
   Upload,
   Bookmark,
@@ -40,9 +40,21 @@ export default function ProfilePage() {
         : null,
     [firestore, authUser]
   );
+  
+  const savedNotesQuery = useMemoFirebase(
+    () =>
+      firestore && authUser
+        ? query(
+            collection(firestore, 'users', authUser.uid, 'favoriteNotes'),
+          )
+        : null,
+    [firestore, authUser]
+  );
 
   const { data: userUploads, isLoading: isLoadingUploads } =
     useCollection<Note>(userNotesQuery);
+
+  const { data: savedNotes, isLoading: isLoadingSaved } = useCollection<FavoriteNote>(savedNotesQuery);
 
   const handleLogout = async () => {
     if (auth) {
@@ -51,7 +63,7 @@ export default function ProfilePage() {
     router.push('/');
   };
 
-  if (isUserLoading || isLoadingUploads) {
+  if (isUserLoading || isLoadingUploads || isLoadingSaved) {
     return (
       <DashboardLayout>
         <div className="flex justify-center items-center h-full">
@@ -98,8 +110,10 @@ export default function ProfilePage() {
                 <p className="text-muted-foreground">{userProfile.email}</p>
               </div>
               <div className="flex gap-2 self-center md:self-start md:mt-6">
-                <Button variant="outline">
-                  <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                <Button variant="outline" asChild>
+                  <Link href="/profile/edit">
+                    <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                  </Link>
                 </Button>
                 <Button variant="destructive" onClick={handleLogout}>
                   <LogOut className="mr-2 h-4 w-4" /> Logout
@@ -148,8 +162,8 @@ export default function ProfilePage() {
               <Bookmark className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">0</div>
-               <p className="text-xs text-muted-foreground">Functionality coming soon</p>
+              <div className="text-2xl font-bold">{savedNotes?.length || 0}</div>
+               <p className="text-xs text-muted-foreground">Saved in your library</p>
             </CardContent>
           </Card>
           <Card>

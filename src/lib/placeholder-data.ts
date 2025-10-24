@@ -10,7 +10,7 @@ export type Uploader = {
 export type Note = {
   id: string;
   title: string;
-  subjectName: string; // Changed from subject to subjectName
+  subjectName: string; 
   semester: number;
   description: string;
   uploaderName: string; // Denormalized data
@@ -21,8 +21,26 @@ export type Note = {
   thumbnailUrl: string;
   thumbnailImageHint?: string; // Optional
   fileUrl: string; 
-  savedDate?: string;
 };
+
+export type FavoriteNote = {
+    id: string;
+    noteId: string;
+    saveDate: any;
+    title: string;
+    subjectName: string;
+    thumbnailUrl: string;
+}
+
+export type Comment = {
+  id: string;
+  text: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar: string;
+  createdAt: any;
+}
+
 
 const findImageData = (id: string) => {
     const imageData = PlaceHolderImages.find(img => img.id === id);
@@ -42,6 +60,6 @@ export const mockUser: Uploader = {
 // This mock data is becoming inconsistent with the Firestore data model.
 // It should be deprecated or updated to reflect the Note type accurately.
 // For now, it's used as a fallback in some components.
-export const mockNotes = [
+export const mockNotes: Note[] = [
   // ... mock data entries
 ];

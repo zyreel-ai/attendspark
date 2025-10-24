@@ -139,13 +139,21 @@
           "type": "string",
           "description": "Unique identifier for the FavoriteNote entity."
         },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the User who saved the note as a favorite. (Relationship: User 1:N FavoriteNote)"
-        },
         "noteId": {
           "type": "string",
-          "description": "Reference to the Note that was saved as a favorite. (Relationship: Note 1:N FavoriteNote)"
+          "description": "Reference to the Note that was saved as a favorite."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the saved note (denormalized)."
+        },
+        "subjectName": {
+          "type": "string",
+          "description": "Subject of the saved note (denormalized)."
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "Thumbnail URL of the saved note (denormalized)."
         },
         "saveDate": {
           "type": "string",
@@ -155,41 +163,46 @@
       },
       "required": [
         "id",
-        "userId",
         "noteId",
-        "saveDate"
+        "saveDate",
+        "title",
+        "subjectName",
+        "thumbnailUrl"
       ]
     },
-    "TrendingNote": {
+    "Comment": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "TrendingNote",
+      "title": "Comment",
       "type": "object",
-      "description": "Represents a trending note based on popularity.",
+      "description": "Represents a comment made by a user on a note.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the TrendingNote entity."
+          "description": "Unique identifier for the Comment."
         },
-        "noteId": {
+        "text": {
           "type": "string",
-          "description": "Reference to the Note that is trending. (Relationship: Note 1:N TrendingNote)"
+          "description": "The content of the comment."
         },
-        "trendingScore": {
-          "type": "number",
-          "description": "Score representing the popularity of the note."
-        },
-        "trendingDate": {
+        "authorId": {
           "type": "string",
-          "description": "Date when the note was identified as trending.",
+          "description": "The ID of the user who wrote the comment."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "The name of the user who wrote the comment."
+        },
+        "authorAvatar": {
+          "type": "string",
+          "description": "The avatar URL of the user who wrote the comment."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the comment was created.",
           "format": "date-time"
         }
       },
-      "required": [
-        "id",
-        "noteId",
-        "trendingScore",
-        "trendingDate"
-      ]
+      "required": ["id", "text", "authorId", "authorName", "createdAt"]
     }
   },
   "auth": {
@@ -205,15 +218,9 @@
         "definition": {
           "entityName": "User",
           "schema": {
-            "$ref": "#/backend/entities/User"
+            "$ref": "#/entities/User"
           },
-          "description": "Stores user profiles.  The 'userId' parameter corresponds to the Firebase Auth UID.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user, matching the Firebase Auth UID."
-            }
-          ]
+          "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
         }
       },
       {
@@ -221,35 +228,19 @@
         "definition": {
           "entityName": "Note",
           "schema": {
-            "$ref": "#/backend/entities/Note"
+            "$ref": "#/entities/Note"
           },
-          "description": "Stores all notes from all users for easy querying on the dashboard.",
-          "params": [
-            {
-              "name": "noteId",
-              "description": "The unique identifier for the note."
-            }
-          ]
+          "description": "Stores all notes from all users for easy querying on the dashboard."
         }
       },
       {
-        "path": "/users/{userId}/notes/{noteId}",
+        "path": "/notes/{noteId}/comments/{commentId}",
         "definition": {
-          "entityName": "Note",
+          "entityName": "Comment",
           "schema": {
-            "$ref": "#/backend/entities/Note"
+            "$ref": "#/entities/Comment"
           },
-          "description": "Stores notes uploaded by users. Includes denormalized 'userId' field for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user who owns the note."
-            },
-            {
-              "name": "noteId",
-              "description": "The unique identifier for the note."
-            }
-          ]
+          "description": "Stores comments for a specific note."
         }
       },
       {
@@ -257,38 +248,11 @@
         "definition": {
           "entityName": "FavoriteNote",
           "schema": {
-            "$ref": "#/backend/entities/FavoriteNote"
+            "$ref": "#/entities/FavoriteNote"
           },
-          "description": "Stores notes saved as favorites by users.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user who saved the note as a favorite."
-            },
-            {
-              "name": "favoriteNoteId",
-              "description": "The unique identifier for the favorite note entry."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/trendingNotes/{trendingNoteId}",
-        "definition": {
-          "entityName": "TrendingNote",
-          "schema": {
-            "$ref": "#/backend/entities/TrendingNote"
-          },
-          "description": "Stores trending notes based on popularity.",
-          "params": [
-            {
-              "name": "trendingNoteId",
-              "description": "The unique identifier for the trending note entry."
-            }
-          ]
+          "description": "Stores notes saved as favorites by users."
         }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to ensure security, scalability, and ease of debugging, adhering to the principles of Authorization Independence, Clarity of Intent, DBAC, and QAPs. User data is stored in `/users/{userId}`. Notes are stored in a top-level `/notes` collection for easy fetching on the main dashboard, and also nested under `/users/{userId}/notes/{noteId}` for displaying user-specific notes on their profile. This duplication supports different query patterns efficiently. Favorite notes are stored in `/users/{userId}/favoriteNotes/{favoriteNoteId}`. Trending notes are stored in `/trendingNotes/{trendingNoteId}`. This segregation allows for specific security rules for each data type and supports efficient list operations."
+    ]
   }
 }

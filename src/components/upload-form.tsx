@@ -9,7 +9,7 @@ import {
   collection,
   serverTimestamp,
 } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -32,7 +32,7 @@ import {
   CardHeader,
   CardTitle,
 } from './ui/card';
-import { useAuth, useFirestore } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { useUser } from '@/firebase/auth/use-user';
 import { useRouter } from 'next/navigation';
 
@@ -49,14 +49,15 @@ const formSchema = z.object({
   file: z.any().refine((files) => files?.length === 1, 'File is required.'),
 });
 
-// Mock function for storage. In a real app, you'd use Firebase Storage.
-const mockUploadFile = async (file: File) => {
-  // Simulate upload delay
-  await new Promise(resolve => setTimeout(resolve, 1500));
-  // In a real implementation, this would be a URL from Firebase Storage
-  return `https://picsum.photos/seed/${Math.random()}/1280/720`;
+const uploadFile = async (file: File, userId: string): Promise<string> => {
+    const storage = getStorage();
+    const storageRef = ref(storage, `notes/${userId}/${Date.now()}_${file.name}`);
+    
+    await uploadBytes(storageRef, file);
+    const downloadURL = await getDownloadURL(storageRef);
+    
+    return downloadURL;
 };
-
 
 export default function UploadForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -101,8 +102,7 @@ export default function UploadForm() {
     }
 
     try {
-        // This is a placeholder for actual file upload logic
-        const fileUrl = await mockUploadFile(file);
+        const fileUrl = await uploadFile(file, user.id);
 
         const notesCollectionRef = collection(firestore, 'notes');
         const newNoteDoc = await addDoc(notesCollectionRef, {
@@ -111,7 +111,10 @@ export default function UploadForm() {
             semester: values.semester,
             description: values.description,
             fileUrl: fileUrl,
-            thumbnailUrl: fileUrl, // Using same for simplicity
+            // For simplicity, we'll use a placeholder or the same file URL as a thumbnail.
+            // In a real app, you might generate a thumbnail using a cloud function.
+            thumbnailUrl: 'https://picsum.photos/seed/notethumb/400/225',
+            thumbnailImageHint: 'note document',
             uploadDate: serverTimestamp(),
             downloadCount: 0,
             uploaderId: user.id,
