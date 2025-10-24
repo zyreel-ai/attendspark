@@ -9,13 +9,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Download, Calendar, User, Bookmark, Eye } from "lucide-react";
 import { useAuthUser, useFirestore } from "@/firebase";
-import { doc, deleteDoc, addDoc, collection, serverTimestamp, getDoc, runTransaction } from "firebase/firestore";
+import { doc, deleteDoc, addDoc, collection, serverTimestamp, getDoc, runTransaction, query, where, getDocs } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
 type NoteCardProps = {
-  note: Note | FavoriteNote;
+  note: Partial<Note & FavoriteNote>;
   className?: string;
 };
 
@@ -25,41 +25,59 @@ export function NoteCard({ note: initialNote, className }: NoteCardProps) {
   const { toast } = useToast();
   const [note, setNote] = useState(initialNote);
   
-  const isFavoriteNote = (n: Note | FavoriteNote): n is FavoriteNote => 'noteId' in n;
+  const isFavoriteNote = (n: typeof initialNote): n is FavoriteNote => 'noteId' in n;
 
   const noteId = isFavoriteNote(note) ? note.noteId : note.id;
   
   const [isSaved, setIsSaved] = useState(isFavoriteNote(note));
+  const [favoriteId, setFavoriteId] = useState<string | null>(isFavoriteNote(note) ? note.id : null);
+
 
   // If this is a favorite note, we might need to fetch the full note details
+  // Also check if the note is saved by the current user
   useEffect(() => {
-    const fetchFullNote = async () => {
-      if (isFavoriteNote(initialNote) && !('downloadCount' in initialNote) && firestore) {
+    const processNote = async () => {
+      if (!firestore) return;
+      
+      let finalNote = initialNote;
+      if (isFavoriteNote(initialNote) && !('downloadCount' in initialNote)) {
         const noteRef = doc(firestore, 'notes', initialNote.noteId);
         const noteSnap = await getDoc(noteRef);
         if (noteSnap.exists()) {
-          setNote({ ...noteSnap.data(), id: noteSnap.id } as Note);
+          finalNote = { ...initialNote, ...noteSnap.data(), id: noteSnap.id } as Note;
         }
-      } else {
-        setNote(initialNote);
+      }
+      setNote(finalNote);
+
+      if (user && !isFavoriteNote(initialNote)) {
+          const favNotesCollection = collection(firestore, 'users', user.uid, 'favoriteNotes');
+          const q = query(favNotesCollection, where('noteId', '==', initialNote.id));
+          const querySnapshot = await getDocs(q);
+          if (!querySnapshot.empty) {
+              setIsSaved(true);
+              setFavoriteId(querySnapshot.docs[0].id);
+          } else {
+              setIsSaved(false);
+              setFavoriteId(null);
+          }
       }
     };
-    fetchFullNote();
-  }, [initialNote, firestore]);
+    processNote();
+  }, [initialNote, firestore, user]);
   
 
   const handleSaveToggle = async (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    if (!user || !firestore) return;
+    if (!user || !firestore || !note.id) return;
 
-    if (isSaved) {
+    if (isSaved && favoriteId) {
       // Unsave
        try {
-        const favoriteNotesCollectionRef = collection(firestore, "users", user.uid, "favoriteNotes");
-        const favDocRef = doc(favoriteNotesCollectionRef, isFavoriteNote(note) ? note.id : noteId);
+        const favDocRef = doc(firestore, "users", user.uid, "favoriteNotes", favoriteId);
         await deleteDoc(favDocRef);
         setIsSaved(false);
+        setFavoriteId(null);
         toast({ title: "Unsaved", description: "Note removed from your library." });
       } catch (error) {
         console.error("Error unsaving note:", error);
@@ -69,7 +87,7 @@ export function NoteCard({ note: initialNote, className }: NoteCardProps) {
       // Save
       try {
         const favoriteNotesCollectionRef = collection(firestore, "users", user.uid, "favoriteNotes");
-        await addDoc(favoriteNotesCollectionRef, {
+        const newFavDoc = await addDoc(favoriteNotesCollectionRef, {
           noteId: note.id,
           title: note.title,
           subjectName: note.subjectName,
@@ -77,6 +95,7 @@ export function NoteCard({ note: initialNote, className }: NoteCardProps) {
           saveDate: serverTimestamp(),
         });
         setIsSaved(true);
+        setFavoriteId(newFavDoc.id);
         toast({ title: "Saved!", description: "Note added to your library." });
       } catch (error) {
         console.error("Error saving note:", error);
@@ -118,13 +137,13 @@ export function NoteCard({ note: initialNote, className }: NoteCardProps) {
               <span>{isFavoriteNote(note) ? `Saved ${formattedDate(saveDate)}` : formattedDate(uploadDate)}</span>
             </div>
             <div className="flex items-center gap-2">
-                {'viewCount' in note && (
+                {'viewCount' in note && typeof note.viewCount === 'number' && (
                     <div className="flex items-center gap-1">
                         <Eye className="h-4 w-4" />
                         <span>{note.viewCount}</span>
                     </div>
                 )}
-                {'downloadCount' in note && (
+                {'downloadCount' in note && typeof note.downloadCount === 'number' && (
                     <div className="flex items-center gap-1">
                         <Download className="h-4 w-4" />
                         <span>{note.downloadCount}</span>

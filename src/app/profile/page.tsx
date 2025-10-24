@@ -25,6 +25,7 @@ import { collection, query, where, doc, deleteDoc, updateDoc } from 'firebase/fi
 import { useToast } from '@/hooks/use-toast';
 import { useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { NoteCard } from '@/components/note-card';
 
 export default function ProfilePage() {
   const { user: userProfile, isUserLoading } = useUser();
@@ -212,90 +213,72 @@ export default function ProfilePage() {
             My Notes
           </h2>
           <Tabs defaultValue="published">
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="published">Published ({publishedNotes.length})</TabsTrigger>
                   <TabsTrigger value="drafts">Drafts ({draftNotes.length})</TabsTrigger>
+                  <TabsTrigger value="saved">Saved ({savedNotes?.length || 0})</TabsTrigger>
               </TabsList>
               <TabsContent value="published">
-                <Card>
-                    <CardContent className="p-0">
-                    {publishedNotes.length > 0 ? (
-                        <div className="divide-y">
-                        {publishedNotes.map((note) => (
-                            <div
-                            key={note.id}
-                            className="flex items-center justify-between p-4 hover:bg-muted/50"
-                            >
-                            <Link
-                                href={`/notes/${note.id}`}
-                                className="font-semibold hover:underline truncate flex-1"
-                            >
-                                {note.title}
-                            </Link>
-                            <div className="flex items-center gap-2 ml-4">
-                                <Button variant="ghost" size="icon" asChild>
-                                    <Link href={`/notes/${note.id}`}><Edit className="h-4 w-4" /></Link>
-                                </Button>
-                                <Button variant="destructive" size="icon" onClick={() => handleDeleteNote(note.id)}>
-                                    <Trash2 className="h-4 w-4" />
-                                    <span className="sr-only">Delete note</span>
-                                </Button>
-                            </div>
-                            </div>
-                        ))}
+                 {publishedNotes.length > 0 ? (
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-4">
+                      {publishedNotes.map((note) => (
+                        <div key={note.id} className="relative group">
+                           <NoteCard note={note} />
+                           <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                             <Button variant="destructive" size="icon" onClick={() => handleDeleteNote(note.id)}>
+                               <Trash2 className="h-4 w-4" />
+                             </Button>
+                           </div>
                         </div>
-                    ) : (
-                        <div className="p-8 text-center text-muted-foreground">
-                        You haven't published any notes yet.
-                        <Button asChild className="mt-4 block mx-auto">
-                            <Link href="/upload">Upload a note</Link>
-                        </Button>
-                        </div>
-                    )}
-                    </CardContent>
-                </Card>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <p className="text-muted-foreground">You haven't published any notes yet.</p>
+                       <Button asChild className="mt-4">
+                          <Link href="/upload">Upload a note</Link>
+                      </Button>
+                    </div>
+                  )}
               </TabsContent>
                <TabsContent value="drafts">
-                 <Card>
-                    <CardContent className="p-0">
-                    {draftNotes.length > 0 ? (
-                        <div className="divide-y">
-                        {draftNotes.map((note) => (
-                            <div
-                            key={note.id}
-                            className="flex items-center justify-between p-4 hover:bg-muted/50"
-                            >
-                            <Link
-                                href={`/notes/${note.id}`}
-                                className="font-semibold hover:underline truncate flex-1"
-                            >
-                                {note.title}
-                            </Link>
-                            <div className="flex items-center gap-2 ml-4">
-                                <Button variant="outline" size="sm" onClick={() => handlePublishNote(note.id)}>
-                                    <Send className="h-4 w-4 mr-2"/> Publish
-                                </Button>
-                                <Button variant="ghost" size="icon" asChild>
-                                    <Link href={`/notes/${note.id}`}><Edit className="h-4 w-4" /></Link>
-                                </Button>
-                                <Button variant="destructive" size="icon" onClick={() => handleDeleteNote(note.id)}>
-                                    <Trash2 className="h-4 w-4" />
-                                    <span className="sr-only">Delete note</span>
-                                </Button>
-                            </div>
-                            </div>
-                        ))}
+                  {draftNotes.length > 0 ? (
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-4">
+                      {draftNotes.map((note) => (
+                         <div key={note.id} className="relative group">
+                           <NoteCard note={note} />
+                           <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                             <Button variant="outline" size="icon" onClick={() => handlePublishNote(note.id)}>
+                               <Send className="h-4 w-4"/>
+                             </Button>
+                             <Button variant="destructive" size="icon" onClick={() => handleDeleteNote(note.id)}>
+                               <Trash2 className="h-4 w-4" />
+                             </Button>
+                           </div>
                         </div>
-                    ) : (
-                        <div className="p-8 text-center text-muted-foreground">
-                        You have no drafts.
-                         <Button asChild className="mt-4 block mx-auto">
-                            <Link href="/upload">Upload a note</Link>
-                        </Button>
-                        </div>
-                    )}
-                    </CardContent>
-                </Card>
+                      ))}
+                    </div>
+                  ) : (
+                     <div className="text-center py-12">
+                      <p className="text-muted-foreground">You have no drafts.</p>
+                       <Button asChild className="mt-4">
+                          <Link href="/upload">Upload a note</Link>
+                      </Button>
+                    </div>
+                  )}
+              </TabsContent>
+              <TabsContent value="saved">
+                 {savedNotes && savedNotes.length > 0 ? (
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-4">
+                      {savedNotes.map((note) => (
+                        <NoteCard key={note.id} note={note} />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <p className="text-muted-foreground">You have no saved notes.</p>
+                    </div>
+                  )}
               </TabsContent>
           </Tabs>
         </div>

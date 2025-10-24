@@ -91,18 +91,20 @@ export function UserSearch() {
               <p className="text-muted-foreground mb-4">Found {users.length} user(s) for &quot;{searchTerm}&quot;</p>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {users.map((user) => (
-                    <Card key={user.id} className="hover:shadow-md transition-shadow">
-                        <CardContent className="p-4 flex items-center gap-4">
-                             <Avatar className="h-16 w-16">
-                                <AvatarImage src={user.photoURL || undefined} alt={user.name} />
-                                <AvatarFallback className="text-2xl">{user.name?.charAt(0) || 'U'}</AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1">
-                                <h3 className="font-bold text-lg">{user.name}</h3>
-                                <p className="text-sm text-muted-foreground flex items-center gap-1.5"><GraduationCap className="h-4 w-4" /> {user.college || 'University not specified'}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <Link key={user.id} href={`/profile/${user.id}`}>
+                      <Card className="hover:shadow-md transition-shadow h-full">
+                          <CardContent className="p-4 flex items-center gap-4">
+                              <Avatar className="h-16 w-16">
+                                  <AvatarImage src={user.photoURL || undefined} alt={user.name} />
+                                  <AvatarFallback className="text-2xl">{user.name?.charAt(0) || 'U'}</AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1">
+                                  <h3 className="font-bold text-lg">{user.name}</h3>
+                                  <p className="text-sm text-muted-foreground flex items-center gap-1.5"><GraduationCap className="h-4 w-4" /> {user.college || 'University not specified'}</p>
+                              </div>
+                          </CardContent>
+                      </Card>
+                    </Link>
                   ))}
               </div>
           </div>

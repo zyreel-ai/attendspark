@@ -18,10 +18,25 @@ export type Note = {
   uploaderId: string;
   uploadDate: any; // Can be string or Firestore Timestamp
   downloadCount: number;
+  viewCount: number;
+  status: 'published' | 'draft';
   thumbnailUrl: string;
   thumbnailImageHint?: string; // Optional
   fileUrl: string; 
 };
+
+export type UserProfile = {
+  id: string;
+  name: string;
+  email: string;
+  photoURL?: string;
+  bio?: string;
+  college?: string;
+  studyField?: string;
+  course?: string;
+  joinedDate: any;
+}
+
 
 export type FavoriteNote = {
     id: string;
