@@ -22,9 +22,15 @@ export default function DashboardPage() {
   const { data: notes, isLoading: isLoadingNotes } = useCollection<Note>(notesCollectionRef);
 
   const trendingNotes = notes ? [...notes].sort((a, b) => b.downloadCount - a.downloadCount).slice(0, 4) : [];
-  const recentNotes = notes ? [...notes].sort((a, b) => new Date(b.uploadDate).getTime() - new Date(a.uploadDate).getTime()).slice(0, 4) : [];
-  // Simple recommendation logic: reverse of recent
-  const recommendedNotes = recentNotes ? [...recentNotes].reverse() : [];
+  const recentNotes = notes ? [...notes].sort((a, b) => {
+    // Handle both Date objects and Firestore Timestamps
+    const dateA = a.uploadDate.seconds ? a.uploadDate.toDate() : new Date(a.uploadDate);
+    const dateB = b.uploadDate.seconds ? b.uploadDate.toDate() : new Date(b.uploadDate);
+    return dateB.getTime() - dateA.getTime();
+  }).slice(0, 4) : [];
+
+  // Simple recommendation logic: reverse of recent for now
+  const recommendedNotes = notes ? [...notes].sort((a, b) => a.downloadCount - b.downloadCount).slice(0, 4) : [];
 
 
   return (
