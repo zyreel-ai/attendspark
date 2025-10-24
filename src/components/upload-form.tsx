@@ -37,6 +37,7 @@ import { useUser } from '@/firebase/auth/use-user';
 import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
+  title: z.string().min(5, 'Title must be at least 5 characters.'),
   subject: z.string().min(2, 'Subject must be at least 2 characters.'),
   semester: z.coerce
     .number()
@@ -70,6 +71,7 @@ export default function UploadForm() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      title: '',
       subject: '',
       semester: 1,
       description: '',
@@ -105,21 +107,21 @@ export default function UploadForm() {
         const fileUrl = await uploadFile(file, user.id);
 
         const notesCollectionRef = collection(firestore, 'notes');
-        const newNoteDoc = await addDoc(notesCollectionRef, {
-            title: file.name.replace(/\.[^/.]+$/, ""), // Use file name as title, remove extension
+        await addDoc(notesCollectionRef, {
+            title: values.title,
             subjectName: values.subject,
             semester: values.semester,
             description: values.description,
             fileUrl: fileUrl,
-            // For simplicity, we'll use a placeholder or the same file URL as a thumbnail.
-            // In a real app, you might generate a thumbnail using a cloud function.
             thumbnailUrl: 'https://picsum.photos/seed/notethumb/400/225',
             thumbnailImageHint: 'note document',
             uploadDate: serverTimestamp(),
             downloadCount: 0,
+            viewCount: 0,
             uploaderId: user.id,
             uploaderName: user.name,
             uploaderAvatar: user.photoURL || '',
+            status: 'published',
         });
 
         toast({
@@ -153,6 +155,19 @@ export default function UploadForm() {
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Note Title</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. Introduction to Calculus" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <div className="grid gap-6 md:grid-cols-2">
               <FormField
                 control={form.control}

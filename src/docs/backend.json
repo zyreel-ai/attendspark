@@ -113,6 +113,15 @@
         "downloadCount": {
           "type": "number",
           "description": "Number of times the note has been downloaded."
+        },
+        "viewCount": {
+          "type": "number",
+          "description": "Number of times the note has been viewed."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"],
+          "description": "The visibility status of the note."
         }
       },
       "required": [
@@ -126,7 +135,9 @@
         "fileUrl",
         "thumbnailUrl",
         "uploadDate",
-        "downloadCount"
+        "downloadCount",
+        "viewCount",
+        "status"
       ]
     },
     "FavoriteNote": {

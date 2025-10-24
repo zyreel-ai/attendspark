@@ -35,7 +35,6 @@ import {
   Search,
   ArrowLeft,
   Edit,
-  DownloadCloud,
 } from "lucide-react";
 import Logo from "@/components/logo";
 import { cn } from "@/lib/utils";
@@ -47,7 +46,6 @@ const sidebarNavItems = [
   { href: "/upload", icon: Plus, label: "Upload Notes" },
   { href: "/saved", icon: Bookmark, label: "Saved Notes" },
   { href: "/profile", icon: UserIcon, label: "Profile" },
-  { href: "/get-the-app", icon: DownloadCloud, label: "Get the App" },
 ];
 
 const bottomNavItems = [
