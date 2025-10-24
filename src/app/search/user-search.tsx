@@ -37,8 +37,10 @@ export function UserSearch() {
       const results: UserProfile[] = [];
       allUsersSnapshot.forEach(doc => {
           const userData = { id: doc.id, ...doc.data() } as UserProfile;
+          const nameMatch = userData.name?.toLowerCase().includes(searchTermLower);
+          const emailMatch = userData.email?.toLowerCase().includes(searchTermLower);
           // Exclude the current user from search results
-          if (userData.id !== currentUser?.id && userData.name?.toLowerCase().includes(searchTermLower)) {
+          if (userData.id !== currentUser?.id && (nameMatch || emailMatch)) {
               results.push(userData);
           }
       });
@@ -73,7 +75,7 @@ export function UserSearch() {
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search for users by name..."
+            placeholder="Search for users by name or email..."
             className="w-full rounded-lg pl-10 h-11 shadow-sm"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -118,7 +120,7 @@ export function UserSearch() {
               {searchTerm ? "No users found" : "Find your friends"}
             </h3>
             <p className="text-sm text-muted-foreground">
-              {searchTerm ? "Try a different name." : "Enter a name to find other users."}
+              {searchTerm ? "Try a different name or email." : "Enter a name or email to find other users."}
             </p>
           </div>
         </div>
