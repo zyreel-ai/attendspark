@@ -147,18 +147,36 @@ export default function NotePreviewPage() {
   };
 
   const handleDeleteNote = async () => {
-    if (!isOwner || !noteRef || !firestore) return;
+    if (!isOwner || !noteRef || !firestore || !note) return;
     
-    const confirmed = window.confirm("Are you sure you want to permanently delete this note? This action cannot be undone.");
+    const confirmed = window.confirm("Are you sure you want to permanently delete this note and all associated favorites? This action cannot be undone.");
     if (!confirmed) return;
 
     setIsDeleting(true);
     
     try {
-      // Non-blocking delete
-      deleteDoc(noteRef).catch(console.error);
+      const batch = writeBatch(firestore);
 
-      toast({ title: "Note Deleted", description: "The note is being removed." });
+      // 1. Delete the main note document
+      batch.delete(noteRef);
+
+      // 2. Query all user favorite collections for this noteId
+      const allUsersFavNotesQuery = query(collection(firestore, "users"), where("favoriteNotes", "!=", null));
+      const usersSnapshot = await getDocs(allUsersFavNotesQuery);
+      
+      for (const userDoc of usersSnapshot.docs) {
+          const userFavNotesCollection = collection(firestore, "users", userDoc.id, "favoriteNotes");
+          const favNoteQuery = query(userFavNotesCollection, where("noteId", "==", note.id));
+          const favNotesSnapshot = await getDocs(favNoteQuery);
+          favNotesSnapshot.forEach(favDoc => {
+              batch.delete(favDoc.ref);
+          });
+      }
+      
+      // Commit the batch
+      await batch.commit();
+
+      toast({ title: "Note Deleted", description: "The note has been permanently removed." });
       router.push('/profile');
 
     } catch (error) {

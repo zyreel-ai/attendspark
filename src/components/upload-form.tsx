@@ -24,7 +24,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, ArrowUp, Send, FileCheck } from 'lucide-react';
+import { Loader2, FileCheck } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -102,14 +102,12 @@ export default function UploadForm() {
     });
 
     try {
-        // Step 1: Upload the file to Firebase Storage
+        // Start the non-blocking upload process
         const storage = getStorage();
         const storageRef = ref(storage, `notes/${user.id}/${Date.now()}_${file.name}`);
         
-        // Non-blocking upload
         uploadBytes(storageRef, file).then(snapshot => {
             getDownloadURL(snapshot.ref).then(fileUrl => {
-                 // Step 2: Add the note metadata to Firestore (non-blocking)
                 const notesCollectionRef = collection(firestore, 'notes');
                 
                 const noteData = {
@@ -129,13 +127,14 @@ export default function UploadForm() {
                     status: values.isDraft ? 'draft' : 'published',
                 };
                 
+                // Add document non-blockingly but capture the promise
                 addDocumentNonBlocking(notesCollectionRef, noteData)
                     .then((docRef) => {
                         toast({
                             title: 'Success!',
                             description: `Your note "${values.title}" has been uploaded.`,
                         });
-                         // Redirect immediately after starting the upload
+                        // Redirect once we have the ID.
                         router.push(`/notes/${docRef.id}`);
                     })
                     .catch(dbError => {
@@ -161,16 +160,14 @@ export default function UploadForm() {
                 description: 'Could not upload the file. Please try again.',
                 variant: 'destructive',
             });
-        }).finally(() => {
-             // This will run regardless of success or failure of the background upload.
-             setIsSubmitting(false);
         });
 
-        // Reset form and redirect immediately, letting uploads happen in the background.
+        // For a non-blocking UI, reset the form state immediately.
         form.reset();
+        setIsSubmitting(false);
 
     } catch (error: any) {
-      // This catch block is for immediate errors, e.g., invalid form data, though Zod should prevent this.
+      // This catch block is for immediate errors (unlikely with non-blocking).
       console.error('Immediate submission error:', error);
       toast({
         title: 'Submission Error',
