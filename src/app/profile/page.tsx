@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth, useAuthUser, useFirestore, useUser } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/provider';
-import type { Note, FavoriteNote } from '@/lib/placeholder-data';
+import type { Note } from '@/lib/placeholder-data';
 import {
   Plus,
   Bookmark,
@@ -18,10 +18,12 @@ import {
   GraduationCap,
   BookCopy,
   Lightbulb,
+  Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, doc, deleteDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ProfilePage() {
   const { user: userProfile, isUserLoading } = useUser();
@@ -29,6 +31,7 @@ export default function ProfilePage() {
   const firestore = useFirestore();
   const auth = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
 
   const userNotesQuery = useMemoFirebase(
     () =>
@@ -44,9 +47,7 @@ export default function ProfilePage() {
   const savedNotesQuery = useMemoFirebase(
     () =>
       firestore && authUser
-        ? query(
-            collection(firestore, 'users', authUser.uid, 'favoriteNotes'),
-          )
+        ? collection(firestore, 'users', authUser.uid, 'favoriteNotes')
         : null,
     [firestore, authUser]
   );
@@ -54,12 +55,30 @@ export default function ProfilePage() {
   const { data: userUploads, isLoading: isLoadingUploads } =
     useCollection<Note>(userNotesQuery);
 
-  const { data: savedNotes, isLoading: isLoadingSaved } = useCollection<FavoriteNote>(savedNotesQuery);
+  const { data: savedNotes, isLoading: isLoadingSaved } = useCollection<any>(savedNotesQuery);
 
   const handleLogout = async () => {
     if (auth) {
       await auth.signOut();
       router.push('/');
+    }
+  };
+
+  const handleDeleteNote = async (noteId: string) => {
+    if (!firestore) return;
+    try {
+      await deleteDoc(doc(firestore, 'notes', noteId));
+      toast({
+        title: 'Note Deleted',
+        description: 'The note has been successfully removed.',
+      });
+    } catch (error) {
+      console.error('Error deleting note:', error);
+      toast({
+        title: 'Error',
+        description: 'Could not delete the note. Please try again.',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -195,10 +214,10 @@ export default function ProfilePage() {
                       key={note.id}
                       className="flex items-center justify-between p-4 hover:bg-muted/50"
                     >
-                      <div>
+                      <div className="flex-1 overflow-hidden">
                         <Link
                           href={`/notes/${note.id}`}
-                          className="font-semibold hover:underline"
+                          className="font-semibold hover:underline truncate"
                         >
                           {note.title}
                         </Link>
@@ -207,9 +226,15 @@ export default function ProfilePage() {
                           {new Date(note.uploadDate?.toDate ? note.uploadDate.toDate() : note.uploadDate).toLocaleDateString()}
                         </p>
                       </div>
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/notes/${note.id}`}>View</Link>
-                      </Button>
+                      <div className="flex items-center gap-2 ml-4">
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/notes/${note.id}`}>View</Link>
+                        </Button>
+                         <Button variant="destructive" size="icon" onClick={() => handleDeleteNote(note.id)}>
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">Delete note</span>
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>

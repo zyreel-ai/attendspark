@@ -46,23 +46,26 @@ export default function NotePreviewPage() {
     [firestore, currentUser]
   );
 
+  const favoriteNoteQuery = useMemoFirebase(() => {
+    if (!favoriteNotesCollectionRef || !note) return null;
+    return query(favoriteNotesCollectionRef, where("noteId", "==", note.id));
+  }, [favoriteNotesCollectionRef, id]);
+
+  const { data: favoriteNotes } = useCollection<FavoriteNote>(favoriteNoteQuery);
+
+  useEffect(() => {
+    if (favoriteNotes && favoriteNotes.length > 0) {
+      setIsSaved(true);
+      setFavoriteNoteId(favoriteNotes[0].id);
+    } else {
+      setIsSaved(false);
+      setFavoriteNoteId(null);
+    }
+  }, [favoriteNotes]);
+
   const { data: note, isLoading: isLoadingNote } = useDoc<Note>(noteRef);
   const { data: comments, isLoading: isLoadingComments } = useCollection<Comment>(commentsCollectionRef);
   
-  useEffect(() => {
-    if (!favoriteNotesCollectionRef || !note) return;
-    const q = query(favoriteNotesCollectionRef, where("noteId", "==", note.id));
-    getDocs(q).then((snapshot) => {
-      if (!snapshot.empty) {
-        setIsSaved(true);
-        setFavoriteNoteId(snapshot.docs[0].id);
-      } else {
-        setIsSaved(false);
-        setFavoriteNoteId(null);
-      }
-    });
-  }, [favoriteNotesCollectionRef, note]);
-
 
   const handlePostComment = async () => {
     if (!commentText.trim() || !currentUser || !commentsCollectionRef) return;
@@ -178,7 +181,6 @@ export default function NotePreviewPage() {
                         src={note.fileUrl}
                         width="1280"
                         data-ai-hint={note.thumbnailImageHint}
-                        unoptimized // Required for external URLs that are not in next.config.ts
                         />
                     </div>
                 </CardContent>
