@@ -1,10 +1,8 @@
 import { PlaceHolderImages } from './placeholder-images';
 
-export type User = {
+export type Uploader = {
   id: string;
   name: string;
-  college: string;
-  joinedDate: string;
   avatarUrl: string;
   imageHint: string;
 };
@@ -15,8 +13,8 @@ export type Note = {
   subject: string;
   semester: number;
   description: string;
-  uploader: User;
-  uploadDate: string;
+  uploader: Uploader;
+  uploadDate: any; // Can be string or Firestore Timestamp
   downloadCount: number;
   thumbnailUrl: string;
   thumbnailImageHint: string;
@@ -32,11 +30,9 @@ const findImageData = (id: string) => {
     }
 }
 
-export const mockUser: User = {
+export const mockUser: Uploader = {
   id: 'user-123',
   name: 'Alex Doe',
-  college: 'State University',
-  joinedDate: '2023-01-15',
   avatarUrl: findImageData('profile-pic-1').url,
   imageHint: findImageData('profile-pic-1').hint,
 };
@@ -48,7 +44,7 @@ export const mockNotes: Note[] = [
     subject: 'Mathematics',
     semester: 1,
     description: 'A comprehensive cheat sheet covering all major topics in first-semester calculus, from limits to integrals.',
-    uploader: { ...mockUser, name: 'Jane Smith' },
+    uploader: { ...mockUser, name: 'Jane Smith', id: 'user-001', avatarUrl: findImageData('profile-pic-1').url, imageHint: findImageData('profile-pic-1').hint },
     uploadDate: '2024-05-10',
     downloadCount: 1254,
     thumbnailUrl: findImageData('note-thumb-1').url,
@@ -61,7 +57,7 @@ export const mockNotes: Note[] = [
     subject: 'History',
     semester: 3,
     description: 'Detailed notes on the key events, figures, and consequences of World War II.',
-    uploader: { ...mockUser, name: 'John Peterson' },
+    uploader: { ...mockUser, name: 'John Peterson', id: 'user-002', avatarUrl: findImageData('profile-pic-1').url, imageHint: findImageData('profile-pic-1').hint },
     uploadDate: '2024-05-01',
     downloadCount: 982,
     thumbnailUrl: findImageData('note-thumb-2').url,
@@ -74,7 +70,7 @@ export const mockNotes: Note[] = [
     subject: 'Chemistry',
     semester: 4,
     description: 'A visual guide to the most common reactions in organic chemistry, with mechanisms and examples.',
-    uploader: { ...mockUser, name: 'Emily White' },
+    uploader: { ...mockUser, name: 'Emily White', id: 'user-003', avatarUrl: findImageData('profile-pic-1').url, imageHint: findImageData('profile-pic-1').hint },
     uploadDate: '2024-04-28',
     downloadCount: 876,
     thumbnailUrl: findImageData('note-thumb-3').url,
@@ -87,7 +83,7 @@ export const mockNotes: Note[] = [
     subject: 'Literature',
     semester: 2,
     description: 'In-depth analysis of the main characters in F. Scott Fitzgerald\'s classic novel.',
-    uploader: { ...mockUser, name: 'Michael Brown' },
+    uploader: { ...mockUser, name: 'Michael Brown', id: 'user-004', avatarUrl: findImageData('profile-pic-1').url, imageHint: findImageData('profile-pic-1').hint },
     uploadDate: '2024-04-15',
     downloadCount: 765,
     thumbnailUrl: findImageData('note-thumb-4').url,
@@ -100,7 +96,7 @@ export const mockNotes: Note[] = [
     subject: 'Physics',
     semester: 5,
     description: 'Beginner-friendly introduction to the core concepts of quantum mechanics. Easy to understand.',
-    uploader: { ...mockUser, name: 'Sarah Green' },
+    uploader: { ...mockUser, name: 'Sarah Green', id: 'user-005', avatarUrl: findImageData('profile-pic-1').url, imageHint: findImageData('profile-pic-1').hint },
     uploadDate: '2024-05-12',
     downloadCount: 543,
     thumbnailUrl: findImageData('note-thumb-5').url,
@@ -113,7 +109,7 @@ export const mockNotes: Note[] = [
     subject: 'Biology',
     semester: 2,
     description: 'A clear and concise breakdown of glycolysis, the Krebs cycle, and oxidative phosphorylation.',
-    uploader: { ...mockUser, name: 'David Black' },
+    uploader: { ...mockUser, name: 'David Black', id: 'user-006', avatarUrl: findImageData('profile-pic-1').url, imageHint: findImageData('profile-pic-1').hint },
     uploadDate: '2024-05-11',
     downloadCount: 432,
     thumbnailUrl: findImageData('note-thumb-6').url,
@@ -126,7 +122,7 @@ export const mockNotes: Note[] = [
     subject: 'Computer Science',
     semester: 3,
     description: 'Implementation and analysis of common data structures like arrays, linked lists, stacks, and queues.',
-    uploader: { ...mockUser, name: 'Chris Taylor' },
+    uploader: { ...mockUser, name: 'Chris Taylor', id: 'user-007', avatarUrl: findImageData('profile-pic-1').url, imageHint: findImageData('profile-pic-1').hint },
     uploadDate: '2024-05-09',
     downloadCount: 1502,
     thumbnailUrl: findImageData('note-thumb-7').url,
@@ -139,7 +135,7 @@ export const mockNotes: Note[] = [
     subject: 'Art History',
     semester: 4,
     description: 'An overview of the major artists and movements of the Italian and Northern Renaissance.',
-    uploader: { ...mockUser, name: 'Jessica Miller' },
+    uploader: { ...mockUser, name: 'Jessica Miller', id: 'user-008', avatarUrl: findImageData('profile-pic-1').url, imageHint: findImageData('profile-pic-1').hint },
     uploadDate: '2024-05-05',
     downloadCount: 399,
     thumbnailUrl: findImageData('note-thumb-8').url,
@@ -147,5 +143,3 @@ export const mockNotes: Note[] = [
     fileUrl: findImageData('note-thumb-8').url,
   },
 ];
-
-    

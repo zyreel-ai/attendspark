@@ -1,23 +1,57 @@
+'use client';
+
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { mockNotes, mockUser } from "@/lib/placeholder-data";
-import { notFound } from "next/navigation";
+import { Note, Uploader } from "@/lib/placeholder-data";
+import { notFound, useParams } from "next/navigation";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Download, Bookmark, Calendar, User, MessageCircle, Send } from "lucide-react";
+import { Download, Bookmark, Calendar, User, MessageCircle, Send, Loader2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
 import { ShareDialog } from "@/components/share-dialog";
+import { useDoc, useFirestore } from "@/firebase";
+import { doc } from "firebase/firestore";
+import { useMemoFirebase } from "@/firebase/provider";
+import { useUser } from "@/firebase/auth/use-user";
 
-export default function NotePreviewPage({ params }: { params: { id: string } }) {
-  const note = mockNotes.find((n) => n.id === params.id);
+export default function NotePreviewPage() {
+  const params = useParams();
+  const { id } = params;
+  const firestore = useFirestore();
+  const { user: currentUser } = useUser();
+
+  const noteRef = useMemoFirebase(
+    () => (firestore && id ? doc(firestore, "notes", id as string) : null),
+    [firestore, id]
+  );
+  
+  const { data: note, isLoading: isLoadingNote } = useDoc<Note>(noteRef);
+
+  if (isLoadingNote) {
+    return (
+        <DashboardLayout>
+            <div className="flex justify-center items-center h-full">
+                <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+        </DashboardLayout>
+    )
+  }
 
   if (!note) {
     notFound();
   }
+  
+  const uploader: Uploader = {
+      id: note.uploaderId,
+      name: note.uploaderName,
+      avatarUrl: note.uploaderAvatar,
+      imageHint: "person portrait",
+  }
+
+  const formattedUploadDate = note.uploadDate?.toDate ? note.uploadDate.toDate().toLocaleDateString() : new Date(note.uploadDate).toLocaleDateString();
 
   return (
     <DashboardLayout>
@@ -25,7 +59,7 @@ export default function NotePreviewPage({ params }: { params: { id: string } }) 
         <div className="md:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
-                    <Badge variant="secondary" className="w-fit mb-2">{note.subject}</Badge>
+                    <Badge variant="secondary" className="w-fit mb-2">{note.subjectName}</Badge>
                     <CardTitle className="text-3xl font-bold font-headline">{note.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -56,16 +90,18 @@ export default function NotePreviewPage({ params }: { params: { id: string } }) 
               <CardTitle className="flex items-center gap-2"><MessageCircle /> Comments</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex gap-4">
-                    <Avatar>
-                        <AvatarImage src={mockUser.avatarUrl} alt={mockUser.name} data-ai-hint={mockUser.imageHint} />
-                        <AvatarFallback>{mockUser.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div className="w-full">
-                        <Textarea placeholder="Write a comment..." className="mb-2"/>
-                        <Button className="bg-accent hover:bg-accent/90"><Send className="mr-2 h-4 w-4" /> Post Comment</Button>
+                {currentUser && (
+                    <div className="flex gap-4">
+                        <Avatar>
+                            <AvatarImage src={currentUser.photoURL || ''} alt={currentUser.name} />
+                            <AvatarFallback>{currentUser.name?.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div className="w-full">
+                            <Textarea placeholder="Write a comment..." className="mb-2"/>
+                            <Button><Send className="mr-2 h-4 w-4" /> Post Comment</Button>
+                        </div>
                     </div>
-                </div>
+                )}
                 <Separator />
                 {/* Example comment */}
                  <div className="flex gap-4">
@@ -106,10 +142,10 @@ export default function NotePreviewPage({ params }: { params: { id: string } }) 
                                 <p className="text-muted-foreground">Uploaded by</p>
                                 <div className="flex items-center gap-2 font-semibold">
                                     <Avatar className="h-6 w-6">
-                                        <AvatarImage src={note.uploader.avatarUrl} alt={note.uploader.name} data-ai-hint={note.uploader.imageHint} />
-                                        <AvatarFallback>{note.uploader.name.charAt(0)}</AvatarFallback>
+                                        <AvatarImage src={uploader.avatarUrl} alt={uploader.name} data-ai-hint={uploader.imageHint} />
+                                        <AvatarFallback>{uploader.name.charAt(0)}</AvatarFallback>
                                     </Avatar>
-                                    <span>{note.uploader.name}</span>
+                                    <span>{uploader.name}</span>
                                 </div>
                             </div>
                         </div>
@@ -118,7 +154,7 @@ export default function NotePreviewPage({ params }: { params: { id: string } }) 
                             <Calendar className="h-5 w-5 text-muted-foreground" />
                             <div>
                                 <p className="text-muted-foreground">Upload Date</p>
-                                <p className="font-semibold">{note.uploadDate}</p>
+                                <p className="font-semibold">{formattedUploadDate}</p>
                             </div>
                         </div>
                         <Separator />
@@ -137,5 +173,3 @@ export default function NotePreviewPage({ params }: { params: { id: string } }) 
     </DashboardLayout>
   );
 }
-
-    

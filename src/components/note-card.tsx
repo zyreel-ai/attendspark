@@ -20,6 +20,8 @@ type NoteCardProps = {
 };
 
 export function NoteCard({ note, className }: NoteCardProps) {
+    const formattedDate = note.uploadDate?.toDate ? note.uploadDate.toDate().toLocaleDateString() : 'Just now';
+
   return (
     <Card className={`flex flex-col overflow-hidden transition-all hover:shadow-lg ${className}`}>
       <CardHeader className="p-0 relative">
@@ -35,7 +37,7 @@ export function NoteCard({ note, className }: NoteCardProps) {
         </Link>
       </CardHeader>
       <CardContent className="p-4 flex-grow">
-        <Badge variant="outline" className="mb-2">{note.subject}</Badge>
+        <Badge variant="outline" className="mb-2">{note.subjectName}</Badge>
         <CardTitle className="text-lg font-bold line-clamp-2 leading-tight">
           <Link href={`/notes/${note.id}`} className="hover:text-primary transition-colors">{note.title}</Link>
         </CardTitle>
@@ -46,10 +48,10 @@ export function NoteCard({ note, className }: NoteCardProps) {
         <div className="mt-4 flex items-center gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <Avatar className="h-6 w-6">
-              <AvatarImage src={note.uploader.avatarUrl} alt={note.uploader.name} data-ai-hint={note.uploader.imageHint} />
-              <AvatarFallback>{note.uploader.name.charAt(0)}</AvatarFallback>
+              <AvatarImage src={note.uploaderAvatar} alt={note.uploaderName} />
+              <AvatarFallback>{note.uploaderName.charAt(0)}</AvatarFallback>
             </Avatar>
-            <span>{note.uploader.name}</span>
+            <span>{note.uploaderName}</span>
           </div>
         </div>
       </CardContent>
@@ -57,7 +59,7 @@ export function NoteCard({ note, className }: NoteCardProps) {
          <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <div className="flex items-center gap-1">
               <Calendar className="h-4 w-4" />
-              <span>{note.uploadDate}</span>
+              <span>{formattedDate}</span>
             </div>
             <div className="flex items-center gap-1">
               <Download className="h-4 w-4" />
@@ -79,5 +81,3 @@ export function NoteCard({ note, className }: NoteCardProps) {
     </Card>
   );
 }
-
-    
