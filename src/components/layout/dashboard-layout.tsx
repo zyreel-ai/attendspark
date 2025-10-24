@@ -34,6 +34,7 @@ import {
   Loader2,
   Search,
   ArrowLeft,
+  Edit,
 } from "lucide-react";
 import Logo from "@/components/logo";
 import { cn } from "@/lib/utils";
