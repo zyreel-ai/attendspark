@@ -36,6 +36,7 @@ import { useFirestore } from '@/firebase';
 import { useUser } from '@/firebase/auth/use-user';
 import { useRouter } from 'next/navigation';
 import { Switch } from './ui/switch';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const formSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters.'),
@@ -57,6 +58,8 @@ export default function UploadForm() {
   const firestore = useFirestore();
   const { user } = useUser();
   const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -69,7 +72,6 @@ export default function UploadForm() {
     },
   });
   
-  const { isSubmitting } = form.formState;
 
   const fileRef = form.register('file');
 
@@ -93,48 +95,89 @@ export default function UploadForm() {
       return;
     }
 
+    setIsSubmitting(true);
+    toast({
+        title: 'Uploading...',
+        description: 'Your note is being uploaded in the background.',
+    });
+
     try {
         // Step 1: Upload the file to Firebase Storage
         const storage = getStorage();
         const storageRef = ref(storage, `notes/${user.id}/${Date.now()}_${file.name}`);
-        await uploadBytes(storageRef, file);
-        const fileUrl = await getDownloadURL(storageRef);
         
-        // Step 2: Add the note metadata to Firestore
-        const notesCollectionRef = collection(firestore, 'notes');
-        const docRef = await addDoc(notesCollectionRef, {
-            title: values.title,
-            subjectName: values.subject,
-            semester: values.semester,
-            description: values.description,
-            fileUrl: fileUrl,
-            // A simple thumbnail for now. This could be a generated image in a real app.
-            thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/225`,
-            thumbnailImageHint: 'note document',
-            uploadDate: serverTimestamp(),
-            downloadCount: 0,
-            viewCount: 0,
-            uploaderId: user.id,
-            uploaderName: user.name,
-            uploaderAvatar: user.photoURL || '',
-            status: values.isDraft ? 'draft' : 'published',
+        // Non-blocking upload
+        uploadBytes(storageRef, file).then(snapshot => {
+            getDownloadURL(snapshot.ref).then(fileUrl => {
+                 // Step 2: Add the note metadata to Firestore (non-blocking)
+                const notesCollectionRef = collection(firestore, 'notes');
+                
+                const noteData = {
+                    title: values.title,
+                    subjectName: values.subject,
+                    semester: values.semester,
+                    description: values.description,
+                    fileUrl: fileUrl,
+                    thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/400/225`,
+                    thumbnailImageHint: 'note document',
+                    uploadDate: serverTimestamp(),
+                    downloadCount: 0,
+                    viewCount: 0,
+                    uploaderId: user.id,
+                    uploaderName: user.name,
+                    uploaderAvatar: user.photoURL || '',
+                    status: values.isDraft ? 'draft' : 'published',
+                };
+                
+                addDocumentNonBlocking(notesCollectionRef, noteData)
+                    .then((docRef) => {
+                        toast({
+                            title: 'Success!',
+                            description: `Your note "${values.title}" has been uploaded.`,
+                        });
+                         // Redirect immediately after starting the upload
+                        router.push(`/notes/${docRef.id}`);
+                    })
+                    .catch(dbError => {
+                         console.error('Firestore write failed:', dbError);
+                        toast({
+                            title: 'Database Error',
+                            description: 'Could not save note details. Please try again.',
+                            variant: 'destructive',
+                        });
+                    });
+            }).catch(urlError => {
+                console.error('Failed to get download URL:', urlError);
+                toast({
+                    title: 'Storage Error',
+                    description: 'Could not get file URL. Please try again.',
+                    variant: 'destructive',
+                });
+            })
+        }).catch(uploadError => {
+            console.error('Upload failed:', uploadError);
+            toast({
+                title: 'Upload Error',
+                description: 'Could not upload the file. Please try again.',
+                variant: 'destructive',
+            });
+        }).finally(() => {
+             // This will run regardless of success or failure of the background upload.
+             setIsSubmitting(false);
         });
 
-        toast({
-            title: 'Success!',
-            description: `Your note "${values.title}" has been uploaded.`,
-        });
-        
-        router.push(`/notes/${docRef.id}`);
+        // Reset form and redirect immediately, letting uploads happen in the background.
         form.reset();
 
     } catch (error: any) {
-      console.error('Upload failed:', error);
+      // This catch block is for immediate errors, e.g., invalid form data, though Zod should prevent this.
+      console.error('Immediate submission error:', error);
       toast({
-        title: 'Upload Error',
-        description: error.message || 'Could not upload the note. Please try again.',
+        title: 'Submission Error',
+        description: error.message || 'An unexpected error occurred.',
         variant: 'destructive',
       });
+      setIsSubmitting(false);
     }
   }
 
@@ -156,7 +199,7 @@ export default function UploadForm() {
                 <FormItem>
                   <FormLabel>Note Title</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Introduction to Calculus" {...field} />
+                    <Input placeholder="e.g. Introduction to Calculus" {...field} disabled={isSubmitting} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -170,7 +213,7 @@ export default function UploadForm() {
                   <FormItem>
                     <FormLabel>Subject Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. Computer Science" {...field} />
+                      <Input placeholder="e.g. Computer Science" {...field} disabled={isSubmitting} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -183,7 +226,7 @@ export default function UploadForm() {
                   <FormItem>
                     <FormLabel>Semester</FormLabel>
                     <FormControl>
-                      <Input type="number" min="1" max="10" {...field} />
+                      <Input type="number" min="1" max="10" {...field} disabled={isSubmitting} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -202,6 +245,7 @@ export default function UploadForm() {
                       placeholder="Briefly describe what these notes are about."
                       className="resize-none"
                       {...field}
+                      disabled={isSubmitting}
                     />
                   </FormControl>
                   <FormMessage />
@@ -220,6 +264,7 @@ export default function UploadForm() {
                       type="file"
                       accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
                       {...fileRef}
+                      disabled={isSubmitting}
                     />
                   </FormControl>
                   <FormDescription>
@@ -238,13 +283,14 @@ export default function UploadForm() {
                   <div className="space-y-0.5">
                     <FormLabel>Save as Draft</FormLabel>
                     <FormDescription>
-                      If checked, the note will only be visible to you on your profile.
+                      If checked, the note will only be visible to you.
                     </FormDescription>
                   </div>
                   <FormControl>
                     <Switch
                       checked={field.value}
                       onCheckedChange={field.onChange}
+                      disabled={isSubmitting}
                     />
                   </FormControl>
                 </FormItem>
@@ -262,7 +308,7 @@ export default function UploadForm() {
                 </>
               ) : (
                 <>
-                  <FileCheck className="mr-2 h-4 w-4" /> Publish Note
+                  <FileCheck className="mr-2 h-4 w-4" /> {form.getValues("isDraft") ? "Save Draft" : "Publish Note"}
                 </>
               )}
             </Button>

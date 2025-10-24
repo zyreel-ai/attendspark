@@ -40,6 +40,7 @@ import Logo from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/firebase/auth/use-user";
 import { useAuth } from "@/firebase";
+import { useAuthUser } from "@/firebase/provider";
 
 const sidebarNavItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
@@ -51,7 +52,7 @@ const sidebarNavItems = [
 const bottomNavItems = [
     { href: "/dashboard", icon: Home, label: "Home" },
     { href: "/search", icon: Search, label: "Search" },
-    { href: "/saved", icon: Bookmark, label: "Saved" },
+    { href: "/upload", icon: Plus, label: "Upload" },
     { href: "/profile", icon: UserIcon, label: "Profile" },
 ]
 
@@ -78,7 +79,11 @@ export default function DashboardLayout({
     if (!isUserLoading && !user) {
       router.push('/login');
     }
-  }, [user, isUserLoading, router]);
+    if (!isUserLoading && user && !user.name && pathname !== '/onboarding') {
+        // If user is logged in but has no name, they need to onboard
+        router.push('/onboarding');
+    }
+  }, [user, isUserLoading, router, pathname]);
 
   const NavLink = ({ href, icon: Icon, label }: typeof sidebarNavItems[0]) => (
     <Link

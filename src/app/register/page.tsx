@@ -64,6 +64,14 @@ export default function RegisterPage() {
 
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!auth || !firestore) {
+        toast({
+            variant: "destructive",
+            title: "Registration Failed",
+            description: "Firebase is not ready. Please try again later.",
+        });
+        return;
+    }
     try {
       const userCredential = await createUserWithEmailAndPassword(
         auth,
@@ -72,17 +80,18 @@ export default function RegisterPage() {
       );
       const user = userCredential.user;
 
-      if (user && firestore) {
-        await createUserProfile(firestore, user.uid, {
+      if (user) {
+        // Non-blocking call
+        createUserProfile(firestore, user.uid, {
           name: values.name,
           email: values.email,
         });
 
         toast({
           title: 'Account Created',
-          description: "You've been successfully registered.",
+          description: "Let's set up your profile.",
         });
-        router.push('/dashboard');
+        router.push('/onboarding');
       }
     } catch (error: any) {
       toast({

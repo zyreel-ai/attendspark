@@ -13,7 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ShareDialog } from "@/components/share-dialog";
 import { useCollection, useDoc, useFirestore } from "@/firebase";
-import { doc, collection, addDoc, serverTimestamp, increment, updateDoc, deleteDoc, query, where, getDocs } from "firebase/firestore";
+import { doc, collection, addDoc, serverTimestamp, increment, updateDoc, deleteDoc, query, where, getDocs, writeBatch } from "firebase/firestore";
 import { useMemoFirebase, useAuthUser } from "@/firebase/provider";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -99,18 +99,17 @@ export default function NotePreviewPage() {
     }
   };
   
-  const handleDownload = async () => {
+  const handleDownload = () => {
     if (!note || !noteRef) return;
-    try {
-      window.open(note.fileUrl, '_blank');
-      await updateDoc(noteRef, {
-        downloadCount: increment(1)
-      });
-      toast({ title: "Downloading...", description: "Your download will begin shortly." });
-    } catch (error) {
-      console.error("Error downloading file:", error);
-      toast({ title: "Error", description: "Could not download the file.", variant: "destructive" });
-    }
+    
+    window.open(note.fileUrl, '_blank');
+    
+    // Non-blocking update
+    updateDoc(noteRef, {
+      downloadCount: increment(1)
+    }).catch(console.error);
+
+    toast({ title: "Downloading...", description: "Your download will begin shortly." });
   };
 
   const handleSaveToggle = async () => {
@@ -149,27 +148,19 @@ export default function NotePreviewPage() {
 
   const handleDeleteNote = async () => {
     if (!isOwner || !noteRef || !firestore) return;
+    
+    const confirmed = window.confirm("Are you sure you want to permanently delete this note? This action cannot be undone.");
+    if (!confirmed) return;
+
     setIsDeleting(true);
+    
     try {
-      // Also delete from anyone's saved notes
-      const favNotesQuery = query(collection(firestore, 'users'), where('favoriteNotes.noteId', '==', noteRef.id));
-      const querySnapshot = await getDocs(favNotesQuery);
-      const batch = writeBatch(firestore);
-      querySnapshot.forEach(userDoc => {
-          const userFavNotesRef = collection(userDoc.ref, 'favoriteNotes');
-          const userFavNoteQuery = query(userFavNotesRef, where('noteId', '==', noteRef.id));
-          getDocs(userFavNoteQuery).then(favsSnapshot => {
-              favsSnapshot.forEach(favDoc => {
-                  batch.delete(favDoc.ref);
-              })
-          })
-      });
-      await batch.commit();
+      // Non-blocking delete
+      deleteDoc(noteRef).catch(console.error);
 
-
-      await deleteDoc(noteRef);
-      toast({ title: "Note Deleted", description: "The note has been permanently removed." });
+      toast({ title: "Note Deleted", description: "The note is being removed." });
       router.push('/profile');
+
     } catch (error) {
       console.error("Error deleting note:", error);
       toast({ title: "Error", description: "Could not delete note.", variant: "destructive" });
@@ -192,7 +183,7 @@ export default function NotePreviewPage() {
     notFound();
   }
 
-  const formattedUploadDate = note.uploadDate?.toDate ? note.uploadDate.toDate().toLocaleDateString() : new Date(note.uploadDate).toLocaleDateString();
+  const formattedUploadDate = note.uploadDate?.toDate ? note.uploadDate.toDate().toLocaleDateString() : 'N/A';
   const fileIsImage = isImageFile(note.fileUrl);
 
   return (
@@ -332,7 +323,7 @@ export default function NotePreviewPage() {
                         <Download className="h-5 w-5 text-muted-foreground" />
                         <div>
                             <p className="text-muted-foreground">Downloads</p>
-                            <p className="font-semibold">{note.downloadCount}</p>
+                            <p className="font-semibold">{note.downloadCount || 0}</p>
                         </div>
                     </div>
                      <Separator />
@@ -340,7 +331,7 @@ export default function NotePreviewPage() {
                         <Eye className="h-5 w-5 text-muted-foreground" />
                         <div>
                             <p className="text-muted-foreground">Views</p>
-                            <p className="font-semibold">{note.viewCount}</p>
+                            <p className="font-semibold">{note.viewCount || 0}</p>
                         </div>
                     </div>
                 </CardContent>

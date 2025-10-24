@@ -29,7 +29,7 @@ export default function DashboardPage() {
   const { data: recentNotes, isLoading: isLoadingRecent } = useCollection<Note>(recentQuery);
   const { data: recommendedNotes, isLoading: isLoadingRecommended } = useCollection<Note>(recommendedQuery);
 
-  const isLoadingNotes = isLoadingTrending || isLoadingRecent || isLoadingRecommended;
+  const isLoading = isLoadingTrending || isLoadingRecent || isLoadingRecommended;
 
 
   return (
@@ -44,7 +44,7 @@ export default function DashboardPage() {
             </p>
         </div>
 
-        {isLoadingNotes ? (
+        {isLoading ? (
           <div className="flex justify-center items-center h-64">
             <Loader2 className="h-8 w-8 animate-spin" />
           </div>
@@ -79,7 +79,7 @@ export default function DashboardPage() {
           </>
         )}
 
-        <Button asChild className="fixed bottom-8 right-8 h-16 w-16 rounded-full shadow-2xl bg-accent hover:bg-accent/90">
+        <Button asChild className="fixed bottom-24 md:bottom-8 right-8 h-16 w-16 rounded-full shadow-2xl bg-accent hover:bg-accent/90">
           <Link href="/upload">
             <Plus className="h-6 w-6" />
             <span className="sr-only">Upload Note</span>

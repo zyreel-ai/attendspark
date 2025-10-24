@@ -28,6 +28,11 @@ export function createUserProfile(
     ...data,
     id: userId,
     joinedDate: serverTimestamp(),
+    bio: "",
+    college: "",
+    studyField: "",
+    course: "",
+    photoURL: "",
   };
 
   // Uses a non-blocking write to avoid delaying the UI.
