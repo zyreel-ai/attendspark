@@ -29,8 +29,9 @@ export default function FileLockPage() {
           setUser(currentUser);
         } else {
           try {
-            const userCredential = await signInAnonymously(auth);
-            setUser(userCredential.user);
+            // Use non-blocking sign-in
+            await signInAnonymously(auth);
+            // The onAuthStateChanged will handle setting the user
           } catch (error) {
             console.error("Anonymous sign-in failed", error);
             toast({
@@ -123,7 +124,7 @@ export default function FileLockPage() {
         </CardHeader>
         <CardContent className="space-y-4">
            {isAuthLoading ? (
-             <p>Authenticating...</p>
+             <p className="text-sm text-muted-foreground">Authenticating...</p>
            ) : user ? (
             <p className="text-sm text-muted-foreground">Signed in as: {user.uid}</p>
            ): (
