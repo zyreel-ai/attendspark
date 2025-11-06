@@ -1,27 +1,16 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Secure folder for user uploads.
+    // Each user gets their own folder, identified by their Firebase Auth UID.
+    match /uploads/{userId}/{allPaths=**} {
 
-    // Folder: notes/{userId}/{noteId}/filename
-    match /notes/{userId}/{noteId}/{allFiles=**} {
-      
-      // Allow upload if:
-      // - User is logged in
-      // - Folder matches their userId
-      // - File size < 10MB
-      // - File type is one of the allowed types
-      allow write: if request.auth != null 
-                    && request.auth.uid == userId
-                    && request.resource.size < 10 * 1024 * 1024
-                    && request.resource.contentType.matches('application/pdf|image/jpeg|image/png|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      // READ: Allow read access only if the requesting user's UID
+      // matches the folder's {userId}.
+      allow read: if request.auth != null && request.auth.uid == userId;
 
-      // Allow public read (anyone can download the note file)
-      allow read: if true;
-    }
-
-    // Avatars for user profiles
-    match /avatars/{userId}/{allFiles=**} {
-      allow read: if true;
+      // WRITE: Allow write access (create, update, delete) only if the
+      // requesting user's UID matches the folder's {userId}.
       allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
