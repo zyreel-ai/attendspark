@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth, useFirebaseApp } from '@/firebase';
 import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { signInAnonymously, type User } from 'firebase/auth';
@@ -68,6 +68,16 @@ export default function FileLockPage() {
     setUploadProgress(0);
     setDownloadURL(null);
 
+    if (!firebaseApp) {
+        toast({
+            variant: "destructive",
+            title: "Configuration Error",
+            description: "Firebase is not configured correctly.",
+        });
+        setIsUploading(false);
+        return;
+    }
+
     const storage = getStorage(firebaseApp);
     // Create a storage reference with a user-specific path
     const storageRef = ref(storage, `uploads/${user.uid}/${file.name}`);
@@ -86,7 +96,7 @@ export default function FileLockPage() {
         toast({
           variant: "destructive",
           title: "Upload Failed",
-          description: "Your file could not be uploaded. Please check the storage rules and try again.",
+          description: error.message || "Your file could not be uploaded. Please check your network and security rules.",
         });
       },
       () => {
