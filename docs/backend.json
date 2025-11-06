@@ -1,10 +1,62 @@
 {
   "entities": {
+    "Note": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Note",
+      "type": "object",
+      "description": "Represents a single note uploaded by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Note entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Note). The user who uploaded the note."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject of the note."
+        },
+        "semester": {
+          "type": "string",
+          "description": "The semester the note is for."
+        },
+        "description": {
+          "type": "string",
+          "description": "A short description of the note."
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "URL or path to the note file (PDF, image, etc.).",
+          "format": "uri"
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "The date and time the note was uploaded.",
+          "format": "date-time"
+        },
+        "downloadCount": {
+          "type": "number",
+          "description": "The number of times the note has been downloaded."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "subject",
+        "semester",
+        "description",
+        "fileUrl",
+        "uploadDate",
+        "downloadCount"
+      ]
+    },
     "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the NoteShare application.",
+      "description": "Represents a user of the application.",
       "properties": {
         "id": {
           "type": "string",
@@ -12,37 +64,20 @@
         },
         "name": {
           "type": "string",
-          "description": "User's full name."
+          "description": "The user's name."
         },
         "email": {
           "type": "string",
-          "description": "User's email address.",
+          "description": "The user's email address.",
           "format": "email"
         },
-        "photoURL": {
-            "type": "string",
-            "format": "uri",
-            "description": "URL of the user's profile picture."
-        },
-        "bio": {
-            "type": "string",
-            "description": "A short biography of the user."
-        },
         "college": {
-            "type": "string",
-            "description": "The college or university the user attends."
-        },
-        "studyField": {
-            "type": "string",
-            "description": "The user's primary field of study (e.g., Computer Science)."
-        },
-        "course": {
-            "type": "string",
-            "description": "The specific course or program the user is enrolled in."
+          "type": "string",
+          "description": "The user's college or university."
         },
         "joinedDate": {
           "type": "string",
-          "description": "Date when the user joined the application.",
+          "description": "The date the user joined the application.",
           "format": "date-time"
         }
       },
@@ -50,83 +85,8 @@
         "id",
         "name",
         "email",
+        "college",
         "joinedDate"
-      ]
-    },
-    "Note": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Note",
-      "type": "object",
-      "description": "Represents a note uploaded by a user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Note entity."
-        },
-        "title": {
-          "type": "string",
-          "description": "Title of the note."
-        },
-        "uploaderId": {
-          "type": "string",
-          "description": "Reference to the User who uploaded the note."
-        },
-        "uploaderName": {
-            "type": "string",
-            "description": "Name of the user who uploaded the note."
-        },
-        "uploaderAvatar": {
-            "type": "string",
-            "description": "Avatar URL of the user who uploaded the note."
-        },
-        "subjectName": {
-          "type": "string",
-          "description": "Name of the subject the note belongs to."
-        },
-        "semester": {
-          "type": "number",
-          "description": "Semester the note is associated with."
-        },
-        "description": {
-          "type": "string",
-          "description": "Short description of the note."
-        },
-        "fileUrl": {
-          "type": "string",
-          "description": "URL of the note file (PDF, image, etc.).",
-          "format": "uri"
-        },
-        "thumbnailUrl": {
-          "type": "string",
-          "description": "URL of the note thumbnail image.",
-          "format": "uri"
-        },
-        "thumbnailImageHint": {
-          "type": "string",
-          "description": "AI hint for the thumbnail image."
-        },
-        "uploadDate": {
-          "type": "string",
-          "description": "Date when the note was uploaded.",
-          "format": "date-time"
-        },
-        "downloadCount": {
-          "type": "number",
-          "description": "Number of times the note has been downloaded."
-        }
-      },
-      "required": [
-        "id",
-        "title",
-        "uploaderId",
-        "uploaderName",
-        "subjectName",
-        "semester",
-        "description",
-        "fileUrl",
-        "thumbnailUrl",
-        "uploadDate",
-        "downloadCount"
       ]
     },
     "FavoriteNote": {
@@ -139,70 +99,58 @@
           "type": "string",
           "description": "Unique identifier for the FavoriteNote entity."
         },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N FavoriteNote). The user who saved the note as a favorite."
+        },
         "noteId": {
           "type": "string",
-          "description": "Reference to the Note that was saved as a favorite."
-        },
-        "title": {
-          "type": "string",
-          "description": "Title of the saved note (denormalized)."
-        },
-        "subjectName": {
-          "type": "string",
-          "description": "Subject of the saved note (denormalized)."
-        },
-        "thumbnailUrl": {
-          "type": "string",
-          "description": "Thumbnail URL of the saved note (denormalized)."
+          "description": "Reference to Note. (Relationship: Note 1:N FavoriteNote). The note that was saved as a favorite."
         },
         "saveDate": {
           "type": "string",
-          "description": "Date when the note was saved as a favorite.",
+          "description": "The date the note was saved as a favorite.",
           "format": "date-time"
         }
       },
       "required": [
         "id",
+        "userId",
         "noteId",
-        "saveDate",
-        "title",
-        "subjectName",
-        "thumbnailUrl"
+        "saveDate"
       ]
     },
-    "Comment": {
+    "FileLock": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Comment",
+      "title": "FileLock",
       "type": "object",
-      "description": "Represents a comment made by a user on a note.",
+      "description": "Represents a file lock to prevent concurrent modifications.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Comment."
+          "description": "Unique identifier for the FileLock entity."
         },
-        "text": {
+        "fileUrl": {
           "type": "string",
-          "description": "The content of the comment."
+          "description": "URL or path to the locked file.",
+          "format": "uri"
         },
-        "authorId": {
+        "lockedByUserId": {
           "type": "string",
-          "description": "The ID of the user who wrote the comment."
+          "description": "Reference to User. The user who currently holds the lock."
         },
-        "authorName": {
+        "lockedAt": {
           "type": "string",
-          "description": "The name of the user who wrote the comment."
-        },
-        "authorAvatar": {
-          "type": "string",
-          "description": "The avatar URL of the user who wrote the comment."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "The timestamp when the comment was created.",
+          "description": "The date and time the file was locked.",
           "format": "date-time"
         }
       },
-      "required": ["id", "text", "authorId", "authorName", "createdAt"]
+      "required": [
+        "id",
+        "fileUrl",
+        "lockedByUserId",
+        "lockedAt"
+      ]
     }
   },
   "auth": {
@@ -218,29 +166,35 @@
         "definition": {
           "entityName": "User",
           "schema": {
-            "$ref": "#/entities/User"
+            "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
+          "description": "Stores user profiles.  Root-level collection.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
         }
       },
       {
-        "path": "/notes/{noteId}",
+        "path": "/users/{userId}/notes/{noteId}",
         "definition": {
           "entityName": "Note",
           "schema": {
-            "$ref": "#/entities/Note"
+            "$ref": "#/backend/entities/Note"
           },
-          "description": "Stores all notes from all users for easy querying on the dashboard."
-        }
-      },
-      {
-        "path": "/notes/{noteId}/comments/{commentId}",
-        "definition": {
-          "entityName": "Comment",
-          "schema": {
-            "$ref": "#/entities/Comment"
-          },
-          "description": "Stores comments for a specific note."
+          "description": "Stores notes uploaded by a user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "noteId",
+              "description": "The unique identifier of the note."
+            }
+          ]
         }
       },
       {
@@ -248,11 +202,38 @@
         "definition": {
           "entityName": "FavoriteNote",
           "schema": {
-            "$ref": "#/entities/FavoriteNote"
+            "$ref": "#/backend/entities/FavoriteNote"
           },
-          "description": "Stores notes saved as favorites by users."
+          "description": "Stores favorite notes saved by a user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "favoriteNoteId",
+              "description": "The unique identifier of the favorite note."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/fileLocks/{fileLockId}",
+        "definition": {
+          "entityName": "FileLock",
+          "schema": {
+            "$ref": "#/backend/entities/FileLock"
+          },
+          "description": "Stores file locks to prevent concurrent modifications. Includes 'fileUrl' and 'lockedByUserId' for authorization independence.",
+          "params": [
+            {
+              "name": "fileLockId",
+              "description": "The unique identifier of the file lock."
+            }
+          ]
         }
       }
-    ]
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability, adhering to the core principles and strategies outlined.  Authorization Independence is achieved through denormalization. Specifically, for notes stored under a user, the `userId` is directly associated with the note document enabling rules to authorize access based solely on the document itself without needing to `get()` the parent user document. The use of path-based ownership for private user data, collaborative membership maps (if needed), and explicit state modeling enhances clarity and predictability.\n\n*   **Users Collection:** Stores user profiles.\n*   **Users/{userId}/Notes Collection:** Stores notes specific to each user. This structure facilitates path-based ownership, making security rules straightforward. Each note includes `userId` which is denormalized to enable authorization independence.\n*   **Users/{userId}/FavoriteNotes Collection:** Stores favorite notes for each user.\n*   **fileLocks Collection:** Stores file locks for concurrent modifications. Each `fileLock` includes `fileUrl` and `lockedByUserId` to prevent modification by other users. This ensures that access control can be managed independently without needing to fetch parent document information.\n\n\nSegregation of user-owned data into subcollections facilitates QAPs, as listing notes or favorite notes is restricted to the user's own data, preventing unauthorized access. This structure allows secure `list` operations because the authorization check can be performed directly on the document being listed, using the `request.auth.uid` and `resource.data.userId` fields."
   }
 }

@@ -1,109 +1,185 @@
 /**
  * @file Firestore Security Rules
- * @description This ruleset enforces a combination of user-based ownership and public read access to notes.
+ * @description This ruleset enforces a strict user-ownership model for user profiles, notes, and favorite notes,
+ * with file locks preventing concurrent modifications.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profiles, accessible only to the owning user.
- * - /notes/{noteId}: Stores notes. Read access is public, but write access is restricted to the owner.
- * - /notes/{noteId}/comments/{commentId}: Stores comments for each note.
- * - /users/{userId}/favoriteNotes/{favoriteNoteId}: Stores favorite notes for each user, accessible only to the owning user.
+ * - /users/{userId}: Stores user profiles. Only the authenticated user can read or write their own profile.
+ * - /users/{userId}/notes/{noteId}: Stores notes uploaded by each user. Only the owner can create, read, update, or delete their own notes.
+ * - /users/{userId}/favoriteNotes/{favoriteNoteId}: Stores favorite notes saved by each user. Only the owner can create, read, update, or delete their own favorite notes.
+ * - /fileLocks/{fileLockId}: Stores file locks to prevent concurrent modifications of files. Only the user who holds the lock can modify it.
  *
  * Key Security Decisions:
- * - User profiles are private and accessible only to the owning user.
- * - Notes are publicly readable, but only the owner can create, update, or delete them.
- * - Listing all users is disallowed.
- *
- * Denormalization for Authorization:
- * - The `Note` document includes `uploaderId` to enable owner-based write rules without additional reads.
+ * - User listing is disallowed to protect user privacy.
+ * - All write operations are protected by authorization checks to ensure data integrity and prevent unauthorized modifications.
+ * - To create simpler, more performant rules, data required for authorization decisions (e.g., userId) is denormalized directly onto the documents being secured.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Checks if the request is made by an authenticated user.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    /**
-     * @description Checks if the request is made by the owner of the resource.
-     */
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-
-    /**
-     * @description Checks if the request is made by the existing owner of the resource.
-     */
-    function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * @description Defines rules for user profiles.
+     * @description Allows only the authenticated user to manage their own profile.
      * @path /users/{userId}
-     * @allow (create) User with ID 'user123' can create their own profile.
-     * @allow (get, update, delete) User with ID 'user123' can read, update, and delete their own profile.
-     * @deny (get, update, delete) User with ID 'user456' cannot read, update, or delete User 'user123' profile.
+     * @allow (create) - User with UID 'user_abc' can create their profile if request.auth.uid == 'user_abc'.
+     * @allow (get) - User with UID 'user_abc' can read their profile if request.auth.uid == 'user_abc'.
+     * @allow (update) - User with UID 'user_abc' can update their profile if request.auth.uid == 'user_abc'.
+     * @allow (delete) - User with UID 'user_abc' can delete their profile if request.auth.uid == 'user_abc'.
+     * @deny (create) - User with UID 'user_def' cannot create a profile for 'user_abc'.
+     * @deny (get) - User with UID 'user_def' cannot read the profile of 'user_abc'.
+     * @deny (update) - User with UID 'user_def' cannot update the profile of 'user_abc'.
+     * @deny (delete) - User with UID 'user_def' cannot delete the profile of 'user_abc'.
      * @principle Enforces document ownership for user profiles.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false; // Prevent listing all users
+      function isSignedIn() {
+        return request.auth != null;
+      }
 
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      // Allow the user to read their own profile.
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // Protect listing users.
+      allow list: if false;
+
+      // Allow the user to create their own profile, enforcing that the user ID in the document matches the authenticated user's ID.
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+
+      // Allow the user to update their own profile. Enforce immutability for the user ID.
+      allow update: if isSignedIn() && isOwner(userId) && resource.data.id == request.resource.data.id;
+
+      // Allow the user to delete their own profile.
+      allow delete: if isSignedIn() && isOwner(userId);
+    }
+
+    /**
+     * @description Allows users to manage their own notes within their user-specific subcollection.
+     * @path /users/{userId}/notes/{noteId}
+     * @allow (create) - User with UID 'user_abc' can create a note under /users/user_abc/notes if request.auth.uid == 'user_abc'.
+     * @allow (get) - User with UID 'user_abc' can read a note under /users/user_abc/notes if request.auth.uid == 'user_abc'.
+     * @allow (update) - User with UID 'user_abc' can update a note under /users/user_abc/notes if request.auth.uid == 'user_abc'.
+     * @allow (delete) - User with UID 'user_abc' can delete a note under /users/user_abc/notes if request.auth.uid == 'user_abc'.
+     * @deny (create) - User with UID 'user_def' cannot create a note under /users/user_abc/notes.
+     * @deny (get) - User with UID 'user_def' cannot read a note under /users/user_abc/notes.
+     * @deny (update) - User with UID 'user_def' cannot update a note under /users/user_abc/notes.
+     * @deny (delete) - User with UID 'user_def' cannot delete a note under /users/user_abc/notes.
+     * @principle Enforces document ownership for notes.
+     */
+    match /users/{userId}/notes/{noteId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isSignedIn() && isOwner(userId) && resource != null;
+      }
+
+      // Allow the owner to read their own notes
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // Allow the owner to list their own notes
+      allow list: if isSignedIn() && isOwner(userId);
+
+      // Allow the owner to create their own notes, enforcing that the user ID in the note document matches the authenticated user's ID.
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+
+      // Allow the owner to update their own notes. Enforce immutability for the user ID.
+      allow update: if isExistingOwner(userId) && resource.data.userId == request.resource.data.userId;
+
+      // Allow the owner to delete their own notes.
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Defines rules for notes.
-     * @path /notes/{noteId}
-     * @allow (get, list) Any user can read and list notes.
-     * @allow (create) User 'user123' can create a note if they are the uploader.
-     * @allow (update, delete) User 'user123' can update and delete their own note.
-     * @deny (create) User 'user456' cannot create a note with uploaderId 'user123'.
-     * @deny (update, delete) User 'user456' cannot update or delete Note 'note123' if they are not the uploader.
-     * @principle Public read access with owner-only writes for notes.
-     */
-    match /notes/{noteId} {
-      allow get, list: if true;
-
-      allow create: if isSignedIn() && request.resource.data.uploaderId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.uploaderId);
-      allow delete: if isExistingOwner(resource.data.uploaderId);
-    }
-
-    /**
-     * @description Defines rules for comments under a specific note.
-     * @path /notes/{noteId}/comments/{commentId}
-     * @allow (get, list) Any user can read and list comments for a note.
-     * @allow (create) Any signed-in user can create a comment.
-     * @allow (update, delete) Only the author can update or delete their comment.
-     * @deny (update, delete) User 'user456' cannot update or delete Comment 'comment123' if they are not the author.
-     * @principle Comments inherit read access from the parent note; write access is owner-controlled.
-     */
-    match /notes/{noteId}/comments/{commentId} {
-      allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update: if isExistingOwner(resource.data.authorId);
-      allow delete: if isExistingOwner(resource.data.authorId);
-    }
-
-    /**
-     * @description Defines rules for favorite notes for a specific user.
+     * @description Allows users to manage their own favorite notes within their user-specific subcollection.
      * @path /users/{userId}/favoriteNotes/{favoriteNoteId}
-     * @allow (get, list, create, update, delete) User 'user123' can manage their own favorite notes.
-     * @deny (get, list, create, update, delete) User 'user456' cannot manage User 'user123' favorite notes.
+     * @allow (create) - User with UID 'user_abc' can create a favorite note under /users/user_abc/favoriteNotes if request.auth.uid == 'user_abc'.
+     * @allow (get) - User with UID 'user_abc' can read a favorite note under /users/user_abc/favoriteNotes if request.auth.uid == 'user_abc'.
+     * @allow (update) - User with UID 'user_abc' can update a favorite note under /users/user_abc/favoriteNotes if request.auth.uid == 'user_abc'.
+     * @allow (delete) - User with UID 'user_abc' can delete a favorite note under /users/user_abc/favoriteNotes if request.auth.uid == 'user_abc'.
+     * @deny (create) - User with UID 'user_def' cannot create a favorite note under /users/user_abc/favoriteNotes.
+     * @deny (get) - User with UID 'user_def' cannot read a favorite note under /users/user_abc/favoriteNotes.
+     * @deny (update) - User with UID 'user_def' cannot update a favorite note under /users/user_abc/favoriteNotes.
+     * @deny (delete) - User with UID 'user_def' cannot delete a favorite note under /users/user_abc/favoriteNotes.
      * @principle Enforces document ownership for favorite notes.
      */
     match /users/{userId}/favoriteNotes/{favoriteNoteId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+       function isExistingOwner(userId) {
+        return isSignedIn() && isOwner(userId) && resource != null;
+      }
+
+      // Allow the owner to read their own favorite notes
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // Allow the owner to list their own favorite notes
+      allow list: if isSignedIn() && isOwner(userId);
+
+      // Allow the owner to create their own favorite notes, enforcing that the user ID in the favoriteNote document matches the authenticated user's ID.
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+
+      // Allow the owner to update their own favorite notes. Enforce immutability for the user ID.
+      allow update: if isExistingOwner(userId) && resource.data.userId == request.resource.data.userId;
+
+      // Allow the owner to delete their own favorite notes.
       allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows users to manage file locks to prevent concurrent modifications.
+     * @path /fileLocks/{fileLockId}
+     * @allow (create) - User with UID 'user_abc' can create a file lock if request.auth.uid == request.resource.data.lockedByUserId.
+     * @allow (get) - User with UID 'user_abc' can read a file lock.
+     * @allow (update) - User with UID 'user_abc' can update a file lock if request.auth.uid == resource.data.lockedByUserId.
+     * @allow (delete) - User with UID 'user_abc' can delete a file lock if request.auth.uid == resource.data.lockedByUserId.
+     * @deny (create) - User with UID 'user_def' cannot create a file lock for user 'user_abc'.
+     * @deny (update) - User with UID 'user_def' cannot update a file lock held by user 'user_abc'.
+     * @deny (delete) - User with UID 'user_def' cannot delete a file lock held by user 'user_abc'.
+     * @principle Enforces that only the user who holds the lock can modify it.
+     */
+    match /fileLocks/{fileLockId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isLockOwner(lockedByUserId) {
+        return request.auth.uid == lockedByUserId;
+      }
+
+       function isExistingLockOwner(lockedByUserId) {
+        return isSignedIn() && isLockOwner(lockedByUserId) && resource != null;
+      }
+
+
+      // Anyone can read the file lock.
+      allow get: if true;
+
+      // Prevent listing file locks.  Listing is generally unsafe unless heavily constrained.
+      allow list: if false;
+
+      // Allow the lock owner to create a file lock, enforcing that the user ID in the fileLock document matches the authenticated user's ID.
+      allow create: if isSignedIn() && request.resource.data.lockedByUserId == request.auth.uid;
+
+      // Allow the lock owner to update the file lock.
+      allow update: if isExistingLockOwner(resource.data.lockedByUserId);
+
+      // Allow the lock owner to delete the file lock.
+      allow delete: if isExistingLockOwner(resource.data.lockedByUserId);
     }
   }
 }

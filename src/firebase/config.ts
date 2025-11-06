@@ -3,7 +3,6 @@ export const firebaseConfig = {
   "appId": "1:582032360269:web:47ebfcd326caafe16ded04",
   "apiKey": "AIzaSyB2Eer2OXYQQUdxHq9zX29owxO1-oxfDkU",
   "authDomain": "studio-9430818934-20c2a.firebaseapp.com",
-  "storageBucket": "studio-9430818934-20c2a.appspot.com",
-  "measurementId": "",
+  "measurementId": "G-86P74TT5JV",
   "messagingSenderId": "582032360269"
 };
