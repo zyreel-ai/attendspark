@@ -25,6 +25,10 @@ export default function ScanQrPage() {
     if (isProcessing) return;
     setIsProcessing(true);
 
+    if (videoRef.current && videoRef.current.srcObject) {
+      (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+    }
+
     try {
         JSON.parse(qrCodeValue); // Quick validation to see if it's a JSON string
         // The student is redirected to the Confirm Attendance screen, 
@@ -86,15 +90,15 @@ export default function ScanQrPage() {
           });
 
           if (code && code.data) {
-            if (video.srcObject) {
-                (video.srcObject as MediaStream).getTracks().forEach(track => track.stop());
-            }
             cancelAnimationFrame(animationFrameId);
             handleScanSuccess(code.data);
+          } else {
+            animationFrameId = requestAnimationFrame(tick);
           }
         }
+      } else {
+        animationFrameId = requestAnimationFrame(tick);
       }
-      animationFrameId = requestAnimationFrame(tick);
     };
 
     if (hasCameraPermission && !isProcessing) {
