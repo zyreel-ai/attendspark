@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Header } from '@/components/Header';
+import Header from '@/components/Header';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 

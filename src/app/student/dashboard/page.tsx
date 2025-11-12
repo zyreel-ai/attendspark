@@ -66,12 +66,16 @@ export default function StudentDashboard() {
   ];
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/');
+    if (!isUserLoading) {
+      if (!user) {
+        router.push('/');
+      } else if (user.role !== 'student') {
+        router.push(`/${user.role}/dashboard`);
+      }
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user) {
+  if (isUserLoading || !user || user.role !== 'student') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <p>Loading...</p>

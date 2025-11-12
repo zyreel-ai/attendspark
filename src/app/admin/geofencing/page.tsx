@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   APIProvider,
   Map,
@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/card';
 import Header from '@/components/Header';
 import { useRouter } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 
 interface Geofence {
   id: string;
@@ -39,7 +40,12 @@ interface Geofence {
 export default function GeofencingHub() {
   const firestore = useFirestore();
   const router = useRouter();
-  const geofencesRef = collection(firestore, 'geofences');
+
+  const geofencesRef = useMemo(() => {
+      if (!firestore) return null;
+      return collection(firestore, 'geofences');
+  }, [firestore]);
+
   const {
     data: geofences,
     isLoading,
@@ -50,8 +56,8 @@ export default function GeofencingHub() {
   const [newZoneName, setNewZoneName] = useState('');
   const [newZoneRadius, setNewZoneRadius] = useState(30);
   const [newZonePosition, setNewZonePosition] = useState({
-    lat: 17.25, // Default to Deshmukhi
-    lng: 78.7,
+    lat: 17.4435,
+    lng: 78.3839,
   });
 
   const handleMapClick = (e: google.maps.MapMouseEvent) => {
@@ -65,6 +71,8 @@ export default function GeofencingHub() {
       alert('Please enter a name for the zone.');
       return;
     }
+    if (!geofencesRef) return;
+
     const geofenceData = {
       name: newZoneName,
       latitude: newZonePosition.lat,
@@ -99,6 +107,10 @@ export default function GeofencingHub() {
         <Header />
          <main className="grid flex-1 gap-4 overflow-auto p-4 md:grid-cols-3 lg:grid-cols-4">
           <div className="flex flex-col gap-4 md:col-span-1 lg:col-span-1">
+             <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="mb-4 w-fit">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Dashboard
+            </Button>
             <Card>
               <CardHeader>
                 <CardTitle>Create/Edit Zone</CardTitle>

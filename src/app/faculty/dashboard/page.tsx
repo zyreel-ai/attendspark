@@ -32,8 +32,12 @@ export default function FacultyDashboard() {
   const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/');
+    if (!isUserLoading) {
+      if (!user) {
+        router.push('/');
+      } else if (user.role !== 'faculty') {
+        router.push(`/${user.role}/dashboard`);
+      }
     }
   }, [user, isUserLoading, router]);
 
@@ -43,7 +47,7 @@ export default function FacultyDashboard() {
     });
   };
   
-  if (isUserLoading || !user) {
+  if (isUserLoading || !user || user.role !== 'faculty') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <p>Loading...</p>

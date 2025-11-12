@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
@@ -12,21 +12,27 @@ export default function AdminDashboard() {
   const auth = useAuth();
   const router = useRouter();
   const { user, isUserLoading } = useUser();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/');
+    if (!isUserLoading) {
+      if (!user) {
+        router.push('/');
+      } else if (user.role !== 'admin') {
+        // If user is not an admin, redirect them to their own dashboard
+        router.push(`/${user.role}/dashboard`);
+      }
     }
-    // TODO: Add a check to ensure the user has the 'admin' role
   }, [user, isUserLoading, router]);
 
   const handleLogout = () => {
+    setLoggingOut(true);
     auth.signOut().then(() => {
       router.push('/');
     });
   };
 
-  if (isUserLoading || !user) {
+  if (isUserLoading || !user || user.role !== 'admin') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <p>Loading...</p>
@@ -44,7 +50,9 @@ export default function AdminDashboard() {
         </nav>
         <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
           <div className="ml-auto">
-             <Button onClick={handleLogout} variant="outline">Logout</Button>
+             <Button onClick={handleLogout} variant="outline" disabled={loggingOut}>
+              {loggingOut ? 'Logging out...' : 'Logout'}
+             </Button>
           </div>
         </div>
       </header>
