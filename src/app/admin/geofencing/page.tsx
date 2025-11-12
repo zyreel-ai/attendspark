@@ -50,8 +50,8 @@ export default function GeofencingHub() {
   const [newZoneName, setNewZoneName] = useState('');
   const [newZoneRadius, setNewZoneRadius] = useState(30);
   const [newZonePosition, setNewZonePosition] = useState({
-    lat: 40.7128, // Default to a more central location
-    lng: -74.0060,
+    lat: 17.25, // Default to Deshmukhi
+    lng: 78.7,
   });
 
   const handleMapClick = (e: google.maps.MapMouseEvent) => {
