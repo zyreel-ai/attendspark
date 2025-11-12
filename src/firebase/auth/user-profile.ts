@@ -39,7 +39,7 @@ export async function createUserProfile(
     ...data,
     id: userId,
     createdAt: serverTimestamp(),
-    profileImageUrl: ""
+    profileImageUrl: '',
   };
   
   // Using await here to ensure profile creation is complete before proceeding.
