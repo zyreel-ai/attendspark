@@ -61,7 +61,7 @@ export default function ConfirmAttendancePage() {
     setIsLoading(true);
     setError(null);
 
-    if (!qrData || !user || !location) {
+    if (!qrData || !user) {
       setError("Missing required data. Please try again.");
       setIsLoading(false);
       return;
@@ -76,13 +76,21 @@ export default function ConfirmAttendancePage() {
       return;
     }
 
-    // 2. Geofence check
-    const distance = getDistance(location.latitude, location.longitude, qrData.latitude, qrData.longitude);
-    if (distance > qrData.radius) {
-      localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'You are not within the classroom geofence.' }));
-      router.push('/student/attendance/status');
-      return;
+    // 2. Geofence check (only if location data is in QR and location is available)
+    if (qrData.latitude && qrData.longitude && qrData.radius) {
+        if (!location) {
+             setError("Could not determine your location. Please ensure location services are enabled.");
+             setIsLoading(false);
+             return;
+        }
+        const distance = getDistance(location.latitude, location.longitude, qrData.latitude, qrData.longitude);
+        if (distance > qrData.radius) {
+          localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'You are not within the classroom geofence.' }));
+          router.push('/student/attendance/status');
+          return;
+        }
     }
+
 
     // 3. Record attendance in Firestore
     try {
@@ -130,13 +138,13 @@ export default function ConfirmAttendancePage() {
           <div className="rounded-md border p-4">
             <p><span className="font-semibold">Class:</span> {qrData.subject} ({qrData.courseCode})</p>
             <p><span className="font-semibold">Faculty:</span> {qrData.facultyName}</p>
-             <p><span className="font-semibold">Location:</span> {qrData.locationName}</p>
+             {qrData.locationName && <p><span className="font-semibold">Location:</span> {qrData.locationName}</p>}
           </div>
           {locationError && <p className="text-sm text-red-500">{locationError}</p>}
           {error && <p className="text-sm text-red-500">{error}</p>}
         </CardContent>
         <CardFooter>
-          <Button onClick={handleConfirm} className="w-full" disabled={isLoading || !!locationError}>
+          <Button onClick={handleConfirm} className="w-full" disabled={isLoading || (!!qrData.radius && !!locationError)}>
             {isLoading ? 'Marking...' : 'Mark My Attendance'}
           </Button>
         </CardFooter>

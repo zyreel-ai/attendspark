@@ -104,7 +104,7 @@ export default function AttendanceManagementPage() {
   }, [attendanceRecords]);
 
   const generateQrCode = async () => {
-    if (!user || !selectedGeofence || !classId || !subject || !courseCode) return;
+    if (!user || !classId || !subject || !courseCode) return;
 
     const sessionDocRef = doc(collection(firestore, 'classSessions'));
     const newSessionId = sessionDocRef.id;
@@ -113,20 +113,24 @@ export default function AttendanceManagementPage() {
     const expiresAt = new Date();
     expiresAt.setMinutes(expiresAt.getMinutes() + 15); // QR code valid for 15 minutes
 
-    const sessionData = {
+    const sessionData: any = {
       sessionId: newSessionId,
       facultyId: user.uid,
       facultyName: user.displayName || 'Faculty',
       classId: classId,
       subject: subject,
       courseCode: courseCode,
-      locationName: selectedGeofence.name,
-      latitude: selectedGeofence.latitude,
-      longitude: selectedGeofence.longitude,
-      radius: selectedGeofence.radius,
       createdAt: new Date().toISOString(),
       expiresAt: expiresAt.toISOString(),
     };
+    
+    if (selectedGeofence) {
+        sessionData.locationName = selectedGeofence.name;
+        sessionData.latitude = selectedGeofence.latitude;
+        sessionData.longitude = selectedGeofence.longitude;
+        sessionData.radius = selectedGeofence.radius;
+    }
+
 
     setQrData(JSON.stringify(sessionData));
 
@@ -237,7 +241,7 @@ export default function AttendanceManagementPage() {
       </Button>
       <h1 className="text-2xl font-bold mb-1">{subject} ({courseCode})</h1>
       <p className="text-muted-foreground mb-4">
-        {qrData ? `Live Session at ${selectedGeofence?.name}` : 'Create New Attendance Session'}
+        {qrData ? `Live Session at ${selectedGeofence?.name || 'No location'}` : 'Create New Attendance Session'}
       </p>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -289,7 +293,7 @@ export default function AttendanceManagementPage() {
         <div className="md:col-span-2">
           <Card className="text-center">
             <CardHeader>
-              <CardTitle>Attendance QR Code</CardTitle>
+              <CardTitle>Attendance Session</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center gap-4">
               {qrData ? (
@@ -304,22 +308,9 @@ export default function AttendanceManagementPage() {
                 </div>
               ) : (
                 <div className="w-full max-w-sm space-y-4">
-                  <div className="space-y-2 text-left">
-                    <Label htmlFor="location">Classroom Location</Label>
-                    <Select onValueChange={handleGeofenceSelect}>
-                        <SelectTrigger id="location">
-                            <SelectValue placeholder="Select a classroom" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {geofences?.map(g => (
-                                <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                  </div>
                   <Button
                     onClick={generateQrCode}
-                    disabled={isLoading || !selectedGeofence}
+                    disabled={isLoading}
                     className="w-full"
                   >
                     {isLoading

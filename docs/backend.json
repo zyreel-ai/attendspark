@@ -60,7 +60,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "expiresAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["sessionId", "classId", "subject", "courseCode", "facultyId", "locationName", "facultyName", "latitude", "longitude", "radius", "createdAt", "expiresAt"]
+      "required": ["sessionId", "classId", "subject", "courseCode", "facultyId", "facultyName", "createdAt", "expiresAt"]
     },
     "AttendanceRecord": {
       "title": "Attendance Record",
