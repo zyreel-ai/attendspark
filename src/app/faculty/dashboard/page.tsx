@@ -3,13 +3,14 @@
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth, useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { QrCode, CalendarDays } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import Header from '@/components/Header';
+import BottomNavigation from '@/components/BottomNavigation';
 
 interface Class {
     id: string;
@@ -53,8 +54,8 @@ export default function FacultyDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
        <Header />
-      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
-        <div className="grid gap-4">
+      <main className="flex-1 overflow-y-auto pb-20">
+        <div className="flex flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
           <Card className="animate-slideUpAndFade">
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
@@ -96,6 +97,7 @@ export default function FacultyDashboard() {
           </Card>
         </div>
       </main>
+      <BottomNavigation />
     </div>
   );
 }

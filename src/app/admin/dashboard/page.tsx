@@ -1,18 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useUser } from '@/firebase';
-import { Button } from '@/components/ui/button';
+import { useUser } from '@/firebase';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Map, Users, BarChart3, CalendarDays } from 'lucide-react';
 import Header from '@/components/Header';
+import BottomNavigation from '@/components/BottomNavigation';
 
 export default function AdminDashboard() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
-  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     if (!isUserLoading) {
@@ -36,7 +35,8 @@ export default function AdminDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
        <Header />
-      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
+      <main className="flex-1 overflow-y-auto pb-20">
+        <div className="flex flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
          <CardDescription>
             Manage campus locations, user roles, and view overall attendance data.
         </CardDescription>
@@ -52,8 +52,8 @@ export default function AdminDashboard() {
               <CardDescription>
                 Define and manage classroom location boundaries.
               </CardDescription>
-               <Link href="/admin/geofencing" passHref>
-                <Button className="mt-4">Manage Geofences</Button>
+               <Link href="/admin/geofencing" className="text-sm font-medium text-primary hover:underline">
+                Manage Geofences
               </Link>
             </CardContent>
           </Card>
@@ -66,8 +66,8 @@ export default function AdminDashboard() {
               <CardDescription>
                 Oversee and assign roles to users.
               </CardDescription>
-              <Link href="/admin/users" passHref>
-                <Button className="mt-4">Manage Users</Button>
+              <Link href="/admin/users" className="text-sm font-medium text-primary hover:underline">
+                Manage Users
               </Link>
             </CardContent>
           </Card>
@@ -80,8 +80,8 @@ export default function AdminDashboard() {
               <CardDescription>
                 Create and manage the weekly class schedule.
               </CardDescription>
-              <Link href="/admin/timetable" passHref>
-                <Button className="mt-4">Manage Timetable</Button>
+              <Link href="/admin/timetable" className="text-sm font-medium text-primary hover:underline">
+                Manage Timetable
               </Link>
             </CardContent>
           </Card>
@@ -92,13 +92,17 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <CardDescription>
-                View campus-wide attendance statistics. (Coming Soon)
+                View campus-wide attendance statistics.
               </CardDescription>
-              <Button className="mt-4" disabled>View Analytics</Button>
+              <Link href="#" className="text-sm font-medium text-primary/50 cursor-not-allowed">
+                View Analytics (Soon)
+              </Link>
             </CardContent>
           </Card>
         </div>
+        </div>
       </main>
+      <BottomNavigation />
     </div>
   );
 }
