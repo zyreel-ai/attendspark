@@ -25,12 +25,7 @@
           "description": "The role of the user within the application."
         }
       },
-      "required": [
-        "id",
-        "name",
-        "email",
-        "role"
-      ]
+      "required": ["id", "name", "email", "role"]
     },
     "ClassSession": {
       "title": "Class Session",
@@ -38,6 +33,7 @@
       "description": "Represents a single class session for which attendance is taken.",
       "properties": {
         "sessionId": { "type": "string" },
+        "facultyId": { "type": "string" },
         "subject": { "type": "string" },
         "courseCode": { "type": "string" },
         "facultyName": { "type": "string" },
@@ -47,7 +43,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "expiresAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["sessionId", "subject", "facultyName", "latitude", "longitude", "radius", "createdAt", "expiresAt"]
+      "required": ["sessionId", "facultyId", "subject", "facultyName", "latitude", "longitude", "radius", "createdAt", "expiresAt"]
     },
     "AttendanceRecord": {
       "title": "Attendance Record",
@@ -58,9 +54,22 @@
         "sessionId": { "type": "string" },
         "classSession": { "$ref": "#/entities/ClassSession" },
         "markedAt": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["present", "absent", "late"] }
+        "status": { "type": "string", "enum": ["present", "absent", "late"] },
+        "markedBy": { "type": "string", "description": "UID of user who marked attendance (for manual override)"}
       },
       "required": ["studentId", "sessionId", "markedAt", "status"]
+    },
+     "Geofence": {
+      "title": "Geofence",
+      "type": "object",
+      "description": "Represents a geographical boundary for a classroom or location.",
+      "properties": {
+        "name": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "radius": { "type": "number" }
+      },
+      "required": ["name", "latitude", "longitude", "radius"]
     }
   },
   "auth": {
@@ -70,25 +79,21 @@
     ]
   },
   "firestore": {
-     "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/entities/User"
-          },
-          "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
-        }
-      },
-      {
-        "path": "/attendance/{recordId}",
-        "definition": {
-          "entityName": "AttendanceRecord",
-          "schema": { "$ref": "#/entities/AttendanceRecord"},
-          "description": "Stores all attendance records."
-        }
-      }
-    ]
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord"},
+      "description": "Stores all attendance records."
+    },
+    "/classSessions/{sessionId}": {
+        "schema": { "$ref": "#/entities/ClassSession"},
+        "description": "Stores details for each attendance session."
+    },
+    "/geofences/{geofenceId}": {
+        "schema": { "$ref": "#/entities/Geofence"},
+        "description": "Stores geofence data for classrooms."
+    }
   }
 }

@@ -2,19 +2,48 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Get user role, used in other rules
+    function getUserRole(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.role;
+    }
+
     match /users/{userId} {
       allow read, update, delete: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null && request.auth.uid == userId;
-      allow list: if false;
+      // Allow user creation only if the UID in the document matches the authenticated user's UID
+      allow create: if request.auth != null && request.resource.data.id == request.auth.uid;
+      allow list: if false; // Generally, don't allow listing all users
     }
 
     match /attendance/{recordId} {
       // Allow a student to create their own attendance record.
       allow create: if request.auth != null && request.auth.uid == request.resource.data.studentId;
+      
       // Allow a student to read their own attendance records.
-      allow read, list: if request.auth != null && request.auth.uid == resource.data.studentId;
+      // Allow a faculty member to read any attendance record for their session.
+      allow read, list: if request.auth != null && 
+                        (request.auth.uid == resource.data.studentId || 
+                         getUserRole(request.auth.uid) == 'faculty');
+
       // Disallow updating or deleting attendance records by students.
-      allow update, delete: if false;
+      // Allow faculty to update (for manual marking, though creation is preferred).
+      allow update: if request.auth != null && getUserRole(request.auth.uid) == 'faculty';
+      allow delete: if false;
+    }
+
+    match /classSessions/{sessionId} {
+      // Only faculty can create a class session
+      allow create: if request.auth != null && getUserRole(request.auth.uid) == 'faculty';
+      // Any authenticated user can read session details (needed for QR code data)
+      allow read: if request.auth != null;
+      // Only the faculty who created the session can update or delete it
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.facultyId;
+    }
+
+    match /geofences/{geofenceId} {
+      // Only admins can create, update, or delete geofences
+      allow write: if request.auth != null && getUserRole(request.auth.uid) == 'admin';
+      // Any authenticated user can read geofence data (faculty need it for QR codes)
+      allow read, list: if request.auth != null;
     }
   }
 }

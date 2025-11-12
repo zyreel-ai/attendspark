@@ -4,6 +4,9 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Map, Users, BarChart3 } from 'lucide-react';
 
 export default function AdminDashboard() {
   const auth = useAuth();
@@ -31,12 +34,63 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center">
-      <h1 className="text-4xl font-bold">Admin Dashboard</h1>
-      <p className="mt-4 text-lg">Coming Soon</p>
-      <div className="absolute top-4 right-4">
-        <Button onClick={handleLogout}>Logout</Button>
-      </div>
+    <div className="flex min-h-screen w-full flex-col">
+       <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
+        <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6">
+          <div className="flex items-center gap-2 text-lg font-semibold md:text-base">
+            AttendSpark Admin
+          </div>
+        </nav>
+        <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
+          <div className="ml-auto">
+             <Button onClick={handleLogout} variant="outline">Logout</Button>
+          </div>
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Geofencing Hub
+              </CardTitle>
+              <Map className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <CardDescription>
+                Define and manage classroom location boundaries.
+              </CardDescription>
+               <Link href="/admin/geofencing" passHref>
+                <Button className="mt-4">Manage Geofences</Button>
+              </Link>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">User Management</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <CardDescription>
+                Oversee and assign roles to users. (Coming Soon)
+              </CardDescription>
+              <Button className="mt-4" disabled>Manage Users</Button>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Attendance Analytics</CardTitle>
+              <BarChart3 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <CardDescription>
+                View campus-wide attendance statistics. (Coming Soon)
+              </CardDescription>
+              <Button className="mt-4" disabled>View Analytics</Button>
+            </CardContent>
+          </Card>
+        </div>
+      </main>
     </div>
   );
 }
