@@ -10,8 +10,10 @@ import jsQR from 'jsqr';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
 import { useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 
 export default function ScanQrPage() {
@@ -70,56 +72,58 @@ export default function ScanQrPage() {
           });
 
           if (code) {
-             try {
-                const qrCodeValue = code.data;
-                // Stop the camera and animation frame immediately
-                if (video.srcObject) {
-                    (video.srcObject as MediaStream).getTracks().forEach(track => track.stop());
-                }
-                cancelAnimationFrame(animationFrameId);
+            // Stop the camera and animation frame immediately
+            if (video.srcObject) {
+                (video.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+            }
+            cancelAnimationFrame(animationFrameId);
 
-                // Search for the class session
-                const classesRef = collection(firestore, 'classes');
-                const q = query(classesRef, where("qrCodeValue", "==", qrCodeValue));
-                const querySnapshot = await getDocs(q);
+            const qrCodeValue = code.data;
+            const classesRef = collection(firestore, 'classes');
+            const q = query(classesRef, where("qrCodeValue", "==", qrCodeValue));
+            const querySnapshot = await getDocs(q);
 
-                if (querySnapshot.empty) {
-                    toast({ variant: "destructive", title: "Invalid QR Code" });
-                    // Optionally restart scanner
-                    return;
-                }
-                
-                const classDoc = querySnapshot.docs[0];
-                const classId = classDoc.id;
+            if (querySnapshot.empty) {
+                toast({ variant: "destructive", title: "Invalid QR Code" });
+                // Optionally restart scanner
+                return;
+            }
+            
+            const classDoc = querySnapshot.docs[0];
+            const classId = classDoc.id;
 
-                // Check for duplicate attendance
-                const attendanceRef = doc(firestore, `classes/${classId}/attendance`, user.id);
-                const attendanceSnap = await getDocs(query(collection(firestore, `classes/${classId}/attendance`), where('__name__', '==', user.id)));
+            // Check for duplicate attendance
+            const attendanceRef = doc(firestore, `classes/${classId}/attendance`, user.id);
+            const attendanceSnap = await getDoc(attendanceRef);
 
-                if (!attendanceSnap.empty) {
-                    toast({ title: "Attendance Already Marked" });
-                    return;
-                }
+            if (attendanceSnap.exists()) {
+                toast({ title: "Attendance Already Marked" });
+                return;
+            }
+            
+            const attendanceData = {
+                name: user.name,
+                rollNumber: user.rollNumber,
+                timestamp: serverTimestamp(),
+            };
 
-                // Mark attendance
-                await setDoc(attendanceRef, {
-                    name: user.name,
-                    rollNumber: user.rollNumber,
-                    timestamp: serverTimestamp(),
-                });
-
+            // Mark attendance
+            setDoc(attendanceRef, attendanceData)
+              .then(() => {
                 toast({ title: "Attendance Marked Successfully!" });
-
-             } catch (e) {
-                setScanError("Error processing QR code.");
-                console.error(e);
-             }
+              })
+              .catch(() => {
+                const permissionError = new FirestorePermissionError({
+                  path: attendanceRef.path,
+                  operation: 'create',
+                  requestResourceData: attendanceData
+                });
+                errorEmitter.emit('permission-error', permissionError);
+              });
           }
         }
       }
-      if (!animationFrameId) { // Prevent multiple loops
-        animationFrameId = requestAnimationFrame(tick);
-      }
+      animationFrameId = requestAnimationFrame(tick);
     };
 
     if (hasCameraPermission) {
