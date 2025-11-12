@@ -1,10 +1,7 @@
-
-'use client';
-
-export default function WelcomePage() {
+export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <h1 className="text-4xl font-bold tracking-tight">hello word</h1>
+    <main className="flex min-h-screen flex-col items-center justify-center">
+      <h1 className="text-4xl font-bold">hello world</h1>
     </main>
   );
 }
