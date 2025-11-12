@@ -43,6 +43,14 @@ export default function AdminLoginPage() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!auth || !firestore) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Firebase not initialized. Please try again later.",
+        });
+        return;
+    }
     try {
       const userCredential = await signInWithEmailAndPassword(
         auth,
