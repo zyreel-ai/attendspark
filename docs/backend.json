@@ -23,9 +23,13 @@
           "type": "string",
           "description": "The user's phone number."
         },
-        "rollNumber": {
+        "hallTicketNumber": {
           "type": "string",
-          "description": "The student's roll number."
+          "description": "The student's hall ticket number."
+        },
+        "facultyId": {
+          "type": "string",
+          "description": "The faculty member's ID."
         },
         "department": {
           "type": "string",
@@ -70,14 +74,6 @@
         "id",
         "name",
         "email",
-        "phone",
-        "rollNumber",
-        "department",
-        "year",
-        "section",
-        "dob",
-        "gender",
-        "address",
         "role",
         "createdAt"
       ]
@@ -103,32 +99,28 @@
         "type": "object",
         "properties": {
             "name": { "type": "string" },
-            "rollNumber": { "type": "string" },
+            "hallTicketNumber": { "type": "string" },
             "timestamp": { "type": "string", "format": "date-time" }
         },
-        "required": ["name", "rollNumber", "timestamp"]
+        "required": ["name", "hallTicketNumber", "timestamp"]
     }
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
     "/users/{userId}": {
       "schema": {
         "$ref": "#/entities/User"
-      },
-      "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
+      }
     },
     "/classes/{classId}": {
-      "schema": { "$ref": "#/entities/ClassSession" },
-      "description": "Stores class attendance sessions created by faculty."
+      "schema": { "$ref": "#/entities/ClassSession" }
     },
     "/classes/{classId}/attendance/{studentId}": {
-        "schema": { "$ref": "#/entities/AttendanceRecord" },
-        "description": "Stores individual student attendance records for a class session."
+        "schema": { "$ref": "#/entities/AttendanceRecord" }
     }
   }
 }
