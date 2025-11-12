@@ -16,85 +16,114 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
 import { createUserProfile } from '@/firebase/auth/user-profile';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useState, useEffect } from 'react';
 
-const formSchema = z
-  .object({
+const formSchema = z.object({
     name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
     email: z.string().email({ message: 'Invalid email address.' }),
-    phone: z.string().optional(),
     department: z.string().min(1, { message: 'Department is required.' }),
-    password: z
-      .string()
-      .min(6, { message: 'Password must be at least 6 characters.' }),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
-  });
+    phone: z.string().min(10, { message: 'Phone number must be at least 10 digits.'}),
+    otp: z.string().optional(),
+});
 
 export default function FeeManagementSignupPage() {
   const { toast } = useToast();
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const [otpSent, setOtpSent] = useState(false);
+
+  useEffect(() => {
+    if (!window.recaptchaVerifier) {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth,'recaptcha-container', {
+        'size': 'invisible',
+        'callback': () => {
+          // reCAPTCHA solved, allow signInWithPhoneNumber.
+        }
+      });
+    }
+  }, [auth]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
       email: '',
-      password: '',
-      confirmPassword: '',
       phone: '',
       department: '',
+      otp: '',
     },
   });
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSendOtp(values: z.infer<typeof formSchema>) {
     try {
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        values.email,
-        values.password
-      );
-      const user = userCredential.user;
-
-      if (user) {
-        await createUserProfile(firestore, user.uid, {
-          name: values.name,
-          email: values.email,
-          role: 'fee-management',
-          phone: values.phone,
-          department: values.department,
-        });
-
+        const appVerifier = window.recaptchaVerifier;
+        const phoneNumber = `+91${values.phone}`;
+        const result = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
+        setConfirmationResult(result);
+        setOtpSent(true);
         toast({
-          title: 'Registration Successful',
-          description: 'You can now log in with your new account.',
+          title: 'OTP Sent',
+          description: 'An OTP has been sent to your phone number.',
         });
-        router.push('/fee-management/login');
-      }
     } catch (error: any) {
-      console.error('Signup failed:', error);
-      let description = 'An unexpected error occurred.';
-      if (error.code === 'auth/email-already-in-use') {
-        description = 'This email is already registered.';
-      }
-      toast({
-        variant: 'destructive',
-        title: 'Registration Failed',
-        description,
-      });
+        console.error('OTP sending failed:', error);
+        toast({
+            variant: 'destructive',
+            title: 'OTP Sending Failed',
+            description: 'Could not send OTP. Please check the phone number and try again.',
+        });
     }
   }
 
+  async function onVerifyOtp(values: z.infer<typeof formSchema>) {
+    if (!confirmationResult || !values.otp) {
+        toast({
+            variant: 'destructive',
+            title: 'Verification Failed',
+            description: 'Please enter the OTP.',
+        });
+        return;
+    }
+    try {
+        const userCredential = await confirmationResult.confirm(values.otp);
+        const user = userCredential.user;
+
+        if (user) {
+            await createUserProfile(firestore, user.uid, {
+                name: values.name,
+                email: values.email,
+                role: 'fee-management',
+                department: values.department,
+                phone: values.phone,
+            });
+
+            toast({
+                title: 'Registration Successful',
+                description: 'You can now log in with your new account.',
+            });
+            router.push('/fee-management/login');
+        }
+    } catch (error: any) {
+        console.error('Signup failed:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Registration Failed',
+            description: 'Invalid OTP or an unexpected error occurred.',
+        });
+    }
+  }
+
+  const onSubmit = otpSent ? onVerifyOtp : onSendOtp;
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div id="recaptcha-container"></div>
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Create Fee Management Account</CardTitle>
@@ -110,7 +139,7 @@ export default function FeeManagementSignupPage() {
                   <FormItem>
                     <FormLabel>Full Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Jane Smith" {...field} />
+                      <Input placeholder="Jane Smith" {...field} disabled={otpSent} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -127,6 +156,7 @@ export default function FeeManagementSignupPage() {
                         placeholder="fee-manager@example.com"
                         {...field}
                         type="email"
+                        disabled={otpSent}
                       />
                     </FormControl>
                     <FormMessage />
@@ -138,12 +168,13 @@ export default function FeeManagementSignupPage() {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone Number (Optional)</FormLabel>
+                    <FormLabel>Phone Number</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="9876543210"
                         {...field}
                         type="tel"
+                        disabled={otpSent}
                       />
                     </FormControl>
                     <FormMessage />
@@ -157,48 +188,35 @@ export default function FeeManagementSignupPage() {
                     <FormItem>
                       <FormLabel>Department</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., Accounts" {...field} />
+                        <Input placeholder="e.g., Accounts" {...field} disabled={otpSent} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Password</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="••••••••"
-                        {...field}
-                        type="password"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="confirmPassword"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Confirm Password</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="••••••••"
-                        {...field}
-                        type="password"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              
+              {otpSent && (
+                 <FormField
+                 control={form.control}
+                 name="otp"
+                 render={({ field }) => (
+                   <FormItem>
+                     <FormLabel>Enter OTP</FormLabel>
+                     <FormControl>
+                       <Input
+                         placeholder="123456"
+                         {...field}
+                         type="text"
+                       />
+                     </FormControl>
+                     <FormMessage />
+                   </FormItem>
+                 )}
+               />
+              )}
+
               <Button type="submit" className="w-full">
-                Create Fee Management Account
+                {otpSent ? 'Verify & Sign Up' : 'Send OTP'}
               </Button>
             </form>
           </Form>
