@@ -61,6 +61,7 @@ export default function DashboardLayout({
 
 
   const handleLogout = async () => {
+    if (!auth) return;
     try {
       await signOut(auth);
       toast({
@@ -99,7 +100,7 @@ export default function DashboardLayout({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/95 px-4 shadow-md backdrop-blur-sm md:px-6">
+      <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/95 px-4 shadow-sm backdrop-blur-sm md:px-6">
         <div className="flex items-center gap-2">
             {showBackButton && (
                 <Button variant="ghost" size="icon" onClick={handleBack} className="md:hidden">
@@ -115,7 +116,7 @@ export default function DashboardLayout({
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
               <Avatar className="h-9 w-9">
-                <AvatarImage src={user.profilePictureUrl || ''} alt={user.name || 'User'} />
+                <AvatarImage src={user.profileImageUrl || ''} alt={user.name || 'User'} />
                 <AvatarFallback>{userInitials}</AvatarFallback>
               </Avatar>
             </Button>
