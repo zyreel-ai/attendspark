@@ -21,6 +21,8 @@ import { createUserProfile } from '@/firebase/auth/user-profile';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+
 
 const formSchema = z.object({
     name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -39,7 +41,7 @@ export default function FacultySignupPage() {
   const [otpSent, setOtpSent] = useState(false);
 
   useEffect(() => {
-    if (!window.recaptchaVerifier) {
+    if (auth && !window.recaptchaVerifier) {
       window.recaptchaVerifier = new RecaptchaVerifier(auth,'recaptcha-container', {
         'size': 'invisible',
         'callback': () => {
@@ -62,7 +64,20 @@ export default function FacultySignupPage() {
   });
 
   async function onSendOtp(values: z.infer<typeof formSchema>) {
+    if (!auth) return;
     try {
+        const usersRef = collection(firestore, "users");
+        const q = query(usersRef, where("phone", "==", values.phone));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            toast({
+                variant: 'destructive',
+                title: 'Registration Failed',
+                description: 'An account with this phone number already exists.',
+            });
+            return;
+        }
+
         const appVerifier = window.recaptchaVerifier;
         const phoneNumber = `+91${values.phone}`;
         const result = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
@@ -96,6 +111,20 @@ export default function FacultySignupPage() {
         const user = userCredential.user;
 
         if (user) {
+            const usersRef = collection(firestore, "users");
+            const q = query(usersRef, where("phone", "==", values.phone));
+            const querySnapshot = await getDocs(q);
+
+            if (!querySnapshot.empty) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Registration Failed',
+                    description: 'An account with this phone number already exists.',
+                });
+                await auth.signOut();
+                return;
+            }
+
             await createUserProfile(firestore, user.uid, {
                 name: values.name,
                 email: values.email,

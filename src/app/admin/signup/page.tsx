@@ -21,6 +21,8 @@ import { createUserProfile } from '@/firebase/auth/user-profile';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+
 
 const formSchema = z.object({
     name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -37,12 +39,8 @@ export default function AdminSignupPage() {
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [otpSent, setOtpSent] = useState(false);
 
-  // Add a ref for the reCAPTCHA container
-  const recaptchaContainerRef =  typeof window !== 'undefined' ? document.createElement('div') : null;
-
-
   useEffect(() => {
-    if (!window.recaptchaVerifier) {
+    if (auth && !window.recaptchaVerifier) {
       window.recaptchaVerifier = new RecaptchaVerifier(auth,'recaptcha-container', {
         'size': 'invisible',
         'callback': () => {
@@ -64,9 +62,21 @@ export default function AdminSignupPage() {
   });
 
   async function onSendOtp(values: z.infer<typeof formSchema>) {
+    if (!auth) return;
     try {
+        const usersRef = collection(firestore, "users");
+        const q = query(usersRef, where("phone", "==", values.phone));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            toast({
+                variant: 'destructive',
+                title: 'Registration Failed',
+                description: 'An account with this phone number already exists.',
+            });
+            return;
+        }
+
         const appVerifier = window.recaptchaVerifier;
-        // Firebase requires phone numbers in E.164 format (e.g., +15551234567)
         const phoneNumber = `+91${values.phone}`;
         const result = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
         setConfirmationResult(result);
@@ -99,6 +109,20 @@ export default function AdminSignupPage() {
         const user = userCredential.user;
 
         if (user) {
+             const usersRef = collection(firestore, "users");
+             const q = query(usersRef, where("phone", "==", values.phone));
+             const querySnapshot = await getDocs(q);
+
+             if (!querySnapshot.empty) {
+                 toast({
+                     variant: 'destructive',
+                     title: 'Registration Failed',
+                     description: 'An account with this phone number already exists.',
+                 });
+                 // Optional: Sign out the user if they were implicitly signed in
+                 await auth.signOut();
+                 return;
+             }
             await createUserProfile(firestore, user.uid, {
                 name: values.name,
                 email: values.email,
