@@ -69,8 +69,8 @@ export default function ScanQrPage() {
 
           if (code) {
              try {
-                const qrData: AttendSmartQrData = JSON.parse(code.data);
-                if (qrData.type === 'ATTENDSMART_QR') {
+                const qrData = JSON.parse(code.data);
+                if (qrData.type === 'ATTENDSPARK_QR') {
                     // Stop the camera and animation frame
                     if (video.srcObject) {
                         (video.srcObject as MediaStream).getTracks().forEach(track => track.stop());

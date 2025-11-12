@@ -45,7 +45,7 @@ const facultyData = {
 };
 
 export type AttendSmartQrData = {
-  type: 'ATTENDSMART_QR';
+  type: 'ATTENDSPARK_QR';
   sessionId: string;
   facultyId: string;
   facultyName: string;
@@ -98,7 +98,7 @@ export default function MarkAttendancePage() {
     const expiryTime = generationTime + 15 * 60 * 1000; // 15 minutes
 
     const data: AttendSmartQrData = {
-      type: 'ATTENDSMART_QR',
+      type: 'ATTENDSPARK_QR',
       sessionId: `session-${generationTime}`,
       facultyId: user.id,
       facultyName: user.name,
@@ -120,7 +120,7 @@ export default function MarkAttendancePage() {
   };
 
   return (
-    <DashboardLayout title="Mark Attendance" showBackButton>
+    <DashboardLayout title="Mark Attendance" allowedRoles={['faculty']} showBackButton>
       <p className="text-muted-foreground">
         Select a course to generate a QR code for attendance.
       </p>

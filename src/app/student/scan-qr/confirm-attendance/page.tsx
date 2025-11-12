@@ -26,7 +26,7 @@ function ConfirmAttendanceComponent() {
 
     try {
       const parsedData: AttendSmartQrData = JSON.parse(qrDataString);
-      if (parsedData.type !== 'ATTENDSMART_QR') {
+      if (parsedData.type !== 'ATTENDSPARK_QR') {
         throw new Error('Invalid QR code type.');
       }
 
