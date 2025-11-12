@@ -1,13 +1,10 @@
 'use client';
 
 import { doc, serverTimestamp, type Firestore, updateDoc } from 'firebase/firestore';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { setDoc } from 'firebase/firestore';
 import { type UserRole } from './use-user';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Auth, updateProfile } from 'firebase/auth';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
-
 
 type UserProfileCreationData = {
   name: string;
@@ -31,7 +28,7 @@ type UserProfileUpdateData = Partial<Omit<UserProfileCreationData, 'email' | 'ro
  * Creates a user profile document in Firestore.
  * This is intended to be called when a new user registers.
  */
-export function createUserProfile(
+export async function createUserProfile(
   firestore: Firestore,
   userId: string,
   data: UserProfileCreationData
@@ -44,8 +41,9 @@ export function createUserProfile(
     createdAt: serverTimestamp(),
     profileImageUrl: ""
   };
-
-  setDocumentNonBlocking(userProfileRef, profileData, { merge: true });
+  
+  // Using await here to ensure profile creation is complete before proceeding.
+  await setDoc(userProfileRef, profileData, { merge: true });
 }
 
 /**
@@ -57,21 +55,11 @@ export async function updateUserProfile(
     data: UserProfileUpdateData
   ) {
     const userProfileRef = doc(firestore, 'users', userId);
-    try {
-        await updateDoc(userProfileRef, {
-            ...data,
-            updatedAt: serverTimestamp(),
-        });
-    } catch (error) {
-        const permissionError = new FirestorePermissionError({
-            path: userProfileRef.path,
-            operation: 'update',
-            requestResourceData: data,
-        });
-        errorEmitter.emit('permission-error', permissionError);
-        // Also re-throw or handle the error as needed by the UI
-        throw permissionError;
-    }
+    // Non-blocking update is not needed here, await for completion.
+    await updateDoc(userProfileRef, {
+        ...data,
+        updatedAt: serverTimestamp(),
+    });
 }
 
 
@@ -96,8 +84,8 @@ export async function uploadProfilePicture(
     }
   
     const storage = getStorage();
-    // Use a consistent file name for the profile picture.
-    const storageRef = ref(storage, `profile_images/users/${user.uid}.jpg`);
+    // Use a consistent file name for the profile picture to overwrite old ones.
+    const storageRef = ref(storage, `profile_images/${user.uid}/profile.jpg`);
   
     // Upload the file
     const snapshot = await uploadBytes(storageRef, file);
@@ -110,20 +98,10 @@ export async function uploadProfilePicture(
   
     // Update Firestore profile
     const userProfileRef = doc(firestore, 'users', user.uid);
-    try {
-        await updateDoc(userProfileRef, {
-          profileImageUrl: downloadURL,
-          updatedAt: serverTimestamp(),
-        });
-    } catch (error) {
-        const permissionError = new FirestorePermissionError({
-            path: userProfileRef.path,
-            operation: 'update',
-            requestResourceData: { profileImageUrl: downloadURL },
-        });
-        errorEmitter.emit('permission-error', permissionError);
-        throw permissionError;
-    }
+    await updateDoc(userProfileRef, {
+      profileImageUrl: downloadURL,
+      updatedAt: serverTimestamp(),
+    });
   
     return downloadURL;
 }
