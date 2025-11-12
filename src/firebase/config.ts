@@ -3,10 +3,12 @@
 // firebase use [PROJECT_ID]
 
 export const firebaseConfig = {
-  "projectId": "fir-feat-prod-9892c",
-  "appId": "1:254345230911:web:2c040733d964177b634865",
-  "storageBucket": "fir-feat-prod-9892c.appspot.com",
-  "apiKey": "AIzaSyBls_99_eG03s9yS2v4NpphfsM4mB417Y8",
-  "authDomain": "fir-feat-prod-9892c.firebaseapp.com",
-  "messagingSenderId": "254345230911"
+  "apiKey": "AIzaSyB2Eer2OXYQQUdxHq9zX29owxO1-oxfDkU",
+  "authDomain": "studio-9430818934-20c2a.firebaseapp.com",
+  "databaseURL": "https://studio-9430818934-20c2a-default-rtdb.firebaseio.com",
+  "projectId": "studio-9430818934-20c2a",
+  "storageBucket": "studio-9430818934-20c2a.appspot.com",
+  "messagingSenderId": "582032360269",
+  "appId": "1:582032360269:web:47ebfcd326caafe16ded04",
+  "measurementId": "G-86P74TT5JV"
 };
