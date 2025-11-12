@@ -39,23 +39,28 @@ export default function DashboardLayout({
   };
 
   useEffect(() => {
-    if (!isUserLoading) {
-      if (!user) {
-        // If not loading and no user, redirect to login
-        router.push('/');
-      } else if (!allowedRoles.includes(user.role)) {
-        // If user's role is not allowed, sign out and redirect
-        toast({
-            variant: 'destructive',
-            title: 'Authorization Failed',
-            description: 'You are not authorized to access this page.',
-        });
-        signOut(auth).then(() => {
-            router.push('/');
-        });
-      }
+    if (isUserLoading) {
+      return; // Wait until loading is complete
     }
-  }, [user, isUserLoading, allowedRoles, router, auth, toast]);
+
+    if (!user) {
+      // If not loading and no user, redirect to login
+      router.push('/');
+      return;
+    }
+
+    if (!allowedRoles.includes(user.role)) {
+      // If user's role is not allowed, show an error, sign out, and redirect
+      toast({
+        variant: 'destructive',
+        title: 'Authorization Failed',
+        description: 'You are not authorized to access this page.',
+      });
+      signOut(auth).then(() => {
+        router.push('/');
+      });
+    }
+  }, [user, isUserLoading, router, auth, toast, allowedRoles]);
 
   if (isUserLoading || !user || !allowedRoles.includes(user.role)) {
     return (
