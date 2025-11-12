@@ -27,6 +27,23 @@
       },
       "required": ["id", "name", "email", "role"]
     },
+    "Class": {
+        "title": "Class",
+        "type": "object",
+        "description": "Represents a scheduled class in the timetable.",
+        "properties": {
+            "subject": { "type": "string" },
+            "courseCode": { "type": "string" },
+            "facultyId": { "type": "string" },
+            "facultyName": { "type": "string" },
+            "geofenceId": { "type": "string" },
+            "geofenceName": { "type": "string" },
+            "dayOfWeek": { "type": "string" },
+            "startTime": { "type": "string" },
+            "endTime": { "type": "string" }
+        },
+        "required": ["subject", "courseCode", "facultyId", "facultyName", "geofenceId", "geofenceName", "dayOfWeek", "startTime", "endTime"]
+    },
     "ClassSession": {
       "title": "Class Session",
       "type": "object",
@@ -82,6 +99,10 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/User" },
       "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
+    },
+     "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/Class" },
+      "description": "Stores the weekly class timetable."
     },
     "/attendance/{recordId}": {
       "schema": { "$ref": "#/entities/AttendanceRecord"},

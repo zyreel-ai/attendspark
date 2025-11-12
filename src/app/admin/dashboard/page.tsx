@@ -6,7 +6,7 @@ import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Map, Users, BarChart3 } from 'lucide-react';
+import { Map, Users, BarChart3, CalendarDays } from 'lucide-react';
 
 export default function AdminDashboard() {
   const auth = useAuth();
@@ -52,7 +52,7 @@ export default function AdminDashboard() {
          <CardDescription>
             Manage campus locations, user roles, and view overall attendance data.
         </CardDescription>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
@@ -80,6 +80,20 @@ export default function AdminDashboard() {
               </CardDescription>
               <Link href="/admin/users" passHref>
                 <Button className="mt-4">Manage Users</Button>
+              </Link>
+            </CardContent>
+          </Card>
+           <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Classroom Timetable</CardTitle>
+              <CalendarDays className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <CardDescription>
+                Create and manage the weekly class schedule.
+              </CardDescription>
+              <Link href="/admin/timetable" passHref>
+                <Button className="mt-4">Manage Timetable</Button>
               </Link>
             </CardContent>
           </Card>
