@@ -97,7 +97,7 @@ export default function ConfirmAttendancePage() {
       
       addDocumentNonBlocking(attendanceColRef, attendanceRecord);
 
-      localStorage.setItem('attendanceStatus', JSON.stringify({ success: true, message: 'Attendance Marked Successfully!' }));
+      localStorage.setItem('attendanceStatus', JSON.stringify({ success: true, message: `Attendance Marked for ${qrData.subject}!` }));
       router.push('/student/attendance/status');
 
     } catch (e: any) {
@@ -128,8 +128,9 @@ export default function ConfirmAttendancePage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="rounded-md border p-4">
-            <p><span className="font-semibold">Location:</span> {qrData.locationName}</p>
+            <p><span className="font-semibold">Class:</span> {qrData.subject} ({qrData.courseCode})</p>
             <p><span className="font-semibold">Faculty:</span> {qrData.facultyName}</p>
+             <p><span className="font-semibold">Location:</span> {qrData.locationName}</p>
           </div>
           {locationError && <p className="text-sm text-red-500">{locationError}</p>}
           {error && <p className="text-sm text-red-500">{error}</p>}

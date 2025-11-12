@@ -7,7 +7,7 @@ import { useAuth, useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { PlusCircle, Calendar } from 'lucide-react';
+import { PlusCircle, QrCode } from 'lucide-react';
 
 interface Class {
     id: string;
@@ -66,40 +66,35 @@ export default function FacultyDashboard() {
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
-          <Card className="flex flex-col">
-             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle>New Session</CardTitle>
-                <PlusCircle className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <CardDescription>Start a new attendance session.</CardDescription>
-                <Link href="/faculty/attendance" passHref>
-                  <Button className="mt-4 w-full">Start New Session</Button>
-                </Link>
-            </CardContent>
-          </Card>
-          <Card className="lg:col-span-2">
+        <div className="grid gap-4">
+          <Card>
             <CardHeader>
               <CardTitle>Your Weekly Schedule</CardTitle>
               <CardDescription>
-                A list of classes assigned to you for the week.
+                Start an attendance session directly from your scheduled class.
               </CardDescription>
             </CardHeader>
              <CardContent>
                 {isClassesLoading && <p>Loading your schedule...</p>}
                 {classes && classes.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-4">
                     {classes.map(c => (
-                       <div key={c.id} className="rounded-lg border p-4">
-                          <h3 className="font-semibold">{c.subject} ({c.courseCode})</h3>
-                          <p className="text-sm text-muted-foreground">{c.dayOfWeek}</p>
-                          <p className="text-sm text-muted-foreground">{c.startTime} - {c.endTime}</p>
+                       <div key={c.id} className="rounded-lg border p-4 flex items-center justify-between">
+                          <div>
+                            <h3 className="font-semibold">{c.subject} ({c.courseCode})</h3>
+                            <p className="text-sm text-muted-foreground">{c.dayOfWeek}, {c.startTime} - {c.endTime}</p>
+                          </div>
+                           <Link href={`/faculty/attendance?classId=${c.id}&subject=${encodeURIComponent(c.subject)}&courseCode=${encodeURIComponent(c.courseCode)}`} passHref>
+                              <Button variant="outline">
+                                <QrCode className="mr-2 h-4 w-4" />
+                                Start Session
+                              </Button>
+                          </Link>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  !isClassesLoading && <p className='text-sm text-muted-foreground'>You have no classes scheduled.</p>
+                  !isClassesLoading && <p className='text-sm text-muted-foreground'>You have no classes scheduled. An administrator needs to assign them to you.</p>
                 )}
             </CardContent>
           </Card>

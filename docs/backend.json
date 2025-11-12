@@ -48,6 +48,9 @@
       "description": "Represents a single class session for which attendance is taken.",
       "properties": {
         "sessionId": { "type": "string" },
+        "classId": { "type": "string" },
+        "subject": { "type": "string" },
+        "courseCode": { "type": "string" },
         "facultyId": { "type": "string" },
         "locationName": { "type": "string" },
         "facultyName": { "type": "string" },
@@ -57,7 +60,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "expiresAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["sessionId", "facultyId", "locationName", "facultyName", "latitude", "longitude", "radius", "createdAt", "expiresAt"]
+      "required": ["sessionId", "classId", "subject", "courseCode", "facultyId", "locationName", "facultyName", "latitude", "longitude", "radius", "createdAt", "expiresAt"]
     },
     "AttendanceRecord": {
       "title": "Attendance Record",

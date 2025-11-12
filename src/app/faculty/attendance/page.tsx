@@ -1,6 +1,6 @@
 'use client';
-import { useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useMemo, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode.react';
 import {
   useFirestore,
@@ -47,13 +47,30 @@ interface Geofence {
 
 export default function AttendanceManagementPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const firestore = useFirestore();
   const { user } = useUser();
+  
+  // Get class details from URL
+  const classId = searchParams.get('classId');
+  const subject = searchParams.get('subject');
+  const courseCode = searchParams.get('courseCode');
 
   const [qrData, setQrData] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessionSubmitted, setSessionSubmitted] = useState(false);
-  const [selectedGeofence, setSelectedGeofence] = useState<Geofence | null>(null);
+  const [selectedGeofence, setSelectedGeofence] = useState<Geofence | null>(
+    null
+  );
+
+  useEffect(() => {
+    // If required class details are not in the URL, redirect back.
+    if (!classId || !subject || !courseCode) {
+        alert("No class selected. Redirecting to dashboard.");
+        router.push('/faculty/dashboard');
+    }
+  }, [classId, subject, courseCode, router]);
+
 
   // Fetch student roster for the class (placeholder, should be dynamic)
   const usersQuery = useMemo(() => {
@@ -87,7 +104,7 @@ export default function AttendanceManagementPage() {
   }, [attendanceRecords]);
 
   const generateQrCode = async () => {
-    if (!user || !selectedGeofence) return;
+    if (!user || !selectedGeofence || !classId || !subject || !courseCode) return;
 
     const sessionDocRef = doc(collection(firestore, 'classSessions'));
     const newSessionId = sessionDocRef.id;
@@ -100,6 +117,9 @@ export default function AttendanceManagementPage() {
       sessionId: newSessionId,
       facultyId: user.uid,
       facultyName: user.displayName || 'Faculty',
+      classId: classId,
+      subject: subject,
+      courseCode: courseCode,
       locationName: selectedGeofence.name,
       latitude: selectedGeofence.latitude,
       longitude: selectedGeofence.longitude,
@@ -110,15 +130,12 @@ export default function AttendanceManagementPage() {
 
     setQrData(JSON.stringify(sessionData));
 
-    // Use setDocumentNonBlocking to create the document with a specific ID
     setDocumentNonBlocking(sessionDocRef, sessionData);
   };
 
   const handleManualMark = (studentId: string, isPresent: boolean) => {
     if (!sessionId || !user) return;
     
-    // This part is simplified. In a real app, you'd want to handle finding the correct document to delete.
-    // For now, we only handle adding.
     if (isPresent) {
        const docRef = doc(collection(firestore, 'attendance'));
        setDocumentNonBlocking(docRef, {
@@ -129,7 +146,7 @@ export default function AttendanceManagementPage() {
         markedBy: user.uid, // To log it was a manual mark
       });
     } else {
-       console.warn('Manual un-marking not implemented in this demo. It requires finding the specific record to delete.');
+       console.warn('Manual un-marking not implemented in this demo.');
     }
   };
 
@@ -188,7 +205,7 @@ export default function AttendanceManagementPage() {
         <Card className="w-full max-w-md text-center">
           <CardHeader>
             <CardTitle>Session Complete</CardTitle>
-            <CardDescription>Attendance has been submitted.</CardDescription>
+            <CardDescription>Attendance has been submitted for {subject}.</CardDescription>
           </CardHeader>
           <CardContent>
             <p>
@@ -218,9 +235,11 @@ export default function AttendanceManagementPage() {
         <ArrowLeft className="mr-2 h-4 w-4" />
         Back to Dashboard
       </Button>
-      <h1 className="text-2xl font-bold mb-4">
-        {qrData ? `${selectedGeofence?.name} - Session Live` : 'Create New Attendance Session'}
-      </h1>
+      <h1 className="text-2xl font-bold mb-1">{subject} ({courseCode})</h1>
+      <p className="text-muted-foreground mb-4">
+        {qrData ? `Live Session at ${selectedGeofence?.name}` : 'Create New Attendance Session'}
+      </p>
+      
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-1">
           <Card>
@@ -253,7 +272,7 @@ export default function AttendanceManagementPage() {
                         onCheckedChange={(checked) =>
                           handleManualMark(student.id, !!checked)
                         }
-                        disabled={!sessionId || isPresent} // Disable if session not started or if already marked by QR
+                        disabled={!sessionId || isPresent} 
                         title={
                           isPresent
                             ? 'Marked by student'
