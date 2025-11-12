@@ -27,7 +27,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Trash2 } from 'lucide-react';
-import { Header } from '@/components/Header';
+import Header from '@/components/Header';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 

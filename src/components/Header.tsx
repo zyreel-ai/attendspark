@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useGeofence } from '@/context/GeofenceContext';
 
-export function Header() {
+export default function Header() {
   const auth = useAuth();
   const router = useRouter();
   const { user } = useUser();
