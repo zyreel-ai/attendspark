@@ -63,14 +63,26 @@ export default function FacultyLoginPage() {
           toast({
             variant: 'destructive',
             title: 'Authorization Failed',
+            description: 'You are not authorized to access the faculty portal.',
           });
         }
       }
     } catch (error: any) {
       console.error('Login failed:', error);
+      let description = 'An unexpected error occurred.';
+      switch (error.code) {
+        case 'auth/user-not-found':
+        case 'auth/wrong-password':
+        case 'auth/invalid-credential':
+          description = 'Invalid email or password.';
+          break;
+        default:
+          break;
+      }
       toast({
         variant: 'destructive',
         title: 'Login Failed',
+        description,
       });
     }
   }
