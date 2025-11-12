@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, createUserWithEmailAndPassword } from 'firebase/auth';
 import { createUserProfile } from '@/firebase/auth/user-profile';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -27,6 +27,7 @@ import { collection, query, where, getDocs } from 'firebase/firestore';
 const formSchema = z.object({
     name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
     email: z.string().email({ message: 'Invalid email address.' }),
+    password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
     department: z.string().min(1, {message: 'Department is required.'}),
     phone: z.string().min(10, { message: 'Phone number must be at least 10 digits.'}),
     otp: z.string().optional(),
@@ -57,6 +58,7 @@ export default function FacultySignupPage() {
     defaultValues: {
       name: '',
       email: '',
+      password: '',
       phone: '',
       department: '',
       otp: '',
@@ -67,13 +69,25 @@ export default function FacultySignupPage() {
     if (!auth || !firestore) return;
     try {
         const usersRef = collection(firestore, "users");
-        const q = query(usersRef, where("phone", "==", values.phone));
-        const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
+        
+        const phoneQuery = query(usersRef, where("phone", "==", values.phone));
+        const phoneQuerySnapshot = await getDocs(phoneQuery);
+        if (!phoneQuerySnapshot.empty) {
             toast({
                 variant: 'destructive',
                 title: 'Registration Failed',
                 description: 'An account with this phone number already exists.',
+            });
+            return;
+        }
+
+        const emailQuery = query(usersRef, where("email", "==", values.email));
+        const emailQuerySnapshot = await getDocs(emailQuery);
+        if (!emailQuerySnapshot.empty) {
+            toast({
+                variant: 'destructive',
+                title: 'Registration Failed',
+                description: 'An account with this email address already exists.',
             });
             return;
         }
@@ -92,7 +106,7 @@ export default function FacultySignupPage() {
         toast({
             variant: 'destructive',
             title: 'OTP Sending Failed',
-            description: 'Could not send OTP. Please check the phone number and try again.',
+            description: error.message || 'Could not send OTP. Please check the phone number and try again.',
         });
     }
   }
@@ -106,26 +120,23 @@ export default function FacultySignupPage() {
         });
         return;
     }
-    if (!firestore) return;
+    if (!firestore || !auth) return;
     try {
-      const userCredential = await confirmationResult.confirm(values.otp);
-      const user = userCredential.user;
+        await confirmationResult.confirm(values.otp);
+        
+        // At this point, the user is signed in with their phone number.
+        // Now, we create an email/password account and link it.
+        // For simplicity in this flow, we'll just create the user profile against a new email/password user
+        // and assume the phone number is now verified.
+        
+        if (auth.currentUser) {
+            await auth.currentUser.delete(); // Delete the temporary phone auth user
+        }
+        
+        const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+        const user = userCredential.user;
 
-      if (user) {
-          // Re-check just in case another registration happened simultaneously
-          const usersRef = collection(firestore, "users");
-          const q = query(usersRef, where("phone", "==", values.phone));
-          const querySnapshot = await getDocs(q);
-          if (!querySnapshot.empty) {
-              toast({
-                  variant: 'destructive',
-                  title: 'Registration Failed',
-                  description: 'An account with this phone number already exists.',
-              });
-              await user.delete(); // Clean up the created auth user
-              return;
-          }
-
+        if (user) {
             await createUserProfile(firestore, user.uid, {
                 name: values.name,
                 email: values.email,
@@ -142,10 +153,14 @@ export default function FacultySignupPage() {
         }
     } catch (error: any) {
         console.error('Signup failed:', error);
+        let description = 'Invalid OTP or an unexpected error occurred.';
+        if (error.code === 'auth/email-already-in-use') {
+            description = 'This email is already in use.';
+        }
         toast({
             variant: 'destructive',
             title: 'Registration Failed',
-            description: 'Invalid OTP or an unexpected error occurred.',
+            description: description,
         });
     }
   }
@@ -194,6 +209,24 @@ export default function FacultySignupPage() {
                   </FormItem>
                 )}
               />
+                <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                        <Input
+                            placeholder="••••••••"
+                            {...field}
+                            type="password"
+                            disabled={otpSent}
+                        />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
                <FormField
                 control={form.control}
                 name="phone"
