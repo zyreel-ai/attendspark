@@ -13,6 +13,7 @@ export interface NavItem {
       title: "Home",
       href: "/student/dashboard",
       icon: Home,
+      matchPaths: ["/student/dashboard"],
     },
     {
       title: "Schedule",
@@ -27,7 +28,7 @@ export interface NavItem {
     },
     {
       title: "Chats",
-      href: "/student/chats",
+      href: "/student/dashboard",
       icon: MessageSquare,
       disabled: true,
     },

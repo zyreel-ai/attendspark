@@ -1,6 +1,6 @@
 import DashboardLayout from '@/components/DashboardLayout';
 
-export default function ViewStudentAttendancePage() {
+export default function ViewAttendancePage() {
   return (
     <DashboardLayout allowedRoles={['student']}>
       <h2 className="text-2xl font-semibold">My Attendance Record</h2>

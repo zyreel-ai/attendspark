@@ -17,8 +17,42 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Progress } from '@/components/ui/progress';
+import { useUser } from '@/firebase/auth/use-user';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AcademicsPage() {
+  const { user, isUserLoading } = useUser();
+
+  if (isUserLoading || !user) {
+    return (
+      <DashboardLayout allowedRoles={['student']}>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-8 w-1/3" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-4 w-2/3" />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-8 w-1/2" />
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </DashboardLayout>
+    );
+  }
+  
+  // In a real app, this would be part of the user object from the database
   const subjects = studentKoppulaAnjanData.academics.subjects;
 
   return (

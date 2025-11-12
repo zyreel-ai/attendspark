@@ -65,6 +65,12 @@ export default function StudentDashboard() {
     setCurrentClassIndex((prev) => (prev - 1 + todaysClasses.length) % todaysClasses.length);
   };
   
+  useEffect(() => {
+    // Reset index if the number of today's classes changes
+    setCurrentClassIndex(0);
+  }, [todaysClasses.length]);
+
+
   const displayedClass = todaysClasses[currentClassIndex] || null;
 
   // This should be replaced with real data from the user profile

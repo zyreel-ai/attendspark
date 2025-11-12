@@ -12,7 +12,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { studentKoppulaAnjanData } from '@/lib/profile-data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { deleteUserAccount } from '@/ai/flows/delete-user-account';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/firebase';
 import { useRouter } from 'next/navigation';
@@ -51,31 +50,11 @@ export default function StudentProfilePage() {
 
 
   const handleDeleteAccount = async () => {
-    if (!user) return;
-    try {
-        // This is a server-side action that needs admin privileges.
-        // In a real app, this would be a request to a backend service.
-        const result = await deleteUserAccount({ userId: user.id });
-
-        if (result.success) {
-            toast({
-                title: 'Account Deletion Successful',
-                description: 'Your account has been permanently deleted.',
-            });
-            // The auth user is deleted on the backend, but we also need to sign out the client
-            await auth.signOut();
-            router.push('/');
-        } else {
-            throw new Error(result.message);
-        }
-
-    } catch (error: any) {
-        toast({
-            variant: 'destructive',
-            title: 'Account Deletion Failed',
-            description: error.message || 'An unexpected error occurred.',
-        });
-    }
+    toast({
+        variant: 'destructive',
+        title: 'Feature Not Implemented',
+        description: 'Secure account deletion must be handled by a backend server.',
+    });
   }
 
   return (
@@ -118,7 +97,7 @@ export default function StudentProfilePage() {
                         <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                         <AlertDialogDescription>
                             This action cannot be undone. This will permanently delete your
-                            account and remove your data from our servers.
+                            account and remove your data from our servers. This action requires backend implementation.
                         </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
