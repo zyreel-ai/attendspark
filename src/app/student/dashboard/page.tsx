@@ -47,9 +47,9 @@ export default function StudentDashboard() {
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
   // In a real application, schedule and other data would be fetched from Firestore.
-  const schedule: ScheduleEntry[] = (user as any)?.schedule || [];
-  const academics = (user as any)?.academics || { overallAttendancePercentage: 0 };
-  const financial = (user as any)?.financial || { dueAmount: 0 };
+  const schedule: ScheduleEntry[] = [];
+  const academics = { overallAttendancePercentage: 0 };
+  const financial = { dueAmount: 0 };
 
   const [todaysClasses, setTodaysClasses] = useState<ScheduleEntry[]>([]);
 

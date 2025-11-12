@@ -30,8 +30,7 @@ export default function AcademicsPage() {
   const { user, isUserLoading } = useUser();
 
   // In a real app, this would be fetched from a subcollection on the user doc.
-  // For now, we derive it from the user object if available, otherwise show empty.
-  const subjects = (user as any)?.subjects || [];
+  const subjects: Subject[] = [];
 
 
   if (isUserLoading || !user) {
@@ -66,7 +65,7 @@ export default function AcademicsPage() {
   return (
     <DashboardLayout title="My Academics" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
-        <Card>
+        <Card className="shadow-md">
           <CardHeader>
             <CardTitle>Subject-wise Attendance</CardTitle>
           </CardHeader>
