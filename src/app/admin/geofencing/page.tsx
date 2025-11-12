@@ -5,6 +5,7 @@ import {
   Map,
   AdvancedMarker,
   Pin,
+  Circle,
 } from '@vis.gl/react-google-maps';
 import {
   useFirestore,
@@ -52,8 +53,8 @@ export default function GeofencingHub() {
   const [newZoneName, setNewZoneName] = useState('');
   const [newZoneRadius, setNewZoneRadius] = useState(30);
   const [newZonePosition, setNewZonePosition] = useState({
-    lat: 37.7749,
-    lng: -122.4194,
+    lat: 40.7128, // Default to a more central location
+    lng: -74.0060,
   });
 
   const handleMapClick = (e: google.maps.MapMouseEvent) => {
@@ -198,16 +199,16 @@ export default function GeofencingHub() {
                 ))}
                  <AdvancedMarker
                     position={newZonePosition}
-                 >
-                    <div style={{
-                        width: `${newZoneRadius*2}px`, 
-                        height: `${newZoneRadius*2}px`,
-                        borderRadius: '50%',
-                        backgroundColor: 'rgba(76, 175, 80, 0.3)',
-                        border: '2px solid rgba(76, 175, 80, 0.8)',
-                        transform: 'translate(-50%, -50%)',
-                    }} />
-                </AdvancedMarker>
+                 />
+                 <Circle
+                    center={newZonePosition}
+                    radius={newZoneRadius}
+                    strokeColor="#4CAF50"
+                    strokeOpacity={0.8}
+                    strokeWeight={2}
+                    fillColor="#4CAF50"
+                    fillOpacity={0.35}
+                 />
             </Map>
           </div>
         </main>
