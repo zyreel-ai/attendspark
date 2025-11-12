@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import {
   createUserWithEmailAndPassword,
-  onAuthStateChanged,
 } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -44,7 +43,6 @@ export default function SignupPage() {
 
   useEffect(() => {
     if (!isUserLoading && user) {
-      // User is already logged in, redirect them away from signup
       router.push('/');
     }
   }, [user, isUserLoading, router]);
@@ -62,7 +60,6 @@ export default function SignupPage() {
       );
       const user = userCredential.user;
 
-      // Create user profile in Firestore
       const userDocRef = doc(firestore, 'users', user.uid);
       const userData = {
         id: user.uid,
@@ -72,7 +69,6 @@ export default function SignupPage() {
       };
       setDocumentNonBlocking(userDocRef, userData, { merge: false });
 
-      // Redirect to the correct dashboard
       router.push(`/${role}/dashboard`);
     } catch (error) {
       console.error('Error signing up:', error);
@@ -89,8 +85,8 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8">
-      <Card className="w-full max-w-sm">
+    <main className="flex min-h-screen flex-col items-center justify-center p-8 bg-gray-50">
+      <Card className="w-full max-w-sm animate-slideUpAndFade">
         <CardHeader>
           <CardTitle className="text-xl">Sign Up</CardTitle>
           <CardDescription>

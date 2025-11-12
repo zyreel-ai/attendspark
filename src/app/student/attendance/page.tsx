@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import jsQR from 'jsqr';
 
@@ -14,7 +14,12 @@ import {
 } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Header } from '@/components/Header';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, useCollection } from '@/firebase';
+import { collection, query, where, orderBy } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+
+const COLORS = ['#4CAF50', '#F44336'];
 
 function ScannerTab() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -44,7 +49,9 @@ function ScannerTab() {
           videoRef.current.srcObject = stream;
         }
       } catch (err) {
-        setError('Camera access denied. Please enable camera permissions in your browser settings.');
+        setError(
+          'Camera access denied. Please enable camera permissions in your browser settings.'
+        );
       }
     }
 
@@ -73,7 +80,12 @@ function ScannerTab() {
         canvas.height = video.videoHeight;
         canvas.width = video.videoWidth;
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        const imageData = context.getImageData(
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
         const code = jsQR(imageData.data, imageData.width, imageData.height, {
           inversionAttempts: 'dontInvert',
         });
@@ -86,9 +98,9 @@ function ScannerTab() {
               localStorage.setItem('qrData', code.data);
               router.push('/student/attendance/confirm');
             } else {
-               setError('Invalid QR code format.');
+              setError('Invalid QR code format.');
             }
-          } catch(e) {
+          } catch (e) {
             setError('Scanned QR code is not valid JSON.');
           }
         }
@@ -113,7 +125,8 @@ function ScannerTab() {
       <CardContent className="flex flex-col items-center gap-4">
         {!isGeofenceEnabled ? (
           <div className="text-center text-red-500">
-            Geofence is disabled. Please enable it in the header to use the scanner.
+            Geofence is disabled. Please enable it in the header to use the
+            scanner.
           </div>
         ) : error ? (
           <div className="text-center text-red-500">{error}</div>
@@ -127,8 +140,8 @@ function ScannerTab() {
               className="h-full w-full object-cover"
             />
             <canvas ref={canvasRef} className="hidden" />
-             <div className="absolute inset-0 border-[20px] border-black/20" />
-             <div className="absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-white" />
+            <div className="absolute inset-0 border-[20px] border-black/20" />
+            <div className="absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-white" />
           </div>
         )}
       </CardContent>
@@ -137,12 +150,19 @@ function ScannerTab() {
 }
 
 function LogTab() {
-  // Placeholder data
-  const logs = [
-    { id: 1, subject: 'Data Structures', date: '2024-05-20', status: 'Present' },
-    { id: 2, subject: 'Algorithms', date: '2024-05-19', status: 'Present' },
-    { id: 3, subject: 'Data Structures', date: '2024-05-18', status: 'Absent' },
-  ];
+  const firestore = useFirestore();
+  const { user } = useUser();
+  const attendanceQuery = useMemo(() => {
+    if (!user || !firestore) return null;
+    return query(
+        collection(firestore, 'attendance'),
+        where('studentId', '==', user.uid),
+        orderBy('markedAt', 'desc')
+    );
+  }, [user, firestore]);
+
+  const { data: logs, isLoading } = useCollection(attendanceQuery);
+
   return (
     <Card>
       <CardHeader>
@@ -150,16 +170,40 @@ function LogTab() {
         <CardDescription>Your past attendance records.</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          {logs.map((log) => (
-            <div key={log.id} className="flex justify-between items-center p-2 border rounded-md">
-              <div>
-                <p className="font-semibold">{log.subject}</p>
-                <p className="text-sm text-muted-foreground">{log.date}</p>
-              </div>
-              <span className={`font-bold ${log.status === 'Present' ? 'text-green-500' : 'text-red-500'}`}>{log.status}</span>
+        {isLoading && (
+            <div className="space-y-4">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
             </div>
-          ))}
+        )}
+        <div className="space-y-4">
+          {logs && logs.length > 0 ? (
+            logs.map((log) => (
+              <div
+                key={log.id}
+                className="flex justify-between items-center p-3 border rounded-md"
+              >
+                <div>
+                  <p className="font-semibold">{log.classSession?.subject || 'Class'}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {new Date(log.markedAt?.toDate()).toLocaleString()}
+                  </p>
+                </div>
+                <span
+                  className={`font-bold text-sm px-2 py-1 rounded-full ${
+                    log.status === 'present'
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-red-100 text-red-700'
+                  }`}
+                >
+                  {log.status.toUpperCase()}
+                </span>
+              </div>
+            ))
+          ) : (
+            !isLoading && <p className="text-muted-foreground text-center">No attendance records found.</p>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -167,6 +211,30 @@ function LogTab() {
 }
 
 function StatsTab() {
+  const firestore = useFirestore();
+  const { user } = useUser();
+  const attendanceQuery = useMemo(() => {
+    if (!user || !firestore) return null;
+    return query(
+        collection(firestore, 'attendance'),
+        where('studentId', '==', user.uid)
+    );
+  }, [user, firestore]);
+  const { data: records, isLoading } = useCollection(attendanceQuery);
+
+  const stats = useMemo(() => {
+    if (!records) return { present: 0, absent: 0, percentage: 0, total: 0 };
+    const present = records.filter(r => r.status === 'present').length;
+    const total = records.length;
+    const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+    return { present, absent: total - present, percentage, total };
+  }, [records]);
+
+  const chartData = [
+    { name: 'Present', value: stats.present },
+    { name: 'Absent', value: stats.absent },
+  ];
+
   return (
     <Card>
       <CardHeader>
@@ -174,11 +242,44 @@ function StatsTab() {
         <CardDescription>A summary of your attendance.</CardDescription>
       </CardHeader>
       <CardContent className="text-center">
-         <div className="text-4xl font-bold">72%</div>
-         <p className="text-muted-foreground">Overall Attendance</p>
+         {isLoading ? (
+            <div className="flex flex-col items-center">
+                <Skeleton className="h-48 w-48 rounded-full" />
+                <Skeleton className="h-10 w-32 mt-4" />
+            </div>
+         ) : (
+             <>
+                 <div className="h-48 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                        <Pie
+                        data={chartData}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        outerRadius={80}
+                        fill="#8884d8"
+                        dataKey="value"
+                        >
+                        {chartData.map((entry, index) => (
+                            <Cell
+                            key={`cell-${index}`}
+                            fill={COLORS[index % COLORS.length]}
+                            />
+                        ))}
+                        </Pie>
+                        <Tooltip />
+                    </PieChart>
+                    </ResponsiveContainer>
+                </div>
+                <div className="text-4xl font-bold mt-4">{stats.percentage}%</div>
+                <p className="text-muted-foreground">Overall Attendance</p>
+                <p className="text-sm text-muted-foreground">({stats.present} / {stats.total} classes)</p>
+             </>
+         )}
       </CardContent>
     </Card>
-  )
+  );
 }
 
 export default function AttendancePage() {
@@ -198,9 +299,9 @@ export default function AttendancePage() {
       </div>
     );
   }
-  
+
   return (
-    <div className="flex min-h-screen w-full flex-col">
+    <div className="flex min-h-screen w-full flex-col animate-fadeIn">
       <Header />
       <main className="flex-1 p-4 sm:p-6">
         <Tabs defaultValue="scanner" className="w-full">
@@ -209,13 +310,13 @@ export default function AttendancePage() {
             <TabsTrigger value="log">Log</TabsTrigger>
             <TabsTrigger value="stats">Stats</TabsTrigger>
           </TabsList>
-          <TabsContent value="scanner">
+          <TabsContent value="scanner" className="animate-slideUpAndFade">
             <ScannerTab />
           </TabsContent>
-          <TabsContent value="log">
+          <TabsContent value="log" className="animate-slideUpAndFade">
             <LogTab />
           </TabsContent>
-          <TabsContent value="stats">
+          <TabsContent value="stats" className="animate-slideUpAndFade">
             <StatsTab />
           </TabsContent>
         </Tabs>

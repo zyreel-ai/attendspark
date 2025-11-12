@@ -39,9 +39,7 @@ export default function LoginPage() {
           if (role) {
             router.push(`/${role}/dashboard`);
           } else {
-             // Handle case where role is not defined for the user
              console.log('User role not found.');
-             // Maybe sign them out or redirect to an error page
           }
         } else {
           console.log('No such document!');
@@ -63,8 +61,8 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8">
-      <Card className="w-full max-w-sm">
+    <main className="flex min-h-screen flex-col items-center justify-center p-8 bg-gray-50">
+      <Card className="w-full max-w-sm animate-slideUpAndFade">
         <CardHeader>
           <CardTitle className="text-2xl">Login</CardTitle>
         </CardHeader>
