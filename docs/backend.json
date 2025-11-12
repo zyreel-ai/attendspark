@@ -21,7 +21,7 @@
         },
         "phone": {
           "type": "string",
-          "description": "The user's phone number (optional)."
+          "description": "The user's phone number."
         },
         "enrollment": {
           "type": "string",
@@ -50,6 +50,7 @@
         "id",
         "name",
         "email",
+        "phone",
         "role",
         "createdAt"
       ]

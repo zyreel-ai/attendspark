@@ -16,17 +16,19 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, createUserWithEmailAndPassword } from 'firebase/auth';
 import { createUserProfile } from '@/firebase/auth/user-profile';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { FirestorePermissionError } from '@/firebase/errors';
-import { errorEmitter } from '@/firebase/error-emitter';
+import { useState, useEffect } from 'react';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 
 const formSchema = z.object({
     name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
     email: z.string().email({ message: 'Invalid email address.' }),
     password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
+    phone: z.string().min(10, { message: 'Phone number must be at least 10 digits.'}),
+    otp: z.string().optional(),
 });
 
 export default function AdminSignupPage() {
@@ -34,6 +36,19 @@ export default function AdminSignupPage() {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const [otpSent, setOtpSent] = useState(false);
+
+  useEffect(() => {
+    if (auth && !window.recaptchaVerifier) {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth,'recaptcha-container', {
+        'size': 'invisible',
+        'callback': () => {
+          // reCAPTCHA solved, allow signInWithPhoneNumber.
+        }
+      });
+    }
+  }, [auth]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -41,69 +56,110 @@ export default function AdminSignupPage() {
       name: '',
       email: '',
       password: '',
+      phone: '',
+      otp: '',
     },
   });
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!auth || !firestore) {
-      toast({
-        variant: 'destructive',
-        title: 'Registration Failed',
-        description: 'Firebase not initialized.',
-      });
-      return;
-    }
-
+  async function onSendOtp(values: z.infer<typeof formSchema>) {
+    if (!auth || !firestore) return;
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      const user = userCredential.user;
-
-      if (user) {
-        const profileData = {
-          name: values.name,
-          email: values.email,
-          role: 'admin' as const,
-        };
+        const usersRef = collection(firestore, "users");
         
-        try {
-            await createUserProfile(firestore, user.uid, profileData);
-        } catch (error) {
-            if (error instanceof FirestorePermissionError) {
-                 errorEmitter.emit('permission-error', error);
-            }
-             toast({
+        const phoneQuery = query(usersRef, where("phone", "==", values.phone));
+        const phoneQuerySnapshot = await getDocs(phoneQuery);
+        if (!phoneQuerySnapshot.empty) {
+            toast({
                 variant: 'destructive',
-                title: 'Profile Creation Failed',
-                description: 'Could not save user profile. Please contact support.',
+                title: 'Registration Failed',
+                description: 'An account with this phone number already exists.',
             });
-            // Optionally delete the auth user if profile creation fails
-            await user.delete();
             return;
         }
 
+        const emailQuery = query(usersRef, where("email", "==", values.email));
+        const emailQuerySnapshot = await getDocs(emailQuery);
+        if (!emailQuerySnapshot.empty) {
+            toast({
+                variant: 'destructive',
+                title: 'Registration Failed',
+                description: 'An account with this email address already exists.',
+            });
+            return;
+        }
 
+        const appVerifier = window.recaptchaVerifier;
+        const phoneNumber = `+91${values.phone}`;
+        const result = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
+        setConfirmationResult(result);
+        setOtpSent(true);
         toast({
-          title: 'Registration Successful',
-          description: 'Admin account created. You can now log in.',
+          title: 'OTP Sent',
+          description: 'An OTP has been sent to your phone number.',
         });
-        router.push('/admin/login');
-      }
     } catch (error: any) {
-      console.error('Admin signup failed:', error);
-      let description = 'An unexpected error occurred.';
-      if (error.code === 'auth/email-already-in-use') {
-        description = 'This email address is already in use by another account.';
-      }
-      toast({
-        variant: 'destructive',
-        title: 'Registration Failed',
-        description,
-      });
+        console.error('OTP sending failed:', error);
+        toast({
+            variant: 'destructive',
+            title: 'OTP Sending Failed',
+            description: error.message || 'Could not send OTP. Please check the phone number and try again.',
+        });
     }
   }
 
+  async function onVerifyOtp(values: z.infer<typeof formSchema>) {
+    if (!confirmationResult || !values.otp) {
+        toast({
+            variant: 'destructive',
+            title: 'Verification Failed',
+            description: 'Please enter the OTP.',
+        });
+        return;
+    }
+    if (!firestore || !auth) return;
+    try {
+        await confirmationResult.confirm(values.otp);
+        
+        if (auth.currentUser) {
+            await auth.currentUser.delete();
+        }
+        
+        const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+        const user = userCredential.user;
+
+        if (user) {
+            await createUserProfile(firestore, user.uid, {
+                name: values.name,
+                email: values.email,
+                role: 'admin',
+                phone: values.phone,
+            });
+
+            toast({
+                title: 'Registration Successful',
+                description: 'You can now log in with your new account.',
+            });
+            router.push('/admin/login');
+        }
+    } catch (error: any) {
+        console.error('Signup failed:', error);
+        let description = 'Invalid OTP or an unexpected error occurred.';
+        if (error.code === 'auth/email-already-in-use') {
+            description = 'This email is already in use.';
+        }
+        toast({
+            variant: 'destructive',
+            title: 'Registration Failed',
+            description: description,
+        });
+    }
+  }
+  
+  const onSubmit = otpSent ? onVerifyOtp : onSendOtp;
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div id="recaptcha-container"></div>
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Create Admin Account</CardTitle>
@@ -112,14 +168,14 @@ export default function AdminSignupPage() {
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
+            <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Full Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="John Doe" {...field} />
+                      <Input placeholder="John Doe" {...field} disabled={otpSent}/>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -136,6 +192,7 @@ export default function AdminSignupPage() {
                         placeholder="admin@example.com"
                         {...field}
                         type="email"
+                        disabled={otpSent}
                       />
                     </FormControl>
                     <FormMessage />
@@ -153,14 +210,54 @@ export default function AdminSignupPage() {
                         placeholder="••••••••"
                         {...field}
                         type="password"
+                        disabled={otpSent}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Phone Number</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="9876543210"
+                        {...field}
+                        type="tel"
+                        disabled={otpSent}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {otpSent && (
+                 <FormField
+                 control={form.control}
+                 name="otp"
+                 render={({ field }) => (
+                   <FormItem>
+                     <FormLabel>Enter OTP</FormLabel>
+                     <FormControl>
+                       <Input
+                         placeholder="123456"
+                         {...field}
+                         type="text"
+                       />
+                     </FormControl>
+                     <FormMessage />
+                   </FormItem>
+                 )}
+               />
+              )}
+
               <Button type="submit" className="w-full">
-                Create Account
+                {otpSent ? 'Verify & Sign Up' : 'Send OTP'}
               </Button>
             </form>
           </Form>
