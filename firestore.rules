@@ -14,7 +14,8 @@ service cloud.firestore {
       // Allow any authenticated user to list all users.
       allow list: if request.auth != null;
       
-      // Allow user creation only if the UID in the document matches the authenticated user's UID.
+      // Allow user creation if the UID in the document matches the authenticated user's UID.
+      // This covers both email/password and social provider sign-ups.
       allow create: if request.auth != null && request.resource.data.id == request.auth.uid;
 
       // Only admins can delete users.
