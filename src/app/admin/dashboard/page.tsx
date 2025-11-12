@@ -17,6 +17,7 @@ export default function AdminDashboard() {
     if (!isUserLoading && !user) {
       router.push('/');
     }
+    // TODO: Add a check to ensure the user has the 'admin' role
   }, [user, isUserLoading, router]);
 
   const handleLogout = () => {
@@ -72,9 +73,11 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <CardDescription>
-                Oversee and assign roles to users. (Coming Soon)
+                Oversee and assign roles to users.
               </CardDescription>
-              <Button className="mt-4" disabled>Manage Users</Button>
+              <Link href="/admin/users" passHref>
+                <Button className="mt-4">Manage Users</Button>
+              </Link>
             </CardContent>
           </Card>
           <Card>

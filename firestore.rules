@@ -8,10 +8,17 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
-      // Allow user creation only if the UID in the document matches the authenticated user's UID
+      // An admin can read, list, and update any user document.
+      // A user can read or update their own document.
+      allow read, update: if request.auth != null && (getUserRole(request.auth.uid) == 'admin' || request.auth.uid == userId);
+      // Only admins can list all users.
+      allow list: if request.auth != null && getUserRole(request.auth.uid) == 'admin';
+      
+      // Allow user creation only if the UID in the document matches the authenticated user's UID.
       allow create: if request.auth != null && request.resource.data.id == request.auth.uid;
-      allow list: if false; // Generally, don't allow listing all users
+
+      // Only admins can delete users.
+      allow delete: if request.auth != null && getUserRole(request.auth.uid) == 'admin';
     }
 
     match /attendance/{recordId} {
@@ -19,15 +26,16 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == request.resource.data.studentId;
       
       // Allow a student to read their own attendance records.
-      // Allow a faculty member to read any attendance record for their session.
+      // Allow a faculty member or admin to read any attendance record.
       allow read, list: if request.auth != null && 
                         (request.auth.uid == resource.data.studentId || 
-                         getUserRole(request.auth.uid) == 'faculty');
+                         getUserRole(request.auth.uid) == 'faculty' ||
+                         getUserRole(request.auth.uid) == 'admin');
 
       // Disallow updating or deleting attendance records by students.
-      // Allow faculty to update (for manual marking, though creation is preferred).
-      allow update: if request.auth != null && getUserRole(request.auth.uid) == 'faculty';
-      allow delete: if false;
+      // Allow faculty or admin to update (for manual marking).
+      allow update: if request.auth != null && (getUserRole(request.auth.uid) == 'faculty' || getUserRole(request.auth.uid) == 'admin');
+      allow delete: if false; // Deleting attendance records is generally not a good idea.
     }
 
     match /classSessions/{sessionId} {
@@ -35,14 +43,14 @@ service cloud.firestore {
       allow create: if request.auth != null && getUserRole(request.auth.uid) == 'faculty';
       // Any authenticated user can read session details (needed for QR code data)
       allow read: if request.auth != null;
-      // Only the faculty who created the session can update or delete it
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.facultyId;
+      // Only the faculty who created the session or an admin can update or delete it
+      allow update, delete: if request.auth != null && (request.auth.uid == resource.data.facultyId || getUserRole(request.auth.uid) == 'admin');
     }
 
     match /geofences/{geofenceId} {
       // Only admins can create, update, or delete geofences
       allow write: if request.auth != null && getUserRole(request.auth.uid) == 'admin';
-      // Any authenticated user can read geofence data (faculty need it for QR codes)
+      // Any authenticated user can read geofence data (faculty/students need it)
       allow read, list: if request.auth != null;
     }
   }
