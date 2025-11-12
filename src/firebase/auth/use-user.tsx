@@ -14,7 +14,7 @@ export interface UserProfile {
   role: UserRole;
   department?: string;
   phone?: string;
-  createdAt: Timestamp; 
+  createdAt: Timestamp | Date; // Allow both for flexibility
 }
 
 // This combines Firebase Auth user data with the Firestore profile data.
@@ -92,11 +92,23 @@ export function useUser(): UseUserResult {
         ...baseUser,
         ...userProfile, // Profile data takes precedence
         name: userProfile.name || baseUser.name,
-        email: userProfile.email || baseUser.email,
+        email: userProfile.email || base.email,
       } as CombinedUser;
     }
     
-    // If there is no authenticated user, or if the profile failed to load, return null.
+    // If there is an authenticated user, but their profile hasn't loaded (or doesn't exist)
+    // return a basic user object. The layout will handle permissions.
+    if(authUser) {
+        return {
+            id: authUser.uid,
+            isAnonymous: authUser.isAnonymous,
+            name: authUser.displayName || 'User',
+            email: authUser.email || '',
+            role: 'student', // Fallback role
+            createdAt: new Date(),
+        } as CombinedUser
+    }
+
     return null;
 
   }, [authUser, userProfile, isAuthLoading, isProfileLoading]);

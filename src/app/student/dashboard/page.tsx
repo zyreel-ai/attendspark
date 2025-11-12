@@ -25,55 +25,37 @@ import {
 } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState }from 'react';
-import { useUser, type UserProfile } from '@/firebase/auth/use-user';
+import { useUser } from '@/firebase/auth/use-user';
 import { Skeleton } from '@/components/ui/skeleton';
+import { studentKoppulaAnjanData } from '@/lib/profile-data';
 
-// A mock schedule, in a real app this would likely come from Firestore
-const schedule = [
-    // Monday
-    { day: "Monday", time: "09:30 - 10:30", subjectName: "Data Structures", subjectCode: "CS301", facultyName: "Dr. S. Verma", location: "B-201" },
-    { day: "Monday", time: "10:30 - 11:30", subjectName: "Mathematics III", subjectCode: "MA302", facultyName: "Prof. R. Gupta", location: "A-105" },
-    // Tuesday
-    { day: "Tuesday", time: "09:30 - 10:30", subjectName: "Digital Circuits", subjectCode: "EC303", facultyName: "Dr. P. Sharma", location: "C-302" },
-    { day: "Tuesday", time: "11:30 - 12:30", subjectName: "Algorithms", subjectCode: "CS304", facultyName: "Dr. A. Khan", location: "B-202" },
-    // ... add more for other days
-    { day: "Wednesday", time: "09:30 - 10:30", subjectName: "Data Structures", subjectCode: "CS301", facultyName: "Dr. S. Verma", location: "B-201" },
-];
-
-// Mock data to be replaced by Firestore
-const mockStudentData = {
-    academics: {
-      overallAttendancePercentage: 72,
-      pendingAssignments: 3,
-      subjects: [
-        { subjectCode: "CS301", subjectName: "Data Structures", attendance: 80 },
-        { subjectCode: "MA302", subjectName: "Mathematics III", attendance: 65 },
-        { subjectCode: "EC303", subjectName: "Digital Circuits", attendance: 75 },
-        { subjectCode: "CS304", subjectName: "Algorithms", attendance: 90 },
-      ],
-    },
-    financial: {
-      dueAmount: 5000,
-      nextDueDate: "2024-08-15"
-    },
-};
-
+type ScheduleEntry = typeof studentKoppulaAnjanData.schedule[0];
 
 export default function StudentDashboard() {
   const { user, isUserLoading } = useUser();
   const [currentClassIndex, setCurrentClassIndex] = useState(0);
-  const [currentTime, setCurrentTime] = useState(new Date());
-
-  const todaysClasses = schedule.filter(
-    (s) => s.day === new Date().toLocaleDateString('en-US', { weekday: 'long' })
-  );
+  const [currentTime, setCurrentTime] = useState<Date | null>(null);
+  const [todaysClasses, setTodaysClasses] = useState<ScheduleEntry[]>([]);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 60000); // Update every minute
+    // This effect runs only on the client, preventing hydration mismatch
+    const updateCurrentTimeAndClasses = () => {
+      const now = new Date();
+      setCurrentTime(now);
+
+      const currentDay = now.toLocaleDateString('en-US', { weekday: 'long' });
+      const filteredClasses = studentKoppulaAnjanData.schedule.filter(
+        (s) => s.day === currentDay
+      );
+      setTodaysClasses(filteredClasses);
+    };
+
+    updateCurrentTimeAndClasses(); // Initial call
+    const timer = setInterval(updateCurrentTimeAndClasses, 60000); // Update every minute
+
     return () => clearInterval(timer);
   }, []);
+
   
   const handleNextClass = () => {
     setCurrentClassIndex((prev) => (prev + 1) % todaysClasses.length);
@@ -88,11 +70,11 @@ export default function StudentDashboard() {
   // This should be replaced with real data from the user profile
   const studentData = {
       ...user,
-      ...mockStudentData
+      ...studentKoppulaAnjanData
   }
 
 
-  if (isUserLoading || !user) {
+  if (isUserLoading || !user || !currentTime) {
       return <DashboardLoadingSkeleton />;
   }
   

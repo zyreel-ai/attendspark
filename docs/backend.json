@@ -54,17 +54,11 @@
     ]
   },
   "firestore": {
-     "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/entities/User"
-          },
-          "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
-        }
-      }
-    ]
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
+      },
+      "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
+    }
   }
 }
