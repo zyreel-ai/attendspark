@@ -1,57 +1,5 @@
 {
   "entities": {
-    "Note": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Note",
-      "type": "object",
-      "description": "Represents a single note uploaded by a user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Note entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Note). The user who uploaded the note."
-        },
-        "subject": {
-          "type": "string",
-          "description": "The subject of the note."
-        },
-        "semester": {
-          "type": "string",
-          "description": "The semester the note is for."
-        },
-        "description": {
-          "type": "string",
-          "description": "A short description of the note."
-        },
-        "fileUrl": {
-          "type": "string",
-          "description": "URL or path to the note file (PDF, image, etc.).",
-          "format": "uri"
-        },
-        "uploadDate": {
-          "type": "string",
-          "description": "The date and time the note was uploaded.",
-          "format": "date-time"
-        },
-        "downloadCount": {
-          "type": "number",
-          "description": "The number of times the note has been downloaded."
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "subject",
-        "semester",
-        "description",
-        "fileUrl",
-        "uploadDate",
-        "downloadCount"
-      ]
-    },
     "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
@@ -60,24 +8,29 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the User entity."
+          "description": "Unique identifier for the User entity, corresponding to the Firebase Auth UID."
         },
         "name": {
           "type": "string",
-          "description": "The user's name."
+          "description": "The user's full name."
         },
         "email": {
           "type": "string",
           "description": "The user's email address.",
           "format": "email"
         },
-        "college": {
+        "role": {
           "type": "string",
-          "description": "The user's college or university."
+          "enum": ["student", "faculty", "admin", "hod"],
+          "description": "The role of the user within the application."
         },
-        "joinedDate": {
+        "department": {
           "type": "string",
-          "description": "The date the user joined the application.",
+          "description": "The department the user belongs to (optional, mainly for faculty/HOD)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the user profile was created.",
           "format": "date-time"
         }
       },
@@ -85,71 +38,8 @@
         "id",
         "name",
         "email",
-        "college",
-        "joinedDate"
-      ]
-    },
-    "FavoriteNote": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "FavoriteNote",
-      "type": "object",
-      "description": "Represents a note saved as a favorite by a user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the FavoriteNote entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N FavoriteNote). The user who saved the note as a favorite."
-        },
-        "noteId": {
-          "type": "string",
-          "description": "Reference to Note. (Relationship: Note 1:N FavoriteNote). The note that was saved as a favorite."
-        },
-        "saveDate": {
-          "type": "string",
-          "description": "The date the note was saved as a favorite.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "noteId",
-        "saveDate"
-      ]
-    },
-    "FileLock": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "FileLock",
-      "type": "object",
-      "description": "Represents a file lock to prevent concurrent modifications.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the FileLock entity."
-        },
-        "fileUrl": {
-          "type": "string",
-          "description": "URL or path to the locked file.",
-          "format": "uri"
-        },
-        "lockedByUserId": {
-          "type": "string",
-          "description": "Reference to User. The user who currently holds the lock."
-        },
-        "lockedAt": {
-          "type": "string",
-          "description": "The date and time the file was locked.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "fileUrl",
-        "lockedByUserId",
-        "lockedAt"
+        "role",
+        "createdAt"
       ]
     }
   },
@@ -159,5 +49,18 @@
       "anonymous"
     ]
   },
-  "projectId": "studio-9430818934-20c2a"
+  "firestore": {
+     "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/entities/User"
+          },
+          "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
+        }
+      }
+    ]
+  }
 }
