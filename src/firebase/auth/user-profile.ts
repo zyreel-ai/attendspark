@@ -7,10 +7,13 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { type UserRole } from './use-user';
 
 type UserProfileData = {
   name: string;
   email: string;
+  role: UserRole;
+  department?: string;
 };
 
 /**
@@ -27,12 +30,7 @@ export function createUserProfile(
   const profileData = {
     ...data,
     id: userId,
-    joinedDate: serverTimestamp(),
-    bio: "",
-    college: "",
-    studyField: "",
-    course: "",
-    photoURL: "",
+    createdAt: serverTimestamp(),
   };
 
   // Uses a non-blocking write to avoid delaying the UI.

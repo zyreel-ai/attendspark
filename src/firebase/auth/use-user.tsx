@@ -1,21 +1,19 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useDoc, useFirestore, useAuthUser, useMemoFirebase } from '@/firebase';
-import { doc, type DocumentData, Timestamp } from 'firebase/firestore';
-import type { User as FirebaseUser } from 'firebase/auth';
+import { useDoc, useFirestore, useUser as useAuthUser, useMemoFirebase } from '@/firebase/provider';
+import { doc, type Timestamp } from 'firebase/firestore';
+
+export type UserRole = 'student' | 'faculty' | 'admin' | 'hod';
 
 // This is the shape of the user profile data stored in Firestore.
 export interface UserProfile {
   id: string;
   name: string;
   email: string;
-  joinedDate: Timestamp; // Standardize on Firestore Timestamp
-  photoURL?: string;
-  bio?: string;
-  college?: string;
-  studyField?: string;
-  course?: string;
+  role: UserRole;
+  department?: string;
+  createdAt: Timestamp; 
 }
 
 // This combines Firebase Auth user data with the Firestore profile data.
@@ -65,8 +63,7 @@ export function useUser(): UseUserResult {
       isAnonymous: authUser.isAnonymous,
       name: authUser.displayName || 'Anonymous User',
       email: authUser.email || '',
-      photoURL: authUser.photoURL || undefined,
-      joinedDate: authUser.metadata.creationTime ? Timestamp.fromDate(new Date(authUser.metadata.creationTime)) : Timestamp.now(),
+      createdAt: authUser.metadata.creationTime ? new Date(authUser.metadata.creationTime) : new Date(),
     };
 
     // If the profile has loaded, merge it, giving profile data precedence.
@@ -76,21 +73,18 @@ export function useUser(): UseUserResult {
         ...userProfile,
         name: userProfile.name || baseUser.name,
         email: userProfile.email || baseUser.email,
-        photoURL: userProfile.photoURL || baseUser.photoURL,
-      };
+      } as CombinedUser;
     }
 
-    // If profile is not loaded yet but we have an auth user, return the base representation.
-    // This prevents UI flicker where the user temporarily has no name.
-    return baseUser as CombinedUser;
+    // If profile is not loaded yet but we have an auth user, we can't return a combined user with a role
+    // Returning null will keep the app in a loading state until the profile (with role) is fetched.
+    return null;
 
   }, [authUser, userProfile, isProfileLoading]);
 
   return {
     user: combinedUser,
-    // The overall loading state is true if we are loading auth OR if we are loading the profile
-    // and haven't got a combined user object yet.
-    isUserLoading: isAuthLoading || (isProfileLoading && !combinedUser),
+    isUserLoading: isAuthLoading || (authUser && isProfileLoading),
     userError: authError || profileError,
   };
 }
