@@ -43,50 +43,47 @@ export default function AdminDashboard() {
             Manage campus locations, user roles, and view overall attendance data.
         </CardDescription>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card className="animate-slideUpAndFade">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Geofencing Hub
-              </CardTitle>
-              <Map className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <CardDescription>
-                Define and manage classroom location boundaries.
-              </CardDescription>
-               <Link href="/admin/geofencing" className="text-sm font-medium text-primary hover:underline">
-                Manage Geofences
-              </Link>
-            </CardContent>
-          </Card>
-          <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">User Management</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <CardDescription>
-                Oversee and assign roles to users.
-              </CardDescription>
-              <Link href="/admin/users" className="text-sm font-medium text-primary hover:underline">
-                Manage Users
-              </Link>
-            </CardContent>
-          </Card>
-           <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Classroom Timetable</CardTitle>
-              <CalendarDays className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <CardDescription>
-                Create and manage the weekly class schedule.
-              </CardDescription>
-              <Link href="/admin/timetable" className="text-sm font-medium text-primary hover:underline">
-                Manage Timetable
-              </Link>
-            </CardContent>
-          </Card>
+          <Link href="/admin/geofencing" className="block hover:bg-muted/50 rounded-lg transition-colors">
+            <Card className="animate-slideUpAndFade h-full">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Geofencing Hub
+                </CardTitle>
+                <Map className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <CardDescription>
+                  Define and manage classroom location boundaries.
+                </CardDescription>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/admin/users" className="block hover:bg-muted/50 rounded-lg transition-colors">
+            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '100ms'}}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">User Management</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <CardDescription>
+                  Oversee and assign roles to users.
+                </CardDescription>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/admin/timetable" className="block hover:bg-muted/50 rounded-lg transition-colors">
+            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '200ms'}}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Classroom Timetable</CardTitle>
+                <CalendarDays className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <CardDescription>
+                  Create and manage the weekly class schedule.
+                </CardDescription>
+              </CardContent>
+            </Card>
+          </Link>
           <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Attendance Analytics</CardTitle>
@@ -96,9 +93,9 @@ export default function AdminDashboard() {
               <CardDescription>
                 View campus-wide attendance statistics.
               </CardDescription>
-              <Link href="#" className="text-sm font-medium text-primary/50 cursor-not-allowed">
+              <p className="text-sm font-medium text-primary/50 cursor-not-allowed mt-2">
                 View Analytics (Soon)
-              </Link>
+              </p>
             </CardContent>
           </Card>
         </div>

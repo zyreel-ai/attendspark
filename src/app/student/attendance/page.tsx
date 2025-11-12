@@ -1,6 +1,6 @@
 'use client';
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import jsQR from 'jsqr';
 
 import { useGeofence } from '@/context/GeofenceContext';
@@ -279,7 +279,9 @@ function StatsTab() {
 
 export default function AttendancePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, isUserLoading } = useUser();
+  const tab = searchParams.get('tab') || 'scanner';
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -298,8 +300,8 @@ export default function AttendancePage() {
   return (
     <div className="flex min-h-screen w-full flex-col animate-fadeIn">
       <Header />
-      <main className="flex-1 p-4 sm:p-6">
-        <Tabs defaultValue="scanner" className="w-full">
+      <main className="flex-1 p-4 sm:p-6 pb-20">
+        <Tabs defaultValue={tab} className="w-full">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="scanner">Scanner</TabsTrigger>
             <TabsTrigger value="log">Log</TabsTrigger>
@@ -316,6 +318,7 @@ export default function AttendancePage() {
           </TabsContent>
         </Tabs>
       </main>
+       <BottomNavigation />
     </div>
   );
 }

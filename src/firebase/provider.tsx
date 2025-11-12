@@ -2,8 +2,8 @@
 
 import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
-import { Firestore, doc, getDoc } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged } from 'firebase/auth';
+import { Firestore, doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { Auth, User, onAuthStateChanged, updateProfile } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 
 // Define a user type that includes the custom 'role' field
@@ -74,22 +74,38 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
 
     const unsubscribe = onAuthStateChanged(
       auth,
-      async (firebaseUser) => {
+      (firebaseUser) => {
         if (firebaseUser) {
            // User is signed in, fetch their custom role from Firestore
            const userDocRef = doc(firestore, "users", firebaseUser.uid);
-           const docSnap = await getDoc(userDocRef);
+           
+           // Use onSnapshot for real-time updates to user profile
+           const unsubUserDoc = onSnapshot(userDocRef, (docSnap) => {
+               if (docSnap.exists()) {
+                 const userData = docSnap.data();
+                 const updatedUser: AppUser = {
+                   ...firebaseUser,
+                   displayName: userData.name, // Make sure display name is also in sync
+                   role: userData.role,
+                 };
+                
+                 // Sync Auth profile if needed
+                 if (firebaseUser.displayName !== userData.name) {
+                    updateProfile(firebaseUser, { displayName: userData.name });
+                 }
 
-           if (docSnap.exists()) {
-             const appUser: AppUser = {
-               ...firebaseUser,
-               role: docSnap.data()?.role,
-             };
-             setUserAuthState({ user: appUser, isUserLoading: false, userError: null });
-           } else {
-             // User document doesn't exist yet (e.g., during sign-up)
-             setUserAuthState({ user: firebaseUser as AppUser, isUserLoading: false, userError: null });
-           }
+                 setUserAuthState({ user: updatedUser, isUserLoading: false, userError: null });
+               } else {
+                 // User document doesn't exist yet (e.g., during sign-up)
+                 setUserAuthState({ user: firebaseUser as AppUser, isUserLoading: false, userError: null });
+               }
+           }, (error) => {
+                console.error("FirebaseProvider: User document snapshot error:", error);
+                setUserAuthState({ user: firebaseUser as AppUser, isUserLoading: false, userError: error });
+           });
+
+           return () => unsubUserDoc(); // Unsubscribe from the document listener
+
         } else {
           // User is signed out
           setUserAuthState({ user: null, isUserLoading: false, userError: null });

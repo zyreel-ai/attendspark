@@ -16,6 +16,7 @@ import Header from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
+import Link from 'next/link';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -70,52 +71,54 @@ export default function StudentDashboard() {
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
         <div className="flex flex-col gap-4 animate-fadeIn">
           <WelcomeCard userName={user.displayName} userRole={user.role} />
-          <Card className="animate-slideUpAndFade" style={{animationDelay: '150ms'}}>
-            <CardHeader>
-              <CardTitle>Attendance Overview</CardTitle>
-              <CardDescription>
-                Your attendance summary so far.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex justify-center">
-             {isAttendanceLoading ? (
-                 <div className="flex flex-col items-center gap-4">
-                    <Skeleton className="h-48 w-48 rounded-full" />
-                    <Skeleton className="h-8 w-40" />
-                </div>
-             ) : (
-                <div className="flex flex-col items-center gap-2">
-                    <div className="h-48 w-48">
-                        <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                            <Pie
-                            data={chartData}
-                            cx="50%"
-                            cy="50%"
-                            labelLine={false}
-                            outerRadius={80}
-                            fill="#8884d8"
-                            dataKey="value"
-                            >
-                            {chartData.map((entry, index) => (
-                                <Cell
-                                key={`cell-${index}`}
-                                fill={COLORS[index % COLORS.length]}
-                                />
-                            ))}
-                            </Pie>
-                             <Tooltip />
-                        </PieChart>
-                        </ResponsiveContainer>
-                    </div>
-                    <div className="text-2xl font-bold">
-                        {stats.percentage}% Present
-                    </div>
-                     <p className="text-sm text-muted-foreground">({stats.present} of {stats.total} classes attended)</p>
-                </div>
-             )}
-            </CardContent>
-          </Card>
+           <Link href="/student/attendance?tab=stats" className="block hover:bg-muted/50 rounded-lg transition-colors">
+            <Card className="animate-slideUpAndFade" style={{animationDelay: '150ms'}}>
+              <CardHeader>
+                <CardTitle>Attendance Overview</CardTitle>
+                <CardDescription>
+                  Your attendance summary so far. Click to see more details.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex justify-center">
+              {isAttendanceLoading ? (
+                  <div className="flex flex-col items-center gap-4">
+                      <Skeleton className="h-48 w-48 rounded-full" />
+                      <Skeleton className="h-8 w-40" />
+                  </div>
+              ) : (
+                  <div className="flex flex-col items-center gap-2">
+                      <div className="h-48 w-48">
+                          <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                              <Pie
+                              data={chartData}
+                              cx="50%"
+                              cy="50%"
+                              labelLine={false}
+                              outerRadius={80}
+                              fill="#8884d8"
+                              dataKey="value"
+                              >
+                              {chartData.map((entry, index) => (
+                                  <Cell
+                                  key={`cell-${index}`}
+                                  fill={COLORS[index % COLORS.length]}
+                                  />
+                              ))}
+                              </Pie>
+                              <Tooltip />
+                          </PieChart>
+                          </ResponsiveContainer>
+                      </div>
+                      <div className="text-2xl font-bold">
+                          {stats.percentage}% Present
+                      </div>
+                      <p className="text-sm text-muted-foreground">({stats.present} of {stats.total} classes attended)</p>
+                  </div>
+              )}
+              </CardContent>
+            </Card>
+          </Link>
         </div>
       </main>
       <BottomNavigation />
