@@ -128,7 +128,7 @@ function ConfirmAttendanceComponent() {
 
   if (error) {
     return (
-        <Card>
+        <Card className="shadow-md">
             <CardHeader>
                 <CardTitle className="text-destructive">Error</CardTitle>
             </CardHeader>
@@ -205,7 +205,7 @@ function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType, label:
 
 function ConfirmAttendanceSkeleton() {
     return (
-        <Card className="w-full max-w-md mx-auto">
+        <Card className="w-full max-w-md mx-auto shadow-md">
             <CardHeader>
                 <Skeleton className="h-8 w-48" />
             </CardHeader>

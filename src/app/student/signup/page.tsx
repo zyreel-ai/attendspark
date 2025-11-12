@@ -109,7 +109,7 @@ export default function StudentSignupPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-lg">
+      <Card className="w-full max-w-lg shadow-md">
         <CardHeader>
           <CardTitle className="text-2xl">Create Student Account</CardTitle>
         </CardHeader>

@@ -1,12 +1,12 @@
 import DashboardLayout from '@/components/DashboardLayout';
+import { Card } from '@/components/ui/card';
 
 export default function ManageCoursesPage() {
   return (
     <DashboardLayout title="Manage Courses" showBackButton>
-       {/* Placeholder for manage courses UI */}
-      <div className="mt-6 rounded-lg border bg-card p-6 shadow-sm">
+      <Card className="mt-6 p-6 shadow-md">
         <p>Course management interface will be here.</p>
-      </div>
+      </Card>
     </DashboardLayout>
   );
 }

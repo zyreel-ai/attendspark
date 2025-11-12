@@ -77,7 +77,7 @@ interface PortalCardProps {
 
 function PortalCard({ title, href, buttonText }: PortalCardProps) {
   return (
-    <Card className="w-full max-w-sm">
+    <Card className="w-full max-w-sm shadow-md">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>

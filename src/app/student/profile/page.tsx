@@ -169,7 +169,7 @@ export default function StudentProfilePage() {
   return (
     <DashboardLayout title="My Profile" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
-        <Card>
+        <Card className="shadow-md">
           <CardHeader className="items-center text-center">
             <div className="relative">
               <Avatar className="h-24 w-24">
@@ -281,7 +281,7 @@ export default function StudentProfilePage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-md">
           <CardHeader>
             <CardTitle>Account Actions</CardTitle>
           </CardHeader>
@@ -327,7 +327,7 @@ function ProfileSkeleton() {
   return (
     <DashboardLayout title="My Profile" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
-        <Card>
+        <Card className="shadow-md">
           <CardHeader className="flex flex-col items-center gap-6 pt-6 text-center md:flex-row md:text-left">
             <Skeleton className="h-24 w-24 rounded-full" />
             <div className="space-y-2">
@@ -336,7 +336,7 @@ function ProfileSkeleton() {
             </div>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="shadow-md">
           <CardHeader>
             <Skeleton className="h-7 w-1/3" />
           </CardHeader>
@@ -348,5 +348,3 @@ function ProfileSkeleton() {
     </DashboardLayout>
   );
 }
-
-    

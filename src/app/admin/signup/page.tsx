@@ -86,7 +86,7 @@ export default function AdminSignupPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md shadow-md">
         <CardHeader>
           <CardTitle className="text-2xl">Create Admin Account</CardTitle>
         </CardHeader>

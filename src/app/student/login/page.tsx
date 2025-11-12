@@ -89,7 +89,7 @@ export default function StudentLoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-sm">
+      <Card className="w-full max-w-sm shadow-md">
         <CardHeader>
           <CardTitle className="text-2xl">Student Login</CardTitle>
         </CardHeader>

@@ -4,7 +4,7 @@ export default function AdminProfilePage() {
   return (
     <DashboardLayout title="My Profile" showBackButton>
        {/* Placeholder for profile UI */}
-      <div className="mt-6 rounded-lg border bg-card p-6 shadow-sm">
+      <div className="mt-6 rounded-lg border bg-card p-6 shadow-md">
         <p>Your profile management interface will be here.</p>
       </div>
     </DashboardLayout>

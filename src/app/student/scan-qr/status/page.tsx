@@ -37,7 +37,7 @@ function StatusComponent() {
   const Icon = currentStatus.icon;
 
   return (
-    <Card className="w-full max-w-md mx-auto">
+    <Card className="w-full max-w-md mx-auto shadow-md">
       <CardHeader className="items-center text-center">
         <Icon className={`w-16 h-16 mb-4 ${currentStatus.color}`} />
         <CardTitle>{currentStatus.title}</CardTitle>

@@ -1,12 +1,12 @@
 import DashboardLayout from '@/components/DashboardLayout';
+import { Card } from '@/components/ui/card';
 
 export default function FacultyProfilePage() {
   return (
     <DashboardLayout title="My Profile" showBackButton>
-       {/* Placeholder for profile UI */}
-      <div className="mt-6 rounded-lg border bg-card p-6 shadow-sm">
+      <Card className="mt-6 p-6 shadow-md">
         <p>Your profile management interface will be here.</p>
-      </div>
+      </Card>
     </DashboardLayout>
   );
 }
