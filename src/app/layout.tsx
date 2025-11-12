@@ -1,11 +1,9 @@
 import type {Metadata} from 'next';
 import './globals.css';
-import { FirebaseClientProvider } from '@/firebase';
-import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'File Lock App',
-  description: 'Upload and lock files securely.',
+  title: 'Hello World App',
+  description: 'A simple Next.js app.',
 };
 
 export default function RootLayout({
@@ -15,12 +13,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
-        <FirebaseClientProvider>
-          {children}
-          <Toaster />
-        </FirebaseClientProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
