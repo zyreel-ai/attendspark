@@ -11,8 +11,8 @@ service cloud.firestore {
       // An admin can read, list, and update any user document.
       // A user can read or update their own document.
       allow read, update: if request.auth != null && (getUserRole(request.auth.uid) == 'admin' || request.auth.uid == userId);
-      // Only admins can list all users.
-      allow list: if request.auth != null && getUserRole(request.auth.uid) == 'admin';
+      // Allow any authenticated user to list all users.
+      allow list: if request.auth != null;
       
       // Allow user creation only if the UID in the document matches the authenticated user's UID.
       allow create: if request.auth != null && request.resource.data.id == request.auth.uid;
