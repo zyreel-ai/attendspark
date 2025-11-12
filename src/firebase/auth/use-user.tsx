@@ -53,39 +53,39 @@ export function useUser(): UseUserResult {
   } = useDoc<UserProfile>(userProfileRef);
 
   const combinedUser = useMemo((): CombinedUser | null => {
-    // If we are loading auth or profile, and don't have a user yet, we are not ready.
-    if (!authUser || (isProfileLoading && !userProfile) ) {
-        return null;
-    }
-    
-    // Once we have an auth user, we can create a base object.
-    const baseUser = {
-      id: authUser.uid,
-      isAnonymous: authUser.isAnonymous,
-      name: authUser.displayName || 'Anonymous User',
-      email: authUser.email || '',
-      createdAt: authUser.metadata.creationTime ? new Date(authUser.metadata.creationTime) : new Date(),
-    };
+    // If we have an authenticated user and their profile has loaded, combine them.
+    if (authUser && userProfile) {
+      const baseUser = {
+        id: authUser.uid,
+        isAnonymous: authUser.isAnonymous,
+        name: authUser.displayName || 'Anonymous User',
+        email: authUser.email || '',
+        createdAt: authUser.metadata.creationTime ? new Date(authUser.metadata.creationTime) : new Date(),
+      };
 
-    // If the profile has loaded, merge it, giving profile data precedence.
-    if (userProfile) {
       return {
         ...baseUser,
-        ...userProfile,
+        ...userProfile, // Profile data takes precedence
         name: userProfile.name || baseUser.name,
         email: userProfile.email || baseUser.email,
       } as CombinedUser;
     }
+    
+    // If auth is still loading, or if the profile is loading for an authenticated user,
+    // we are not ready. Return null to indicate a loading state.
+    if (isAuthLoading || (authUser && isProfileLoading)) {
+      return null;
+    }
 
-    // If profile is not loaded yet but we have an auth user, we can't return a combined user with a role
-    // Returning null will keep the app in a loading state until the profile (with role) is fetched.
+    // If there is no authenticated user, or if the profile failed to load, return null.
     return null;
 
-  }, [authUser, userProfile, isProfileLoading]);
+  }, [authUser, userProfile, isAuthLoading, isProfileLoading]);
 
   return {
     user: combinedUser,
-    isUserLoading: isAuthLoading || (authUser && isProfileLoading),
+    // The overall loading state is true if auth is loading, or if we have a user but are still fetching their profile.
+    isUserLoading: isAuthLoading || (!!authUser && isProfileLoading),
     userError: authError || profileError,
   };
 }

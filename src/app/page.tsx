@@ -1,43 +1,73 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase/auth/use-user';
-import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
-export default function HomePage() {
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!isUserLoading) {
-      if (user) {
-        // User is logged in, redirect based on role
-        if (user.role) {
-          router.push(`/${user.role}/dashboard`);
-        } else {
-          // Fallback if role is not defined, maybe to a profile setup page or a generic dashboard
-           router.push('/login'); // Or a generic dashboard
-        }
-      } else {
-        // User is not logged in, redirect to login page
-        router.push('/login');
-      }
-    }
-  }, [user, isUserLoading, router]);
-
-  // Display a loading state while checking auth status
+export default function WelcomePage() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center p-8">
-      <div className="flex w-full max-w-md flex-col gap-4">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-12 w-full" />
-        <div className="flex justify-between">
-          <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-8 w-1/3" />
-        </div>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+      <div className="mb-8 text-center">
+        <h1 className="text-4xl font-bold tracking-tight">AttendSpark</h1>
+        <p className="text-muted-foreground">
+          The smart attendance management system.
+        </p>
       </div>
-    </div>
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <PortalCard
+          title="Student Portal"
+          description="Access your courses and track attendance."
+          href="/student/login"
+          buttonText="Go to Student Login"
+        />
+        <PortalCard
+          title="Faculty Portal"
+          description="Manage your courses and take attendance."
+          href="/faculty/login"
+          buttonText="Go to Faculty Login"
+        />
+        <PortalCard
+          title="HOD Portal"
+          description="Oversee department activities and reports."
+          href="/hod/login"
+          buttonText="Go to HOD Login"
+        />
+        <PortalCard
+          title="Admin Portal"
+          description="Manage the entire system and user roles."
+          href="/admin/login"
+          buttonText="Go to Admin Login"
+        />
+      </div>
+    </main>
+  );
+}
+
+interface PortalCardProps {
+  title: string;
+  description: string;
+  href: string;
+  buttonText: string;
+}
+
+function PortalCard({ title, description, href, buttonText }: PortalCardProps) {
+  return (
+    <Card className="w-full max-w-sm">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Link href={href} passHref>
+          <Button className="w-full">{buttonText}</Button>
+        </Link>
+      </CardContent>
+    </Card>
   );
 }
