@@ -16,9 +16,20 @@ import {
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { Header } from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Calendar } from 'lucide-react';
 
 
 const COLORS = ['#4CAF50', '#F44336'];
+
+interface Class {
+    id: string;
+    subject: string;
+    courseCode: string;
+    facultyName: string;
+    dayOfWeek: string;
+    startTime: string;
+    endTime: string;
+}
 
 export default function StudentDashboard() {
   const auth = useAuth();
@@ -34,6 +45,12 @@ export default function StudentDashboard() {
     );
   }, [user, firestore]);
   const { data: records, isLoading: isAttendanceLoading } = useCollection(attendanceQuery);
+
+  const classesQuery = useMemo(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'classes');
+  }, [firestore]);
+  const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
 
   const stats = useMemo(() => {
     if (!records) return { present: 0, absent: 0, percentage: 0 };
@@ -67,29 +84,32 @@ export default function StudentDashboard() {
       <Header />
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
         <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
-          <Card className="flex flex-col animate-slideUpAndFade">
-            <CardHeader>
-              <CardTitle>Today's Classes</CardTitle>
-              <CardDescription>Your upcoming class for today.</CardDescription>
+          <Card className="flex flex-col animate-slideUpAndFade lg:col-span-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle>Weekly Schedule</CardTitle>
+              <Calendar className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent className="flex-grow">
-              <div className="flex h-full flex-col justify-between rounded-lg border p-4">
-                <div>
-                  <h3 className="text-lg font-semibold">Data Structures</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Prof. Alan Turing
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Room 404, CS Building
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    10:00 AM - 11:00 AM
-                  </p>
+              {isClassesLoading ? <p>Loading schedule...</p> : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {classes?.map(c => (
+                    <div key={c.id} className="flex flex-col justify-between rounded-lg border p-4">
+                      <div>
+                        <h3 className="text-lg font-semibold">{c.subject}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {c.facultyName}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {c.dayOfWeek}, {c.startTime} - {c.endTime}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <Link href="/student/attendance" passHref>
+              )}
+               <Link href="/student/attendance" passHref>
                   <Button className="mt-4 w-full">Mark Attendance</Button>
                 </Link>
-              </div>
             </CardContent>
           </Card>
           <Card className="animate-slideUpAndFade" style={{animationDelay: '150ms'}}>
