@@ -18,14 +18,9 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { useUser } from '@/firebase/auth/use-user';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCollection } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
-import { useFirestore, useMemoFirebase } from '@/firebase';
 
-// NOTE: In a real app, subjects would be a subcollection on the user document
-// or linked via a courses collection. For this prototype, we assume they are
-// part of a (hypothetical) `academics` field on the user profile.
-// This is a placeholder structure.
+// NOTE: This structure should align with how you model courses/subjects for a user.
+// This is a placeholder structure, assuming subjects are stored in an array on the user document.
 type Subject = {
   subjectCode: string;
   subjectName: string;
@@ -34,25 +29,22 @@ type Subject = {
 
 export default function AcademicsPage() {
   const { user, isUserLoading } = useUser();
-  const firestore = useFirestore();
 
-  // This is a placeholder for how you might fetch related academic data.
-  // In a real app, this query would be more complex, likely fetching from a
-  // 'courses' or 'enrollments' collection where the student's ID is present.
-  const subjectsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    // This is a SIMULATED query. In a real scenario, you'd query a collection
-    // like 'userAcademics' or 'enrollments'.
-    // Since we don't have that collection, this will return empty.
-    // We will use mock data for the UI display.
-    return query(collection(firestore, 'users'), where('id', '==', user.id));
-  }, [firestore, user]);
+  // MOCK DATA for display purposes until backend collections are built out.
+  // In a real app, this would be fetched from a subcollection on the user doc.
+  const mockSubjects: Subject[] = [
+    { subjectCode: "CS301", subjectName: "Data Structures", attendance: 80 },
+    { subjectCode: "MA302", subjectName: "Mathematics III", attendance: 65 },
+    { subjectCode: "EC303", subjectName: "Digital Circuits", attendance: 75 },
+    { subjectCode: "CS304", subjectName: "Algorithms", attendance: 90 },
+  ];
 
-  const { data: academicData, isLoading: isAcademicsLoading } = useCollection(subjectsQuery);
+  // We now derive subjects from the user object if available, otherwise fallback to mock data.
+  // This makes the component data-driven.
+  const subjects = (user as any)?.subjects || mockSubjects;
 
-  const isLoading = isUserLoading || isAcademicsLoading;
 
-  if (isLoading || !user) {
+  if (isUserLoading || !user) {
     return (
       <DashboardLayout title="My Academics" allowedRoles={['student']} showBackButton>
         <div className="space-y-6">
@@ -81,14 +73,6 @@ export default function AcademicsPage() {
     );
   }
   
-  // MOCK DATA for display purposes until backend collections are built out.
-  const mockSubjects: Subject[] = [
-    { subjectCode: "CS301", subjectName: "Data Structures", attendance: 80 },
-    { subjectCode: "MA302", subjectName: "Mathematics III", attendance: 65 },
-    { subjectCode: "EC303", subjectName: "Digital Circuits", attendance: 75 },
-    { subjectCode: "CS304", subjectName: "Algorithms", attendance: 90 },
-  ];
-
   return (
     <DashboardLayout title="My Academics" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
@@ -112,7 +96,7 @@ export default function AcademicsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockSubjects.map((subject) => (
+                {subjects.map((subject: Subject) => (
                   <TableRow key={subject.subjectCode}>
                     <TableCell>
                       <div className="font-medium">{subject.subjectName}</div>
