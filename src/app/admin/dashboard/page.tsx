@@ -49,6 +49,9 @@ export default function AdminDashboard() {
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+         <CardDescription>
+            Manage campus locations, user roles, and view overall attendance data.
+        </CardDescription>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

@@ -53,7 +53,7 @@
         "studentId": { "type": "string" },
         "sessionId": { "type": "string" },
         "classSession": { "$ref": "#/entities/ClassSession" },
-        "markedAt": { "type": "string", "format": "date-time" },
+        "markedAt": { "type": "object", "properties": { "seconds": { "type": "number" }, "nanoseconds": { "type": "number" } } },
         "status": { "type": "string", "enum": ["present", "absent", "late"] },
         "markedBy": { "type": "string", "description": "UID of user who marked attendance (for manual override)"}
       },

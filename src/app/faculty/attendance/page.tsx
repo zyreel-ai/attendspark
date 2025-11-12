@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
 import QRCode from 'qrcode.react';
 import {
   useFirestore,
@@ -9,7 +8,7 @@ import {
   useCollection,
   useDoc,
   addDocumentNonBlocking,
-  updateDocumentNonBlocking,
+  setDocumentNonBlocking
 } from '@/firebase';
 import {
   collection,
@@ -32,22 +31,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft } from 'lucide-react';
 
-// Mock data, in a real app this would come from the database
+// This is a placeholder. In a real app, this would be fetched from a 'classes' collection.
 const MOCK_CLASS_DATA: any = {
   CS101: {
     subject: 'Data Structures',
     courseCode: 'CS101',
     // In a real app, this would be the actual ID of a geofence document
-    geofenceId: 'aXfV1YqZ2bC3dE4F',
+    geofenceId: 'aXfV1YqZ2bC3dE4F', 
   },
 };
-
-const MOCK_STUDENT_ROSTER: any[] = [
-  { id: 'student1', name: 'Alice Smith' },
-  { id: 'student2', name: 'Bob Johnson' },
-  { id: 'student3', name: 'Charlie Brown' },
-  { id: 'student4', name: 'Diana Prince' },
-];
 
 export default function AttendanceManagementPage() {
   const searchParams = useSearchParams();
@@ -60,14 +52,25 @@ export default function AttendanceManagementPage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessionSubmitted, setSessionSubmitted] = useState(false);
 
+  // Fetch student roster for the class (placeholder, should be dynamic)
+   const usersQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'users'), where('role', '==', 'student'));
+  }, [firestore]);
+  const { data: studentRoster, isLoading: isRosterLoading } = useCollection(usersQuery);
+
+
   // Fetch Geofence data
   const geofenceRef = useMemo(() => {
     if (!firestore || !classId) return null;
     const geofenceId = MOCK_CLASS_DATA[classId]?.geofenceId;
-    if (!geofenceId) return null;
+    if (!geofenceId) {
+        console.error("Geofence ID is missing for this class in MOCK_CLASS_DATA.");
+        return null;
+    };
     return doc(firestore, 'geofences', geofenceId);
   }, [firestore, classId]);
-  const { data: geofenceData, isLoading: geofenceLoading } = useDoc(geofenceRef);
+  const { data: geofenceData, isLoading: isGeofenceLoading } = useDoc(geofenceRef);
 
   // Listen to attendance records for the current session
   const attendanceQuery = useMemo(() => {
@@ -83,11 +86,12 @@ export default function AttendanceManagementPage() {
     return new Set(attendanceRecords?.map((rec) => rec.studentId));
   }, [attendanceRecords]);
 
-  const generateQrCode = () => {
+  const generateQrCode = async () => {
     if (!user || !classId || !geofenceData) return;
 
     const classInfo = MOCK_CLASS_DATA[classId];
-    const newSessionId = doc(collection(firestore, 'classSessions')).id;
+    const sessionDocRef = doc(collection(firestore, 'classSessions'));
+    const newSessionId = sessionDocRef.id;
     setSessionId(newSessionId);
 
     const expiresAt = new Date();
@@ -107,9 +111,8 @@ export default function AttendanceManagementPage() {
     };
 
     setQrData(JSON.stringify(sessionData));
-
-    // Non-blocking write to start the session document
-    const sessionDocRef = doc(firestore, 'classSessions', newSessionId);
+    
+    // Use setDocumentNonBlocking to create the document with a specific ID
     setDocumentNonBlocking(sessionDocRef, sessionData, { merge: false });
   };
 
@@ -125,16 +128,18 @@ export default function AttendanceManagementPage() {
         markedBy: user.uid, // To log it was a manual mark
       });
     } else {
+      // Deleting a record is complex (finding the specific doc to delete)
+      // and often not desired. This is left as a placeholder.
       console.warn('Manual un-marking not implemented in this demo.');
     }
   };
 
   const handleSubmitAttendance = async () => {
-    if (!firestore || !sessionId) return;
+    if (!firestore || !sessionId || !studentRoster) return;
 
     const batch = writeBatch(firestore);
 
-    MOCK_STUDENT_ROSTER.forEach((student) => {
+    studentRoster.forEach((student) => {
       if (!presentStudentIds.has(student.id)) {
         const absentRecordRef = doc(collection(firestore, 'attendance'));
         batch.set(absentRecordRef, {
@@ -158,8 +163,10 @@ export default function AttendanceManagementPage() {
       alert('There was an error submitting attendance.');
     }
   };
+  
+  const isLoading = isGeofenceLoading || isRosterLoading;
 
-  if (geofenceLoading) {
+  if (isLoading) {
     return (
        <div className="container mx-auto p-4 animate-fadeIn">
         <Skeleton className="h-8 w-1/4 mb-4" />
@@ -194,7 +201,7 @@ export default function AttendanceManagementPage() {
           </CardHeader>
           <CardContent>
             <p>
-              {presentStudentIds.size} out of {MOCK_STUDENT_ROSTER.length}{' '}
+              {presentStudentIds.size} out of {studentRoster?.length || 0}{' '}
               students were marked present.
             </p>
             <Button onClick={() => router.push('/faculty/dashboard')} className="mt-4">
@@ -225,7 +232,7 @@ export default function AttendanceManagementPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 max-h-96 overflow-y-auto">
-              {MOCK_STUDENT_ROSTER.map((student) => {
+              {studentRoster?.map((student) => {
                 const isPresent = presentStudentIds.has(student.id);
                 return (
                   <div
@@ -281,8 +288,8 @@ export default function AttendanceManagementPage() {
                   </Button>
                 </div>
               ) : (
-                <Button onClick={generateQrCode}>
-                  Generate QR Code to Start Session
+                <Button onClick={generateQrCode} disabled={isLoading}>
+                  {isLoading ? "Loading..." : "Generate QR Code to Start Session"}
                 </Button>
               )}
             </CardContent>

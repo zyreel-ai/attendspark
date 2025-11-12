@@ -1,12 +1,10 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   APIProvider,
   Map,
   AdvancedMarker,
   Pin,
-  MapControl,
-  ControlPosition,
 } from '@vis.gl/react-google-maps';
 import {
   useFirestore,
@@ -29,6 +27,8 @@ import {
 } from '@/components/ui/card';
 import { Trash2 } from 'lucide-react';
 import { Header } from '@/components/Header';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 
 interface Geofence {
   id: string;
@@ -40,6 +40,7 @@ interface Geofence {
 
 export default function GeofencingHub() {
   const firestore = useFirestore();
+  const router = useRouter();
   const geofencesRef = collection(firestore, 'geofences');
   const {
     data: geofences,
@@ -109,7 +110,13 @@ export default function GeofencingHub() {
     <APIProvider apiKey={apiKey}>
       <div className="flex min-h-screen w-full flex-col">
         <Header />
-        <main className="grid flex-1 gap-4 overflow-auto p-4 md:grid-cols-3 lg:grid-cols-4">
+         <main className="grid flex-1 gap-4 overflow-auto p-4 md:grid-cols-3 lg:grid-cols-4">
+           <div className="col-span-full mb-4">
+             <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')}>
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Dashboard
+            </Button>
+           </div>
           <div className="flex flex-col gap-4 md:col-span-1 lg:col-span-1">
             <Card>
               <CardHeader>
