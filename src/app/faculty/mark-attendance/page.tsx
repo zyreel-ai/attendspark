@@ -2,7 +2,7 @@
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
   Select,
   SelectContent,
@@ -14,12 +14,18 @@ import { Input } from '@/components/ui/input';
 import { useUser } from '@/firebase/auth/use-user';
 import { useState, useEffect } from 'react';
 import QRCode from 'qrcode.react';
-import { useFirestore } from '@/firebase';
-import { collection, addDoc, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, addDoc, serverTimestamp, query, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { useForm, Controller } from 'react-hook-form';
+import type { WithId } from '@/firebase';
 
+type AttendanceRecord = {
+  name: string;
+  rollNumber: string;
+  timestamp: any;
+};
 
 export default function MarkAttendancePage() {
   const { user } = useUser();
@@ -35,6 +41,7 @@ export default function MarkAttendancePage() {
   });
 
   const [qrCodeValue, setQrCodeValue] = useState<string | null>(null);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
 
   const onSubmit = async (data: any) => {
     if (!user || !firestore) return;
@@ -42,7 +49,7 @@ export default function MarkAttendancePage() {
     const uniqueString = `${data.department}_${data.year}${data.section}_${data.subjectName}_${Date.now()}`;
     
     try {
-      await addDoc(collection(firestore, 'classes'), {
+      const docRef = await addDoc(collection(firestore, 'classes'), {
         facultyId: user.id,
         subjectName: data.subjectName,
         department: data.department,
@@ -52,6 +59,7 @@ export default function MarkAttendancePage() {
         createdAt: serverTimestamp(),
       });
 
+      setActiveSessionId(docRef.id);
       setQrCodeValue(uniqueString);
       toast({
         title: 'QR Code Generated',
@@ -67,10 +75,18 @@ export default function MarkAttendancePage() {
         })
     }
   };
+  
+  const attendanceQuery = useMemoFirebase(() => {
+    if (!firestore || !activeSessionId) return null;
+    return query(collection(firestore, `classes/${activeSessionId}/attendance`));
+  }, [firestore, activeSessionId]);
+  
+  const { data: attendanceList, isLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+
 
   return (
     <DashboardLayout title="Mark Attendance" allowedRoles={['faculty']} showBackButton>
-      <div className="mt-6 space-y-6">
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Generate Attendance QR</CardTitle>
@@ -89,7 +105,7 @@ export default function MarkAttendancePage() {
                         </div>
                     )}
                 />
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                  <Controller
                     name="department"
                     control={control}
@@ -137,23 +153,48 @@ export default function MarkAttendancePage() {
                  />
               </div>
               <Button type="submit" disabled={!!qrCodeValue}>
-                Generate QR
+                {qrCodeValue ? 'Session Active' : 'Generate QR'}
               </Button>
             </form>
           </CardContent>
         </Card>
 
         {qrCodeValue && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Scan QR Code to Mark Attendance</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col items-center justify-center p-8">
-              <div className="rounded-lg border bg-white p-4">
-                <QRCode value={qrCodeValue} size={256} />
-              </div>
-            </CardContent>
-          </Card>
+          <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                <CardTitle>Scan QR Code to Mark Attendance</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col items-center justify-center p-8">
+                <div className="rounded-lg border bg-white p-4">
+                    <QRCode value={qrCodeValue} size={256} />
+                </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Live Attendance ({attendanceList?.length || 0})</CardTitle>
+                    <CardDescription>Students who have successfully scanned the code.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {isLoading && <p>Loading attendance...</p>}
+                    {!isLoading && attendanceList && attendanceList.length === 0 && (
+                        <p className="text-sm text-muted-foreground">No students have marked their attendance yet.</p>
+                    )}
+                    {attendanceList && attendanceList.length > 0 && (
+                        <ul className="space-y-2">
+                        {attendanceList.map((student: WithId<AttendanceRecord>) => (
+                            <li key={student.id} className="flex justify-between items-center text-sm p-2 border-b">
+                                <span>{student.name}</span>
+                                <span className="text-muted-foreground">{student.rollNumber}</span>
+                            </li>
+                        ))}
+                        </ul>
+                    )}
+                </CardContent>
+            </Card>
+          </div>
         )}
         
       </div>

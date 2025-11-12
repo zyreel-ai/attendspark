@@ -3,24 +3,21 @@ import DashboardLayout from '@/components/DashboardLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { QrCode, List, BarChart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { studentKoppulaAnjanData } from '@/lib/profile-data';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import jsQR from 'jsqr';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
 import { useFirestore } from '@/firebase';
 import { collection, query, where, getDocs, doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
-
+import { studentKoppulaAnjanData } from '@/lib/profile-data';
 
 export default function ScanQrPage() {
   const attendanceLog = studentKoppulaAnjanData.academics.attendanceLog.slice(0, 10);
   const attendanceStats = studentKoppulaAnjanData.academics.attendanceStats;
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
-  const [scanError, setScanError] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
   
   const { user } = useUser();
   const firestore = useFirestore();
@@ -29,10 +26,58 @@ export default function ScanQrPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const router = useRouter();
 
+  const handleScanSuccess = useCallback(async (qrCodeValue: string) => {
+    if (isProcessing || !firestore || !user) return;
+
+    setIsProcessing(true);
+
+    try {
+        const classesRef = collection(firestore, 'classes');
+        const q = query(classesRef, where("qrCodeValue", "==", qrCodeValue));
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            toast({ variant: "destructive", title: "Invalid QR Code", description: "This QR code is not for a valid class session." });
+            setIsProcessing(false); // Allow rescanning
+            return;
+        }
+        
+        const classDoc = querySnapshot.docs[0];
+        const classId = classDoc.id;
+
+        const attendanceRef = doc(firestore, `classes/${classId}/attendance`, user.id);
+        const attendanceSnap = await getDoc(attendanceRef);
+
+        if (attendanceSnap.exists()) {
+            toast({ title: "Attendance Already Marked", description: "You have already been marked present for this session." });
+            router.push('/student/dashboard'); // Redirect away
+            return;
+        }
+        
+        const attendanceData = {
+            name: user.name,
+            rollNumber: user.rollNumber,
+            timestamp: serverTimestamp(),
+        };
+        
+        await setDoc(attendanceRef, attendanceData);
+        toast({ title: "Attendance Marked Successfully!" });
+        router.push('/student/dashboard'); // Redirect away on success
+
+    } catch (error: any) {
+        console.error("Attendance marking error:", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not mark attendance. Check permissions or try again." });
+        setIsProcessing(false); // Allow retry on error
+    }
+
+  }, [isProcessing, firestore, user, toast, router]);
+
+
   useEffect(() => {
+    let stream: MediaStream | null = null;
     const getCameraPermission = async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         setHasCameraPermission(true);
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -46,23 +91,20 @@ export default function ScanQrPage() {
     getCameraPermission();
 
     return () => {
-      if (videoRef.current && videoRef.current.srcObject) {
-        const stream = videoRef.current.srcObject as MediaStream;
-        stream.getTracks().forEach(track => track.stop());
-      }
+      stream?.getTracks().forEach(track => track.stop());
     };
   }, []);
 
   useEffect(() => {
     let animationFrameId: number;
 
-    const tick = async () => {
-      if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
+    const tick = () => {
+      if (videoRef.current?.readyState === videoRef.current?.HAVE_ENOUGH_DATA && canvasRef.current && !isProcessing) {
         const video = videoRef.current;
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d');
         
-        if (ctx && user && firestore) {
+        if (ctx) {
           canvas.height = video.videoHeight;
           canvas.width = video.videoWidth;
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -71,71 +113,27 @@ export default function ScanQrPage() {
             inversionAttempts: "dontInvert",
           });
 
-          if (code) {
+          if (code && code.data) {
             // Stop the camera and animation frame immediately
             if (video.srcObject) {
                 (video.srcObject as MediaStream).getTracks().forEach(track => track.stop());
             }
             cancelAnimationFrame(animationFrameId);
-
-            const qrCodeValue = code.data;
-            const classesRef = collection(firestore, 'classes');
-            const q = query(classesRef, where("qrCodeValue", "==", qrCodeValue));
-            const querySnapshot = await getDocs(q);
-
-            if (querySnapshot.empty) {
-                toast({ variant: "destructive", title: "Invalid QR Code" });
-                // Optionally restart scanner
-                return;
-            }
-            
-            const classDoc = querySnapshot.docs[0];
-            const classId = classDoc.id;
-
-            // Check for duplicate attendance
-            const attendanceRef = doc(firestore, `classes/${classId}/attendance`, user.id);
-            const attendanceSnap = await getDoc(attendanceRef);
-
-            if (attendanceSnap.exists()) {
-                toast({ title: "Attendance Already Marked" });
-                return;
-            }
-            
-            const attendanceData = {
-                name: user.name,
-                rollNumber: user.rollNumber,
-                timestamp: serverTimestamp(),
-            };
-
-            // Mark attendance
-            setDoc(attendanceRef, attendanceData)
-              .then(() => {
-                toast({ title: "Attendance Marked Successfully!" });
-              })
-              .catch(() => {
-                const permissionError = new FirestorePermissionError({
-                  path: attendanceRef.path,
-                  operation: 'create',
-                  requestResourceData: attendanceData
-                });
-                errorEmitter.emit('permission-error', permissionError);
-              });
+            handleScanSuccess(code.data);
           }
         }
       }
       animationFrameId = requestAnimationFrame(tick);
     };
 
-    if (hasCameraPermission) {
+    if (hasCameraPermission && !isProcessing) {
         animationFrameId = requestAnimationFrame(tick);
     } 
 
     return () => {
-      if (animationFrameId) {
         cancelAnimationFrame(animationFrameId);
-      }
     };
-  }, [hasCameraPermission, user, firestore, toast, router]);
+  }, [hasCameraPermission, isProcessing, handleScanSuccess]);
 
 
   return (
@@ -163,11 +161,9 @@ export default function ScanQrPage() {
                         <AlertDescription>Please enable camera permissions in your browser settings to use the scanner.</AlertDescription>
                     </Alert>
                  )}
-                 {scanError && (
-                    <div className="absolute bottom-2 left-2 right-2">
-                        <Alert variant="destructive">
-                            <AlertDescription>{scanError}</AlertDescription>
-                        </Alert>
+                 {isProcessing && (
+                     <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                        <p className="text-white text-lg">Processing...</p>
                     </div>
                  )}
                </div>

@@ -13,7 +13,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
 import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
@@ -91,7 +91,7 @@ export default function AdminLoginPage() {
   }
 
   async function onVerifyOtp(values: z.infer<typeof formSchema>) {
-    if (!confirmationResult || !values.otp || !auth) {
+    if (!confirmationResult || !values.otp || !auth || !firestore) {
       toast({ variant: 'destructive', title: 'Verification Failed', description: 'Please enter the OTP.' });
       return;
     }
@@ -100,11 +100,24 @@ export default function AdminLoginPage() {
       const user = result.user;
 
       if (user) {
-        toast({
-          title: 'Login Successful',
-          description: 'Redirecting to your dashboard...',
-        });
-        router.push('/admin/dashboard');
+         // After OTP verification, check role from Firestore
+        const userDocRef = doc(firestore, 'users', user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+
+        if (userDocSnap.exists() && userDocSnap.data().role === 'admin') {
+            toast({
+              title: 'Login Successful',
+              description: 'Redirecting to your dashboard...',
+            });
+            router.push('/admin/dashboard');
+        } else {
+             await auth.signOut();
+             toast({
+              variant: 'destructive',
+              title: 'Authorization Failed',
+              description: 'You do not have admin privileges.',
+            });
+        }
       } else {
         await auth.signOut();
         toast({

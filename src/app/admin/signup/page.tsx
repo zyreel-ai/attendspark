@@ -13,7 +13,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
 import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, createUserWithEmailAndPassword } from 'firebase/auth';
@@ -120,6 +120,8 @@ export default function AdminSignupPage() {
     try {
         await confirmationResult.confirm(values.otp);
         
+        // Since phone is verified, we can now create the final user account with email/password
+        // and link all the data. We'll sign out the temporary phone user first if they exist.
         if (auth.currentUser) {
             await auth.currentUser.delete();
         }
@@ -145,7 +147,7 @@ export default function AdminSignupPage() {
         console.error('Signup failed:', error);
         let description = 'Invalid OTP or an unexpected error occurred.';
         if (error.code === 'auth/email-already-in-use') {
-            description = 'This email is already in use.';
+            description = 'This email is already in use by another account.';
         }
         toast({
             variant: 'destructive',
