@@ -16,7 +16,6 @@ export interface UserProfile {
   phone?: string;
   createdAt: Timestamp | Date; // Allow both for flexibility
   profileImageUrl?: string; 
-  rollNumber?: string;
   hallTicketNumber?: string;
   facultyId?: string;
   year?: string;
@@ -62,24 +61,12 @@ export function useUser(): UseUserResult {
   } = useDoc<UserProfile>(userProfileRef);
 
   const combinedUser = useMemo((): CombinedUser | null => {
-    if (isAuthLoading) {
+    if (isAuthLoading || (authUser && isProfileLoading)) {
       return null;
     }
     
     if (!authUser) {
       return null;
-    }
-
-    if (isProfileLoading) {
-       return {
-        id: authUser.uid,
-        isAnonymous: authUser.isAnonymous,
-        name: authUser.displayName || 'Loading...',
-        email: authUser.email || '',
-        role: 'student', // Default or placeholder role
-        createdAt: new Date(),
-        ...userProfile,
-      } as CombinedUser;
     }
     
     if (authUser && userProfile) {
@@ -101,13 +88,14 @@ export function useUser(): UseUserResult {
       } as CombinedUser;
     }
     
+    // Fallback for an authenticated user with no Firestore profile yet
     if(authUser) {
         return {
             id: authUser.uid,
             isAnonymous: authUser.isAnonymous,
             name: authUser.displayName || 'User',
             email: authUser.email || '',
-            role: 'student', 
+            role: 'student', // This is a fallback and might not be accurate
             createdAt: new Date(),
             profileImageUrl: authUser.photoURL || undefined
         } as CombinedUser

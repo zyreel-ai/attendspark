@@ -5,20 +5,14 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import jsQR from 'jsqr';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase/auth/use-user';
-import { useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { QrCode, List, BarChart } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { studentKoppulaAnjanData } from '@/lib/profile-data';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function ScanQrPage() {
-  const attendanceLog = studentKoppulaAnjanData.academics.attendanceLog.slice(0, 10);
-  const attendanceStats = studentKoppulaAnjanData.academics.attendanceStats;
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   
-  const { user } = useUser();
   const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -31,8 +25,7 @@ export default function ScanQrPage() {
     setIsProcessing(true);
 
     try {
-        // Example validation: Check if QR code is a simple string.
-        // In a real app, this would parse a JSON string or a structured URL.
+        // Validation: Check if QR code is a non-empty string.
         if (typeof qrCodeValue !== 'string' || qrCodeValue.trim() === '') {
             toast({ variant: "destructive", title: "Invalid QR Code", description: "The scanned code is not in the correct format." });
             setIsProcessing(false); // Allow rescanning
@@ -120,7 +113,7 @@ export default function ScanQrPage() {
         </TabsList>
 
         <TabsContent value="scanner">
-          <Card>
+          <Card className="shadow-md">
             <CardHeader>
               <CardTitle>QR Scanner</CardTitle>
             </CardHeader>
@@ -146,48 +139,26 @@ export default function ScanQrPage() {
         </TabsContent>
 
         <TabsContent value="log">
-          <Card>
+          <Card className="shadow-md">
             <CardHeader>
               <CardTitle>Attendance Log</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {attendanceLog.map(log => (
-                  <div key={log.id} className="flex justify-between items-center p-3 rounded-lg border">
-                    <div>
-                      <p className="font-semibold">{log.subjectName}</p>
-                      <p className="text-sm text-muted-foreground">{new Date(log.date).toLocaleDateString()}</p>
-                    </div>
-                    <span 
-                        data-status={log.status}
-                        className="px-2 py-1 text-xs font-medium rounded-full data-[status=Present]:bg-green-100 data-[status=Present]:text-green-800 data-[status=Absent]:bg-red-100 data-[status=Absent]:text-red-800 dark:data-[status=Present]:bg-green-900/50 dark:data-[status=Present]:text-green-300 dark:data-[status=Absent]:bg-red-900/50 dark:data-[status=Absent]:text-red-300"
-                    >
-                      {log.status}
-                    </span>
-                  </div>
-                ))}
+              <div className="space-y-4 text-center text-muted-foreground p-8">
+                <p>Your recent attendance will be shown here.</p>
               </div>
             </CardContent>
           </Card>
         </TabsContent>
         
         <TabsContent value="stats">
-          <Card>
+          <Card className="shadow-md">
             <CardHeader>
               <CardTitle>Attendance Statistics</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 rounded-lg text-center bg-primary/10">
-                    <p className="text-2xl font-bold">{attendanceStats.overallPercentage}%</p>
-                    <p className="text-sm text-muted-foreground">Overall</p>
-                </div>
-                 <div className="p-4 rounded-lg text-center bg-green-500/10">
-                    <p className="text-2xl font-bold text-green-600">{attendanceStats.classesAttended}</p>
-                    <p className="text-sm text-muted-foreground">Attended</p>
-                </div>
-                 <div className="p-4 rounded-lg text-center bg-red-500/10">
-                    <p className="text-2xl font-bold text-red-600">{attendanceStats.classesMissed}</p>
-                    <p className="text-sm text-muted-foreground">Missed</p>
+            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center p-8">
+                <div className="text-muted-foreground">
+                    <p>Your attendance statistics will be shown here.</p>
                 </div>
             </CardContent>
           </Card>

@@ -4,13 +4,13 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
 import { useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Clock, Tag, User as UserIcon, BookCopy, Calendar as CalendarIcon, CheckCircle } from 'lucide-react';
+import { User as UserIcon, BookCopy, Calendar as CalendarIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 // This data would normally come from the QR code string.
@@ -80,7 +80,7 @@ function ConfirmAttendanceComponent() {
   }, [sessionId, firestore, router]);
 
   const handleMarkAttendance = async () => {
-    if (!sessionId || !firestore || !user) {
+    if (!sessionId || !firestore || !user || !user.hallTicketNumber) {
       toast({ variant: 'destructive', title: 'Error', description: 'Cannot mark attendance. User or session is invalid.' });
       return;
     }
@@ -99,7 +99,7 @@ function ConfirmAttendanceComponent() {
         
         const attendanceData = {
             name: user.name,
-            rollNumber: user.rollNumber,
+            rollNumber: user.hallTicketNumber, // Using hallTicketNumber now
             timestamp: serverTimestamp(),
         };
         
@@ -146,7 +146,7 @@ function ConfirmAttendanceComponent() {
   const creationDate = new Date(sessionDetails.createdAt.seconds * 1000).toLocaleDateString();
 
   return (
-    <Card className="w-full max-w-md mx-auto">
+    <Card className="w-full max-w-md mx-auto shadow-md">
         <CardHeader>
             <CardTitle>Confirm Attendance</CardTitle>
         </CardHeader>

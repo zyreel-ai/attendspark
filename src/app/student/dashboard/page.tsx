@@ -28,33 +28,24 @@ import { useEffect, useState }from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { Skeleton } from '@/components/ui/skeleton';
 
-// NOTE: Schedule data would be fetched from a 'courses' or 'enrollments'
-// collection in a real application. We use a MOCK schedule for now.
-const MOCK_SCHEDULE = [
-    { day: "Monday", time: "09:30 - 10:30", subjectName: "Data Structures", location: "B-201" },
-    { day: "Monday", time: "10:30 - 11:30", subjectName: "Mathematics III", location: "A-105" },
-    { day: "Tuesday", time: "09:30 - 10:30", subjectName: "Digital Circuits", location: "C-302" },
-    { day: "Tuesday", time: "11:30 - 12:30", subjectName: "Algorithms", location: "B-202" },
-    { day: "Wednesday", time: "09:30 - 10:30", subjectName: "Data Structures", location: "B-201" },
-];
-type ScheduleEntry = typeof MOCK_SCHEDULE[0];
-
-
-const MOCK_DATA = {
-    academics: {
-      overallAttendancePercentage: 72,
-      pendingAssignments: 3,
-    },
-    financial: {
-      dueAmount: 5000,
-      nextDueDate: "2024-08-15"
-    }
+// Schedule data would be fetched from a 'courses' or 'enrollments' collection.
+type ScheduleEntry = {
+    day: string;
+    time: string;
+    subjectName: string;
+    location: string;
 };
 
 export default function StudentDashboard() {
   const { user, isUserLoading } = useUser();
   const [currentClassIndex, setCurrentClassIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
+
+  // In a real application, schedule and other data would be fetched from Firestore.
+  const schedule: ScheduleEntry[] = (user as any)?.schedule || [];
+  const academics = (user as any)?.academics || { overallAttendancePercentage: 0 };
+  const financial = (user as any)?.financial || { dueAmount: 0 };
+
   const [todaysClasses, setTodaysClasses] = useState<ScheduleEntry[]>([]);
 
   useEffect(() => {
@@ -64,7 +55,7 @@ export default function StudentDashboard() {
       setCurrentTime(now);
 
       const currentDay = now.toLocaleDateString('en-US', { weekday: 'long' });
-      const filteredClasses = MOCK_SCHEDULE.filter(
+      const filteredClasses = schedule.filter(
         (s) => s.day === currentDay
       );
       setTodaysClasses(filteredClasses);
@@ -74,7 +65,7 @@ export default function StudentDashboard() {
     const timer = setInterval(updateCurrentTimeAndClasses, 60000); // Update every minute
 
     return () => clearInterval(timer);
-  }, []);
+  }, [schedule]);
 
   
   const handleNextClass = () => {
@@ -98,8 +89,8 @@ export default function StudentDashboard() {
   }
   
   const attendanceData = [
-    { name: 'Present', value: MOCK_DATA.academics.overallAttendancePercentage },
-    { name: 'Absent', value: 100 - MOCK_DATA.academics.overallAttendancePercentage },
+    { name: 'Present', value: academics.overallAttendancePercentage },
+    { name: 'Absent', value: 100 - academics.overallAttendancePercentage },
   ];
   const COLORS = ['#00C49F', '#FF8042'];
 
@@ -107,7 +98,7 @@ export default function StudentDashboard() {
     <DashboardLayout title="Student Dashboard" allowedRoles={['student']}>
       <div className="space-y-6">
         {/* Welcome Card */}
-        <Card>
+        <Card className="shadow-md">
           <CardHeader>
             <CardTitle>
               Welcome, {user.name}!
@@ -120,7 +111,7 @@ export default function StudentDashboard() {
         </Card>
 
         {/* Today's Classes */}
-        <Card>
+        <Card className="shadow-md">
           <CardHeader>
             <CardTitle>Today's Classes</CardTitle>
           </CardHeader>
@@ -145,7 +136,7 @@ export default function StudentDashboard() {
                 </div>
               </div>
             ) : (
-              <p className="text-center text-muted-foreground">No classes scheduled for today.</p>
+              <p className="text-center text-muted-foreground py-4">No classes scheduled for today.</p>
             )}
           </CardContent>
         </Card>
@@ -153,40 +144,48 @@ export default function StudentDashboard() {
         <div className="grid gap-6 md:grid-cols-2">
             {/* Attendance Overview */}
             <Link href="/student/view-attendance">
-                <Card className="hover:border-primary transition-all">
+                <Card className="shadow-md hover:shadow-lg transition-shadow">
                 <CardHeader>
                     <CardTitle>Attendance Overview</CardTitle>
                 </CardHeader>
                 <CardContent className="h-48 relative">
-                    <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                        <Pie
-                        data={attendanceData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={50}
-                        outerRadius={70}
-                        fill="#8884d8"
-                        paddingAngle={5}
-                        dataKey="value"
-                        >
-                        {attendanceData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                        </Pie>
-                        <Tooltip />
-                    </PieChart>
-                    </ResponsiveContainer>
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <span className="text-2xl font-bold">{MOCK_DATA.academics.overallAttendancePercentage}%</span>
+                  {academics.overallAttendancePercentage > 0 ? (
+                    <>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                            <Pie
+                            data={attendanceData}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={50}
+                            outerRadius={70}
+                            fill="#8884d8"
+                            paddingAngle={5}
+                            dataKey="value"
+                            >
+                            {attendanceData.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                            ))}
+                            </Pie>
+                            <Tooltip />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <span className="text-2xl font-bold">{academics.overallAttendancePercentage}%</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex items-center justify-center h-full text-muted-foreground">
+                      No attendance data.
                     </div>
+                  )}
                 </CardContent>
                 </Card>
             </Link>
 
             {/* My Assignments */}
             <Link href="/student/assignments">
-                <Card className="flex h-full flex-col justify-center hover:border-primary transition-all">
+                <Card className="flex h-full flex-col justify-center shadow-md hover:shadow-lg transition-shadow">
                     <CardHeader>
                     <CardTitle>My Assignments</CardTitle>
                     </CardHeader>
@@ -198,13 +197,13 @@ export default function StudentDashboard() {
 
             {/* Fee Status */}
             <Link href="/student/fee-status">
-                <Card className="flex h-full flex-col justify-center hover:border-primary transition-all">
+                <Card className="flex h-full flex-col justify-center shadow-md hover:shadow-lg transition-shadow">
                     <CardHeader>
                     <CardTitle>My Fee Status</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Button className="w-full" variant={MOCK_DATA.financial.dueAmount > 0 ? "destructive" : "default"}>
-                            {MOCK_DATA.financial.dueAmount > 0 ? 'Pay Now' : 'View History'}
+                        <Button className="w-full" variant={financial.dueAmount > 0 ? "destructive" : "default"}>
+                            {financial.dueAmount > 0 ? 'Pay Now' : 'View History'}
                         </Button>
                     </CardContent>
                 </Card>
@@ -213,7 +212,7 @@ export default function StudentDashboard() {
 
 
         {/* Quick Access */}
-        <Card>
+        <Card className="shadow-md">
           <CardHeader>
             <CardTitle>Quick Access</CardTitle>
           </CardHeader>
@@ -232,7 +231,7 @@ export default function StudentDashboard() {
 function QuickAccessButton({ href, icon: Icon, label }: { href: string; icon: React.ElementType; label: string; }) {
     return (
         <Link href={href} className="text-center">
-            <Card className="p-4 flex flex-col items-center justify-center aspect-square hover:bg-accent transition-colors">
+            <Card className="p-4 flex flex-col items-center justify-center aspect-square shadow-md hover:bg-accent hover:shadow-lg transition-all">
                 <Icon className="h-8 w-8 mb-2" />
                 <span className="text-sm font-medium">{label}</span>
             </Card>

@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useState, useEffect } from 'react';
+import { useUser } from '@/firebase/auth/use-user';
 
 const daysOfWeek = [
   'Monday',
@@ -27,19 +28,8 @@ const daysOfWeek = [
   'Saturday',
 ];
 
-// NOTE: This is MOCK data. In a real application, this schedule would be
-// fetched from Firestore, likely from a 'courses' or 'enrollments' collection
-// linked to the student.
-const MOCK_SCHEDULE = [
-    { day: "Monday", time: "09:30 - 10:30", subjectName: "Data Structures", subjectCode: "CS301", facultyName: "Dr. S. Verma", location: "B-201" },
-    { day: "Monday", time: "10:30 - 11:30", subjectName: "Mathematics III", subjectCode: "MA302", facultyName: "Prof. R. Gupta", location: "A-105" },
-    { day: "Tuesday", time: "09:30 - 10:30", subjectName: "Digital Circuits", subjectCode: "EC303", facultyName: "Dr. P. Sharma", location: "C-302" },
-    { day: "Tuesday", time: "11:30 - 12:30", subjectName: "Algorithms", subjectCode: "CS304", facultyName: "Dr. A. Khan", location: "B-202" },
-    { day: "Wednesday", time: "09:30 - 10:30", subjectName: "Data Structures", subjectCode: "CS301", facultyName: "Dr. S. Verma", location: "B-201" },
-];
-
-
 export default function SchedulePage() {
+  const { user } = useUser();
   const [currentDay, setCurrentDay] = useState('');
 
   useEffect(() => {
@@ -48,11 +38,14 @@ export default function SchedulePage() {
     setCurrentDay(day);
   }, []);
 
+  // In a real application, this schedule would be fetched from Firestore.
+  const schedule = (user as any)?.schedule || [];
+
   const scheduleByDay = daysOfWeek.map((day) => ({
     day,
-    classes: MOCK_SCHEDULE
-      .filter((s) => s.day === day)
-      .sort((a, b) => a.time.localeCompare(b.time)),
+    classes: schedule
+      .filter((s: any) => s.day === day)
+      .sort((a: any, b: any) => a.time.localeCompare(b.time)),
   }));
 
   return (
@@ -62,11 +55,11 @@ export default function SchedulePage() {
           classes.length > 0 ? (
             <Card
               key={day}
-              className={
+              className={`shadow-md transition-all ${
                 currentDay === day
                   ? 'border-primary'
                   : ''
-              }
+              }`}
             >
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
@@ -86,7 +79,7 @@ export default function SchedulePage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {classes.map((c) => (
+                    {classes.map((c: any) => (
                       <TableRow key={`${day}-${c.time}`}>
                         <TableCell className="font-mono">{c.time}</TableCell>
                         <TableCell>
@@ -103,6 +96,13 @@ export default function SchedulePage() {
               </CardContent>
             </Card>
           ) : null
+        )}
+         {schedule.length === 0 && (
+            <Card className="shadow-md">
+                <CardContent className="p-8 text-center text-muted-foreground">
+                    Your class schedule has not been set up yet.
+                </CardContent>
+            </Card>
         )}
       </div>
     </DashboardLayout>

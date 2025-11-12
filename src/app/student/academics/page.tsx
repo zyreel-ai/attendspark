@@ -19,8 +19,7 @@ import { Progress } from '@/components/ui/progress';
 import { useUser } from '@/firebase/auth/use-user';
 import { Skeleton } from '@/components/ui/skeleton';
 
-// NOTE: This structure should align with how you model courses/subjects for a user.
-// This is a placeholder structure, assuming subjects are stored in an array on the user document.
+// This structure should align with how you model courses/subjects for a user.
 type Subject = {
   subjectCode: string;
   subjectName: string;
@@ -30,18 +29,9 @@ type Subject = {
 export default function AcademicsPage() {
   const { user, isUserLoading } = useUser();
 
-  // MOCK DATA for display purposes until backend collections are built out.
   // In a real app, this would be fetched from a subcollection on the user doc.
-  const mockSubjects: Subject[] = [
-    { subjectCode: "CS301", subjectName: "Data Structures", attendance: 80 },
-    { subjectCode: "MA302", subjectName: "Mathematics III", attendance: 65 },
-    { subjectCode: "EC303", subjectName: "Digital Circuits", attendance: 75 },
-    { subjectCode: "CS304", subjectName: "Algorithms", attendance: 90 },
-  ];
-
-  // We now derive subjects from the user object if available, otherwise fallback to mock data.
-  // This makes the component data-driven.
-  const subjects = (user as any)?.subjects || mockSubjects;
+  // For now, we derive it from the user object if available, otherwise show empty.
+  const subjects = (user as any)?.subjects || [];
 
 
   if (isUserLoading || !user) {
@@ -81,32 +71,38 @@ export default function AcademicsPage() {
             <CardTitle>Subject-wise Attendance</CardTitle>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Subject</TableHead>
-                  <TableHead className="text-right">Attendance</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {subjects.map((subject: Subject) => (
-                  <TableRow key={subject.subjectCode}>
-                    <TableCell>
-                      <div className="font-medium">{subject.subjectName}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {subject.subjectCode}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-4">
-                        <span className="w-16 text-right">{subject.attendance}%</span>
-                        <Progress value={subject.attendance} className="w-24" />
-                      </div>
-                    </TableCell>
+            {subjects.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Subject</TableHead>
+                    <TableHead className="text-right">Attendance</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {subjects.map((subject: Subject) => (
+                    <TableRow key={subject.subjectCode}>
+                      <TableCell>
+                        <div className="font-medium">{subject.subjectName}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {subject.subjectCode}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-4">
+                          <span className="w-16 text-right">{subject.attendance}%</span>
+                          <Progress value={subject.attendance} className="w-24" />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+                <div className="text-center text-muted-foreground p-8">
+                    No academic data available yet.
+                </div>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -88,10 +88,9 @@
         "department": { "type": "string" },
         "year": { "type": "string" },
         "section": { "type": "string" },
-        "qrCodeValue": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["facultyId", "subjectName", "department", "year", "section", "qrCodeValue", "createdAt"]
+      "required": ["facultyId", "subjectName", "department", "year", "section", "createdAt"]
     },
     "AttendanceRecord": {
         "title": "AttendanceRecord",
@@ -99,16 +98,15 @@
         "type": "object",
         "properties": {
             "name": { "type": "string" },
-            "rollNumber": { "type": "string" },
+            "hallTicketNumber": { "type": "string" },
             "timestamp": { "type": "string", "format": "date-time" }
         },
-        "required": ["name", "rollNumber", "timestamp"]
+        "required": ["name", "hallTicketNumber", "timestamp"]
     }
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
