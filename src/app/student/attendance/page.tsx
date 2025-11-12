@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import jsQR from 'jsqr';
 
 import { useGeofence } from '@/context/GeofenceContext';
-import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -30,19 +29,11 @@ function ScannerTab() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!isGeofenceEnabled) {
-      if (videoRef.current && videoRef.current.srcObject) {
-        (videoRef.current.srcObject as MediaStream)
-          .getTracks()
-          .forEach((track) => track.stop());
-        videoRef.current.srcObject = null;
-      }
-      return;
-    }
-
+    let stream: MediaStream | null = null;
+    
     async function setupCamera() {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
+        stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'environment' },
         });
         if (videoRef.current) {
@@ -58,22 +49,22 @@ function ScannerTab() {
     setupCamera();
 
     return () => {
-      if (videoRef.current && videoRef.current.srcObject) {
-        (videoRef.current.srcObject as MediaStream)
-          .getTracks()
-          .forEach((track) => track.stop());
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
       }
     };
-  }, [isGeofenceEnabled]);
+  }, []);
 
   useEffect(() => {
-    if (!isGeofenceEnabled || !videoRef.current) return;
+    if (!videoRef.current) return;
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) return;
+    
+    let animationFrameId: number;
 
     const tick = () => {
       if (video.readyState === video.HAVE_ENOUGH_DATA) {
@@ -96,6 +87,9 @@ function ScannerTab() {
             if (data.sessionId) {
               setScanResult(code.data);
               localStorage.setItem('qrData', code.data);
+              if (videoRef.current && videoRef.current.srcObject) {
+                 (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+              }
               router.push('/student/attendance/confirm');
             } else {
               setError('Invalid QR code format.');
@@ -106,13 +100,16 @@ function ScannerTab() {
         }
       }
       if (!scanResult) {
-        requestAnimationFrame(tick);
+        animationFrameId = requestAnimationFrame(tick);
       }
     };
 
-    const timer = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(timer);
-  }, [isGeofenceEnabled, router, scanResult]);
+    video.addEventListener('loadeddata', () => {
+        animationFrameId = requestAnimationFrame(tick);
+    });
+    
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [router, scanResult]);
 
   return (
     <Card>
@@ -123,15 +120,10 @@ function ScannerTab() {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
-        {!isGeofenceEnabled ? (
-          <div className="text-center text-red-500">
-            Geofence is disabled. Please enable it in the header to use the
-            scanner.
-          </div>
-        ) : error ? (
-          <div className="text-center text-red-500">{error}</div>
+        {error ? (
+          <div className="text-center text-red-500 p-4">{error}</div>
         ) : (
-          <div className="relative h-64 w-full max-w-sm overflow-hidden rounded-md border">
+          <div className="relative h-64 w-full max-w-sm overflow-hidden rounded-md border bg-black">
             <video
               ref={videoRef}
               playsInline
@@ -140,8 +132,11 @@ function ScannerTab() {
               className="h-full w-full object-cover"
             />
             <canvas ref={canvasRef} className="hidden" />
-            <div className="absolute inset-0 border-[20px] border-black/20" />
-            <div className="absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-white" />
+            <div className="absolute inset-0 z-10" style={{
+                clipPath: 'polygon(evenodd, 0% 0%, 0% 100%, 20% 100%, 20% 20%, 80% 20%, 80% 80%, 20% 80%, 20% 100%, 100% 100%, 100% 0%)',
+                background: 'rgba(0,0,0,0.5)'
+            }}></div>
+            <div className="absolute left-1/2 top-1/2 h-1/2 w-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-white/70" />
           </div>
         )}
       </CardContent>
@@ -177,7 +172,7 @@ function LogTab() {
                 <Skeleton className="h-16 w-full" />
             </div>
         )}
-        <div className="space-y-4">
+        <div className="space-y-4 max-h-[50vh] overflow-y-auto">
           {logs && logs.length > 0 ? (
             logs.map((log) => (
               <div
@@ -185,16 +180,16 @@ function LogTab() {
                 className="flex justify-between items-center p-3 border rounded-md"
               >
                 <div>
-                  <p className="font-semibold">{log.classSession?.subject || 'Class'}</p>
+                  <p className="font-semibold">{log.classSession?.subject || 'Class'} ({log.classSession?.courseCode || 'N/A'})</p>
                   <p className="text-sm text-muted-foreground">
-                    {new Date(log.markedAt?.toDate()).toLocaleString()}
+                    {log.markedAt ? new Date(log.markedAt?.toDate()).toLocaleString() : 'Date unavailable'}
                   </p>
                 </div>
                 <span
-                  className={`font-bold text-sm px-2 py-1 rounded-full ${
+                  className={`font-bold text-sm px-3 py-1 rounded-full ${
                     log.status === 'present'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-red-100 text-red-700'
+                      ? 'bg-green-100 text-green-800'
+                      : 'bg-red-100 text-red-800'
                   }`}
                 >
                   {log.status.toUpperCase()}
@@ -202,7 +197,7 @@ function LogTab() {
               </div>
             ))
           ) : (
-            !isLoading && <p className="text-muted-foreground text-center">No attendance records found.</p>
+            !isLoading && <p className="text-muted-foreground text-center pt-8">No attendance records found.</p>
           )}
         </div>
       </CardContent>
@@ -274,7 +269,7 @@ function StatsTab() {
                 </div>
                 <div className="text-4xl font-bold mt-4">{stats.percentage}%</div>
                 <p className="text-muted-foreground">Overall Attendance</p>
-                <p className="text-sm text-muted-foreground">({stats.present} / {stats.total} classes)</p>
+                <p className="text-sm text-muted-foreground">({stats.present} / {stats.total} classes attended)</p>
              </>
          )}
       </CardContent>
@@ -310,13 +305,13 @@ export default function AttendancePage() {
             <TabsTrigger value="log">Log</TabsTrigger>
             <TabsTrigger value="stats">Stats</TabsTrigger>
           </TabsList>
-          <TabsContent value="scanner" className="animate-slideUpAndFade">
+          <TabsContent value="scanner" className="mt-4 animate-slideUpAndFade">
             <ScannerTab />
           </TabsContent>
-          <TabsContent value="log" className="animate-slideUpAndFade">
+          <TabsContent value="log" className="mt-4 animate-slideUpAndFade">
             <LogTab />
           </TabsContent>
-          <TabsContent value="stats" className="animate-slideUpAndFade">
+          <TabsContent value="stats" className="mt-4 animate-slideUpAndFade">
             <StatsTab />
           </TabsContent>
         </Tabs>

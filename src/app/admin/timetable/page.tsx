@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import Header from '@/components/Header';
 import { Trash2, PlusCircle, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface User {
   id: string;
@@ -63,6 +64,8 @@ export default function TimetablePage() {
             return;
         }
 
+        if (!firestore) return;
+
         const classData = {
             subject,
             courseCode,
@@ -88,15 +91,15 @@ export default function TimetablePage() {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <Header />
-            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-                <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="mb-4 w-fit">
+            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
+                <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="w-fit">
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to Dashboard
                 </Button>
                 <div className="grid gap-8 lg:grid-cols-3">
-                    <Card className="lg:col-span-1">
+                    <Card className="lg:col-span-1 animate-slideUpAndFade">
                         <CardHeader>
-                            <CardTitle>Add New Class Schedule</CardTitle>
+                            <CardTitle>Add New Class</CardTitle>
                             <CardDescription>Create a new entry in the weekly timetable.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
@@ -130,9 +133,10 @@ export default function TimetablePage() {
                         </CardContent>
                     </Card>
 
-                    <Card className="lg:col-span-2">
+                    <Card className="lg:col-span-2 animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                         <CardHeader>
                             <CardTitle>Weekly Timetable</CardTitle>
+                             <CardDescription>View and manage all scheduled classes.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <Table>
@@ -141,11 +145,20 @@ export default function TimetablePage() {
                                         <TableHead>Subject</TableHead>
                                         <TableHead>Faculty</TableHead>
                                         <TableHead>Day & Time</TableHead>
-                                        <TableHead>Actions</TableHead>
+                                        <TableHead className="text-right">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {isClassesLoading && <TableRow><TableCell colSpan={4}>Loading timetable...</TableCell></TableRow>}
+                                    {isClassesLoading && Array.from({ length: 3 }).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={4}><Skeleton className="h-8 w-full" /></TableCell>
+                                        </TableRow>
+                                    ))}
+                                    {!isClassesLoading && classes?.length === 0 && (
+                                        <TableRow>
+                                            <TableCell colSpan={4} className="text-center text-muted-foreground">No classes scheduled yet.</TableCell>
+                                        </TableRow>
+                                    )}
                                     {classes?.map(c => (
                                         <TableRow key={c.id}>
                                             <TableCell>
@@ -154,7 +167,7 @@ export default function TimetablePage() {
                                             </TableCell>
                                             <TableCell>{c.facultyName}</TableCell>
                                             <TableCell>{c.dayOfWeek}, {c.startTime} - {c.endTime}</TableCell>
-                                            <TableCell>
+                                            <TableCell className="text-right">
                                                 <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id)}>
                                                     <Trash2 className="h-4 w-4 text-red-500" />
                                                 </Button>

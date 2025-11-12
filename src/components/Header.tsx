@@ -21,11 +21,8 @@ export default function Header() {
   };
 
   const getDashboardUrl = () => {
-      if (!user) return '/';
-      // This is a placeholder. You need to fetch the user's role from your database.
-      // For this example, we'll assume a role property exists on the user object.
-      const role = (user as any).role || 'student';
-      return `/${role}/dashboard`;
+      if (!user || !user.role) return '/';
+      return `/${user.role}/dashboard`;
   }
 
   return (
@@ -36,11 +33,15 @@ export default function Header() {
         </Link>
       </nav>
       <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
-        <div className="ml-auto flex items-center space-x-2">
-          <Switch id="geofence-toggle" checked={isGeofenceEnabled} onCheckedChange={toggleGeofence} />
-          <Label htmlFor="geofence-toggle">Geofence</Label>
+        {user?.role === 'student' && (
+             <div className="ml-auto flex items-center space-x-2">
+                <Switch id="geofence-toggle" checked={isGeofenceEnabled} onCheckedChange={toggleGeofence} />
+                <Label htmlFor="geofence-toggle">Geofence</Label>
+            </div>
+        )}
+        <div className="ml-auto flex items-center">
+            <Button onClick={handleLogout} variant="outline">Logout</Button>
         </div>
-        <Button onClick={handleLogout} variant="outline">Logout</Button>
       </div>
     </header>
   );

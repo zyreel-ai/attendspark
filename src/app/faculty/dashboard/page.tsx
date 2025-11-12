@@ -7,7 +7,9 @@ import { useAuth, useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { PlusCircle, QrCode } from 'lucide-react';
+import { QrCode, CalendarDays } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import Header from '@/components/Header';
 
 interface Class {
     id: string;
@@ -19,7 +21,6 @@ interface Class {
 }
 
 export default function FacultyDashboard() {
-  const auth = useAuth();
   const router = useRouter();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
@@ -41,12 +42,6 @@ export default function FacultyDashboard() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleLogout = () => {
-    auth.signOut().then(() => {
-      router.push('/');
-    });
-  };
-  
   if (isUserLoading || !user || user.role !== 'faculty') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
@@ -57,39 +52,36 @@ export default function FacultyDashboard() {
 
   return (
     <div className="flex min-h-screen w-full flex-col">
-       <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
-        <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6">
-          <Link href="/faculty/dashboard" className="flex items-center gap-2 text-lg font-semibold md:text-base">
-            AttendSpark Faculty
-          </Link>
-        </nav>
-        <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
-          <div className="ml-auto">
-             <Button onClick={handleLogout} variant="outline">Logout</Button>
-          </div>
-        </div>
-      </header>
-      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+       <Header />
+      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
         <div className="grid gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Your Weekly Schedule</CardTitle>
-              <CardDescription>
-                Start an attendance session directly from your scheduled class.
-              </CardDescription>
+          <Card className="animate-slideUpAndFade">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Your Weekly Schedule</CardTitle>
+                <CardDescription>
+                  Start an attendance session directly from your scheduled class.
+                </CardDescription>
+              </div>
+              <CalendarDays className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
              <CardContent>
-                {isClassesLoading && <p>Loading your schedule...</p>}
+                {isClassesLoading && (
+                  <div className="space-y-4">
+                    <Skeleton className="h-16 w-full" />
+                    <Skeleton className="h-16 w-full" />
+                  </div>
+                )}
                 {classes && classes.length > 0 ? (
                   <div className="space-y-4">
                     {classes.map(c => (
-                       <div key={c.id} className="rounded-lg border p-4 flex items-center justify-between">
+                       <div key={c.id} className="rounded-lg border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                           <div>
                             <h3 className="font-semibold">{c.subject} ({c.courseCode})</h3>
                             <p className="text-sm text-muted-foreground">{c.dayOfWeek}, {c.startTime} - {c.endTime}</p>
                           </div>
                            <Link href={`/faculty/attendance?classId=${c.id}&subject=${encodeURIComponent(c.subject)}&courseCode=${encodeURIComponent(c.courseCode)}`} passHref>
-                              <Button variant="outline">
+                              <Button variant="outline" className="w-full sm:w-auto">
                                 <QrCode className="mr-2 h-4 w-4" />
                                 Start Session
                               </Button>
@@ -98,7 +90,7 @@ export default function FacultyDashboard() {
                     ))}
                   </div>
                 ) : (
-                  !isClassesLoading && <p className='text-sm text-muted-foreground'>You have no classes scheduled. An administrator needs to assign them to you.</p>
+                  !isClassesLoading && <p className='text-sm text-center text-muted-foreground py-8'>You have no classes scheduled. An administrator needs to assign them to you.</p>
                 )}
             </CardContent>
           </Card>

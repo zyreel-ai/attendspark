@@ -27,15 +27,32 @@
       },
       "required": ["id", "name", "email", "role"]
     },
+    "Class": {
+        "title": "Class",
+        "type": "object",
+        "description": "Represents a scheduled class in the timetable.",
+        "properties": {
+            "subject": { "type": "string" },
+            "courseCode": { "type": "string" },
+            "facultyId": { "type": "string" },
+            "facultyName": { "type": "string" },
+            "dayOfWeek": { "type": "string" },
+            "startTime": { "type": "string" },
+            "endTime": { "type": "string" }
+        },
+        "required": ["subject", "courseCode", "facultyId", "facultyName", "dayOfWeek", "startTime", "endTime"]
+    },
     "ClassSession": {
       "title": "Class Session",
       "type": "object",
       "description": "Represents a single class session for which attendance is taken.",
       "properties": {
         "sessionId": { "type": "string" },
-        "facultyId": { "type": "string" },
+        "classId": { "type": "string" },
         "subject": { "type": "string" },
         "courseCode": { "type": "string" },
+        "facultyId": { "type": "string" },
+        "locationName": { "type": "string" },
         "facultyName": { "type": "string" },
         "latitude": { "type": "number" },
         "longitude": { "type": "number" },
@@ -43,7 +60,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "expiresAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["sessionId", "facultyId", "subject", "facultyName", "latitude", "longitude", "radius", "createdAt", "expiresAt"]
+      "required": ["sessionId", "classId", "subject", "courseCode", "facultyId", "facultyName", "createdAt", "expiresAt"]
     },
     "AttendanceRecord": {
       "title": "Attendance Record",
@@ -75,13 +92,18 @@
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "anonymous",
+      "google.com"
     ]
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/User" },
       "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
+    },
+     "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/Class" },
+      "description": "Stores the weekly class timetable."
     },
     "/attendance/{recordId}": {
       "schema": { "$ref": "#/entities/AttendanceRecord"},

@@ -7,6 +7,7 @@ import {
   useUser,
   useCollection,
   setDocumentNonBlocking,
+  deleteDocumentNonBlocking
 } from '@/firebase';
 import {
   collection,
@@ -15,6 +16,7 @@ import {
   query,
   where,
   writeBatch,
+  getDocs,
 } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
@@ -25,25 +27,20 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft } from 'lucide-react';
-import { Label } from '@/components/ui/label';
 
-interface Geofence {
-  id: string;
-  name: string;
-  latitude: number;
-  longitude: number;
-  radius: number;
+interface User {
+    id: string;
+    name: string;
 }
+
+interface AttendanceRecord {
+    id: string;
+    studentId: string;
+}
+
 
 export default function AttendanceManagementPage() {
   const router = useRouter();
@@ -51,7 +48,6 @@ export default function AttendanceManagementPage() {
   const firestore = useFirestore();
   const { user } = useUser();
   
-  // Get class details from URL
   const classId = searchParams.get('classId');
   const subject = searchParams.get('subject');
   const courseCode = searchParams.get('courseCode');
@@ -59,12 +55,8 @@ export default function AttendanceManagementPage() {
   const [qrData, setQrData] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessionSubmitted, setSessionSubmitted] = useState(false);
-  const [selectedGeofence, setSelectedGeofence] = useState<Geofence | null>(
-    null
-  );
 
   useEffect(() => {
-    // If required class details are not in the URL, redirect back.
     if (!classId || !subject || !courseCode) {
         alert("No class selected. Redirecting to dashboard.");
         router.push('/faculty/dashboard');
@@ -72,24 +64,14 @@ export default function AttendanceManagementPage() {
   }, [classId, subject, courseCode, router]);
 
 
-  // Fetch student roster for the class (placeholder, should be dynamic)
+  // In a real app, you'd filter students by class enrollment. For now, we get all students.
   const usersQuery = useMemo(() => {
     if (!firestore) return null;
-    // In a real app, you'd filter students by class enrollment. For now, we get all students.
     return query(collection(firestore, 'users'), where('role', '==', 'student'));
   }, [firestore]);
   const { data: studentRoster, isLoading: isRosterLoading } =
-    useCollection(usersQuery);
+    useCollection<User>(usersQuery);
 
-  // Fetch all available geofences
-  const geofencesQuery = useMemo(
-    () => (firestore ? collection(firestore, 'geofences') : null),
-    [firestore]
-  );
-  const { data: geofences, isLoading: isGeofenceLoading } =
-    useCollection<Geofence>(geofencesQuery);
-
-  // Listen to attendance records for the current session
   const attendanceQuery = useMemo(() => {
     if (!firestore || !sessionId) return null;
     return query(
@@ -97,14 +79,14 @@ export default function AttendanceManagementPage() {
       where('sessionId', '==', sessionId)
     );
   }, [firestore, sessionId]);
-  const { data: attendanceRecords } = useCollection(attendanceQuery);
+  const { data: attendanceRecords } = useCollection<AttendanceRecord>(attendanceQuery);
 
   const presentStudentIds = useMemo(() => {
     return new Set(attendanceRecords?.map((rec) => rec.studentId));
   }, [attendanceRecords]);
 
   const generateQrCode = async () => {
-    if (!user || !classId || !subject || !courseCode) return;
+    if (!user || !classId || !subject || !courseCode || !firestore) return;
 
     const sessionDocRef = doc(collection(firestore, 'classSessions'));
     const newSessionId = sessionDocRef.id;
@@ -124,21 +106,12 @@ export default function AttendanceManagementPage() {
       expiresAt: expiresAt.toISOString(),
     };
     
-    if (selectedGeofence) {
-        sessionData.locationName = selectedGeofence.name;
-        sessionData.latitude = selectedGeofence.latitude;
-        sessionData.longitude = selectedGeofence.longitude;
-        sessionData.radius = selectedGeofence.radius;
-    }
-
-
     setQrData(JSON.stringify(sessionData));
-
     setDocumentNonBlocking(sessionDocRef, sessionData);
   };
 
-  const handleManualMark = (studentId: string, isPresent: boolean) => {
-    if (!sessionId || !user) return;
+  const handleManualMark = async (studentId: string, isPresent: boolean) => {
+    if (!sessionId || !user || !firestore) return;
     
     if (isPresent) {
        const docRef = doc(collection(firestore, 'attendance'));
@@ -150,7 +123,16 @@ export default function AttendanceManagementPage() {
         markedBy: user.uid, // To log it was a manual mark
       });
     } else {
-       console.warn('Manual un-marking not implemented in this demo.');
+        // Find the specific attendance record to delete
+        const recordQuery = query(
+            collection(firestore, 'attendance'),
+            where('sessionId', '==', sessionId),
+            where('studentId', '==', studentId)
+        );
+        const querySnapshot = await getDocs(recordQuery);
+        querySnapshot.forEach((doc) => {
+            deleteDocumentNonBlocking(doc.ref);
+        });
     }
   };
 
@@ -184,14 +166,7 @@ export default function AttendanceManagementPage() {
     }
   };
 
-  const handleGeofenceSelect = (geofenceId: string) => {
-    const geofence = geofences?.find(g => g.id === geofenceId);
-    setSelectedGeofence(geofence || null);
-  }
-
-  const isLoading = isGeofenceLoading || isRosterLoading;
-
-  if (isLoading) {
+  if (isRosterLoading) {
     return (
       <div className="container mx-auto p-4 animate-fadeIn">
         <Skeleton className="h-8 w-1/4 mb-4" />
@@ -241,7 +216,7 @@ export default function AttendanceManagementPage() {
       </Button>
       <h1 className="text-2xl font-bold mb-1">{subject} ({courseCode})</h1>
       <p className="text-muted-foreground mb-4">
-        {qrData ? `Live Session at ${selectedGeofence?.name || 'No location'}` : 'Create New Attendance Session'}
+        {qrData ? `Live Session Started` : 'Create New Attendance Session'}
       </p>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -254,7 +229,9 @@ export default function AttendanceManagementPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 max-h-96 overflow-y-auto">
-              {studentRoster?.map((student) => {
+              {!studentRoster || studentRoster.length === 0 ? (
+                <p className="text-muted-foreground text-center pt-4">No students in roster.</p>
+              ) : studentRoster.map((student) => {
                 const isPresent = presentStudentIds.has(student.id);
                 return (
                   <div
@@ -265,7 +242,7 @@ export default function AttendanceManagementPage() {
                     <div className="flex items-center gap-2">
                       <span
                         className={`text-sm font-semibold ${
-                          isPresent ? 'text-green-500' : 'text-red-500'
+                          isPresent ? 'text-green-500' : 'text-gray-400'
                         }`}
                       >
                         {isPresent ? 'PRESENT' : 'ABSENT'}
@@ -276,10 +253,10 @@ export default function AttendanceManagementPage() {
                         onCheckedChange={(checked) =>
                           handleManualMark(student.id, !!checked)
                         }
-                        disabled={!sessionId || isPresent} 
+                        disabled={!sessionId} 
                         title={
                           isPresent
-                            ? 'Marked by student'
+                            ? 'Manually un-mark'
                             : 'Manually mark present'
                         }
                       />
@@ -295,7 +272,7 @@ export default function AttendanceManagementPage() {
             <CardHeader>
               <CardTitle>Attendance Session</CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-col items-center justify-center gap-4">
+            <CardContent className="flex flex-col items-center justify-center gap-4 min-h-[300px]">
               {qrData ? (
                 <div className="flex flex-col items-center gap-4 animate-fadeIn">
                   <QRCode value={qrData} size={256} />
@@ -310,10 +287,10 @@ export default function AttendanceManagementPage() {
                 <div className="w-full max-w-sm space-y-4">
                   <Button
                     onClick={generateQrCode}
-                    disabled={isLoading}
+                    disabled={isRosterLoading}
                     className="w-full"
                   >
-                    {isLoading
+                    {isRosterLoading
                       ? 'Loading...'
                       : 'Generate QR Code to Start Session'}
                   </Button>

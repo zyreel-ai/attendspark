@@ -16,7 +16,7 @@ import {
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import Header from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Calendar } from 'lucide-react';
+import { Calendar, QrCode } from 'lucide-react';
 
 
 const COLORS = ['#4CAF50', '#F44336'];
@@ -32,7 +32,6 @@ interface Class {
 }
 
 export default function StudentDashboard() {
-  const auth = useAuth();
   const router = useRouter();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
@@ -48,16 +47,18 @@ export default function StudentDashboard() {
 
   const classesQuery = useMemo(() => {
     if (!firestore) return null;
+    // In a real app, you would query classes based on student enrollment.
+    // For this demo, we fetch all classes to show a full schedule.
     return collection(firestore, 'classes');
   }, [firestore]);
   const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
 
   const stats = useMemo(() => {
-    if (!records) return { present: 0, absent: 0, percentage: 0 };
+    if (!records) return { present: 0, absent: 0, percentage: 0, total: 0 };
     const present = records.filter(r => r.status === 'present').length;
     const total = records.length;
     const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-    return { present, absent: total - present, percentage };
+    return { present, absent: total - present, percentage, total };
   }, [records]);
 
   const chartData = [
@@ -93,26 +94,36 @@ export default function StudentDashboard() {
               <CardTitle>Weekly Schedule</CardTitle>
               <Calendar className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
-            <CardContent className="flex-grow">
-              {isClassesLoading ? <p>Loading schedule...</p> : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CardContent className="flex-grow flex flex-col">
+              {isClassesLoading ? (
+                  <div className="flex-grow space-y-4 pt-2">
+                    <Skeleton className="h-16 w-full" />
+                    <Skeleton className="h-16 w-full" />
+                    <Skeleton className="h-16 w-full" />
+                  </div>
+              ) : (
+                <div className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                   {classes?.map(c => (
-                    <div key={c.id} className="flex flex-col justify-between rounded-lg border p-4">
+                    <div key={c.id} className="flex flex-col justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors">
                       <div>
-                        <h3 className="text-lg font-semibold">{c.subject}</h3>
+                        <h3 className="font-semibold">{c.subject}</h3>
                         <p className="text-sm text-muted-foreground">
-                          {c.facultyName}
+                          {c.courseCode} | {c.facultyName}
                         </p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-muted-foreground mt-1">
                           {c.dayOfWeek}, {c.startTime} - {c.endTime}
                         </p>
                       </div>
                     </div>
                   ))}
+                  {classes?.length === 0 && <p className="col-span-2 text-center text-muted-foreground">No classes are scheduled for this week.</p>}
                 </div>
               )}
                <Link href="/student/attendance" passHref>
-                  <Button className="mt-4 w-full">Mark Attendance</Button>
+                  <Button className="mt-4 w-full">
+                    <QrCode className="mr-2 h-4 w-4" />
+                    Mark Attendance
+                  </Button>
                 </Link>
             </CardContent>
           </Card>
@@ -157,6 +168,7 @@ export default function StudentDashboard() {
                     <div className="mt-4 text-center text-2xl font-bold">
                         {stats.percentage}% Present
                     </div>
+                     <p className="text-sm text-center text-muted-foreground">({stats.present} of {stats.total} classes)</p>
                 </>
              )}
             </CardContent>

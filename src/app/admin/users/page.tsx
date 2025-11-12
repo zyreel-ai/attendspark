@@ -53,12 +53,12 @@ export default function UserManagementPage() {
   return (
     <div className="flex min-h-screen w-full flex-col">
       <Header />
-      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="mb-4 w-fit">
+      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
+        <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="w-fit">
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to Dashboard
        </Button>
-        <Card>
+        <Card className="animate-slideUpAndFade">
           <CardHeader>
             <CardTitle>User Management</CardTitle>
             <CardDescription>
@@ -73,6 +73,9 @@ export default function UserManagementPage() {
                   <Skeleton className="h-16 w-full" />
                   <Skeleton className="h-16 w-full" />
                 </>
+              )}
+              {!isLoading && users?.length === 0 && (
+                <p className="text-center text-muted-foreground pt-4">No users found.</p>
               )}
               {users?.map((user) => (
                 <div
