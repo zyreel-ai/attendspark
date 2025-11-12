@@ -1,12 +1,23 @@
-import DashboardLayout from '@/components/DashboardLayout';
+'use client';
 
-export default function FacultyManagementPage() {
+import DashboardLayout from '@/components/DashboardLayout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Construction } from 'lucide-react';
+
+export default function DepartmentManagementPage() {
   return (
-    <DashboardLayout title="Faculty Management" showBackButton>
-       {/* Placeholder for faculty management UI */}
-      <div className="mt-6 rounded-lg border bg-card p-6 shadow-sm">
-        <p>Faculty management interface will be here.</p>
-      </div>
+    <DashboardLayout title="Department Management" showBackButton allowedRoles={['admin']}>
+      <Card>
+        <CardHeader>
+          <CardTitle>Coming Soon</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col items-center justify-center space-y-4 p-8 text-center">
+          <Construction className="h-16 w-16 text-muted-foreground" />
+          <p className="text-muted-foreground">
+            The department management module is currently under construction.
+          </p>
+        </CardContent>
+      </Card>
     </DashboardLayout>
   );
 }

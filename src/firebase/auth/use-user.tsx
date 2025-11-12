@@ -95,7 +95,7 @@ export function useUser(): UseUserResult {
             isAnonymous: authUser.isAnonymous,
             name: authUser.displayName || 'User',
             email: authUser.email || '',
-            role: 'student', // This is a fallback and might not be accurate
+            // role is intentionally omitted here to avoid incorrect assumptions
             createdAt: new Date(),
             profileImageUrl: authUser.photoURL || undefined
         } as CombinedUser

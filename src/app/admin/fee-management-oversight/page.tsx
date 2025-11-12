@@ -1,12 +1,23 @@
-import DashboardLayout from '@/components/DashboardLayout';
+'use client';
 
-export default function FeeManagementOversightPage() {
+import DashboardLayout from '@/components/DashboardLayout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Construction } from 'lucide-react';
+
+export default function GeofencingPage() {
   return (
-    <DashboardLayout title="Fee Management Oversight" showBackButton>
-       {/* Placeholder for fee management oversight UI */}
-      <div className="mt-6 rounded-lg border bg-card p-6 shadow-sm">
-        <p>Fee management oversight interface will be here.</p>
-      </div>
+    <DashboardLayout title="Geofencing Setup" showBackButton allowedRoles={['admin']}>
+      <Card>
+        <CardHeader>
+          <CardTitle>Coming Soon</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col items-center justify-center space-y-4 p-8 text-center">
+          <Construction className="h-16 w-16 text-muted-foreground" />
+          <p className="text-muted-foreground">
+            The geofencing setup module is currently under construction.
+          </p>
+        </CardContent>
+      </Card>
     </DashboardLayout>
   );
 }

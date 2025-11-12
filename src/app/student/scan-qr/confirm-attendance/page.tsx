@@ -10,22 +10,27 @@ import DashboardLayout from '@/components/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { User as UserIcon, BookCopy, Calendar as CalendarIcon } from 'lucide-react';
+import { User as UserIcon, BookCopy, Clock, MapPin } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { allClassrooms } from '@/lib/classroom-data';
 
-// This data would normally come from the QR code string.
-// For this prototype, we're fetching it based on the session ID.
-type ClassSessionDetails = {
-    id: string;
+
+interface AttendSmartQrData {
+    type: 'ATTENDSMART_QR';
+    sessionId: string;
+    facultyId: string;
     subjectName: string;
-    department: string;
-    year: string;
-    section: string;
-    createdAt: {
-        seconds: number;
-        nanoseconds: number;
+    courseCode: string;
+    classroomId: string;
+    generationTimestamp: number;
+    expiryTimestamp: number;
+    geofence: {
+        latitude: number;
+        longitude: number;
+        radius: number;
     };
-};
+}
+
 
 function ConfirmAttendanceComponent() {
   const router = useRouter();
@@ -34,61 +39,63 @@ function ConfirmAttendanceComponent() {
   const { user } = useUser();
   const { toast } = useToast();
 
-  const [sessionDetails, setSessionDetails] = useState<ClassSessionDetails | null>(null);
+  const [sessionDetails, setSessionDetails] = useState<AttendSmartQrData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const sessionId = searchParams.get('sessionId');
+  const qrDataString = searchParams.get('data');
 
   useEffect(() => {
-    if (!sessionId || !firestore) {
-      setError('Invalid session ID. Please scan again.');
+    if (!qrDataString) {
+      setError('No QR data found. Please scan again.');
       setIsLoading(false);
       return;
     }
 
-    const fetchSessionDetails = async () => {
-      try {
-        const classDocRef = doc(firestore, 'classes', sessionId);
-        const classDocSnap = await getDoc(classDocRef);
-
-        if (!classDocSnap.exists()) {
-          throw new Error('This class session does not exist.');
-        }
-
-        const sessionData = classDocSnap.data() as Omit<ClassSessionDetails, 'id'>;
+    try {
+        const parsedData = JSON.parse(decodeURIComponent(qrDataString));
         
         // Basic validation
-        const sessionAge = (Date.now() / 1000) - sessionData.createdAt.seconds;
-        if (sessionAge > 900) { // 15 minutes
+        if (parsedData?.type !== 'ATTENDSMART_QR') {
+            throw new Error('This is not a valid AttendSmart QR code.');
+        }
+
+        const now = Date.now();
+        if (now > parsedData.expiryTimestamp) {
             router.push('/student/scan-qr/status?result=expired');
             return;
         }
 
-        setSessionDetails({ ...sessionData, id: classDocSnap.id });
+        setSessionDetails(parsedData);
 
       } catch (e: any) {
-        setError(e.message || 'Could not retrieve session details.');
-        console.error("Error fetching session details:", e);
+        setError(e.message || 'Could not read the QR code.');
+        console.error("Error parsing QR data:", e);
       } finally {
         setIsLoading(false);
       }
-    };
-
-    fetchSessionDetails();
-  }, [sessionId, firestore, router]);
+  }, [qrDataString, router]);
 
   const handleMarkAttendance = async () => {
-    if (!sessionId || !firestore || !user || !user.hallTicketNumber) {
+    if (!sessionDetails || !firestore || !user || !user.hallTicketNumber) {
       toast({ variant: 'destructive', title: 'Error', description: 'Cannot mark attendance. User or session is invalid.' });
       return;
     }
 
     setIsSubmitting(true);
 
+    // Final expiry check
+    if (Date.now() > sessionDetails.expiryTimestamp) {
+        router.push('/student/scan-qr/status?result=expired');
+        return;
+    }
+
+    // Geofence verification would happen here in a real app.
+    // For now, we will simulate success.
+
     try {
-        const attendanceRef = doc(firestore, `classes/${sessionId}/attendance`, user.id);
+        const attendanceRef = doc(firestore, `classes/${sessionDetails.sessionId}/attendance`, user.id);
         const attendanceSnap = await getDoc(attendanceRef);
 
         if (attendanceSnap.exists()) {
@@ -99,7 +106,7 @@ function ConfirmAttendanceComponent() {
         
         const attendanceData = {
             name: user.name,
-            rollNumber: user.hallTicketNumber, // Using hallTicketNumber now
+            rollNumber: user.hallTicketNumber,
             timestamp: serverTimestamp(),
         };
         
@@ -142,9 +149,9 @@ function ConfirmAttendanceComponent() {
   if (!sessionDetails) {
     return null; // Should be handled by error state
   }
-  
-  const creationDate = new Date(sessionDetails.createdAt.seconds * 1000).toLocaleDateString();
 
+  const classroom = allClassrooms.find(c => c.id === sessionDetails.classroomId);
+  
   return (
     <Card className="w-full max-w-md mx-auto shadow-md">
         <CardHeader>
@@ -152,8 +159,8 @@ function ConfirmAttendanceComponent() {
         </CardHeader>
         <CardContent className="space-y-4">
             <InfoRow icon={BookCopy} label="Subject" value={sessionDetails.subjectName} />
-            <InfoRow icon={UserIcon} label="Class" value={`${sessionDetails.department} - ${sessionDetails.year} Year (${sessionDetails.section})`} />
-            <InfoRow icon={CalendarIcon} label="Session Date" value={creationDate} />
+            <InfoRow icon={MapPin} label="Classroom" value={classroom?.name || 'N/A'} />
+            <CountdownTimer expiryTimestamp={sessionDetails.expiryTimestamp} />
         </CardContent>
         <CardFooter>
             <Button className="w-full" onClick={handleMarkAttendance} disabled={isSubmitting}>
@@ -162,6 +169,26 @@ function ConfirmAttendanceComponent() {
         </CardFooter>
     </Card>
   );
+}
+
+function CountdownTimer({ expiryTimestamp }: { expiryTimestamp: number }) {
+    const [timeLeft, setTimeLeft] = useState('');
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            const now = Date.now();
+            const remaining = Math.max(0, expiryTimestamp - now);
+            const minutes = Math.floor(remaining / 60000);
+            const seconds = Math.floor((remaining % 60000) / 1000);
+            setTimeLeft(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
+            if (remaining === 0) {
+                clearInterval(interval);
+            }
+        }, 1000);
+        return () => clearInterval(interval);
+    }, [expiryTimestamp]);
+
+    return <InfoRow icon={Clock} label="Time Left" value={timeLeft} />;
 }
 
 function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType, label: string, value: string }) {

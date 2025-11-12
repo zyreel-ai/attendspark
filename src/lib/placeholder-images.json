@@ -5,54 +5,6 @@
       "description": "User profile picture",
       "imageUrl": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxwZXJzb24lMjBwb3J0cmFpdHxlbnwwfHx8fDE3NjEyMjc5NjN8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "person portrait"
-    },
-    {
-      "id": "note-thumb-1",
-      "description": "Thumbnail for a calculus note",
-      "imageUrl": "https://images.unsplash.com/photo-1758685848895-e724272475d2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxtYXRoJTIwZXF1YXRpb25zfGVufDB8fHx8MTc2MTE4MzE2NXww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "math equations"
-    },
-    {
-      "id": "note-thumb-2",
-      "description": "Thumbnail for a history note",
-      "imageUrl": "https://images.unsplash.com/photo-1520299607509-dcd935f9a839?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxvbGQlMjBtYXB8ZW58MHx8fHwxNzYxMjQzOTc4fDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "old map"
-    },
-    {
-      "id": "note-thumb-3",
-      "description": "Thumbnail for a chemistry note",
-      "imageUrl": "https://images.unsplash.com/photo-1604313890727-5542ff314405?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxzY2llbmNlJTIwbGFifGVufDB8fHx8MTc2MTE4NDkyN3ww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "science lab"
-    },
-    {
-      "id": "note-thumb-4",
-      "description": "Thumbnail for a literature note",
-      "imageUrl": "https://images.unsplash.com/photo-1614849963640-9cc74b2a826f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxib29rcyUyMGxpYnJhcnl8ZW58MHx8fHwxNzYxMTk4ODUwfDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "books library"
-    },
-    {
-      "id": "note-thumb-5",
-      "description": "Thumbnail for a physics note",
-      "imageUrl": "https://images.unsplash.com/photo-1758685734423-593b9854a31c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwaHlzaWNzJTIwZGlhZ3JhbXxlbnwwfHx8fDE3NjEyMzA4OTR8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "physics diagram"
-    },
-    {
-      "id": "note-thumb-6",
-      "description": "Thumbnail for a biology note",
-      "imageUrl": "https://images.unsplash.com/photo-1631556094937-96f4f696c91f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxiaW9sb2d5JTIwY2VsbHxlbnwwfHx8fDE3NjEyMjY0NDl8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "biology cell"
-    },
-    {
-      "id": "note-thumb-7",
-      "description": "Thumbnail for a computer science note",
-      "imageUrl": "https://images.unsplash.com/photo-1569396116180-7fe09fa16dd8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxjb2RlJTIwc2NyZWVufGVufDB8fHx8MTc2MTE5NjAzOXww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "code screen"
-    },
-    {
-      "id": "note-thumb-8",
-      "description": "Thumbnail for an art history note",
-      "imageUrl": "https://images.unsplash.com/photo-1579783928621-7a13d66a62d1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxjbGFzc2ljJTIwcGFpbnRpbmd8ZW58MHx8fHwxNzYxMjQzOTc4fDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "classic painting"
     }
   ]
 }

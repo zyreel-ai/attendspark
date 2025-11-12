@@ -6,42 +6,46 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import jsQR from 'jsqr';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { QrCode, List, BarChart } from 'lucide-react';
+import { QrCode, List, BarChart, ToggleRight } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 
 export default function ScanQrPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [useGeofence, setUseGeofence] = useState(true);
   
   const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const router = useRouter();
 
-  // This function is called when a QR code is successfully scanned and decoded.
   const handleScanSuccess = useCallback((qrCodeValue: string) => {
     if (isProcessing) return;
-
     setIsProcessing(true);
 
     try {
-        // Validation: Check if QR code is a non-empty string.
-        if (typeof qrCodeValue !== 'string' || qrCodeValue.trim() === '') {
-            toast({ variant: "destructive", title: "Invalid QR Code", description: "The scanned code is not in the correct format." });
-            setIsProcessing(false); // Allow rescanning
-            return;
-        }
-
-        // The qrCodeValue IS the session ID in our simplified flow.
-        router.push(`/student/scan-qr/confirm-attendance?sessionId=${qrCodeValue}`);
+        JSON.parse(qrCodeValue); // Quick validation to see if it's a JSON string
+        // The student is redirected to the Confirm Attendance screen, 
+        // with the entire JSON data passed securely as a URL parameter.
+        router.push(`/student/scan-qr/confirm-attendance?data=${encodeURIComponent(qrCodeValue)}`);
 
     } catch (error) {
-        toast({ variant: "destructive", title: "Scan Error", description: "Could not process the QR code." });
+        toast({ variant: "destructive", title: "Invalid QR Code", description: "This is not a valid AttendSmart QR code." });
         setIsProcessing(false); // Allow rescanning on error
     }
   }, [isProcessing, router, toast]);
 
   useEffect(() => {
+    if (!useGeofence) {
+        if (videoRef.current?.srcObject) {
+            (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+            setHasCameraPermission(null);
+        }
+        return;
+    }
+
     let stream: MediaStream | null = null;
     const getCameraPermission = async () => {
       try {
@@ -61,7 +65,7 @@ export default function ScanQrPage() {
     return () => {
       stream?.getTracks().forEach(track => track.stop());
     };
-  }, []);
+  }, [useGeofence]);
 
   useEffect(() => {
     let animationFrameId: number;
@@ -113,19 +117,37 @@ export default function ScanQrPage() {
         </TabsList>
 
         <TabsContent value="scanner">
+            <div className="flex items-center space-x-2 p-4 justify-center">
+                <ToggleRight className="h-5 w-5 text-muted-foreground" />
+                <Label htmlFor="geofence-switch">Geofence</Label>
+                <Switch 
+                    id="geofence-switch" 
+                    checked={useGeofence}
+                    onCheckedChange={setUseGeofence}
+                />
+            </div>
           <Card className="shadow-md">
             <CardHeader>
               <CardTitle>QR Scanner</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center space-y-4 p-4 md:p-8">
                <div className="w-full max-w-sm aspect-square bg-muted rounded-lg flex items-center justify-center overflow-hidden relative">
-                 <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
-                 <canvas ref={canvasRef} className="hidden" />
+                 { useGeofence ? (
+                    <>
+                        <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+                        <canvas ref={canvasRef} className="hidden" />
 
-                 {hasCameraPermission === false && (
-                    <Alert variant="destructive" className="m-4">
-                        <AlertTitle>Camera Access Denied</AlertTitle>
-                        <AlertDescription>Please enable camera permissions in your browser settings to use the scanner.</AlertDescription>
+                        {hasCameraPermission === false && (
+                            <Alert variant="destructive" className="m-4">
+                                <AlertTitle>Camera Access Denied</AlertTitle>
+                                <AlertDescription>Please enable camera permissions in your browser settings to use the scanner.</AlertDescription>
+                            </Alert>
+                        )}
+                    </>
+                 ) : (
+                    <Alert className="m-4">
+                        <AlertTitle>Geofence Disabled</AlertTitle>
+                        <AlertDescription>Please enable Geofence to use the QR scanner for attendance.</AlertDescription>
                     </Alert>
                  )}
                  {isProcessing && (

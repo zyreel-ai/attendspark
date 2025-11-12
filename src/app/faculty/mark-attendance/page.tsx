@@ -3,23 +3,18 @@
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
 import { useUser } from '@/firebase/auth/use-user';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import QRCode from 'qrcode.react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, serverTimestamp, query, doc } from 'firebase/firestore';
+import { collection, serverTimestamp, query, doc, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
-import { useForm, Controller } from 'react-hook-form';
 import type { WithId } from '@/firebase';
+import { useSearchParams } from 'next/navigation';
+import { allClassrooms } from '@/lib/classroom-data';
+import { masterSchedule } from '@/lib/schedule-data';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type AttendanceRecord = {
   name: string;
@@ -27,38 +22,78 @@ type AttendanceRecord = {
   timestamp: any;
 };
 
-export default function MarkAttendancePage() {
+interface AttendSmartQrData {
+    type: 'ATTENDSMART_QR';
+    sessionId: string;
+    facultyId: string;
+    subjectName: string;
+    courseCode: string;
+    classroomId: string;
+    generationTimestamp: number;
+    expiryTimestamp: number;
+    geofence: {
+        latitude: number;
+        longitude: number;
+        radius: number;
+    };
+}
+
+
+function MarkAttendanceComponent() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
-  const { control, handleSubmit, watch, formState: { errors } } = useForm({
-    defaultValues: {
-      subjectName: '',
-      department: '',
-      year: '',
-      section: '',
-    }
-  });
+  const searchParams = useSearchParams();
+  const classId = searchParams.get('classId');
 
   const [qrCodeValue, setQrCodeValue] = useState<string | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
 
-  const onSubmit = async (data: any) => {
-    if (!user || !firestore) return;
+  const generateQrCode = async () => {
+    if (!user || !firestore || !classId) return;
+    
+    const classDetails = masterSchedule.find(c => c.id === classId);
+    const classroomDetails = allClassrooms.find(c => c.id === classDetails?.room);
+
+    if (!classDetails || !classroomDetails) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Invalid class or classroom data.' });
+        return;
+    }
+
+    setIsGenerating(true);
     
     try {
-      const docRef = await addDoc(collection(firestore, 'classes'), {
+      const sessionDocRef = await addDoc(collection(firestore, 'classes'), {
         facultyId: user.id,
-        subjectName: data.subjectName,
-        department: data.department,
-        year: data.year,
-        section: data.section,
+        subjectName: classDetails.subjectName,
+        department: classDetails.department,
+        year: classDetails.year,
+        section: classDetails.section,
         createdAt: serverTimestamp(),
       });
+
+      const now = Date.now();
+      const expiry = now + 15 * 60 * 1000; // 15 minutes from now
+
+      const qrData: AttendSmartQrData = {
+        type: 'ATTENDSMART_QR',
+        sessionId: sessionDocRef.id,
+        facultyId: user.facultyId as string,
+        subjectName: classDetails.subjectName,
+        courseCode: classDetails.courseCode,
+        classroomId: classroomDetails.id,
+        generationTimestamp: now,
+        expiryTimestamp: expiry,
+        geofence: {
+            latitude: classroomDetails.latitude,
+            longitude: classroomDetails.longitude,
+            radius: classroomDetails.radius,
+        }
+      };
       
-      // The QR code value is now simply the document ID of the session
-      setActiveSessionId(docRef.id);
-      setQrCodeValue(docRef.id);
+      setActiveSessionId(sessionDocRef.id);
+      setQrCodeValue(JSON.stringify(qrData));
 
       toast({
         title: 'QR Code Generated',
@@ -72,6 +107,8 @@ export default function MarkAttendancePage() {
             title: "Error",
             description: "Could not create attendance session."
         })
+    } finally {
+        setIsGenerating(false);
     }
   };
   
@@ -84,118 +121,89 @@ export default function MarkAttendancePage() {
 
 
   return (
-    <DashboardLayout title="Mark Attendance" allowedRoles={['faculty']} showBackButton>
+    <div className="mt-6 grid gap-6 md:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle>Generate Attendance QR</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">Click the button below to generate a unique, time-sensitive QR code for this class session.</p>
+          <Button onClick={generateQrCode} disabled={!!qrCodeValue || isGenerating} className="w-full">
+            {isGenerating ? 'Generating...' : qrCodeValue ? 'Session Active' : 'Generate QR Code'}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {qrCodeValue && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Scan QR Code</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col items-center justify-center p-8">
+              <div className="rounded-lg border bg-white p-4">
+                <QRCode value={qrCodeValue} size={256} />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Live Attendance ({attendanceList?.length || 0})</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isLoading && <p>Loading attendance...</p>}
+              {!isLoading && attendanceList && attendanceList.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  No students have marked their attendance yet.
+                </p>
+              )}
+              {attendanceList && attendanceList.length > 0 && (
+                <ul className="space-y-2">
+                  {attendanceList.map((student: WithId<AttendanceRecord>) => (
+                    <li
+                      key={student.id}
+                      className="flex items-center justify-between border-b p-2 text-sm"
+                    >
+                      <span>{student.name}</span>
+                      <span className="text-muted-foreground">
+                        {student.rollNumber}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+function MarkAttendanceSkeleton() {
+    return (
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Generate Attendance QR</CardTitle>
+            <Skeleton className="h-8 w-48" />
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                <Controller
-                    name="subjectName"
-                    control={control}
-                    rules={{ required: "Subject name is required" }}
-                    render={({ field }) => (
-                        <div>
-                            <Label htmlFor="subjectName">Subject Name</Label>
-                            <Input id="subjectName" placeholder="e.g., Artificial Intelligence" {...field} />
-                            {errors.subjectName && <p className="text-sm text-destructive mt-1">{errors.subjectName.message}</p>}
-                        </div>
-                    )}
-                />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                 <Controller
-                    name="department"
-                    control={control}
-                     rules={{ required: "Department is required" }}
-                    render={({ field }) => (
-                        <div className="space-y-1">
-                            <Label>Department</Label>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                                <SelectTrigger> <SelectValue placeholder="Select..." /> </SelectTrigger>
-                                <SelectContent> <SelectItem value="CSE">CSE</SelectItem> <SelectItem value="ECE">ECE</SelectItem> <SelectItem value="EEE">EEE</SelectItem> <SelectItem value="MECH">MECH</SelectItem> <SelectItem value="CIVIL">CIVIL</SelectItem> </SelectContent>
-                            </Select>
-                            {errors.department && <p className="text-sm text-destructive mt-1">{errors.department.message}</p>}
-                        </div>
-                    )}
-                 />
-                 <Controller
-                    name="year"
-                    control={control}
-                     rules={{ required: "Year is required" }}
-                    render={({ field }) => (
-                       <div className="space-y-1">
-                            <Label>Year</Label>
-                           <Select onValueChange={field.onChange} value={field.value}>
-                               <SelectTrigger> <SelectValue placeholder="Select..." /> </SelectTrigger>
-                               <SelectContent> <SelectItem value="1st">1st</SelectItem> <SelectItem value="2nd">2nd</SelectItem> <SelectItem value="3rd">3rd</SelectItem> <SelectItem value="4th">4th</SelectItem> </SelectContent>
-                           </Select>
-                            {errors.year && <p className="text-sm text-destructive mt-1">{errors.year.message}</p>}
-                        </div>
-                    )}
-                 />
-                 <Controller
-                    name="section"
-                    control={control}
-                     rules={{ required: "Section is required" }}
-                    render={({ field }) => (
-                       <div className="space-y-1">
-                           <Label>Section</Label>
-                           <Select onValueChange={field.onChange} value={field.value}>
-                               <SelectTrigger> <SelectValue placeholder="Select..." /> </SelectTrigger>
-                               <SelectContent> <SelectItem value="A">A</SelectItem> <SelectItem value="B">B</SelectItem> <SelectItem value="C">C</SelectItem> </SelectContent>
-                           </Select>
-                            {errors.section && <p className="text-sm text-destructive mt-1">{errors.section.message}</p>}
-                        </div>
-                    )}
-                 />
-              </div>
-              <Button type="submit" disabled={!!qrCodeValue}>
-                {qrCodeValue ? 'Session Active' : 'Generate QR'}
-              </Button>
-            </form>
+          <CardContent className="space-y-4">
+            <Skeleton className="h-6 w-full" />
+            <Skeleton className="h-10 w-full" />
           </CardContent>
         </Card>
-
-        {qrCodeValue && (
-          <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                <CardTitle>Scan QR Code to Mark Attendance</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col items-center justify-center p-8">
-                <div className="rounded-lg border bg-white p-4">
-                    <QRCode value={qrCodeValue} size={256} />
-                </div>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Live Attendance ({attendanceList?.length || 0})</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {isLoading && <p>Loading attendance...</p>}
-                    {!isLoading && attendanceList && attendanceList.length === 0 && (
-                        <p className="text-sm text-muted-foreground">No students have marked their attendance yet.</p>
-                    )}
-                    {attendanceList && attendanceList.length > 0 && (
-                        <ul className="space-y-2">
-                        {attendanceList.map((student: WithId<AttendanceRecord>) => (
-                            <li key={student.id} className="flex justify-between items-center text-sm p-2 border-b">
-                                <span>{student.name}</span>
-                                <span className="text-muted-foreground">{student.rollNumber}</span>
-                            </li>
-                        ))}
-                        </ul>
-                    )}
-                </CardContent>
-            </Card>
-          </div>
-        )}
-        
       </div>
-    </DashboardLayout>
-  );
+    );
+}
+
+export default function MarkAttendancePage() {
+    return (
+        <DashboardLayout title="Mark Attendance" allowedRoles={['faculty']} showBackButton>
+            <Suspense fallback={<MarkAttendanceSkeleton />}>
+                <MarkAttendanceComponent />
+            </Suspense>
+        </DashboardLayout>
+    )
 }

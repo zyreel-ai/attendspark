@@ -1,4 +1,4 @@
-import { Home, Calendar, QrCode, MessageSquare, User } from "lucide-react";
+import { Home, Calendar, QrCode, MessageSquare, User, LayoutGrid } from "lucide-react";
 
 export interface NavItem {
     title: string;
@@ -30,11 +30,25 @@ export interface NavItem {
       title: "Chats",
       href: "/student/chats",
       icon: MessageSquare,
+      disabled: true,
     },
     {
       title: "Profile",
       href: "/student/profile",
       icon: User,
+    },
+  ];
+
+  export const facultyNavItems: NavItem[] = [
+    {
+        title: 'Dashboard',
+        href: '/faculty/dashboard',
+        icon: LayoutGrid,
+    },
+    {
+        title: 'Schedule',
+        href: '/faculty/schedule',
+        icon: Calendar,
     },
   ];
   
