@@ -15,11 +15,15 @@ type UserProfileCreationData = {
   role: UserRole;
   department?: string;
   phone?: string;
-  enrollment?: string;
+  rollNumber?: string;
   year?: string;
+  section?: string;
+  dob?: string;
+  gender?: string;
+  address?: string;
 };
 
-type UserProfileUpdateData = Partial<Pick<UserProfileCreationData, 'name' | 'phone' | 'department' | 'year'>>;
+type UserProfileUpdateData = Partial<Omit<UserProfileCreationData, 'email' | 'role'>>;
 
 
 /**
@@ -37,6 +41,7 @@ export function createUserProfile(
     ...data,
     id: userId,
     createdAt: serverTimestamp(),
+    profileImageUrl: ""
   };
 
   setDocumentNonBlocking(userProfileRef, profileData, { merge: true });
@@ -91,7 +96,7 @@ export async function uploadProfilePicture(
   
     const storage = getStorage();
     // Use a consistent file name for the profile picture.
-    const storageRef = ref(storage, `uploads/${user.uid}/profile-picture`);
+    const storageRef = ref(storage, `profile_images/users/${user.uid}.jpg`);
   
     // Upload the file
     const snapshot = await uploadBytes(storageRef, file);
@@ -106,14 +111,14 @@ export async function uploadProfilePicture(
     const userProfileRef = doc(firestore, 'users', user.uid);
     try {
         await updateDoc(userProfileRef, {
-          profilePictureUrl: downloadURL,
+          profileImageUrl: downloadURL,
           updatedAt: serverTimestamp(),
         });
     } catch (error) {
         const permissionError = new FirestorePermissionError({
             path: userProfileRef.path,
             operation: 'update',
-            requestResourceData: { profilePictureUrl: downloadURL },
+            requestResourceData: { profileImageUrl: downloadURL },
         });
         errorEmitter.emit('permission-error', permissionError);
         throw permissionError;

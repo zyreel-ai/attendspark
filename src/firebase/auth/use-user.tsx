@@ -15,9 +15,13 @@ export interface UserProfile {
   department?: string;
   phone?: string;
   createdAt: Timestamp | Date; // Allow both for flexibility
-  profilePictureUrl?: string; // Add profile picture URL
-  enrollment?: string;
+  profileImageUrl?: string; 
+  rollNumber?: string;
   year?: string;
+  section?: string;
+  dob?: string;
+  gender?: string;
+  address?: string;
 }
 
 // This combines Firebase Auth user data with the Firestore profile data.
@@ -56,19 +60,14 @@ export function useUser(): UseUserResult {
   } = useDoc<UserProfile>(userProfileRef);
 
   const combinedUser = useMemo((): CombinedUser | null => {
-    // If auth is still loading, we can't proceed.
     if (isAuthLoading) {
       return null;
     }
     
-    // If there's no authenticated user, there's no combined user.
     if (!authUser) {
       return null;
     }
 
-    // If we have an auth user, but the profile is still loading,
-    // we can create a partial user object to avoid UI flicker.
-    // The dashboard layout will still wait for isUserLoading to be false.
     if (isProfileLoading) {
        return {
         id: authUser.uid,
@@ -77,11 +76,10 @@ export function useUser(): UseUserResult {
         email: authUser.email || '',
         role: 'student', // Default or placeholder role
         createdAt: new Date(),
-        ...userProfile, // This will be undefined, but it's for structure
+        ...userProfile,
       } as CombinedUser;
     }
     
-    // If we have an authenticated user and their profile has loaded, combine them.
     if (authUser && userProfile) {
       const baseUser = {
         id: authUser.uid,
@@ -89,29 +87,27 @@ export function useUser(): UseUserResult {
         name: authUser.displayName || 'Anonymous User',
         email: authUser.email || '',
         createdAt: authUser.metadata.creationTime ? new Date(authUser.metadata.creationTime) : new Date(),
-        profilePictureUrl: authUser.photoURL || undefined,
+        profileImageUrl: authUser.photoURL || undefined,
       };
 
       return {
         ...baseUser,
-        ...userProfile, // Profile data takes precedence
+        ...userProfile,
         name: userProfile.name || baseUser.name,
         email: userProfile.email || baseUser.email,
-        profilePictureUrl: userProfile.profilePictureUrl || baseUser.profilePictureUrl,
+        profileImageUrl: userProfile.profileImageUrl || baseUser.profileImageUrl,
       } as CombinedUser;
     }
     
-    // If there is an authenticated user, but their profile hasn't loaded (or doesn't exist)
-    // return a basic user object. The layout will handle permissions.
     if(authUser) {
         return {
             id: authUser.uid,
             isAnonymous: authUser.isAnonymous,
             name: authUser.displayName || 'User',
             email: authUser.email || '',
-            role: 'student', // Fallback role
+            role: 'student', 
             createdAt: new Date(),
-            profilePictureUrl: authUser.photoURL || undefined
+            profileImageUrl: authUser.photoURL || undefined
         } as CombinedUser
     }
 
@@ -121,7 +117,6 @@ export function useUser(): UseUserResult {
 
   return {
     user: combinedUser,
-    // The overall loading state is true if auth is loading, or if we have a user but are still fetching their profile.
     isUserLoading: isAuthLoading || (!!authUser && isProfileLoading),
     userError: authError || profileError,
   };

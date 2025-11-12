@@ -1,24 +1,28 @@
 'use client';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { QrCode, List, BarChart, ToggleRight, ToggleLeft } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { QrCode, List, BarChart } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { studentKoppulaAnjanData } from '@/lib/profile-data';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import React, { useState, useRef, useEffect } from 'react';
 import jsQR from 'jsqr';
 import { useRouter } from 'next/navigation';
-import { type AttendSmartQrData } from '@/app/faculty/mark-attendance/page';
+import { useUser } from '@/firebase/auth/use-user';
+import { useFirestore } from '@/firebase';
+import { collection, query, where, getDocs, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+
 
 export default function ScanQrPage() {
   const attendanceLog = studentKoppulaAnjanData.academics.attendanceLog.slice(0, 10);
   const attendanceStats = studentKoppulaAnjanData.academics.attendanceStats;
-  const [useGeofencing, setUseGeofencing] = useState(true);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const router = useRouter();
@@ -26,7 +30,6 @@ export default function ScanQrPage() {
   useEffect(() => {
     const getCameraPermission = async () => {
       try {
-        // Request camera permission
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         setHasCameraPermission(true);
         if (videoRef.current) {
@@ -41,7 +44,6 @@ export default function ScanQrPage() {
     getCameraPermission();
 
     return () => {
-      // Stop camera stream when component unmounts
       if (videoRef.current && videoRef.current.srcObject) {
         const stream = videoRef.current.srcObject as MediaStream;
         stream.getTracks().forEach(track => track.stop());
@@ -52,13 +54,13 @@ export default function ScanQrPage() {
   useEffect(() => {
     let animationFrameId: number;
 
-    const tick = () => {
+    const tick = async () => {
       if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
         const video = videoRef.current;
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d');
         
-        if (ctx) {
+        if (ctx && user && firestore) {
           canvas.height = video.videoHeight;
           canvas.width = video.videoWidth;
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -69,41 +71,67 @@ export default function ScanQrPage() {
 
           if (code) {
              try {
-                const qrData = JSON.parse(code.data);
-                if (qrData.type === 'ATTENDSPARK_QR') {
-                    // Stop the camera and animation frame
-                    if (video.srcObject) {
-                        (video.srcObject as MediaStream).getTracks().forEach(track => track.stop());
-                    }
-                    cancelAnimationFrame(animationFrameId);
-
-                    // Redirect to confirmation page
-                    const urlParams = new URLSearchParams({ qrData: JSON.stringify(qrData) });
-                    router.push(`/student/scan-qr/confirm-attendance?${urlParams.toString()}`);
-                } else {
-                   setScanError("Invalid AttendSpark QR Code.");
+                const qrCodeValue = code.data;
+                // Stop the camera and animation frame immediately
+                if (video.srcObject) {
+                    (video.srcObject as MediaStream).getTracks().forEach(track => track.stop());
                 }
+                cancelAnimationFrame(animationFrameId);
+
+                // Search for the class session
+                const classesRef = collection(firestore, 'classes');
+                const q = query(classesRef, where("qrCodeValue", "==", qrCodeValue));
+                const querySnapshot = await getDocs(q);
+
+                if (querySnapshot.empty) {
+                    toast({ variant: "destructive", title: "Invalid QR Code" });
+                    // Optionally restart scanner
+                    return;
+                }
+                
+                const classDoc = querySnapshot.docs[0];
+                const classId = classDoc.id;
+
+                // Check for duplicate attendance
+                const attendanceRef = doc(firestore, `classes/${classId}/attendance`, user.id);
+                const attendanceSnap = await getDocs(query(collection(firestore, `classes/${classId}/attendance`), where('__name__', '==', user.id)));
+
+                if (!attendanceSnap.empty) {
+                    toast({ title: "Attendance Already Marked" });
+                    return;
+                }
+
+                // Mark attendance
+                await setDoc(attendanceRef, {
+                    name: user.name,
+                    rollNumber: user.rollNumber,
+                    timestamp: serverTimestamp(),
+                });
+
+                toast({ title: "Attendance Marked Successfully!" });
+
              } catch (e) {
-                setScanError("Not a valid JSON QR code.");
+                setScanError("Error processing QR code.");
+                console.error(e);
              }
           }
         }
       }
-      animationFrameId = requestAnimationFrame(tick);
+      if (!animationFrameId) { // Prevent multiple loops
+        animationFrameId = requestAnimationFrame(tick);
+      }
     };
 
-    if (hasCameraPermission && useGeofencing) { // Only scan if permission is granted and geofencing is on
+    if (hasCameraPermission) {
         animationFrameId = requestAnimationFrame(tick);
-    } else {
-        if(animationFrameId) cancelAnimationFrame(animationFrameId);
-    }
+    } 
 
     return () => {
       if (animationFrameId) {
         cancelAnimationFrame(animationFrameId);
       }
     };
-  }, [hasCameraPermission, useGeofencing, router]);
+  }, [hasCameraPermission, user, firestore, toast, router]);
 
 
   return (
@@ -125,18 +153,11 @@ export default function ScanQrPage() {
                  <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
                  <canvas ref={canvasRef} className="hidden" />
 
-                 {/* Overlays */}
                  {hasCameraPermission === false && (
                     <Alert variant="destructive" className="m-4">
                         <AlertTitle>Camera Access Denied</AlertTitle>
                         <AlertDescription>Please enable camera permissions in your browser settings to use the scanner.</AlertDescription>
                     </Alert>
-                 )}
-                 {!useGeofencing && (
-                     <Alert className="m-4">
-                         <AlertTitle>Geofencing Disabled</AlertTitle>
-                         <AlertDescription>Please enable geofencing to start scanning for attendance.</AlertDescription>
-                     </Alert>
                  )}
                  {scanError && (
                     <div className="absolute bottom-2 left-2 right-2">
@@ -145,11 +166,6 @@ export default function ScanQrPage() {
                         </Alert>
                     </div>
                  )}
-               </div>
-               <div className="flex items-center space-x-2 pt-4">
-                {useGeofencing ? <ToggleRight className="h-6 w-6 text-primary" /> : <ToggleLeft className="h-6 w-6 text-muted-foreground"/>}
-                <Label htmlFor="geofence-switch">Geofencing Active</Label>
-                <Switch id="geofence-switch" checked={useGeofencing} onCheckedChange={setUseGeofencing} />
                </div>
             </CardContent>
           </Card>

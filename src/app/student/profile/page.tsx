@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Camera, Edit } from 'lucide-react';
+import { Camera, Edit, LogOut } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -49,12 +49,19 @@ import {
 import { updateUserProfile, uploadProfilePicture } from '@/firebase/auth/user-profile';
 import { useAuth, useFirestore } from '@/firebase';
 import DashboardLayout from '@/components/DashboardLayout';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
+import { Textarea } from '@/components/ui/textarea';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
   phone: z.string().optional(),
   department: z.string().min(1, 'Department is required.'),
   year: z.string().min(1, 'Year is required.'),
+  section: z.string().optional(),
+  dob: z.string().optional(),
+  gender: z.string().optional(),
+  address: z.string().optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -64,6 +71,7 @@ export default function StudentProfilePage() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const router = useRouter();
   const [isEditMode, setIsEditMode] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -76,6 +84,10 @@ export default function StudentProfilePage() {
       phone: '',
       department: '',
       year: '',
+      section: '',
+      dob: '',
+      gender: '',
+      address: '',
     },
   });
 
@@ -86,9 +98,31 @@ export default function StudentProfilePage() {
         phone: user.phone || '',
         department: user.department || '',
         year: user.year || '',
+        section: user.section || '',
+        dob: user.dob || '',
+        gender: user.gender || '',
+        address: user.address || '',
       });
     }
   }, [user, form, isEditMode]);
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      toast({
+        title: 'Logged Out',
+        description: 'You have been successfully logged out.',
+      });
+      router.push('/'); // Redirect to homepage after logout
+    } catch (error) {
+      console.error('Logout failed:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Logout Failed',
+        description: 'An unexpected error occurred.',
+      });
+    }
+  };
 
   if (isUserLoading || !user) {
     return <ProfileSkeleton />;
@@ -156,7 +190,6 @@ export default function StudentProfilePage() {
   };
 
   const userInitials = user.name?.split(' ').map((n) => n[0]).join('') || 'U';
-  const creationDate = user.createdAt ? new Date(user.createdAt.toString()).toLocaleDateString() : 'N/A';
 
   return (
     <DashboardLayout title="My Profile" allowedRoles={['student']} showBackButton>
@@ -226,67 +259,31 @@ export default function StudentProfilePage() {
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 {isEditMode ? (
-                  <>
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Full Name</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="phone"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Phone</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                     <FormField
-                      control={form.control}
-                      name="department"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Department</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                     <FormField
-                      control={form.control}
-                      name="year"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Year</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </>
+                  <div className="space-y-4">
+                    <FormField control={form.control} name="name" render={({ field }) => ( <FormItem> <FormLabel>Full Name</FormLabel> <FormControl> <Input {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+                    <InfoRow label="Email" value={user.email} />
+                    <InfoRow label="Roll Number" value={user.rollNumber} />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem> <FormLabel>Phone</FormLabel> <FormControl> <Input {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+                      <FormField control={form.control} name="dob" render={({ field }) => ( <FormItem> <FormLabel>Date of Birth</FormLabel> <FormControl> <Input type="date" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                       <FormField control={form.control} name="department" render={({ field }) => ( <FormItem> <FormLabel>Department</FormLabel> <FormControl> <Input {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+                       <FormField control={form.control} name="year" render={({ field }) => ( <FormItem> <FormLabel>Year</FormLabel> <FormControl> <Input {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+                       <FormField control={form.control} name="section" render={({ field }) => ( <FormItem> <FormLabel>Section</FormLabel> <FormControl> <Input {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+                    </div>
+                     <FormField control={form.control} name="address" render={({ field }) => ( <FormItem> <FormLabel>Address</FormLabel> <FormControl> <Textarea {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+                  </div>
                 ) : (
                   <div className="space-y-4">
-                    <InfoRow label="Enrollment No." value={user.enrollment} />
+                    <InfoRow label="Roll Number" value={user.rollNumber} />
                     <InfoRow label="Department" value={user.department} />
                     <InfoRow label="Year" value={user.year} />
-                    <InfoRow label="Phone" value={user.phone || 'Not provided'} />
-                    <InfoRow label="Account Created" value={creationDate} />
+                    <InfoRow label="Section" value={user.section} />
+                    <InfoRow label="Phone" value={user.phone} />
+                    <InfoRow label="Date of Birth" value={user.dob} />
+                    <InfoRow label="Gender" value={user.gender} />
+                    <InfoRow label="Address" value={user.address} />
                   </div>
                 )}
                 <div className="flex justify-end gap-2 pt-4">
@@ -311,32 +308,37 @@ export default function StudentProfilePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Account Settings</CardTitle>
+            <CardTitle>Account Actions</CardTitle>
           </CardHeader>
-          <CardContent>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive">Delete Account</Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This action cannot be undone. This will permanently delete
-                    your account and remove all your data from our servers.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDeleteAccount}>
-                    Continue
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Permanently delete your account and all associated data.
-            </p>
+          <CardContent className="flex flex-col items-start gap-4 md:flex-row md:justify-between">
+            <div className="flex flex-col gap-2">
+                <Button variant="outline">Change Password</Button>
+            </div>
+            <div className="flex flex-col gap-2">
+                <Button onClick={handleLogout}><LogOut className="mr-2 h-4 w-4" /> Logout</Button>
+            </div>
+             <div className="flex flex-col gap-2">
+                <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button variant="destructive">Delete Account</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete
+                        your account and remove all your data from our servers.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteAccount}>
+                        Continue
+                    </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+                </AlertDialog>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -346,9 +348,9 @@ export default function StudentProfilePage() {
 
 function InfoRow({ label, value }: { label: string; value?: string }) {
   return (
-    <div className="flex justify-between border-b pb-2">
+    <div className="flex justify-between border-b pb-2 text-sm">
       <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium">{value}</span>
+      <span className="font-medium text-right">{value || 'Not provided'}</span>
     </div>
   );
 }

@@ -18,28 +18,37 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { createUserProfile } from '@/firebase/auth/user-profile';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Textarea } from '@/components/ui/textarea';
 
 const formSchema = z
   .object({
-    name: z.string().min(2, { message: 'Full name must be at least 2 characters.' }).max(100, { message: 'Full name cannot exceed 100 characters.' }),
+    name: z.string().min(2, { message: 'Full name must be at least 2 characters.' }),
     email: z.string().email({ message: 'Please enter a valid email address.' }),
     phone: z.string().min(10, { message: 'Phone number must be at least 10 digits.' }),
-    enrollment: z.string().min(1, { message: 'Enrollment number is required.' }).max(50, { message: 'Enrollment number cannot exceed 50 characters.' }),
-    department: z.string().min(1, { message: 'Department is required.' }).max(50, { message: 'Department cannot exceed 50 characters.' }),
-    year: z.string().min(1, { message: 'Year or Semester is required.' }),
     password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
     confirmPassword: z.string(),
-    otp: z.string().optional(),
+    rollNumber: z.string().min(1, { message: 'Roll number is required.' }),
+    department: z.string({ required_error: "Please select a department."}),
+    year: z.string({ required_error: "Please select a year."}),
+    section: z.string({ required_error: "Please select a section."}),
+    dob: z.string().min(1, { message: 'Date of birth is required.' }),
+    gender: z.string({ required_error: "Please select a gender."}),
+    address: z.string().min(1, { message: 'Address is required.' }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match.',
@@ -51,17 +60,6 @@ export default function StudentSignupPage() {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
-  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
-  const [otpSent, setOtpSent] = useState(false);
-
-  useEffect(() => {
-    if (auth && !window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth,'recaptcha-container', {
-        'size': 'invisible',
-        'callback': () => {}
-      });
-    }
-  }, [auth]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -69,140 +67,74 @@ export default function StudentSignupPage() {
       name: '',
       email: '',
       phone: '',
-      enrollment: '',
-      department: '',
-      year: '',
       password: '',
       confirmPassword: '',
-      otp: '',
+      rollNumber: '',
+      address: '',
     },
   });
 
-  async function onSendOtp(values: z.infer<typeof formSchema>) {
-    if (!auth || !firestore) return;
-    try {
-        const usersRef = collection(firestore, "users");
-        
-        const phoneQuery = query(usersRef, where("phone", "==", values.phone));
-        const phoneQuerySnapshot = await getDocs(phoneQuery);
-        if (!phoneQuerySnapshot.empty) {
-            toast({
-                variant: 'destructive',
-                title: 'Registration Failed',
-                description: 'An account with this phone number already exists.',
-            });
-            return;
-        }
-
-        const emailQuery = query(usersRef, where("email", "==", values.email));
-        const emailQuerySnapshot = await getDocs(emailQuery);
-        if (!emailQuerySnapshot.empty) {
-            toast({
-                variant: 'destructive',
-                title: 'Registration Failed',
-                description: 'An account with this email address already exists.',
-            });
-            return;
-        }
-        
-        const enrollmentQuery = query(usersRef, where("enrollment", "==", values.enrollment));
-        const enrollmentQuerySnapshot = await getDocs(enrollmentQuery);
-        if (!enrollmentQuerySnapshot.empty) {
-            toast({
-                variant: 'destructive',
-                title: 'Registration Failed',
-                description: 'An account with this enrollment number already exists.',
-            });
-            return;
-        }
-
-        const appVerifier = window.recaptchaVerifier;
-        const phoneNumber = `+91${values.phone}`;
-        const result = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
-        setConfirmationResult(result);
-        setOtpSent(true);
-        toast({
-          title: 'OTP Sent',
-          description: 'An OTP has been sent to your phone number.',
-        });
-    } catch (error: any) {
-        console.error('OTP sending failed:', error);
-        toast({
-            variant: 'destructive',
-            title: 'OTP Sending Failed',
-            description: error.message || 'Could not send OTP. Please check the phone number and try again.',
-        });
-    }
-  }
-
-  async function onVerifyOtp(values: z.infer<typeof formSchema>) {
-    if (!confirmationResult || !values.otp) {
-        toast({ variant: 'destructive', title: 'Verification Failed', description: 'Please enter the OTP.' });
-        return;
-    }
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!firestore || !auth) return;
     try {
-        await confirmationResult.confirm(values.otp);
-        
-        if (auth.currentUser) await auth.currentUser.delete();
-        
-        const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-        const user = userCredential.user;
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
 
-        if (user) {
-            await createUserProfile(firestore, user.uid, {
-                name: values.name,
-                email: values.email,
-                phone: values.phone,
-                enrollment: values.enrollment,
-                department: values.department,
-                year: values.year,
-                role: 'student',
-            });
-            toast({ title: 'Registration Successful', description: 'Your student account has been created.' });
-            router.push('/student/login');
-        }
+      if (user) {
+        await createUserProfile(firestore, user.uid, {
+          name: values.name,
+          email: values.email,
+          phone: values.phone,
+          rollNumber: values.rollNumber,
+          department: values.department,
+          year: values.year,
+          section: values.section,
+          dob: values.dob,
+          gender: values.gender,
+          address: values.address,
+          role: 'student',
+        });
+        toast({ title: 'Registration Successful', description: 'Your student account has been created.' });
+        router.push('/student/login');
+      }
     } catch (error: any) {
-        console.error('Student signup failed:', error);
-        let description = 'Invalid OTP or an unexpected error occurred.';
-        if (error.code === 'auth/email-already-in-use') {
-            description = 'This email is already registered. Please try logging in.';
-        }
-        toast({ variant: 'destructive', title: 'Registration Failed', description });
+      console.error('Student signup failed:', error);
+      let description = 'An unexpected error occurred.';
+      if (error.code === 'auth/email-already-in-use') {
+        description = 'This email is already registered. Please try logging in.';
+      }
+      toast({ variant: 'destructive', title: 'Registration Failed', description });
     }
   }
-
-  const onSubmit = otpSent ? onVerifyOtp : onSendOtp;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div id="recaptcha-container"></div>
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-lg">
         <CardHeader>
           <CardTitle className="text-2xl">Create Student Account</CardTitle>
         </CardHeader>
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-             {!otpSent ? (
-               <>
-                <FormField control={form.control} name="name" render={({ field }) => ( <FormItem> <FormLabel>Full Name</FormLabel> <FormControl> <Input placeholder="e.g., Ravi Kumar" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
-                <FormField control={form.control} name="email" render={({ field }) => ( <FormItem> <FormLabel>Email</FormLabel> <FormControl> <Input placeholder="e.g., ravi@student.com" {...field} type="email" /> </FormControl> <FormMessage /> </FormItem> )} />
-                <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem> <FormLabel>Phone Number</FormLabel> <FormControl> <Input placeholder="e.g., 9876543210" {...field} type="tel" /> </FormControl> <FormMessage /> </FormItem> )} />
-                <FormField control={form.control} name="enrollment" render={({ field }) => ( <FormItem> <FormLabel>Enrollment / Hall Ticket Number</FormLabel> <FormControl> <Input placeholder="e.g., H2021CSE123" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField control={form.control} name="department" render={({ field }) => ( <FormItem> <FormLabel>Department</FormLabel> <FormControl> <Input placeholder="e.g., CSE" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
-                  <FormField control={form.control} name="year" render={({ field }) => ( <FormItem> <FormLabel>Year / Semester</FormLabel> <FormControl> <Input placeholder="e.g., 3rd Year" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
-                </div>
+              <FormField control={form.control} name="name" render={({ field }) => ( <FormItem> <FormLabel>Full Name</FormLabel> <FormControl> <Input placeholder="e.g., Ravi Kumar" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+              <FormField control={form.control} name="email" render={({ field }) => ( <FormItem> <FormLabel>Email</FormLabel> <FormControl> <Input placeholder="e.g., ravi@student.com" {...field} type="email" /> </FormControl> <FormMessage /> </FormItem> )} />
+              <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem> <FormLabel>Phone Number</FormLabel> <FormControl> <Input placeholder="e.g., 9876543210" {...field} type="tel" /> </FormControl> <FormMessage /> </FormItem> )} />
+              <div className="grid grid-cols-2 gap-4">
                 <FormField control={form.control} name="password" render={({ field }) => ( <FormItem> <FormLabel>Password</FormLabel> <FormControl> <Input placeholder="Minimum 6 characters" {...field} type="password" /> </FormControl> <FormMessage /> </FormItem> )} />
                 <FormField control={form.control} name="confirmPassword" render={({ field }) => ( <FormItem> <FormLabel>Confirm Password</FormLabel> <FormControl> <Input placeholder="Re-enter your password" {...field} type="password" /> </FormControl> <FormMessage /> </FormItem> )} />
-              </>
-              ) : (
-                <FormField control={form.control} name="otp" render={({ field }) => ( <FormItem> <FormLabel>Enter OTP</FormLabel> <FormControl> <Input placeholder="123456" {...field} type="text" /> </FormControl> <FormMessage /> </FormItem> )} />
-              )}
-              <Button type="submit" className="w-full">
-                {otpSent ? 'Verify & Sign Up' : 'Send OTP'}
-              </Button>
+              </div>
+              <FormField control={form.control} name="rollNumber" render={({ field }) => ( <FormItem> <FormLabel>Roll Number</FormLabel> <FormControl> <Input placeholder="e.g., 21A91A05J4" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+              <div className="grid grid-cols-3 gap-4">
+                <FormField control={form.control} name="department" render={({ field }) => ( <FormItem> <FormLabel>Department</FormLabel> <Select onValueChange={field.onChange} defaultValue={field.value}> <FormControl> <SelectTrigger> <SelectValue placeholder="Select..." /> </SelectTrigger> </FormControl> <SelectContent> <SelectItem value="CSE">CSE</SelectItem> <SelectItem value="ECE">ECE</SelectItem> <SelectItem value="EEE">EEE</SelectItem> <SelectItem value="MECH">MECH</SelectItem> <SelectItem value="CIVIL">CIVIL</SelectItem> </SelectContent> </Select> <FormMessage /> </FormItem> )} />
+                <FormField control={form.control} name="year" render={({ field }) => ( <FormItem> <FormLabel>Year</FormLabel> <Select onValueChange={field.onChange} defaultValue={field.value}> <FormControl> <SelectTrigger> <SelectValue placeholder="Select..." /> </SelectTrigger> </FormControl> <SelectContent> <SelectItem value="1st">1st</SelectItem> <SelectItem value="2nd">2nd</SelectItem> <SelectItem value="3rd">3rd</SelectItem> <SelectItem value="4th">4th</SelectItem> </SelectContent> </Select> <FormMessage /> </FormItem> )} />
+                <FormField control={form.control} name="section" render={({ field }) => ( <FormItem> <FormLabel>Section</FormLabel> <Select onValueChange={field.onChange} defaultValue={field.value}> <FormControl> <SelectTrigger> <SelectValue placeholder="Select..." /> </SelectTrigger> </FormControl> <SelectContent> <SelectItem value="A">A</SelectItem> <SelectItem value="B">B</SelectItem> <SelectItem value="C">C</SelectItem> </SelectContent> </Select> <FormMessage /> </FormItem> )} />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField control={form.control} name="dob" render={({ field }) => ( <FormItem> <FormLabel>Date of Birth</FormLabel> <FormControl> <Input {...field} type="date" /> </FormControl> <FormMessage /> </FormItem> )} />
+                <FormField control={form.control} name="gender" render={({ field }) => ( <FormItem> <FormLabel>Gender</FormLabel> <FormControl> <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex items-center space-x-4 pt-2"> <FormItem className="flex items-center space-x-2"> <FormControl> <RadioGroupItem value="Male" id="male" /> </FormControl> <FormLabel htmlFor="male" className="font-normal">Male</FormLabel> </FormItem> <FormItem className="flex items-center space-x-2"> <FormControl> <RadioGroupItem value="Female" id="female" /> </FormControl> <FormLabel htmlFor="female" className="font-normal">Female</FormLabel> </FormItem> <FormItem className="flex items-center space-x-2"> <FormControl> <RadioGroupItem value="Other" id="other" /> </FormControl> <FormLabel htmlFor="other" className="font-normal">Other</FormLabel> </FormItem> </RadioGroup> </FormControl> <FormMessage /> </FormItem> )} />
+              </div>
+              <FormField control={form.control} name="address" render={({ field }) => ( <FormItem> <FormLabel>Address</FormLabel> <FormControl> <Textarea placeholder="Enter your full address" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+              <Button type="submit" className="w-full">Register</Button>
             </form>
           </Form>
           <div className="mt-4 text-center text-sm">
