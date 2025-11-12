@@ -27,6 +27,10 @@ import { Button } from '@/components/ui/button';
 import { useEffect, useState }from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardBottomNav } from '@/components/DashboardBottomNav';
+import { studentNavItems } from '@/config/nav';
+import { useIsMobile } from '@/hooks/use-mobile';
+
 
 // Schedule data would be fetched from a 'courses' or 'enrollments' collection.
 type ScheduleEntry = {
@@ -38,6 +42,7 @@ type ScheduleEntry = {
 
 export default function StudentDashboard() {
   const { user, isUserLoading } = useUser();
+  const isMobile = useIsMobile();
   const [currentClassIndex, setCurrentClassIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
@@ -96,134 +101,137 @@ export default function StudentDashboard() {
 
   return (
     <DashboardLayout title="Student Dashboard" allowedRoles={['student']}>
-      <div className="space-y-6">
-        {/* Welcome Card */}
-        <Card className="shadow-md">
-          <CardHeader>
-            <CardTitle>
-              Welcome, {user.name}!
-            </CardTitle>
-            <div className="flex justify-between items-center text-sm text-muted-foreground">
-              <span>{currentTime.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
-              <span className="font-mono">{currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-            </div>
-          </CardHeader>
-        </Card>
-
-        {/* Today's Classes */}
-        <Card className="shadow-md">
-          <CardHeader>
-            <CardTitle>Today's Classes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {displayedClass ? (
-              <div className="space-y-4">
-                <div className="p-4 border rounded-lg text-center">
-                  <p className="font-semibold">{displayedClass.subjectName}</p>
-                  <p className="text-sm text-muted-foreground">{displayedClass.time}</p>
-                  <p className="text-xs text-muted-foreground">Room: {displayedClass.location}</p>
-                </div>
-                <div className="flex items-center justify-between">
-                  <Button variant="outline" size="icon" onClick={handlePrevClass} disabled={todaysClasses.length <= 1}>
-                    <ArrowLeft className="h-4 w-4" />
-                  </Button>
-                  <Link href="/student/scan-qr" passHref>
-                    <Button>Mark Attendance</Button>
-                  </Link>
-                  <Button variant="outline" size="icon" onClick={handleNextClass} disabled={todaysClasses.length <= 1}>
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </div>
+      <div className="flex-1 pb-16 md:pb-0">
+        <div className="space-y-6">
+          {/* Welcome Card */}
+          <Card className="shadow-md">
+            <CardHeader>
+              <CardTitle>
+                Welcome, {user.name}!
+              </CardTitle>
+              <div className="flex justify-between items-center text-sm text-muted-foreground">
+                <span>{currentTime.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                <span className="font-mono">{currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
-            ) : (
-              <p className="text-center text-muted-foreground py-4">No classes scheduled for today.</p>
-            )}
-          </CardContent>
-        </Card>
-        
-        <div className="grid gap-6 md:grid-cols-2">
-            {/* Attendance Overview */}
-            <Link href="/student/view-attendance">
-                <Card className="shadow-md hover:shadow-lg transition-shadow">
-                <CardHeader>
-                    <CardTitle>Attendance Overview</CardTitle>
-                </CardHeader>
-                <CardContent className="h-48 relative">
-                  {academics.overallAttendancePercentage > 0 ? (
-                    <>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                            <Pie
-                            data={attendanceData}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={50}
-                            outerRadius={70}
-                            fill="#8884d8"
-                            paddingAngle={5}
-                            dataKey="value"
-                            >
-                            {attendanceData.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                            ))}
-                            </Pie>
-                            <Tooltip />
-                        </PieChart>
-                      </ResponsiveContainer>
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                          <span className="text-2xl font-bold">{academics.overallAttendancePercentage}%</span>
+            </CardHeader>
+          </Card>
+
+          {/* Today's Classes */}
+          <Card className="shadow-md">
+            <CardHeader>
+              <CardTitle>Today's Classes</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {displayedClass ? (
+                <div className="space-y-4">
+                  <div className="p-4 border rounded-lg text-center">
+                    <p className="font-semibold">{displayedClass.subjectName}</p>
+                    <p className="text-sm text-muted-foreground">{displayedClass.time}</p>
+                    <p className="text-xs text-muted-foreground">Room: {displayedClass.location}</p>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <Button variant="outline" size="icon" onClick={handlePrevClass} disabled={todaysClasses.length <= 1}>
+                      <ArrowLeft className="h-4 w-4" />
+                    </Button>
+                    <Link href="/student/scan-qr" passHref>
+                      <Button>Mark Attendance</Button>
+                    </Link>
+                    <Button variant="outline" size="icon" onClick={handleNextClass} disabled={todaysClasses.length <= 1}>
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-center text-muted-foreground py-4">No classes scheduled for today.</p>
+              )}
+            </CardContent>
+          </Card>
+          
+          <div className="grid gap-6 md:grid-cols-2">
+              {/* Attendance Overview */}
+              <Link href="/student/view-attendance">
+                  <Card className="shadow-md hover:shadow-lg transition-shadow">
+                  <CardHeader>
+                      <CardTitle>Attendance Overview</CardTitle>
+                  </CardHeader>
+                  <CardContent className="h-48 relative">
+                    {academics.overallAttendancePercentage > 0 ? (
+                      <>
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                              <Pie
+                              data={attendanceData}
+                              cx="50%"
+                              cy="50%"
+                              innerRadius={50}
+                              outerRadius={70}
+                              fill="#8884d8"
+                              paddingAngle={5}
+                              dataKey="value"
+                              >
+                              {attendanceData.map((entry, index) => (
+                                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                              ))}
+                              </Pie>
+                              <Tooltip />
+                          </PieChart>
+                        </ResponsiveContainer>
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <span className="text-2xl font-bold">{academics.overallAttendancePercentage}%</span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex items-center justify-center h-full text-muted-foreground">
+                        No attendance data.
                       </div>
-                    </>
-                  ) : (
-                    <div className="flex items-center justify-center h-full text-muted-foreground">
-                      No attendance data.
-                    </div>
-                  )}
-                </CardContent>
-                </Card>
-            </Link>
+                    )}
+                  </CardContent>
+                  </Card>
+              </Link>
 
-            {/* My Assignments */}
-            <Link href="/student/assignments">
-                <Card className="flex h-full flex-col justify-center shadow-md hover:shadow-lg transition-shadow">
-                    <CardHeader>
-                    <CardTitle>My Assignments</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <Button className="w-full">View Assignments</Button>
-                    </CardContent>
-                </Card>
-            </Link>
+              {/* My Assignments */}
+              <Link href="/student/assignments">
+                  <Card className="flex h-full flex-col justify-center shadow-md hover:shadow-lg transition-shadow">
+                      <CardHeader>
+                      <CardTitle>My Assignments</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                          <Button className="w-full">View Assignments</Button>
+                      </CardContent>
+                  </Card>
+              </Link>
 
-            {/* Fee Status */}
-            <Link href="/student/fee-status">
-                <Card className="flex h-full flex-col justify-center shadow-md hover:shadow-lg transition-shadow">
-                    <CardHeader>
-                    <CardTitle>My Fee Status</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <Button className="w-full" variant={financial.dueAmount > 0 ? "destructive" : "default"}>
-                            {financial.dueAmount > 0 ? 'Pay Now' : 'View History'}
-                        </Button>
-                    </CardContent>
-                </Card>
-            </Link>
+              {/* Fee Status */}
+              <Link href="/student/fee-status">
+                  <Card className="flex h-full flex-col justify-center shadow-md hover:shadow-lg transition-shadow">
+                      <CardHeader>
+                      <CardTitle>My Fee Status</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                          <Button className="w-full" variant={financial.dueAmount > 0 ? "destructive" : "default"}>
+                              {financial.dueAmount > 0 ? 'Pay Now' : 'View History'}
+                          </Button>
+                      </CardContent>
+                  </Card>
+              </Link>
+          </div>
+
+
+          {/* Quick Access */}
+          <Card className="shadow-md">
+            <CardHeader>
+              <CardTitle>Quick Access</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-4 md:grid-cols-4">
+              <QuickAccessButton href="/student/documents" icon={FileText} label="SparkLocker" />
+              <QuickAccessButton href="/student/academics" icon={BookOpen} label="My Academics" />
+              <QuickAccessButton href="/student/chats" icon={MessageSquare} label="Chats" />
+              <QuickAccessButton href="/student/approvals" icon={Wallet} label="My Approvals" />
+            </CardContent>
+          </Card>
         </div>
-
-
-        {/* Quick Access */}
-        <Card className="shadow-md">
-          <CardHeader>
-            <CardTitle>Quick Access</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <QuickAccessButton href="/student/documents" icon={FileText} label="SparkLocker" />
-            <QuickAccessButton href="/student/academics" icon={BookOpen} label="My Academics" />
-            <QuickAccessButton href="/student/chats" icon={MessageSquare} label="Chats" />
-            <QuickAccessButton href="/student/approvals" icon={Wallet} label="My Approvals" />
-          </CardContent>
-        </Card>
       </div>
+      {isMobile && <DashboardBottomNav items={studentNavItems} />}
     </DashboardLayout>
   );
 }
