@@ -4,12 +4,11 @@ import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useUser } from '@/firebase/auth/use-user';
-import { useState, useEffect, Suspense } from 'react';
+import { useState, Suspense } from 'react';
 import QRCode from 'qrcode.react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, query, doc, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { Label } from '@/components/ui/label';
 import type { WithId } from '@/firebase';
 import { useSearchParams } from 'next/navigation';
 import { allClassrooms } from '@/lib/classroom-data';
@@ -18,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 type AttendanceRecord = {
   name: string;
-  rollNumber: string;
+  hallTicketNumber: string;
   timestamp: any;
 };
 
@@ -51,13 +50,20 @@ function MarkAttendanceComponent() {
   const [isGenerating, setIsGenerating] = useState(false);
 
   const generateQrCode = async () => {
-    if (!user || !firestore || !classId) return;
+    if (!user || !firestore || !classId || !user.facultyId) {
+        toast({ variant: 'destructive', title: 'Error', description: 'User or class information is missing.' });
+        return;
+    }
     
     const classDetails = masterSchedule.find(c => c.id === classId);
-    const classroomDetails = allClassrooms.find(c => c.id === classDetails?.room);
+    if (!classDetails) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not find details for this class.' });
+        return;
+    }
 
-    if (!classDetails || !classroomDetails) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Invalid class or classroom data.' });
+    const classroomDetails = allClassrooms.find(c => c.id === classDetails.room);
+    if (!classroomDetails) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not find classroom information.' });
         return;
     }
 
@@ -79,7 +85,7 @@ function MarkAttendanceComponent() {
       const qrData: AttendSmartQrData = {
         type: 'ATTENDSMART_QR',
         sessionId: sessionDocRef.id,
-        facultyId: user.facultyId as string,
+        facultyId: user.facultyId,
         subjectName: classDetails.subjectName,
         courseCode: classDetails.courseCode,
         classroomId: classroomDetails.id,
@@ -127,7 +133,6 @@ function MarkAttendanceComponent() {
           <CardTitle>Generate Attendance QR</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">Click the button below to generate a unique, time-sensitive QR code for this class session.</p>
           <Button onClick={generateQrCode} disabled={!!qrCodeValue || isGenerating} className="w-full">
             {isGenerating ? 'Generating...' : qrCodeValue ? 'Session Active' : 'Generate QR Code'}
           </Button>
@@ -167,7 +172,7 @@ function MarkAttendanceComponent() {
                     >
                       <span>{student.name}</span>
                       <span className="text-muted-foreground">
-                        {student.rollNumber}
+                        {student.hallTicketNumber}
                       </span>
                     </li>
                   ))}

@@ -10,7 +10,7 @@ import DashboardLayout from '@/components/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { User as UserIcon, BookCopy, Clock, MapPin } from 'lucide-react';
+import { BookCopy, Clock, MapPin } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { allClassrooms } from '@/lib/classroom-data';
 
@@ -106,7 +106,7 @@ function ConfirmAttendanceComponent() {
         
         const attendanceData = {
             name: user.name,
-            rollNumber: user.hallTicketNumber,
+            hallTicketNumber: user.hallTicketNumber,
             timestamp: serverTimestamp(),
         };
         

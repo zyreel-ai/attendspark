@@ -9,22 +9,22 @@ export default function AdminDashboard() {
   const features = [
     {
       title: 'User Management',
-      href: '/admin/users',
+      href: '/admin/user-management',
       description: 'Create, edit, and manage all user accounts.'
     },
     {
       title: 'Department Management',
-      href: '/admin/departments',
+      href: '/admin/faculty-management',
       description: 'Manage academic departments and HODs.'
     },
     {
       title: 'Geofencing Setup',
-      href: '/admin/geofencing',
+      href: '/admin/fee-management-oversight',
       description: 'Define and manage campus location data.'
     },
     {
       title: 'Campus-Wide Analytics',
-      href: '/admin/analytics',
+      href: '/admin/student-management',
       description: 'View attendance and user statistics.'
     },
     {
