@@ -36,13 +36,11 @@
             "courseCode": { "type": "string" },
             "facultyId": { "type": "string" },
             "facultyName": { "type": "string" },
-            "geofenceId": { "type": "string" },
-            "geofenceName": { "type": "string" },
             "dayOfWeek": { "type": "string" },
             "startTime": { "type": "string" },
             "endTime": { "type": "string" }
         },
-        "required": ["subject", "courseCode", "facultyId", "facultyName", "geofenceId", "geofenceName", "dayOfWeek", "startTime", "endTime"]
+        "required": ["subject", "courseCode", "facultyId", "facultyName", "dayOfWeek", "startTime", "endTime"]
     },
     "ClassSession": {
       "title": "Class Session",

@@ -19,19 +19,12 @@ interface User {
   role: string;
 }
 
-interface Geofence {
-  id: string;
-  name: string;
-}
-
 interface Class {
     id: string;
     subject: string;
     courseCode: string;
     facultyId: string;
     facultyName: string;
-    geofenceId: string;
-    geofenceName: string;
     dayOfWeek: string;
     startTime: string;
     endTime: string;
@@ -46,7 +39,6 @@ export default function TimetablePage() {
     const [subject, setSubject] = useState('');
     const [courseCode, setCourseCode] = useState('');
     const [facultyId, setFacultyId] = useState('');
-    const [geofenceId, setGeofenceId] = useState('');
     const [dayOfWeek, setDayOfWeek] = useState('');
     const [startTime, setStartTime] = useState('');
     const [endTime, setEndTime] = useState('');
@@ -57,12 +49,6 @@ export default function TimetablePage() {
     }, [firestore]);
     const { data: faculty, isLoading: isFacultyLoading } = useCollection<User>(facultyQuery);
 
-    const geofencesQuery = useMemo(() => {
-        if (!firestore) return null;
-        return collection(firestore, 'geofences');
-    }, [firestore]);
-    const { data: geofences, isLoading: isGeofencesLoading } = useCollection<Geofence>(geofencesQuery);
-
     const classesQuery = useMemo(() => {
         if (!firestore) return null;
         return collection(firestore, 'classes');
@@ -71,9 +57,8 @@ export default function TimetablePage() {
 
     const handleAddClass = () => {
         const selectedFaculty = faculty?.find(f => f.id === facultyId);
-        const selectedGeofence = geofences?.find(g => g.id === geofenceId);
 
-        if (!subject || !courseCode || !selectedFaculty || !selectedGeofence || !dayOfWeek || !startTime || !endTime) {
+        if (!subject || !courseCode || !selectedFaculty || !dayOfWeek || !startTime || !endTime) {
             alert('Please fill out all fields.');
             return;
         }
@@ -83,8 +68,6 @@ export default function TimetablePage() {
             courseCode,
             facultyId: selectedFaculty.id,
             facultyName: selectedFaculty.name,
-            geofenceId: selectedGeofence.id,
-            geofenceName: selectedGeofence.name,
             dayOfWeek,
             startTime,
             endTime,
@@ -92,7 +75,7 @@ export default function TimetablePage() {
 
         addDocumentNonBlocking(collection(firestore, 'classes'), classData);
         // Reset form
-        setSubject(''); setCourseCode(''); setFacultyId(''); setGeofenceId(''); setDayOfWeek(''); setStartTime(''); setEndTime('');
+        setSubject(''); setCourseCode(''); setFacultyId(''); setDayOfWeek(''); setStartTime(''); setEndTime('');
     };
     
     const handleDeleteClass = (classId: string) => {
@@ -123,12 +106,6 @@ export default function TimetablePage() {
                                 <SelectTrigger><SelectValue placeholder="Select Faculty" /></SelectTrigger>
                                 <SelectContent>
                                     {isFacultyLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <Select onValueChange={setGeofenceId} value={geofenceId}>
-                                <SelectTrigger><SelectValue placeholder="Select Location" /></SelectTrigger>
-                                <SelectContent>
-                                    {isGeofencesLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : geofences?.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                             <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
@@ -163,13 +140,12 @@ export default function TimetablePage() {
                                     <TableRow>
                                         <TableHead>Subject</TableHead>
                                         <TableHead>Faculty</TableHead>
-                                        <TableHead>Location</TableHead>
                                         <TableHead>Day & Time</TableHead>
                                         <TableHead>Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {isClassesLoading && <TableRow><TableCell colSpan={5}>Loading timetable...</TableCell></TableRow>}
+                                    {isClassesLoading && <TableRow><TableCell colSpan={4}>Loading timetable...</TableCell></TableRow>}
                                     {classes?.map(c => (
                                         <TableRow key={c.id}>
                                             <TableCell>
@@ -177,7 +153,6 @@ export default function TimetablePage() {
                                                 <div className="text-sm text-muted-foreground">{c.courseCode}</div>
                                             </TableCell>
                                             <TableCell>{c.facultyName}</TableCell>
-                                            <TableCell>{c.geofenceName}</TableCell>
                                             <TableCell>{c.dayOfWeek}, {c.startTime} - {c.endTime}</TableCell>
                                             <TableCell>
                                                 <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id)}>
