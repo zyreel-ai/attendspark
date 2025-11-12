@@ -89,12 +89,20 @@ export default function DashboardLayout({
   const userInitials = user.name?.split(' ').map((n) => n[0]).join('') || 'U';
   const userRolePath = user.role;
 
+  const handleBack = () => {
+    if (user) {
+      router.push(`/${user.role}/dashboard`);
+    } else {
+      router.push('/');
+    }
+  };
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/95 px-4 shadow-md backdrop-blur-sm md:px-6">
         <div className="flex items-center gap-2">
             {showBackButton && (
-                <Button variant="ghost" size="icon" onClick={() => router.back()} className="md:hidden">
+                <Button variant="ghost" size="icon" onClick={handleBack} className="md:hidden">
                     <ArrowLeft />
                 </Button>
             )}
@@ -137,7 +145,7 @@ export default function DashboardLayout({
       <main className="flex-1 p-4 md:p-8">
         <div className={cn(!showBackButton && 'md:hidden')}>
             {showBackButton && (
-                 <Button variant="outline" size="sm" onClick={() => router.back()} className="mb-4 hidden items-center gap-2 md:inline-flex">
+                 <Button variant="outline" size="sm" onClick={handleBack} className="mb-4 hidden items-center gap-2 md:inline-flex">
                     <ArrowLeft />
                     Back
                 </Button>
