@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useDoc, useFirestore, useUser as useAuthUser, useMemoFirebase } from '@/firebase';
 import { doc, type Timestamp } from 'firebase/firestore';
 
-export type UserRole = 'student' | 'faculty' | 'admin' | 'hod';
+export type UserRole = 'student' | 'faculty' | 'admin' | 'fee-management';
 
 // This is the shape of the user profile data stored in Firestore.
 export interface UserProfile {

@@ -19,14 +19,18 @@
           "description": "The user's email address.",
           "format": "email"
         },
+        "phone": {
+          "type": "string",
+          "description": "The user's phone number (optional)."
+        },
         "role": {
           "type": "string",
-          "enum": ["student", "faculty", "admin", "hod"],
+          "enum": ["student", "faculty", "admin", "fee-management"],
           "description": "The role of the user within the application."
         },
         "department": {
           "type": "string",
-          "description": "The department the user belongs to (optional, mainly for faculty/HOD)."
+          "description": "The department the user belongs to (optional)."
         },
         "createdAt": {
           "type": "string",

@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { createUserProfile } from '@/firebase/auth/user-profile';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -65,6 +65,7 @@ export default function FacultySignupPage() {
       const user = userCredential.user;
 
       if (user) {
+        await sendEmailVerification(user);
         await createUserProfile(firestore, user.uid, {
           name: values.name,
           email: values.email,
@@ -75,7 +76,7 @@ export default function FacultySignupPage() {
 
         toast({
           title: 'Registration Successful',
-          description: 'Please log in with your new faculty account.',
+          description: 'Verification email sent. Please check your inbox.',
         });
         router.push('/faculty/login');
       }

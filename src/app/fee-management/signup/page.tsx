@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { createUserProfile } from '@/firebase/auth/user-profile';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -37,7 +37,7 @@ const formSchema = z
     path: ['confirmPassword'],
   });
 
-export default function HodSignupPage() {
+export default function FeeManagementSignupPage() {
   const { toast } = useToast();
   const auth = useAuth();
   const firestore = useFirestore();
@@ -65,19 +65,20 @@ export default function HodSignupPage() {
       const user = userCredential.user;
 
       if (user) {
+        await sendEmailVerification(user);
         await createUserProfile(firestore, user.uid, {
           name: values.name,
           email: values.email,
-          role: 'hod',
+          role: 'fee-management',
           phone: values.phone,
           department: values.department,
         });
 
         toast({
           title: 'Registration Successful',
-          description: 'Please log in with your new HOD account.',
+          description: 'Verification email sent. Please check your inbox.',
         });
-        router.push('/hod/login');
+        router.push('/fee-management/login');
       }
     } catch (error: any) {
       console.error('Signup failed:', error);
@@ -97,8 +98,8 @@ export default function HodSignupPage() {
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl">Create HOD Account</CardTitle>
-          <CardDescription>Register as a new Head of Department.</CardDescription>
+          <CardTitle className="text-2xl">Create Fee Management Account</CardTitle>
+          <CardDescription>Register a new Fee Management user.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -110,7 +111,7 @@ export default function HodSignupPage() {
                   <FormItem>
                     <FormLabel>Full Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Dr. Jane Smith" {...field} />
+                      <Input placeholder="Jane Smith" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -124,7 +125,7 @@ export default function HodSignupPage() {
                     <FormLabel>Email</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="hod@example.com"
+                        placeholder="fee-manager@example.com"
                         {...field}
                         type="email"
                       />
@@ -157,7 +158,7 @@ export default function HodSignupPage() {
                     <FormItem>
                       <FormLabel>Department</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., Electrical Engineering" {...field} />
+                        <Input placeholder="e.g., Accounts" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -198,13 +199,13 @@ export default function HodSignupPage() {
                 )}
               />
               <Button type="submit" className="w-full">
-                Create HOD Account
+                Create Fee Management Account
               </Button>
             </form>
           </Form>
           <div className="mt-4 text-center text-sm">
             Already have an account?{' '}
-            <Link href="/hod/login" className="underline">
+            <Link href="/fee-management/login" className="underline">
               Log in
             </Link>
           </div>

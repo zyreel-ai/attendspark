@@ -65,11 +65,13 @@ export default function DashboardLayout({
     );
   }
 
+  const roleDisplay = user.role === 'fee-management' ? 'Fee Management' : user.role.charAt(0).toUpperCase() + user.role.slice(1);
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between border-b bg-card p-4">
         <h1 className="text-xl font-bold">
-          {user.role.charAt(0).toUpperCase() + user.role.slice(1)} Dashboard
+          {roleDisplay} Dashboard
         </h1>
         <div className="flex items-center gap-4">
           <span>Welcome, {user.name}</span>

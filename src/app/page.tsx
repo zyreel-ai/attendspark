@@ -26,8 +26,8 @@ export default function WelcomePage() {
         case 'faculty':
           router.push('/faculty/dashboard');
           break;
-        case 'hod':
-          router.push('/hod/dashboard');
+        case 'fee-management':
+          router.push('/fee-management/dashboard');
           break;
         case 'admin':
           router.push('/admin/dashboard');
@@ -69,10 +69,10 @@ export default function WelcomePage() {
           buttonText="Go to Faculty Login"
         />
         <PortalCard
-          title="HOD Portal"
-          description="Oversee department activities and reports."
-          href="/hod/login"
-          buttonText="Go to HOD Login"
+          title="Fee Management Portal"
+          description="Oversee fee structures and payments."
+          href="/fee-management/login"
+          buttonText="Go to Fee Login"
         />
         <PortalCard
           title="Admin Portal"

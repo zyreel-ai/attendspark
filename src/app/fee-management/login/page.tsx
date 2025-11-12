@@ -28,7 +28,7 @@ const formSchema = z.object({
     .min(6, { message: 'Password must be at least 6 characters.' }),
 });
 
-export default function HodLoginPage() {
+export default function FeeManagementLoginPage() {
   const { toast } = useToast();
   const auth = useAuth();
   const firestore = useFirestore();
@@ -55,12 +55,12 @@ export default function HodLoginPage() {
         const userDocRef = doc(firestore, 'users', user.uid);
         const userDocSnap = await getDoc(userDocRef);
 
-        if (userDocSnap.exists() && userDocSnap.data().role === 'hod') {
+        if (userDocSnap.exists() && userDocSnap.data().role === 'fee-management') {
           toast({
             title: 'Login Successful',
             description: 'Redirecting to your dashboard...',
           });
-          router.push('/hod/dashboard');
+          router.push('/fee-management/dashboard');
         } else {
           await auth.signOut();
           toast({
@@ -87,8 +87,8 @@ export default function HodLoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">HOD Login</CardTitle>
-          <CardDescription>Enter your credentials to access the HOD dashboard.</CardDescription>
+          <CardTitle className="text-2xl">Fee Management Login</CardTitle>
+          <CardDescription>Enter your credentials to access the fee management dashboard.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -101,7 +101,7 @@ export default function HodLoginPage() {
                     <FormLabel>Email</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="hod@example.com"
+                        placeholder="fee-manager@example.com"
                         {...field}
                         type="email"
                       />
@@ -134,12 +134,12 @@ export default function HodLoginPage() {
           </Form>
           <div className="mt-4 text-center text-sm">
             Don&apos;t have an account?{' '}
-            <Link href="/hod/signup" className="underline">
+            <Link href="/fee-management/signup" className="underline">
               Sign up
             </Link>
           </div>
            <div className="mt-2 text-center text-sm">
-            <Link href="/forgot-password">Forgot password?</Link>
+            <Link href="/forgot-password" className="underline">Forgot password?</Link>
           </div>
         </CardContent>
       </Card>

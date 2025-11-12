@@ -56,7 +56,7 @@ export default function FacultyLoginPage() {
         const userDocSnap = await getDoc(userDocRef);
 
         const userData = userDocSnap.data();
-        if (userDocSnap.exists() && (userData?.role === 'faculty' || userData?.role === 'hod')) {
+        if (userDocSnap.exists() && (userData?.role === 'faculty' || userData?.role === 'fee-management')) {
           toast({
             title: 'Login Successful',
             description: 'Redirecting to your dashboard...',
@@ -88,7 +88,7 @@ export default function FacultyLoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">Faculty & HOD Login</CardTitle>
+          <CardTitle className="text-2xl">Faculty & Fee Management Login</CardTitle>
           <CardDescription>Enter your credentials to access the faculty dashboard.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -140,7 +140,7 @@ export default function FacultyLoginPage() {
             </Link>
           </div>
            <div className="mt-2 text-center text-sm">
-            <Link href="/forgot-password">Forgot password?</Link>
+            <Link href="/forgot-password" className="underline">Forgot password?</Link>
           </div>
         </CardContent>
       </Card>

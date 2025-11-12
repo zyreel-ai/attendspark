@@ -139,7 +139,7 @@ export default function AdminLoginPage() {
             </Link>
           </div>
            <div className="mt-2 text-center text-sm">
-            <Link href="/forgot-password">Forgot password?</Link>
+            <Link href="/forgot-password" className="underline">Forgot password?</Link>
           </div>
         </CardContent>
       </Card>
