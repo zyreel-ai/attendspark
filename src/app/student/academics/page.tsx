@@ -7,7 +7,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { studentKoppulaAnjanData } from '@/lib/profile-data';
 import {
   Table,
   TableBody,
@@ -19,11 +18,41 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { useUser } from '@/firebase/auth/use-user';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCollection } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { useFirestore, useMemoFirebase } from '@/firebase';
+
+// NOTE: In a real app, subjects would be a subcollection on the user document
+// or linked via a courses collection. For this prototype, we assume they are
+// part of a (hypothetical) `academics` field on the user profile.
+// This is a placeholder structure.
+type Subject = {
+  subjectCode: string;
+  subjectName: string;
+  attendance: number;
+};
 
 export default function AcademicsPage() {
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
 
-  if (isUserLoading || !user) {
+  // This is a placeholder for how you might fetch related academic data.
+  // In a real app, this query would be more complex, likely fetching from a
+  // 'courses' or 'enrollments' collection where the student's ID is present.
+  const subjectsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    // This is a SIMULATED query. In a real scenario, you'd query a collection
+    // like 'userAcademics' or 'enrollments'.
+    // Since we don't have that collection, this will return empty.
+    // We will use mock data for the UI display.
+    return query(collection(firestore, 'users'), where('id', '==', user.id));
+  }, [firestore, user]);
+
+  const { data: academicData, isLoading: isAcademicsLoading } = useCollection(subjectsQuery);
+
+  const isLoading = isUserLoading || isAcademicsLoading;
+
+  if (isLoading || !user) {
     return (
       <DashboardLayout title="My Academics" allowedRoles={['student']} showBackButton>
         <div className="space-y-6">
@@ -52,8 +81,13 @@ export default function AcademicsPage() {
     );
   }
   
-  // In a real app, this would be part of the user object from the database
-  const subjects = studentKoppulaAnjanData.academics.subjects;
+  // MOCK DATA for display purposes until backend collections are built out.
+  const mockSubjects: Subject[] = [
+    { subjectCode: "CS301", subjectName: "Data Structures", attendance: 80 },
+    { subjectCode: "MA302", subjectName: "Mathematics III", attendance: 65 },
+    { subjectCode: "EC303", subjectName: "Digital Circuits", attendance: 75 },
+    { subjectCode: "CS304", subjectName: "Algorithms", attendance: 90 },
+  ];
 
   return (
     <DashboardLayout title="My Academics" allowedRoles={['student']} showBackButton>
@@ -78,7 +112,7 @@ export default function AcademicsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {subjects.map((subject) => (
+                {mockSubjects.map((subject) => (
                   <TableRow key={subject.subjectCode}>
                     <TableCell>
                       <div className="font-medium">{subject.subjectName}</div>

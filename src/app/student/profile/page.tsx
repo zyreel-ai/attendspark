@@ -9,7 +9,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { studentKoppulaAnjanData } from '@/lib/profile-data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -26,6 +25,14 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
   } from "@/components/ui/alert-dialog"
+
+// MOCK data, since this isn't on the user profile yet.
+const MOCK_PROFILE_DETAILS = {
+    rollNumber: "21A91A05J4",
+    year: 3,
+    section: "C",
+};
+
 
 export default function StudentProfilePage() {
   const { user, isUserLoading } = useUser();
@@ -45,7 +52,7 @@ export default function StudentProfilePage() {
 
   const studentData = {
     ...user,
-    ...studentKoppulaAnjanData.personal,
+    ...MOCK_PROFILE_DETAILS,
   };
 
 
@@ -64,7 +71,7 @@ export default function StudentProfilePage() {
           <CardHeader className="flex flex-col items-center gap-6 text-center md:flex-row md:text-left md:pt-6 pt-6">
             <Avatar className="h-24 w-24">
               <AvatarImage
-                src={studentData.profilePictureUrl}
+                src={user.profilePictureUrl}
                 alt={user.name}
               />
               <AvatarFallback>{userInitials}</AvatarFallback>

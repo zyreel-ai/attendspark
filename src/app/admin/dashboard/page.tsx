@@ -30,7 +30,7 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <DashboardLayout title="Admin Dashboard">
+    <DashboardLayout title="Admin Dashboard" allowedRoles={['admin']}>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {features.map((feature) => (
           <Link href={feature.href} key={feature.title} className="hover:no-underline">

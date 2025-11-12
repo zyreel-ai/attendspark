@@ -26,7 +26,7 @@ export default function DashboardLayout({
   showBackButton = false,
 }: {
   children: React.ReactNode;
-  allowedRoles: string[];
+  allowedRoles?: string[];
   title: string;
   showBackButton?: boolean;
 }) {
@@ -46,7 +46,7 @@ export default function DashboardLayout({
       return;
     }
 
-    if (!allowedRoles.includes(user.role)) {
+    if (allowedRoles && !allowedRoles.includes(user.role)) {
       // If user's role is not allowed, show an error, sign out, and redirect
       toast({
         variant: 'destructive',
@@ -78,7 +78,7 @@ export default function DashboardLayout({
     }
   };
 
-  if (isUserLoading || !user || !allowedRoles.includes(user.role)) {
+  if (isUserLoading || !user || (allowedRoles && !allowedRoles.includes(user.role))) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p>Loading & Checking Permissions...</p>
@@ -87,6 +87,7 @@ export default function DashboardLayout({
   }
 
   const userInitials = user.name?.split(' ').map((n) => n[0]).join('') || 'U';
+  const userRolePath = user.role;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -121,7 +122,7 @@ export default function DashboardLayout({
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => router.push(`/${user.role}/profile`)}>
+            <DropdownMenuItem onClick={() => router.push(`/${userRolePath}/profile`)}>
               <UserIcon className="mr-2 h-4 w-4" />
               <span>Profile</span>
             </DropdownMenuItem>

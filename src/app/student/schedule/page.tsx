@@ -1,7 +1,6 @@
 'use client';
 
 import DashboardLayout from '@/components/DashboardLayout';
-import { studentKoppulaAnjanData } from '@/lib/profile-data';
 import {
   Card,
   CardContent,
@@ -28,6 +27,18 @@ const daysOfWeek = [
   'Saturday',
 ];
 
+// NOTE: This is MOCK data. In a real application, this schedule would be
+// fetched from Firestore, likely from a 'courses' or 'enrollments' collection
+// linked to the student.
+const MOCK_SCHEDULE = [
+    { day: "Monday", time: "09:30 - 10:30", subjectName: "Data Structures", subjectCode: "CS301", facultyName: "Dr. S. Verma", location: "B-201" },
+    { day: "Monday", time: "10:30 - 11:30", subjectName: "Mathematics III", subjectCode: "MA302", facultyName: "Prof. R. Gupta", location: "A-105" },
+    { day: "Tuesday", time: "09:30 - 10:30", subjectName: "Digital Circuits", subjectCode: "EC303", facultyName: "Dr. P. Sharma", location: "C-302" },
+    { day: "Tuesday", time: "11:30 - 12:30", subjectName: "Algorithms", subjectCode: "CS304", facultyName: "Dr. A. Khan", location: "B-202" },
+    { day: "Wednesday", time: "09:30 - 10:30", subjectName: "Data Structures", subjectCode: "CS301", facultyName: "Dr. S. Verma", location: "B-201" },
+];
+
+
 export default function SchedulePage() {
   const [currentDay, setCurrentDay] = useState('');
 
@@ -39,7 +50,7 @@ export default function SchedulePage() {
 
   const scheduleByDay = daysOfWeek.map((day) => ({
     day,
-    classes: studentKoppulaAnjanData.schedule
+    classes: MOCK_SCHEDULE
       .filter((s) => s.day === day)
       .sort((a, b) => a.time.localeCompare(b.time)),
   }));
