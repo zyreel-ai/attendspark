@@ -15,6 +15,7 @@ export interface UserProfile {
   department?: string;
   phone?: string;
   createdAt: Timestamp | Date; // Allow both for flexibility
+  profilePictureUrl?: string; // Add profile picture URL
 }
 
 // This combines Firebase Auth user data with the Firestore profile data.
@@ -86,13 +87,15 @@ export function useUser(): UseUserResult {
         name: authUser.displayName || 'Anonymous User',
         email: authUser.email || '',
         createdAt: authUser.metadata.creationTime ? new Date(authUser.metadata.creationTime) : new Date(),
+        profilePictureUrl: authUser.photoURL || undefined,
       };
 
       return {
         ...baseUser,
         ...userProfile, // Profile data takes precedence
         name: userProfile.name || baseUser.name,
-        email: userProfile.email || base.email,
+        email: userProfile.email || baseUser.email,
+        profilePictureUrl: userProfile.profilePictureUrl || baseUser.profilePictureUrl,
       } as CombinedUser;
     }
     
@@ -106,6 +109,7 @@ export function useUser(): UseUserResult {
             email: authUser.email || '',
             role: 'student', // Fallback role
             createdAt: new Date(),
+            profilePictureUrl: authUser.photoURL || undefined
         } as CombinedUser
     }
 
