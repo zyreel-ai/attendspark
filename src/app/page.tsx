@@ -14,7 +14,6 @@ import {
   useAuth,
   useUser,
   useFirestore,
-  useMemoFirebase,
 } from '@/firebase';
 import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
 import { doc, getDoc } from 'firebase/firestore';
@@ -31,13 +30,19 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
 
   useEffect(() => {
-    if (!isUserLoading && user) {
+    if (!isUserLoading && user && firestore) {
       const userDocRef = doc(firestore, 'users', user.uid);
       getDoc(userDocRef).then((docSnap) => {
         if (docSnap.exists()) {
           const userData = docSnap.data();
           const role = userData.role;
-          router.push(`/${role}/dashboard`);
+          if (role) {
+            router.push(`/${role}/dashboard`);
+          } else {
+             // Handle case where role is not defined for the user
+             console.log('User role not found.');
+             // Maybe sign them out or redirect to an error page
+          }
         } else {
           console.log('No such document!');
         }
@@ -62,9 +67,6 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-2xl">Login</CardTitle>
-          <CardDescription>
-            Enter your email below to login to your account.
-          </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="grid gap-2">

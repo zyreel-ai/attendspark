@@ -19,32 +19,48 @@
           "description": "The user's email address.",
           "format": "email"
         },
-        "phone": {
-          "type": "string",
-          "description": "The user's phone number (optional)."
-        },
         "role": {
           "type": "string",
           "enum": ["student", "faculty", "admin"],
           "description": "The role of the user within the application."
-        },
-        "department": {
-          "type": "string",
-          "description": "The department the user belongs to (optional)."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "The timestamp when the user profile was created.",
-          "format": "date-time"
         }
       },
       "required": [
         "id",
         "name",
         "email",
-        "role",
-        "createdAt"
+        "role"
       ]
+    },
+    "ClassSession": {
+      "title": "Class Session",
+      "type": "object",
+      "description": "Represents a single class session for which attendance is taken.",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "subject": { "type": "string" },
+        "courseCode": { "type": "string" },
+        "facultyName": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "radius": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "subject", "facultyName", "latitude", "longitude", "radius", "createdAt", "expiresAt"]
+    },
+    "AttendanceRecord": {
+      "title": "Attendance Record",
+      "type": "object",
+      "description": "Represents a student's attendance record for a specific class session.",
+      "properties": {
+        "studentId": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "classSession": { "$ref": "#/entities/ClassSession" },
+        "markedAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["present", "absent", "late"] }
+      },
+      "required": ["studentId", "sessionId", "markedAt", "status"]
     }
   },
   "auth": {
@@ -54,17 +70,13 @@
     ]
   },
   "firestore": {
-     "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/entities/User"
-          },
-          "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
-        }
-      }
-    ]
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord"},
+      "description": "Stores all attendance records."
+    }
   }
 }
