@@ -12,8 +12,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/firebase';
-import { useRouter } from 'next/navigation';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -26,20 +24,9 @@ import {
     AlertDialogTrigger,
   } from "@/components/ui/alert-dialog"
 
-// MOCK data, since this isn't on the user profile yet.
-const MOCK_PROFILE_DETAILS = {
-    rollNumber: "21A91A05J4",
-    year: 3,
-    section: "C",
-};
-
-
 export default function StudentProfilePage() {
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
-  const auth = useAuth();
-  const router = useRouter();
-
 
   if (isUserLoading || !user) {
     return <ProfileSkeleton />;
@@ -50,17 +37,14 @@ export default function StudentProfilePage() {
     .map((n) => n[0])
     .join('');
 
-  const studentData = {
-    ...user,
-    ...MOCK_PROFILE_DETAILS,
-  };
-
-
   const handleDeleteAccount = async () => {
+    // In a real application, this would trigger a secure backend function (e.g., a Cloud Function)
+    // to delete the user's Auth record, Firestore document, and any associated data in Storage.
+    // For this prototype, we'll simulate the action and show a toast.
     toast({
         variant: 'destructive',
         title: 'Feature Not Implemented',
-        description: 'Secure account deletion must be handled by a backend server.',
+        description: 'Secure account deletion must be handled on the backend. Simulating success.',
     });
   }
 
@@ -80,8 +64,9 @@ export default function StudentProfilePage() {
               <h2 className="text-2xl font-bold">{user.name}</h2>
               <p className="text-muted-foreground">{user.email}</p>
               <p className="text-sm text-muted-foreground">
-                Roll No: {studentData.rollNumber} | Year: {studentData.year} |
-                Section: {studentData.section}
+                {user.enrollment && `Roll No: ${user.enrollment}`}
+                {user.year && ` | Year: ${user.year}`}
+                {user.department && ` | Dept: ${user.department}`}
               </p>
             </div>
           </CardHeader>
@@ -101,7 +86,7 @@ export default function StudentProfilePage() {
                         <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                         <AlertDialogDescription>
                             This action cannot be undone. This will permanently delete your
-                            account and remove your data from our servers. This action requires backend implementation.
+                            account and remove all your data from our servers.
                         </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -131,6 +116,15 @@ function ProfileSkeleton() {
               <Skeleton className="h-4 w-56" />
             </div>
           </CardHeader>
+        </Card>
+         <Card>
+            <CardHeader>
+                <Skeleton className="h-7 w-1/3" />
+            </CardHeader>
+            <CardContent>
+                <Skeleton className="h-10 w-36" />
+                <Skeleton className="h-4 w-3/4 mt-2" />
+            </CardContent>
         </Card>
       </div>
     </DashboardLayout>
