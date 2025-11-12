@@ -23,14 +23,22 @@
           "type": "string",
           "description": "The user's phone number (optional)."
         },
-        "role": {
+        "enrollment": {
           "type": "string",
-          "enum": ["student", "faculty", "admin"],
-          "description": "The role of the user within the application."
+          "description": "The student's enrollment or hall ticket number."
         },
         "department": {
           "type": "string",
           "description": "The department the user belongs to (optional)."
+        },
+        "year": {
+            "type": "string",
+            "description": "The student's current year or semester."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "faculty", "admin", "fee-management"],
+          "description": "The role of the user within the application."
         },
         "createdAt": {
           "type": "string",
@@ -54,17 +62,11 @@
     ]
   },
   "firestore": {
-     "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/entities/User"
-          },
-          "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
-        }
-      }
-    ]
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
+      },
+      "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
+    }
   }
 }

@@ -7,7 +7,6 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-  CardFooter,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -89,22 +88,13 @@ export default function StudentProfilePage() {
         year: user.year || '',
       });
     }
-  }, [user, form]);
+  }, [user, form, isEditMode]);
 
   if (isUserLoading || !user) {
     return <ProfileSkeleton />;
   }
 
   const handleEditToggle = () => {
-    if (!isEditMode) {
-      // Entering edit mode, reset form to current user data
-      form.reset({
-        name: user.name || '',
-        phone: user.phone || '',
-        department: user.department || '',
-        year: user.year || '',
-      });
-    }
     setIsEditMode(!isEditMode);
   };
 
@@ -166,6 +156,7 @@ export default function StudentProfilePage() {
   };
 
   const userInitials = user.name?.split(' ').map((n) => n[0]).join('') || 'U';
+  const creationDate = user.createdAt ? new Date(user.createdAt.toString()).toLocaleDateString() : 'N/A';
 
   return (
     <DashboardLayout title="My Profile" allowedRoles={['student']} showBackButton>
@@ -218,7 +209,7 @@ export default function StudentProfilePage() {
                     <Button
                       type="button"
                       onClick={handleProfilePictureUpload}
-                      disabled={isUploading}
+                      disabled={isUploading || !selectedFile}
                     >
                       {isUploading ? 'Uploading...' : 'Upload'}
                     </Button>
@@ -295,12 +286,13 @@ export default function StudentProfilePage() {
                     <InfoRow label="Department" value={user.department} />
                     <InfoRow label="Year" value={user.year} />
                     <InfoRow label="Phone" value={user.phone || 'Not provided'} />
+                    <InfoRow label="Account Created" value={creationDate} />
                   </div>
                 )}
                 <div className="flex justify-end gap-2 pt-4">
                   {isEditMode ? (
                     <>
-                      <Button variant="ghost" onClick={handleEditToggle}>
+                      <Button variant="ghost" type="button" onClick={handleEditToggle}>
                         Cancel
                       </Button>
                       <Button type="submit">Save Changes</Button>
