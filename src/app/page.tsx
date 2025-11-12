@@ -26,9 +26,6 @@ export default function WelcomePage() {
         case 'faculty':
           router.push('/faculty/dashboard');
           break;
-        case 'fee-management':
-          router.push('/fee-management/dashboard');
-          break;
         case 'admin':
           router.push('/admin/dashboard');
           break;
@@ -51,11 +48,8 @@ export default function WelcomePage() {
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="mb-8 text-center">
         <h1 className="text-4xl font-bold tracking-tight">AttendSpark</h1>
-        <p className="text-muted-foreground">
-          The smart attendance management system.
-        </p>
       </div>
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <PortalCard
           title="Student Portal"
           description="Access your courses and track attendance."
@@ -67,12 +61,6 @@ export default function WelcomePage() {
           description="Manage your courses and take attendance."
           href="/faculty/login"
           buttonText="Go to Faculty Login"
-        />
-        <PortalCard
-          title="Fee Management Portal"
-          description="Oversee fee structures and payments."
-          href="/fee-management/login"
-          buttonText="Go to Fee Login"
         />
         <PortalCard
           title="Admin Portal"

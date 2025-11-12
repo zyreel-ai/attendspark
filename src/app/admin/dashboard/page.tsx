@@ -23,9 +23,9 @@ export default function AdminDashboard() {
       href: '/admin/student-management',
     },
     {
-        title: 'Fee Management Oversight',
-        description: 'Oversee fee structures and payments.',
-        href: '/admin/fee-management-oversight',
+      title: 'Fee Management Oversight',
+      description: 'Oversee fee structures and payments.',
+      href: '/admin/fee-management-oversight',
     },
   ];
 
