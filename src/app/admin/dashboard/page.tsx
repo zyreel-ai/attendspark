@@ -35,8 +35,8 @@ export default function AdminDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
        <Header />
-      <main className="flex-1 overflow-y-auto pb-20">
-        <div className="flex flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
+      <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
+        <div className="flex flex-col gap-4 animate-fadeIn">
          <CardDescription>
             Manage campus locations, user roles, and view overall attendance data.
         </CardDescription>

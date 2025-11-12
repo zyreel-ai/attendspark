@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import {
   Card,
   CardContent,
@@ -14,20 +14,9 @@ import {
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import Header from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Calendar } from 'lucide-react';
 import BottomNavigation from '@/components/BottomNavigation';
 
 const COLORS = ['#4CAF50', '#F44336'];
-
-interface Class {
-    id: string;
-    subject: string;
-    courseCode: string;
-    facultyName: string;
-    dayOfWeek: string;
-    startTime: string;
-    endTime: string;
-}
 
 export default function StudentDashboard() {
   const router = useRouter();
@@ -77,24 +66,32 @@ export default function StudentDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
       <Header />
-      <main className="flex-1 overflow-y-auto pb-20">
-        <div className="flex flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
-          <Card className="animate-slideUpAndFade">
+      <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
+        <div className="flex flex-col gap-4 animate-fadeIn">
+         <Card className="animate-slideUpAndFade">
+            <CardHeader>
+              <CardTitle>Welcome, {user.displayName || 'Student'}!</CardTitle>
+              <CardDescription>
+                Here is your attendance summary. Use the navigation below to view your timetable or mark attendance.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+          <Card className="animate-slideUpAndFade" style={{animationDelay: '150ms'}}>
             <CardHeader>
               <CardTitle>Attendance Overview</CardTitle>
               <CardDescription>
                 Your attendance summary so far.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex justify-center">
              {isAttendanceLoading ? (
-                 <div className="flex flex-col items-center">
+                 <div className="flex flex-col items-center gap-4">
                     <Skeleton className="h-48 w-48 rounded-full" />
-                    <Skeleton className="h-10 w-32 mt-4" />
+                    <Skeleton className="h-8 w-40" />
                 </div>
              ) : (
-                <>
-                    <div className="h-48 w-full">
+                <div className="flex flex-col items-center gap-2">
+                    <div className="h-48 w-48">
                         <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                             <Pie
@@ -117,21 +114,13 @@ export default function StudentDashboard() {
                         </PieChart>
                         </ResponsiveContainer>
                     </div>
-                    <div className="mt-4 text-center text-2xl font-bold">
+                    <div className="text-2xl font-bold">
                         {stats.percentage}% Present
                     </div>
-                     <p className="text-sm text-center text-muted-foreground">({stats.present} of {stats.total} classes)</p>
-                </>
+                     <p className="text-sm text-muted-foreground">({stats.present} of {stats.total} classes attended)</p>
+                </div>
              )}
             </CardContent>
-          </Card>
-           <Card className="animate-slideUpAndFade" style={{animationDelay: '150ms'}}>
-            <CardHeader>
-              <CardTitle>Welcome, {user.displayName || 'Student'}!</CardTitle>
-              <CardDescription>
-                Here are some quick actions to get you started.
-              </CardDescription>
-            </CardHeader>
           </Card>
         </div>
       </main>

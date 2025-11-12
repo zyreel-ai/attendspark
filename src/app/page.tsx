@@ -16,6 +16,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import Header from '@/components/Header';
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -36,12 +37,10 @@ export default function LoginPage() {
           if (role) {
             router.push(`/${role}/dashboard`);
           } else {
-            console.log('User role not found, redirecting to signup.');
-            router.push('/signup'); // Redirect to signup if role is missing
+            router.push('/signup');
           }
         } else {
-          console.log('No user document, redirecting to signup.');
-          router.push('/signup'); // Redirect to signup if no user doc
+          router.push('/signup');
         }
       });
     }
@@ -55,7 +54,6 @@ export default function LoginPage() {
     const provider = new GoogleAuthProvider();
     try {
         await signInWithPopup(auth, provider);
-        // The useEffect hook will handle redirection
     } catch (error) {
         console.error("Error during Google sign-in:", error);
     }
@@ -70,50 +68,53 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8 bg-gray-50">
-      <Card className="w-full max-w-sm animate-slideUpAndFade">
-        <CardHeader>
-          <CardTitle className="text-2xl">Login</CardTitle>
-           <CardDescription>
-            Enter your email below to login to your account
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="m@example.com"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+     <div className="flex min-h-screen w-full flex-col">
+      <Header />
+      <main className="flex flex-1 flex-col items-center justify-center p-4 bg-gray-50/50">
+        <Card className="w-full max-w-sm animate-slideUpAndFade">
+          <CardHeader>
+            <CardTitle className="text-2xl">Login</CardTitle>
+            <CardDescription>
+              Enter your email below to login to your account
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="m@example.com"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <Button className="w-full" onClick={handleSignIn}>
+              Sign in
+            </Button>
+            <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
+              Sign in with Google
+            </Button>
+          </CardContent>
+          <div className="mb-4 text-center text-sm">
+            Don&apos;t have an account?{' '}
+            <Link href="/signup" className="underline">
+              Sign up
+            </Link>
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          <Button className="w-full" onClick={handleSignIn}>
-            Sign in
-          </Button>
-           <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
-            Sign in with Google
-          </Button>
-        </CardContent>
-        <div className="mb-4 text-center text-sm">
-          Don&apos;t have an account?{' '}
-          <Link href="/signup" className="underline">
-            Sign up
-          </Link>
-        </div>
-      </Card>
-    </main>
+        </Card>
+      </main>
+    </div>
   );
 }

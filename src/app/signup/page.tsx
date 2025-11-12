@@ -29,6 +29,7 @@ import {
   setDocumentNonBlocking,
   useUser,
 } from '@/firebase';
+import Header from '@/components/Header';
 
 export default function SignupPage() {
   const auth = useAuth();
@@ -120,7 +121,7 @@ export default function SignupPage() {
     }
   };
   
-  if (isUserLoading) {
+  if (isUserLoading && !user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <p>Loading...</p>
@@ -129,77 +130,80 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8 bg-gray-50">
-      <Card className="w-full max-w-sm animate-slideUpAndFade">
-        <CardHeader>
-          <CardTitle className="text-xl">Sign Up</CardTitle>
-          <CardDescription>
-            {isGoogleSignIn ? "Please select your role to complete registration." : "Enter your information to create an account"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="name">Name</Label>
-              <Input
-                id="name"
-                placeholder="Max Robinson"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                disabled={isGoogleSignIn}
-              />
+     <div className="flex min-h-screen w-full flex-col">
+      <Header />
+      <main className="flex flex-1 flex-col items-center justify-center p-4 bg-gray-50/50">
+        <Card className="w-full max-w-sm animate-slideUpAndFade">
+          <CardHeader>
+            <CardTitle className="text-xl">Sign Up</CardTitle>
+            <CardDescription>
+              {isGoogleSignIn ? "Please select your role to complete registration." : "Enter your information to create an account"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  placeholder="Max Robinson"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  disabled={isGoogleSignIn}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="m@example.com"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={isGoogleSignIn}
+                />
+              </div>
+              {!isGoogleSignIn && (
+                  <div className="grid gap-2">
+                      <Label htmlFor="password">Password</Label>
+                      <Input
+                          id="password"
+                          type="password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                      />
+                  </div>
+              )}
+              <div className="grid gap-2">
+                <Label htmlFor="role">Role</Label>
+                <Select onValueChange={setRole} value={role}>
+                  <SelectTrigger id="role">
+                    <SelectValue placeholder="Select a role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="student">Student</SelectItem>
+                    <SelectItem value="faculty">Faculty</SelectItem>
+                    <SelectItem value="admin">Admin</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button onClick={handleSignUp} type="submit" className="w-full">
+                {isGoogleSignIn ? "Complete Registration" : "Create an account"}
+              </Button>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="m@example.com"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                 disabled={isGoogleSignIn}
-              />
-            </div>
-             {!isGoogleSignIn && (
-                <div className="grid gap-2">
-                    <Label htmlFor="password">Password</Label>
-                    <Input
-                        id="password"
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                    />
-                </div>
+            {!isGoogleSignIn && (
+              <div className="mt-4 text-center text-sm">
+                  Already have an account?{' '}
+                  <Link href="/" className="underline">
+                  Sign in
+                  </Link>
+              </div>
             )}
-            <div className="grid gap-2">
-              <Label htmlFor="role">Role</Label>
-              <Select onValueChange={setRole} value={role}>
-                <SelectTrigger id="role">
-                  <SelectValue placeholder="Select a role" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="student">Student</SelectItem>
-                  <SelectItem value="faculty">Faculty</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button onClick={handleSignUp} type="submit" className="w-full">
-               {isGoogleSignIn ? "Complete Registration" : "Create an account"}
-            </Button>
-          </div>
-          {!isGoogleSignIn && (
-            <div className="mt-4 text-center text-sm">
-                Already have an account?{' '}
-                <Link href="/" className="underline">
-                Sign in
-                </Link>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </main>
+          </CardContent>
+        </Card>
+      </main>
+    </div>
   );
 }

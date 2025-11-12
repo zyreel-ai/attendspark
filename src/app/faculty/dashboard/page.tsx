@@ -54,8 +54,8 @@ export default function FacultyDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
        <Header />
-      <main className="flex-1 overflow-y-auto pb-20">
-        <div className="flex flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
+      <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
+        <div className="flex flex-col gap-4 animate-fadeIn">
           <Card className="animate-slideUpAndFade">
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
@@ -69,14 +69,14 @@ export default function FacultyDashboard() {
              <CardContent>
                 {isClassesLoading && (
                   <div className="space-y-4">
-                    <Skeleton className="h-16 w-full" />
-                    <Skeleton className="h-16 w-full" />
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-20 w-full" />
                   </div>
                 )}
                 {classes && classes.length > 0 ? (
                   <div className="space-y-4">
                     {classes.map(c => (
-                       <div key={c.id} className="rounded-lg border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                       <div key={c.id} className="rounded-lg border bg-card text-card-foreground shadow-sm p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                           <div>
                             <h3 className="font-semibold">{c.subject} ({c.courseCode})</h3>
                             <p className="text-sm text-muted-foreground">{c.dayOfWeek}, {c.startTime} - {c.endTime}</p>
