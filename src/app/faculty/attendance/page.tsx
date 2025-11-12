@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode.react';
 import {
@@ -7,7 +7,6 @@ import {
   useUser,
   useCollection,
   setDocumentNonBlocking,
-  deleteDocumentNonBlocking,
 } from '@/firebase';
 import {
   collection,
@@ -46,13 +45,6 @@ interface Geofence {
   radius: number;
 }
 
-interface Class {
-    id: string;
-    subject: string;
-    courseCode: string;
-    facultyId: string;
-}
-
 export default function AttendanceManagementPage() {
   const router = useRouter();
   const firestore = useFirestore();
@@ -62,12 +54,11 @@ export default function AttendanceManagementPage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessionSubmitted, setSessionSubmitted] = useState(false);
   const [selectedGeofence, setSelectedGeofence] = useState<Geofence | null>(null);
-  const [selectedClass, setSelectedClass] = useState<Class | null>(null);
-
 
   // Fetch student roster for the class (placeholder, should be dynamic)
   const usersQuery = useMemo(() => {
     if (!firestore) return null;
+    // In a real app, you'd filter students by class enrollment. For now, we get all students.
     return query(collection(firestore, 'users'), where('role', '==', 'student'));
   }, [firestore]);
   const { data: studentRoster, isLoading: isRosterLoading } =
@@ -80,13 +71,6 @@ export default function AttendanceManagementPage() {
   );
   const { data: geofences, isLoading: isGeofenceLoading } =
     useCollection<Geofence>(geofencesQuery);
-
-   // Fetch faculty's classes
-  const classesQuery = useMemo(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, 'classes'), where('facultyId', '==', user.uid));
-  }, [firestore, user]);
-  const { data: classes, isLoading: areClassesLoading } = useCollection<Class>(classesQuery);
 
   // Listen to attendance records for the current session
   const attendanceQuery = useMemo(() => {
@@ -103,7 +87,7 @@ export default function AttendanceManagementPage() {
   }, [attendanceRecords]);
 
   const generateQrCode = async () => {
-    if (!user || !selectedGeofence || !selectedClass) return;
+    if (!user || !selectedGeofence) return;
 
     const sessionDocRef = doc(collection(firestore, 'classSessions'));
     const newSessionId = sessionDocRef.id;
@@ -116,8 +100,7 @@ export default function AttendanceManagementPage() {
       sessionId: newSessionId,
       facultyId: user.uid,
       facultyName: user.displayName || 'Faculty',
-      subject: selectedClass.subject,
-      courseCode: selectedClass.courseCode,
+      locationName: selectedGeofence.name,
       latitude: selectedGeofence.latitude,
       longitude: selectedGeofence.longitude,
       radius: selectedGeofence.radius,
@@ -184,13 +167,8 @@ export default function AttendanceManagementPage() {
     const geofence = geofences?.find(g => g.id === geofenceId);
     setSelectedGeofence(geofence || null);
   }
-  
-  const handleClassSelect = (classId: string) => {
-    const cls = classes?.find(c => c.id === classId);
-    setSelectedClass(cls || null);
-  }
 
-  const isLoading = isGeofenceLoading || isRosterLoading || areClassesLoading;
+  const isLoading = isGeofenceLoading || isRosterLoading;
 
   if (isLoading) {
     return (
@@ -241,7 +219,7 @@ export default function AttendanceManagementPage() {
         Back to Dashboard
       </Button>
       <h1 className="text-2xl font-bold mb-4">
-        {qrData ? `${selectedClass?.subject} - Session Live` : 'Create New Attendance Session'}
+        {qrData ? `${selectedGeofence?.name} - Session Live` : 'Create New Attendance Session'}
       </h1>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-1">
@@ -307,20 +285,6 @@ export default function AttendanceManagementPage() {
                 </div>
               ) : (
                 <div className="w-full max-w-sm space-y-4">
-                   <div className="space-y-2 text-left">
-                    <Label htmlFor="class-selection">Class</Label>
-                    <Select onValueChange={handleClassSelect}>
-                        <SelectTrigger id="class-selection">
-                            <SelectValue placeholder="Select a class" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {classes?.map(c => (
-                                <SelectItem key={c.id} value={c.id}>{c.subject} ({c.courseCode})</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                  </div>
-
                   <div className="space-y-2 text-left">
                     <Label htmlFor="location">Classroom Location</Label>
                     <Select onValueChange={handleGeofenceSelect}>
@@ -336,7 +300,7 @@ export default function AttendanceManagementPage() {
                   </div>
                   <Button
                     onClick={generateQrCode}
-                    disabled={isLoading || !selectedGeofence || !selectedClass}
+                    disabled={isLoading || !selectedGeofence}
                     className="w-full"
                   >
                     {isLoading

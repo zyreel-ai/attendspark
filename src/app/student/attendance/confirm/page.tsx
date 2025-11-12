@@ -128,8 +128,7 @@ export default function ConfirmAttendancePage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="rounded-md border p-4">
-            <p><span className="font-semibold">Subject:</span> {qrData.subject}</p>
-            <p><span className="font-semibold">Course:</span> {qrData.courseCode}</p>
+            <p><span className="font-semibold">Location:</span> {qrData.locationName}</p>
             <p><span className="font-semibold">Faculty:</span> {qrData.facultyName}</p>
           </div>
           {locationError && <p className="text-sm text-red-500">{locationError}</p>}

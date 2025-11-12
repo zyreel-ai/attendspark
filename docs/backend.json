@@ -27,17 +27,6 @@
       },
       "required": ["id", "name", "email", "role"]
     },
-     "Class": {
-      "title": "Class",
-      "type": "object",
-      "description": "Represents a class taught by a faculty member.",
-      "properties": {
-        "subject": { "type": "string" },
-        "courseCode": { "type": "string" },
-        "facultyId": { "type": "string" }
-      },
-      "required": ["subject", "courseCode", "facultyId"]
-    },
     "ClassSession": {
       "title": "Class Session",
       "type": "object",
@@ -45,8 +34,7 @@
       "properties": {
         "sessionId": { "type": "string" },
         "facultyId": { "type": "string" },
-        "subject": { "type": "string" },
-        "courseCode": { "type": "string" },
+        "locationName": { "type": "string" },
         "facultyName": { "type": "string" },
         "latitude": { "type": "number" },
         "longitude": { "type": "number" },
@@ -54,7 +42,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "expiresAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["sessionId", "facultyId", "subject", "facultyName", "latitude", "longitude", "radius", "createdAt", "expiresAt"]
+      "required": ["sessionId", "facultyId", "locationName", "facultyName", "latitude", "longitude", "radius", "createdAt", "expiresAt"]
     },
     "AttendanceRecord": {
       "title": "Attendance Record",
@@ -94,10 +82,6 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/User" },
       "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
-    },
-     "/classes/{classId}": {
-      "schema": { "$ref": "#/entities/Class" },
-      "description": "Stores class details created by faculty."
     },
     "/attendance/{recordId}": {
       "schema": { "$ref": "#/entities/AttendanceRecord"},

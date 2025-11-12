@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { PlusCircle, BookOpen } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 
 export default function FacultyDashboard() {
   const auth = useAuth();
@@ -55,23 +55,9 @@ export default function FacultyDashboard() {
                 <PlusCircle className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <CardDescription>Start a new attendance session for any class.</CardDescription>
+              <CardDescription>Start a new attendance session.</CardDescription>
                 <Link href="/faculty/attendance" passHref>
                   <Button className="mt-4 w-full">Start New Session</Button>
-                </Link>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle>Manage Classes</CardTitle>
-              <BookOpen className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-             <CardContent>
-               <CardDescription>
-                Add, edit, or remove your class listings.
-              </CardDescription>
-               <Link href="/faculty/classes" passHref>
-                  <Button className="mt-4 w-full">Manage Classes</Button>
                 </Link>
             </CardContent>
           </Card>
