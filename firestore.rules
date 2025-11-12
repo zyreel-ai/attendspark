@@ -12,7 +12,7 @@ service cloud.firestore {
       // A user can read or update their own document.
       allow read, update: if request.auth != null && (getUserRole(request.auth.uid) == 'admin' || request.auth.uid == userId);
       // Allow any authenticated user to list all users.
-      allow list: if request.auth != null && getUserRole(request.auth.uid) == 'admin';
+      allow list: if request.auth != null;
       
       // Allow user creation if the UID in the document matches the authenticated user's UID.
       // This covers both email/password and social provider sign-ups.
