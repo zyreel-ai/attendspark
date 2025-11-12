@@ -195,7 +195,6 @@ function MarkAttendanceSkeleton() {
             <Skeleton className="h-8 w-48" />
           </CardHeader>
           <CardContent className="space-y-4">
-            <Skeleton className="h-6 w-full" />
             <Skeleton className="h-10 w-full" />
           </CardContent>
         </Card>
