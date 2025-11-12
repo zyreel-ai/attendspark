@@ -43,6 +43,14 @@ export default function FacultyLoginPage() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!auth || !firestore) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Firebase not initialized. Please try again later.",
+        });
+        return;
+    }
     try {
       const userCredential = await signInWithEmailAndPassword(
         auth,
@@ -56,12 +64,12 @@ export default function FacultyLoginPage() {
         const userDocSnap = await getDoc(userDocRef);
 
         const userData = userDocSnap.data();
-        if (userDocSnap.exists() && (userData?.role === 'faculty' || userData?.role === 'fee-management')) {
+        if (userDocSnap.exists() && userData?.role === 'faculty') {
           toast({
             title: 'Login Successful',
             description: 'Redirecting to your dashboard...',
           });
-          router.push(`/${userData.role}/dashboard`);
+          router.push(`/faculty/dashboard`);
         } else {
           await auth.signOut();
           toast({
@@ -88,7 +96,7 @@ export default function FacultyLoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">Faculty & Fee Management Login</CardTitle>
+          <CardTitle className="text-2xl">Faculty Login</CardTitle>
           <CardDescription>Enter your credentials to access the faculty dashboard.</CardDescription>
         </CardHeader>
         <CardContent>

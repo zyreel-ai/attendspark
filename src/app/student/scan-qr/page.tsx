@@ -48,7 +48,10 @@ export default function ScanQrPage() {
                       <p className="font-semibold">{log.subjectName}</p>
                       <p className="text-sm text-muted-foreground">{new Date(log.date).toLocaleDateString()}</p>
                     </div>
-                    <span className={`px-2 py-1 text-xs rounded-full ${log.status === 'Present' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                    <span 
+                        data-status={log.status}
+                        className="px-2 py-1 text-xs rounded-full data-[status=Present]:bg-green-100 data-[status=Present]:text-green-800 data-[status=Absent]:bg-red-100 data-[status=Absent]:text-red-800"
+                    >
                       {log.status}
                     </span>
                   </div>

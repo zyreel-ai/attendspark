@@ -62,7 +62,7 @@ export default function AdminSignupPage() {
   });
 
   async function onSendOtp(values: z.infer<typeof formSchema>) {
-    if (!auth) return;
+    if (!auth || !firestore) return;
     try {
         const usersRef = collection(firestore, "users");
         const q = query(usersRef, where("phone", "==", values.phone));
@@ -104,23 +104,26 @@ export default function AdminSignupPage() {
         });
         return;
     }
+    if (!firestore) return;
     try {
-        const usersRef = collection(firestore, "users");
-        const q = query(usersRef, where("phone", "==", values.phone));
-        const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-            toast({
-                variant: 'destructive',
-                title: 'Registration Failed',
-                description: 'An account with this phone number already exists.',
-            });
-            return;
-        }
-
         const userCredential = await confirmationResult.confirm(values.otp);
         const user = userCredential.user;
 
         if (user) {
+            // Re-check just in case another registration happened simultaneously
+            const usersRef = collection(firestore, "users");
+            const q = query(usersRef, where("phone", "==", values.phone));
+            const querySnapshot = await getDocs(q);
+            if (!querySnapshot.empty) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Registration Failed',
+                    description: 'An account with this phone number already exists.',
+                });
+                await user.delete(); // Clean up the created auth user
+                return;
+            }
+
             await createUserProfile(firestore, user.uid, {
                 name: values.name,
                 email: values.email,
