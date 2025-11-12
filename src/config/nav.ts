@@ -23,7 +23,7 @@ export interface NavItem {
       title: "Scanner",
       href: "/student/scan-qr",
       icon: QrCode,
-      matchPaths: ["/student/scan-qr", "/student/confirm-attendance", "/student/attendance-status"],
+      matchPaths: ["/student/scan-qr", "/student/scan-qr/confirm-attendance", "/student/scan-qr/status"],
     },
     {
       title: "Chats",
