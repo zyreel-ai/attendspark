@@ -53,6 +53,31 @@ export function useUser(): UseUserResult {
   } = useDoc<UserProfile>(userProfileRef);
 
   const combinedUser = useMemo((): CombinedUser | null => {
+    // If auth is still loading, we can't proceed.
+    if (isAuthLoading) {
+      return null;
+    }
+    
+    // If there's no authenticated user, there's no combined user.
+    if (!authUser) {
+      return null;
+    }
+
+    // If we have an auth user, but the profile is still loading,
+    // we can create a partial user object to avoid UI flicker.
+    // The dashboard layout will still wait for isUserLoading to be false.
+    if (isProfileLoading) {
+       return {
+        id: authUser.uid,
+        isAnonymous: authUser.isAnonymous,
+        name: authUser.displayName || 'Loading...',
+        email: authUser.email || '',
+        role: 'student', // Default or placeholder role
+        createdAt: new Date(),
+        ...userProfile, // This will be undefined, but it's for structure
+      } as CombinedUser;
+    }
+    
     // If we have an authenticated user and their profile has loaded, combine them.
     if (authUser && userProfile) {
       const baseUser = {
@@ -71,12 +96,6 @@ export function useUser(): UseUserResult {
       } as CombinedUser;
     }
     
-    // If auth is still loading, or if the profile is loading for an authenticated user,
-    // we are not ready. Return null to indicate a loading state.
-    if (isAuthLoading || (authUser && isProfileLoading)) {
-      return null;
-    }
-
     // If there is no authenticated user, or if the profile failed to load, return null.
     return null;
 
