@@ -6,6 +6,7 @@ import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/firebase/auth/use-user';
+import { useEffect } from 'react';
 
 export default function DashboardLayout({
   children,
@@ -26,7 +27,7 @@ export default function DashboardLayout({
         title: 'Logged Out',
         description: 'You have been successfully logged out.',
       });
-      router.push('/login');
+      router.push('/'); // Redirect to homepage after logout
     } catch (error) {
       console.error('Logout failed:', error);
       toast({
@@ -37,24 +38,30 @@ export default function DashboardLayout({
     }
   };
 
-  if (isUserLoading) {
+  useEffect(() => {
+    if (!isUserLoading) {
+      if (!user) {
+        // If not loading and no user, redirect to login
+        router.push('/');
+      } else if (!allowedRoles.includes(user.role)) {
+        // If user's role is not allowed, sign out and redirect
+        toast({
+            variant: 'destructive',
+            title: 'Authorization Failed',
+            description: 'You are not authorized to access this page.',
+        });
+        signOut(auth).then(() => {
+            router.push('/');
+        });
+      }
+    }
+  }, [user, isUserLoading, allowedRoles, router, auth, toast]);
+
+  if (isUserLoading || !user || !allowedRoles.includes(user.role)) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        Loading...
+        <p>Loading & Checking Permissions...</p>
       </div>
-    );
-  }
-
-  if (!user || !allowedRoles.includes(user.role)) {
-    // Maybe redirect to a "not authorized" page or back to login
-    // For now, just show a message.
-     if (!isUserLoading) {
-        router.push('/login');
-     }
-    return (
-        <div className="flex min-h-screen items-center justify-center">
-            Checking permissions...
-        </div>
     );
   }
 
