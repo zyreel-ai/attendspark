@@ -2,7 +2,6 @@
 
 import {
   doc,
-  setDoc,
   serverTimestamp,
   type Firestore,
 } from 'firebase/firestore';
@@ -15,6 +14,8 @@ type UserProfileData = {
   role: UserRole;
   department?: string;
   phone?: string;
+  enrollment?: string;
+  year?: string;
 };
 
 /**

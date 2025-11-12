@@ -16,6 +16,8 @@ export interface UserProfile {
   phone?: string;
   createdAt: Timestamp | Date; // Allow both for flexibility
   profilePictureUrl?: string; // Add profile picture URL
+  enrollment?: string;
+  year?: string;
 }
 
 // This combines Firebase Auth user data with the Firestore profile data.
