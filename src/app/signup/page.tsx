@@ -33,6 +33,7 @@ const formSchema = z
   .object({
     name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
     email: z.string().email({ message: 'Invalid email address.' }),
+    phone: z.string().optional(),
     password: z
       .string()
       .min(6, { message: 'Password must be at least 6 characters.' }),
@@ -60,6 +61,7 @@ export default function SignupPage() {
       confirmPassword: '',
       role: 'student',
       department: '',
+      phone: '',
     },
   });
 
@@ -80,6 +82,7 @@ export default function SignupPage() {
           email: values.email,
           role: values.role as 'student' | 'faculty' | 'admin' | 'hod',
           department: values.department,
+          phone: values.phone,
         });
 
         toast({
@@ -135,6 +138,23 @@ export default function SignupPage() {
                         placeholder="you@example.com"
                         {...field}
                         type="email"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Phone Number (Optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="9876543210"
+                        {...field}
+                        type="tel"
                       />
                     </FormControl>
                     <FormMessage />
@@ -203,7 +223,7 @@ export default function SignupPage() {
                 )}
               />
 
-              {(role === 'faculty' || role === 'hod') && (
+              {(role === 'faculty' || role === 'hod' || role === 'student') && (
                 <FormField
                   control={form.control}
                   name="department"
@@ -211,7 +231,7 @@ export default function SignupPage() {
                     <FormItem>
                       <FormLabel>Department</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., Computer Science" {...field} />
+                        <Input placeholder="e.g., CSE" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

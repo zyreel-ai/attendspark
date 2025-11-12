@@ -13,6 +13,7 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   department?: string;
+  phone?: string;
   createdAt: Timestamp; 
 }
 

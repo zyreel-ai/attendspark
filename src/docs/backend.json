@@ -4,45 +4,37 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the NoteShare application.",
+      "description": "Represents a user of the application.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the User entity."
+          "description": "Unique identifier for the User entity, corresponding to the Firebase Auth UID."
         },
         "name": {
           "type": "string",
-          "description": "User's full name."
+          "description": "The user's full name."
         },
         "email": {
           "type": "string",
-          "description": "User's email address.",
+          "description": "The user's email address.",
           "format": "email"
         },
-        "photoURL": {
-            "type": "string",
-            "format": "uri",
-            "description": "URL of the user's profile picture."
-        },
-        "bio": {
-            "type": "string",
-            "description": "A short biography of the user."
-        },
-        "college": {
-            "type": "string",
-            "description": "The college or university the user attends."
-        },
-        "studyField": {
-            "type": "string",
-            "description": "The user's primary field of study (e.g., Computer Science)."
-        },
-        "course": {
-            "type": "string",
-            "description": "The specific course or program the user is enrolled in."
-        },
-        "joinedDate": {
+        "phone": {
           "type": "string",
-          "description": "Date when the user joined the application.",
+          "description": "The user's phone number (optional)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "faculty", "admin", "hod"],
+          "description": "The role of the user within the application."
+        },
+        "department": {
+          "type": "string",
+          "description": "The department the user belongs to (optional)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the user profile was created.",
           "format": "date-time"
         }
       },
@@ -50,170 +42,9 @@
         "id",
         "name",
         "email",
-        "joinedDate"
+        "role",
+        "createdAt"
       ]
-    },
-    "Note": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Note",
-      "type": "object",
-      "description": "Represents a note uploaded by a user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Note entity."
-        },
-        "title": {
-          "type": "string",
-          "description": "Title of the note."
-        },
-        "uploaderId": {
-          "type": "string",
-          "description": "Reference to the User who uploaded the note."
-        },
-        "uploaderName": {
-            "type": "string",
-            "description": "Name of the user who uploaded the note."
-        },
-        "uploaderAvatar": {
-            "type": "string",
-            "description": "Avatar URL of the user who uploaded the note."
-        },
-        "subjectName": {
-          "type": "string",
-          "description": "Name of the subject the note belongs to."
-        },
-        "semester": {
-          "type": "number",
-          "description": "Semester the note is associated with."
-        },
-        "description": {
-          "type": "string",
-          "description": "Short description of the note."
-        },
-        "fileUrl": {
-          "type": "string",
-          "description": "URL of the note file (PDF, image, etc.).",
-          "format": "uri"
-        },
-        "thumbnailUrl": {
-          "type": "string",
-          "description": "URL of the note thumbnail image.",
-          "format": "uri"
-        },
-        "thumbnailImageHint": {
-          "type": "string",
-          "description": "AI hint for the thumbnail image."
-        },
-        "uploadDate": {
-          "type": "string",
-          "description": "Date when the note was uploaded.",
-          "format": "date-time"
-        },
-        "downloadCount": {
-          "type": "number",
-          "description": "Number of times the note has been downloaded."
-        },
-        "viewCount": {
-          "type": "number",
-          "description": "Number of times the note has been viewed."
-        },
-        "status": {
-          "type": "string",
-          "enum": ["published", "draft"],
-          "description": "The visibility status of the note."
-        }
-      },
-      "required": [
-        "id",
-        "title",
-        "uploaderId",
-        "uploaderName",
-        "subjectName",
-        "semester",
-        "description",
-        "fileUrl",
-        "thumbnailUrl",
-        "uploadDate",
-        "downloadCount",
-        "viewCount",
-        "status"
-      ]
-    },
-    "FavoriteNote": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "FavoriteNote",
-      "type": "object",
-      "description": "Represents a note saved as a favorite by a user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the FavoriteNote entity."
-        },
-        "noteId": {
-          "type": "string",
-          "description": "Reference to the Note that was saved as a favorite."
-        },
-        "title": {
-          "type": "string",
-          "description": "Title of the saved note (denormalized)."
-        },
-        "subjectName": {
-          "type": "string",
-          "description": "Subject of the saved note (denormalized)."
-        },
-        "thumbnailUrl": {
-          "type": "string",
-          "description": "Thumbnail URL of the saved note (denormalized)."
-        },
-        "saveDate": {
-          "type": "string",
-          "description": "Date when the note was saved as a favorite.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "noteId",
-        "saveDate",
-        "title",
-        "subjectName",
-        "thumbnailUrl"
-      ]
-    },
-    "Comment": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Comment",
-      "type": "object",
-      "description": "Represents a comment made by a user on a note.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Comment."
-        },
-        "text": {
-          "type": "string",
-          "description": "The content of the comment."
-        },
-        "authorId": {
-          "type": "string",
-          "description": "The ID of the user who wrote the comment."
-        },
-        "authorName": {
-          "type": "string",
-          "description": "The name of the user who wrote the comment."
-        },
-        "authorAvatar": {
-          "type": "string",
-          "description": "The avatar URL of the user who wrote the comment."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "The timestamp when the comment was created.",
-          "format": "date-time"
-        }
-      },
-      "required": ["id", "text", "authorId", "authorName", "createdAt"]
     }
   },
   "auth": {
@@ -223,7 +54,7 @@
     ]
   },
   "firestore": {
-    "structure": [
+     "structure": [
       {
         "path": "/users/{userId}",
         "definition": {
@@ -232,36 +63,6 @@
             "$ref": "#/entities/User"
           },
           "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
-        }
-      },
-      {
-        "path": "/notes/{noteId}",
-        "definition": {
-          "entityName": "Note",
-          "schema": {
-            "$ref": "#/entities/Note"
-          },
-          "description": "Stores all notes from all users for easy querying on the dashboard."
-        }
-      },
-      {
-        "path": "/notes/{noteId}/comments/{commentId}",
-        "definition": {
-          "entityName": "Comment",
-          "schema": {
-            "$ref": "#/entities/Comment"
-          },
-          "description": "Stores comments for a specific note."
-        }
-      },
-      {
-        "path": "/users/{userId}/favoriteNotes/{favoriteNoteId}",
-        "definition": {
-          "entityName": "FavoriteNote",
-          "schema": {
-            "$ref": "#/entities/FavoriteNote"
-          },
-          "description": "Stores notes saved as favorites by users."
         }
       }
     ]

@@ -14,6 +14,7 @@ type UserProfileData = {
   email: string;
   role: UserRole;
   department?: string;
+  phone?: string;
 };
 
 /**
