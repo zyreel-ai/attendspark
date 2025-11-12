@@ -90,17 +90,6 @@ export default function GeofencingHub() {
     setNewZoneRadius(geofence.radius);
     setNewZonePosition({ lat: geofence.latitude, lng: geofence.longitude });
   };
-  
-  const handleDeleteZone = (id: string) => {
-    if (confirm('Are you sure you want to delete this zone?')) {
-        const docRef = doc(firestore, 'geofences', id);
-        deleteDocumentNonBlocking(docRef);
-        if (selectedGeofence?.id === id) {
-            setSelectedGeofence(null);
-            setNewZoneName('');
-        }
-    }
-  }
 
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   if (!apiKey) {
@@ -169,9 +158,6 @@ export default function GeofencingHub() {
                                     <p>{g.name}</p>
                                     <p className="text-xs text-muted-foreground">Radius: {g.radius}m</p>
                                 </button>
-                                <Button variant="ghost" size="icon" onClick={() => handleDeleteZone(g.id)}>
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
                             </div>
                         ))}
                     </div>
