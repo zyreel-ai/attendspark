@@ -51,36 +51,6 @@ const MOCK_DATA = {
     }
 };
 
-
-// Animated Welcome Text Component
-function AnimatedWelcome() {
-  const greetings = ["Welcome,", "Hello,", "¡Hola,", "Bonjour,", "Namaste,"];
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setIndex((prevIndex) => (prevIndex + 1) % greetings.length);
-    }, 2000); // Change text every 2 seconds
-    return () => clearInterval(interval);
-  }, [greetings.length]);
-
-  return (
-    <div className="relative inline-block h-8 w-28">
-      {greetings.map((greeting, i) => (
-        <span
-          key={i}
-          className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${
-            i === index ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          {greeting}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-
 export default function StudentDashboard() {
   const { user, isUserLoading } = useUser();
   const [currentClassIndex, setCurrentClassIndex] = useState(0);
@@ -139,8 +109,8 @@ export default function StudentDashboard() {
         {/* Welcome Card */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center">
-              <AnimatedWelcome /> {user.name}!
+            <CardTitle>
+              Welcome, {user.name}!
             </CardTitle>
             <div className="flex justify-between items-center text-sm text-muted-foreground">
               <span>{currentTime.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
