@@ -188,11 +188,6 @@ export default function StudentDashboard() {
             <Card>
                 <CardHeader>
                 <CardTitle>My Assignments</CardTitle>
-                <CardDescription>
-                    {MOCK_DATA.academics.pendingAssignments > 0
-                    ? `You have ${MOCK_DATA.academics.pendingAssignments} pending assignments.`
-                    : 'No pending assignments. Great job!'}
-                </CardDescription>
                 </CardHeader>
                 <CardContent>
                 <Link href="/student/assignments" passHref>
@@ -205,11 +200,6 @@ export default function StudentDashboard() {
             <Card>
                 <CardHeader>
                 <CardTitle>My Fee Status</CardTitle>
-                <CardDescription>
-                    {MOCK_DATA.financial.dueAmount > 0
-                    ? `Next due on ${MOCK_DATA.financial.nextDueDate}`
-                    : 'All fees are cleared.'}
-                </CardDescription>
                 </CardHeader>
                 <CardContent>
                 <Link href="/student/fee-status" passHref>
@@ -284,8 +274,7 @@ function DashboardLoadingSkeleton() {
                     <Card>
                          <CardHeader>
                             <Skeleton className="h-6 w-1/2" />
-                            <Skeleton className="h-4 w-3/4" />
-                        </CardHeader>
+                         </CardHeader>
                         <CardContent>
                             <Skeleton className="h-10 w-full" />
                         </CardContent>
