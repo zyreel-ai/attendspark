@@ -9,10 +9,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
-  getCurrentOrNextClassForRole,
-  studentKoppulaAnjanData,
-} from '@/lib/profile-data';
-import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
@@ -29,15 +25,46 @@ import {
 } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState }from 'react';
+import { useUser, type UserProfile } from '@/firebase/auth/use-user';
+import { Skeleton } from '@/components/ui/skeleton';
+
+// A mock schedule, in a real app this would likely come from Firestore
+const schedule = [
+    // Monday
+    { day: "Monday", time: "09:30 - 10:30", subjectName: "Data Structures", subjectCode: "CS301", facultyName: "Dr. S. Verma", location: "B-201" },
+    { day: "Monday", time: "10:30 - 11:30", subjectName: "Mathematics III", subjectCode: "MA302", facultyName: "Prof. R. Gupta", location: "A-105" },
+    // Tuesday
+    { day: "Tuesday", time: "09:30 - 10:30", subjectName: "Digital Circuits", subjectCode: "EC303", facultyName: "Dr. P. Sharma", location: "C-302" },
+    { day: "Tuesday", time: "11:30 - 12:30", subjectName: "Algorithms", subjectCode: "CS304", facultyName: "Dr. A. Khan", location: "B-202" },
+    // ... add more for other days
+    { day: "Wednesday", time: "09:30 - 10:30", subjectName: "Data Structures", subjectCode: "CS301", facultyName: "Dr. S. Verma", location: "B-201" },
+];
+
+// Mock data to be replaced by Firestore
+const mockStudentData = {
+    academics: {
+      overallAttendancePercentage: 72,
+      pendingAssignments: 3,
+      subjects: [
+        { subjectCode: "CS301", subjectName: "Data Structures", attendance: 80 },
+        { subjectCode: "MA302", subjectName: "Mathematics III", attendance: 65 },
+        { subjectCode: "EC303", subjectName: "Digital Circuits", attendance: 75 },
+        { subjectCode: "CS304", subjectName: "Algorithms", attendance: 90 },
+      ],
+    },
+    financial: {
+      dueAmount: 5000,
+      nextDueDate: "2024-08-15"
+    },
+};
+
 
 export default function StudentDashboard() {
-  const studentData = studentKoppulaAnjanData;
+  const { user, isUserLoading } = useUser();
   const [currentClassIndex, setCurrentClassIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(new Date());
 
-  const { currentClass, nextClass } = getCurrentOrNextClassForRole('student');
-
-  const todaysClasses = studentData.schedule.filter(
+  const todaysClasses = schedule.filter(
     (s) => s.day === new Date().toLocaleDateString('en-US', { weekday: 'long' })
   );
 
@@ -58,6 +85,17 @@ export default function StudentDashboard() {
   
   const displayedClass = todaysClasses[currentClassIndex] || null;
 
+  // This should be replaced with real data from the user profile
+  const studentData = {
+      ...user,
+      ...mockStudentData
+  }
+
+
+  if (isUserLoading || !user) {
+      return <DashboardLoadingSkeleton />;
+  }
+  
   const attendanceData = [
     { name: 'Present', value: studentData.academics.overallAttendancePercentage },
     { name: 'Absent', value: 100 - studentData.academics.overallAttendancePercentage },
@@ -70,7 +108,7 @@ export default function StudentDashboard() {
         {/* Welcome Card */}
         <Card>
           <CardHeader>
-            <CardTitle>Welcome, {studentData.personal.name}!</CardTitle>
+            <CardTitle>Welcome, {studentData.name}!</CardTitle>
             <div className="flex justify-between items-center text-sm text-muted-foreground">
               <span>{currentTime.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
               <span className="font-mono">{currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
@@ -209,5 +247,56 @@ function QuickAccessButton({ href, icon: Icon, label }: { href: string; icon: Re
                 <span className="text-sm font-medium">{label}</span>
             </Card>
         </Link>
+    )
+}
+
+function DashboardLoadingSkeleton() {
+    return (
+         <DashboardLayout allowedRoles={['student']}>
+            <div className="space-y-6">
+                <Card>
+                    <CardHeader>
+                        <Skeleton className="h-8 w-1/2" />
+                        <Skeleton className="h-4 w-3/4" />
+                    </CardHeader>
+                    <CardContent>
+                        <Skeleton className="h-4 w-full" />
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <Skeleton className="h-6 w-1/3" />
+                         <Skeleton className="h-4 w-1/2" />
+                    </CardHeader>
+                    <CardContent className="flex flex-col items-center space-y-4">
+                        <Skeleton className="h-20 w-full" />
+                        <div className="flex justify-between w-full">
+                            <Skeleton className="h-10 w-10" />
+                            <Skeleton className="h-10 w-24" />
+                            <Skeleton className="h-10 w-10" />
+                        </div>
+                    </CardContent>
+                </Card>
+                <div className="grid gap-6 md:grid-cols-2">
+                    <Card>
+                        <CardHeader>
+                            <Skeleton className="h-6 w-1/2" />
+                        </CardHeader>
+                        <CardContent className="h-48 flex items-center justify-center">
+                            <Skeleton className="h-32 w-32 rounded-full" />
+                        </CardContent>
+                    </Card>
+                    <Card>
+                         <CardHeader>
+                            <Skeleton className="h-6 w-1/2" />
+                            <Skeleton className="h-4 w-3/4" />
+                        </CardHeader>
+                        <CardContent>
+                            <Skeleton className="h-10 w-full" />
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+         </DashboardLayout>
     )
 }

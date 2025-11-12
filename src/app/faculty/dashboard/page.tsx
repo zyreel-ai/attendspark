@@ -25,7 +25,7 @@ export default function FacultyDashboard() {
   ];
 
   return (
-    <DashboardLayout allowedRoles={['faculty', 'fee-management']}>
+    <DashboardLayout allowedRoles={['faculty']}>
       <h2 className="text-2xl font-semibold">Faculty Features</h2>
       <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {features.map((feature) => (
