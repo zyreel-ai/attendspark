@@ -21,6 +21,15 @@ service cloud.firestore {
       // Only admins can delete users.
       allow delete: if request.auth != null && getUserRole(request.auth.uid) == 'admin';
     }
+    
+    match /classes/{classId} {
+      // Only faculty can create classes
+      allow create: if request.auth != null && getUserRole(request.auth.uid) == 'faculty' && request.resource.data.facultyId == request.auth.uid;
+      // Only the faculty who owns the class can read or delete it. Admins can read any.
+      allow read, list, delete: if request.auth != null && (request.auth.uid == resource.data.facultyId || getUserRole(request.auth.uid) == 'admin');
+      // Prevent updates for now to keep it simple
+      allow update: if false;
+    }
 
     match /attendance/{recordId} {
       // Allow a student to create their own attendance record.

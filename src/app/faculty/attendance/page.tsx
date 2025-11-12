@@ -1,13 +1,13 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode.react';
 import {
   useFirestore,
   useUser,
   useCollection,
-  addDocumentNonBlocking,
   setDocumentNonBlocking,
+  deleteDocumentNonBlocking,
 } from '@/firebase';
 import {
   collection,
@@ -36,7 +36,6 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 interface Geofence {
@@ -45,6 +44,13 @@ interface Geofence {
   latitude: number;
   longitude: number;
   radius: number;
+}
+
+interface Class {
+    id: string;
+    subject: string;
+    courseCode: string;
+    facultyId: string;
 }
 
 export default function AttendanceManagementPage() {
@@ -56,8 +62,8 @@ export default function AttendanceManagementPage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessionSubmitted, setSessionSubmitted] = useState(false);
   const [selectedGeofence, setSelectedGeofence] = useState<Geofence | null>(null);
-  const [subject, setSubject] = useState('');
-  const [courseCode, setCourseCode] = useState('');
+  const [selectedClass, setSelectedClass] = useState<Class | null>(null);
+
 
   // Fetch student roster for the class (placeholder, should be dynamic)
   const usersQuery = useMemo(() => {
@@ -75,6 +81,13 @@ export default function AttendanceManagementPage() {
   const { data: geofences, isLoading: isGeofenceLoading } =
     useCollection<Geofence>(geofencesQuery);
 
+   // Fetch faculty's classes
+  const classesQuery = useMemo(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'classes'), where('facultyId', '==', user.uid));
+  }, [firestore, user]);
+  const { data: classes, isLoading: areClassesLoading } = useCollection<Class>(classesQuery);
+
   // Listen to attendance records for the current session
   const attendanceQuery = useMemo(() => {
     if (!firestore || !sessionId) return null;
@@ -90,7 +103,7 @@ export default function AttendanceManagementPage() {
   }, [attendanceRecords]);
 
   const generateQrCode = async () => {
-    if (!user || !selectedGeofence || !subject || !courseCode) return;
+    if (!user || !selectedGeofence || !selectedClass) return;
 
     const sessionDocRef = doc(collection(firestore, 'classSessions'));
     const newSessionId = sessionDocRef.id;
@@ -103,8 +116,8 @@ export default function AttendanceManagementPage() {
       sessionId: newSessionId,
       facultyId: user.uid,
       facultyName: user.displayName || 'Faculty',
-      subject: subject,
-      courseCode: courseCode,
+      subject: selectedClass.subject,
+      courseCode: selectedClass.courseCode,
       latitude: selectedGeofence.latitude,
       longitude: selectedGeofence.longitude,
       radius: selectedGeofence.radius,
@@ -115,14 +128,17 @@ export default function AttendanceManagementPage() {
     setQrData(JSON.stringify(sessionData));
 
     // Use setDocumentNonBlocking to create the document with a specific ID
-    setDocumentNonBlocking(sessionDocRef, sessionData, { merge: false });
+    setDocumentNonBlocking(sessionDocRef, sessionData);
   };
 
   const handleManualMark = (studentId: string, isPresent: boolean) => {
     if (!sessionId || !user) return;
-
+    
+    // This part is simplified. In a real app, you'd want to handle finding the correct document to delete.
+    // For now, we only handle adding.
     if (isPresent) {
-      addDocumentNonBlocking(collection(firestore, 'attendance'), {
+       const docRef = doc(collection(firestore, 'attendance'));
+       setDocumentNonBlocking(docRef, {
         studentId: studentId,
         sessionId: sessionId,
         markedAt: serverTimestamp(),
@@ -130,9 +146,7 @@ export default function AttendanceManagementPage() {
         markedBy: user.uid, // To log it was a manual mark
       });
     } else {
-      // Deleting a record is complex (finding the specific doc to delete)
-      // and often not desired. This is left as a placeholder.
-      console.warn('Manual un-marking not implemented in this demo.');
+       console.warn('Manual un-marking not implemented in this demo. It requires finding the specific record to delete.');
     }
   };
 
@@ -170,8 +184,13 @@ export default function AttendanceManagementPage() {
     const geofence = geofences?.find(g => g.id === geofenceId);
     setSelectedGeofence(geofence || null);
   }
+  
+  const handleClassSelect = (classId: string) => {
+    const cls = classes?.find(c => c.id === classId);
+    setSelectedClass(cls || null);
+  }
 
-  const isLoading = isGeofenceLoading || isRosterLoading;
+  const isLoading = isGeofenceLoading || isRosterLoading || areClassesLoading;
 
   if (isLoading) {
     return (
@@ -222,7 +241,7 @@ export default function AttendanceManagementPage() {
         Back to Dashboard
       </Button>
       <h1 className="text-2xl font-bold mb-4">
-        {qrData ? `${subject} - Session Live` : 'Create New Attendance Session'}
+        {qrData ? `${selectedClass?.subject} - Session Live` : 'Create New Attendance Session'}
       </h1>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-1">
@@ -289,13 +308,19 @@ export default function AttendanceManagementPage() {
               ) : (
                 <div className="w-full max-w-sm space-y-4">
                    <div className="space-y-2 text-left">
-                    <Label htmlFor="subject">Subject Name</Label>
-                    <Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="e.g., Data Structures" />
+                    <Label htmlFor="class-selection">Class</Label>
+                    <Select onValueChange={handleClassSelect}>
+                        <SelectTrigger id="class-selection">
+                            <SelectValue placeholder="Select a class" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {classes?.map(c => (
+                                <SelectItem key={c.id} value={c.id}>{c.subject} ({c.courseCode})</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                   </div>
-                   <div className="space-y-2 text-left">
-                    <Label htmlFor="course-code">Course Code</Label>
-                    <Input id="course-code" value={courseCode} onChange={(e) => setCourseCode(e.target.value)} placeholder="e.g., CS101" />
-                  </div>
+
                   <div className="space-y-2 text-left">
                     <Label htmlFor="location">Classroom Location</Label>
                     <Select onValueChange={handleGeofenceSelect}>
@@ -311,7 +336,7 @@ export default function AttendanceManagementPage() {
                   </div>
                   <Button
                     onClick={generateQrCode}
-                    disabled={isLoading || !selectedGeofence || !subject || !courseCode}
+                    disabled={isLoading || !selectedGeofence || !selectedClass}
                     className="w-full"
                   >
                     {isLoading
