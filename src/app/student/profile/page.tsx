@@ -58,13 +58,10 @@ export default function StudentProfilePage() {
   }
 
   return (
-    <DashboardLayout allowedRoles={['student']}>
+    <DashboardLayout title="My Profile" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
         <Card>
-          <CardHeader>
-            <CardTitle>My Profile</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center gap-6 text-center md:flex-row md:text-left">
+          <CardHeader className="flex flex-col items-center gap-6 text-center md:flex-row md:text-left md:pt-6 pt-6">
             <Avatar className="h-24 w-24">
               <AvatarImage
                 src={studentData.profilePictureUrl}
@@ -80,7 +77,7 @@ export default function StudentProfilePage() {
                 Section: {studentData.section}
               </p>
             </div>
-          </CardContent>
+          </CardHeader>
         </Card>
         
         <Card>
@@ -116,20 +113,17 @@ export default function StudentProfilePage() {
 
 function ProfileSkeleton() {
   return (
-    <DashboardLayout allowedRoles={['student']}>
+    <DashboardLayout title="My Profile" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
         <Card>
-          <CardHeader>
-            <Skeleton className="h-8 w-1/4" />
-          </CardHeader>
-          <CardContent className="flex flex-col items-center gap-6 text-center md:flex-row md:text-left">
+          <CardHeader className="flex flex-col items-center gap-6 text-center md:flex-row md:text-left md:pt-6 pt-6">
             <Skeleton className="h-24 w-24 rounded-full" />
             <div className="space-y-2">
               <Skeleton className="h-8 w-48" />
               <Skeleton className="h-4 w-64" />
               <Skeleton className="h-4 w-56" />
             </div>
-          </CardContent>
+          </CardHeader>
         </Card>
       </div>
     </DashboardLayout>

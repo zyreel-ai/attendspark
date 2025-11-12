@@ -25,7 +25,7 @@ export default function AcademicsPage() {
 
   if (isUserLoading || !user) {
     return (
-      <DashboardLayout allowedRoles={['student']}>
+      <DashboardLayout title="My Academics" allowedRoles={['student']} showBackButton>
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -56,13 +56,10 @@ export default function AcademicsPage() {
   const subjects = studentKoppulaAnjanData.academics.subjects;
 
   return (
-    <DashboardLayout allowedRoles={['student']}>
+    <DashboardLayout title="My Academics" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
         <Card>
-          <CardHeader>
-            <CardTitle>My Academics</CardTitle>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             <p className="text-muted-foreground">
               Here is an overview of your attendance in each subject.
             </p>

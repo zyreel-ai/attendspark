@@ -120,8 +120,7 @@ export default function MarkAttendancePage() {
   };
 
   return (
-    <DashboardLayout allowedRoles={['faculty']}>
-      <h2 className="text-2xl font-semibold">Mark Attendance</h2>
+    <DashboardLayout title="Mark Attendance" showBackButton>
       <p className="text-muted-foreground">
         Select a course to generate a QR code for attendance.
       </p>

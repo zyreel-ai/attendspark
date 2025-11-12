@@ -91,7 +91,7 @@ export default function StudentDashboard() {
   const COLORS = ['#00C49F', '#FF8042'];
 
   return (
-    <DashboardLayout allowedRoles={['student']}>
+    <DashboardLayout title="Student Dashboard" allowedRoles={['student']}>
       <div className="space-y-6">
         {/* Welcome Card */}
         <Card>
@@ -240,7 +240,7 @@ function QuickAccessButton({ href, icon: Icon, label }: { href: string; icon: Re
 
 function DashboardLoadingSkeleton() {
     return (
-         <DashboardLayout allowedRoles={['student']}>
+         <DashboardLayout title="Loading..." allowedRoles={['student']}>
             <div className="space-y-6">
                 <Card>
                     <CardHeader>

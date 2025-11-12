@@ -6,7 +6,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Clock, MapPin, Tag, User, Video } from 'lucide-react';
+import { Clock, MapPin, Tag, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { type AttendSmartQrData } from '@/app/faculty/mark-attendance/page';
 
@@ -84,7 +84,7 @@ function ConfirmAttendanceComponent() {
   }
 
   if (!qrData) {
-    return <Card><CardContent><p>Loading QR details...</p></CardContent></Card>
+    return <Card><CardContent className="pt-6"><p>Loading QR details...</p></CardContent></Card>
   }
   
   const generationTime = new Date(qrData.generationTimestamp).toLocaleTimeString();
@@ -93,7 +93,7 @@ function ConfirmAttendanceComponent() {
   return (
     <Card className="w-full max-w-md mx-auto">
         <CardHeader>
-            <CardTitle>Confirm Your Attendance</CardTitle>
+            <CardTitle>Confirm Attendance</CardTitle>
             <CardDescription>
                 Please verify the session details before confirming your presence.
             </CardDescription>
@@ -133,7 +133,7 @@ function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType, label:
 
 export default function ConfirmAttendancePage() {
     return (
-      <DashboardLayout allowedRoles={['student']}>
+      <DashboardLayout title="Confirm Attendance" allowedRoles={['student']} showBackButton>
          <Suspense fallback={<p>Loading...</p>}>
            <ConfirmAttendanceComponent />
          </Suspense>

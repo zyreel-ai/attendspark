@@ -56,8 +56,8 @@ function StatusComponent() {
               Try Scanning Again
             </Button>
           )}
-          <Button onClick={() => router.push('/student/view-attendance')}>
-            View History
+          <Button onClick={() => router.push('/student/dashboard')}>
+            Go to Dashboard
           </Button>
         </div>
       </CardContent>
@@ -67,7 +67,7 @@ function StatusComponent() {
 
 export default function AttendanceStatusPage() {
   return (
-    <DashboardLayout allowedRoles={['student']}>
+    <DashboardLayout title="Attendance Status" allowedRoles={['student']} showBackButton>
        <Suspense fallback={<p>Loading status...</p>}>
          <StatusComponent />
        </Suspense>

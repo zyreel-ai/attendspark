@@ -2,8 +2,7 @@ import DashboardLayout from '@/components/DashboardLayout';
 
 export default function StudentApprovalsPage() {
   return (
-    <DashboardLayout allowedRoles={['student']}>
-      <h2 className="text-2xl font-semibold">My Approvals</h2>
+    <DashboardLayout title="My Approvals" allowedRoles={['student']} showBackButton>
       <p className="text-muted-foreground">
         Track the status of your requests and approvals.
       </p>

@@ -2,8 +2,7 @@ import DashboardLayout from '@/components/DashboardLayout';
 
 export default function FeeManagementOversightPage() {
   return (
-    <DashboardLayout allowedRoles={['admin']}>
-      <h2 className="text-2xl font-semibold">Fee Management Oversight</h2>
+    <DashboardLayout title="Fee Management Oversight" showBackButton>
       <p className="text-muted-foreground">Oversee global fee structures and payment statuses.</p>
        {/* Placeholder for fee management oversight UI */}
       <div className="mt-6 rounded-lg border bg-card p-6 shadow-sm">

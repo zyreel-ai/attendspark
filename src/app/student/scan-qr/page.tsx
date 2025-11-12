@@ -4,7 +4,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { QrCode, List, BarChart, ToggleRight, ToggleLeft } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { studentKoppulaAnjanData } from '@/lib/profile-data';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
@@ -108,8 +107,7 @@ export default function ScanQrPage() {
 
 
   return (
-    <DashboardLayout allowedRoles={['student']}>
-      <h2 className="text-2xl font-semibold mb-4">Attendance Portal</h2>
+    <DashboardLayout title="Attendance Portal" allowedRoles={['student']} showBackButton>
       <Tabs defaultValue="scanner" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="scanner"><QrCode className="mr-2 h-4 w-4" />Scanner</TabsTrigger>

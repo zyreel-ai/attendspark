@@ -185,11 +185,10 @@ export default function StudentDocumentsPage() {
   };
 
   return (
-    <DashboardLayout allowedRoles={['student']}>
+    <DashboardLayout title="SparkLocker" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">SparkLocker</h2>
             <p className="text-muted-foreground">
               Your personal, secure digital vault for all important documents.
             </p>

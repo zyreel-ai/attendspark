@@ -16,14 +16,19 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { LogOut, User as UserIcon } from 'lucide-react';
+import { LogOut, User as UserIcon, ArrowLeft } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export default function DashboardLayout({
   children,
   allowedRoles,
+  title,
+  showBackButton = false,
 }: {
   children: React.ReactNode;
   allowedRoles: string[];
+  title: string;
+  showBackButton?: boolean;
 }) {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
@@ -86,9 +91,14 @@ export default function DashboardLayout({
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/95 px-4 shadow-md backdrop-blur-sm md:px-6">
-        <div className="flex items-center gap-4">
-            <h1 className="text-xl font-bold tracking-tight">
-                <span className="text-primary">Attend</span>Spark
+        <div className="flex items-center gap-2">
+            {showBackButton && (
+                <Button variant="ghost" size="icon" onClick={() => router.back()} className="md:hidden">
+                    <ArrowLeft />
+                </Button>
+            )}
+             <h1 className="text-xl font-bold tracking-tight">
+                {title}
             </h1>
         </div>
 
@@ -123,7 +133,17 @@ export default function DashboardLayout({
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      <main className="flex-1 p-4 md:p-8">{children}</main>
+      <main className="flex-1 p-4 md:p-8">
+        <div className={cn(!showBackButton && 'md:hidden')}>
+            {showBackButton && (
+                 <Button variant="outline" size="sm" onClick={() => router.back()} className="mb-4 hidden items-center gap-2 md:inline-flex">
+                    <ArrowLeft />
+                    Back
+                </Button>
+            )}
+        </div>
+        {children}
+      </main>
     </div>
   );
 }

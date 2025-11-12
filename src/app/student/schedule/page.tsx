@@ -45,13 +45,10 @@ export default function SchedulePage() {
   }));
 
   return (
-    <DashboardLayout allowedRoles={['student']}>
+    <DashboardLayout title="My Schedule" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
         <Card>
-          <CardHeader>
-            <CardTitle>My Weekly Schedule</CardTitle>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             <p className="text-muted-foreground">
               Here is your class schedule for the week.
             </p>
