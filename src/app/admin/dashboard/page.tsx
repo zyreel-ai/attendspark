@@ -84,20 +84,19 @@ export default function AdminDashboard() {
               </CardContent>
             </Card>
           </Link>
-          <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Attendance Analytics</CardTitle>
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <CardDescription>
-                View campus-wide attendance statistics.
-              </CardDescription>
-              <p className="text-sm font-medium text-primary/50 cursor-not-allowed mt-2">
-                View Analytics (Soon)
-              </p>
-            </CardContent>
-          </Card>
+           <Link href="/admin/analytics" className="block hover:bg-muted/50 rounded-lg transition-colors">
+            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '300ms'}}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Attendance Analytics</CardTitle>
+                <BarChart3 className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <CardDescription>
+                  View campus-wide attendance statistics.
+                </CardDescription>
+              </CardContent>
+            </Card>
+          </Link>
         </div>
         </div>
       </main>
