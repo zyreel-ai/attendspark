@@ -94,9 +94,6 @@ function ConfirmAttendanceComponent() {
     <Card className="w-full max-w-md mx-auto">
         <CardHeader>
             <CardTitle>Confirm Attendance</CardTitle>
-            <CardDescription>
-                Please verify the session details before confirming your presence.
-            </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
             <InfoRow icon={Tag} label="Subject" value={qrData.subjectName} />

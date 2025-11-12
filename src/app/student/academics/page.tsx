@@ -77,13 +77,6 @@ export default function AcademicsPage() {
     <DashboardLayout title="My Academics" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-muted-foreground">
-              Here is an overview of your attendance in each subject.
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
           <CardHeader>
             <CardTitle>Subject-wise Attendance</CardTitle>
           </CardHeader>

@@ -373,7 +373,6 @@ function ProfileSkeleton() {
           </CardHeader>
           <CardContent>
             <Skeleton className="h-10 w-36" />
-            <Skeleton className="mt-2 h-4 w-3/4" />
           </CardContent>
         </Card>
       </div>

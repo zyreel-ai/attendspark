@@ -58,14 +58,6 @@ export default function SchedulePage() {
   return (
     <DashboardLayout title="My Schedule" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-muted-foreground">
-              Here is your class schedule for the week.
-            </p>
-          </CardContent>
-        </Card>
-
         {scheduleByDay.map(({ day, classes }) =>
           classes.length > 0 ? (
             <Card

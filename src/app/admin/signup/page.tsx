@@ -163,7 +163,6 @@ export default function AdminSignupPage() {
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Create Admin Account</CardTitle>
-          <CardDescription>Register a new administrator for AttendSpark.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>

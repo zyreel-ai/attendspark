@@ -9,17 +9,14 @@ export default function FacultyDashboard() {
   const features = [
     {
       title: 'Mark Attendance',
-      description: 'Generate QR code for attendance.',
       href: '/faculty/mark-attendance',
     },
     {
       title: 'View Attendance',
-      description: 'Check attendance records for your courses.',
       href: '/faculty/view-attendance',
     },
     {
       title: 'Manage Courses',
-      description: 'View and update your assigned courses.',
       href: '/faculty/manage-courses',
     },
   ];
@@ -34,8 +31,7 @@ export default function FacultyDashboard() {
                 <CardTitle className="text-xl">{feature.title}</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center justify-between text-sm">
-                  <p className="text-muted-foreground">{feature.description}</p>
+                <div className="flex items-center justify-end text-sm">
                   <ArrowRight className="h-4 w-4 text-primary" />
                 </div>
               </CardContent>

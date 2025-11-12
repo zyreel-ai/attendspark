@@ -123,7 +123,6 @@ export default function StudentDashboard() {
         <Card>
           <CardHeader>
             <CardTitle>Today's Classes</CardTitle>
-            <CardDescription>Your schedule for today</CardDescription>
           </CardHeader>
           <CardContent>
             {displayedClass ? (
@@ -263,7 +262,6 @@ function DashboardLoadingSkeleton() {
                  <Card>
                     <CardHeader>
                         <Skeleton className="h-6 w-1/3" />
-                         <Skeleton className="h-4 w-1/2" />
                     </CardHeader>
                     <CardContent className="flex flex-col items-center space-y-4">
                         <Skeleton className="h-20 w-full" />

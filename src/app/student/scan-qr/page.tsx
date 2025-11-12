@@ -119,7 +119,6 @@ export default function ScanQrPage() {
           <Card>
             <CardHeader>
               <CardTitle>QR Scanner</CardTitle>
-              <CardDescription>Scan the QR code presented by your faculty to mark attendance.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center space-y-4 p-4 md:p-8">
                <div className="w-full max-w-sm aspect-square bg-muted rounded-lg flex items-center justify-center overflow-hidden relative">

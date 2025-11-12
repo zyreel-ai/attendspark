@@ -49,7 +49,6 @@ type Document = {
 type DocumentCategory = {
   id: string;
   title: string;
-  description: string;
   icon: React.ElementType;
   documents: Document[];
 };
@@ -58,7 +57,6 @@ const initialDocumentCategories: DocumentCategory[] = [
   {
     id: 'academic',
     title: 'Academic Documents',
-    description: 'Marksheets, transcripts, and academic records.',
     icon: FileText,
     documents: [
       {
@@ -80,7 +78,6 @@ const initialDocumentCategories: DocumentCategory[] = [
   {
     id: 'personal',
     title: 'Personal IDs',
-    description: 'Government-issued identification cards.',
     icon: User,
     documents: [
       {
@@ -102,7 +99,6 @@ const initialDocumentCategories: DocumentCategory[] = [
   {
     id: 'achievements',
     title: 'Certificates & Achievements',
-    description: 'Course completions, awards, and recognitions.',
     icon: Medal,
     documents: [
       {
@@ -188,11 +184,6 @@ export default function StudentDocumentsPage() {
     <DashboardLayout title="SparkLocker" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-muted-foreground">
-              Your personal, secure digital vault for all important documents.
-            </p>
-          </div>
           <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
             <DialogTrigger asChild>
               <Button>

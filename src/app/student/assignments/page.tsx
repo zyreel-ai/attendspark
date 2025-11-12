@@ -50,10 +50,6 @@ export default function AssignmentsPage() {
   return (
     <DashboardLayout title="My Assignments" allowedRoles={['student']} showBackButton>
       <div className="space-y-6">
-        <p className="text-muted-foreground">
-          Here is a list of your upcoming and submitted assignments.
-        </p>
-
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {MOCK_ASSIGNMENTS.map((assignment) => (
                 <Card key={assignment.id} className="flex flex-col">

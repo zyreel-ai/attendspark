@@ -131,7 +131,6 @@ export default function FacultyLoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-2xl">Faculty Login</CardTitle>
-          <CardDescription>Enter your phone number to receive a login OTP.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>

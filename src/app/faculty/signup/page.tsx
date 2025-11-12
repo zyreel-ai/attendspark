@@ -173,7 +173,6 @@ export default function FacultySignupPage() {
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Create Faculty Account</CardTitle>
-          <CardDescription>Register as a new faculty member.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>

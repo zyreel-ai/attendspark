@@ -52,19 +52,16 @@ export default function WelcomePage() {
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <PortalCard
           title="Student Portal"
-          description="Access your courses and track attendance."
           href="/student/login"
           buttonText="Go to Student Login"
         />
         <PortalCard
           title="Faculty Portal"
-          description="Manage your courses and take attendance."
           href="/faculty/login"
           buttonText="Go to Faculty Login"
         />
         <PortalCard
           title="Admin Portal"
-          description="Manage the entire system and user roles."
           href="/admin/login"
           buttonText="Go to Admin Login"
         />
@@ -75,17 +72,15 @@ export default function WelcomePage() {
 
 interface PortalCardProps {
   title: string;
-  description: string;
   href: string;
   buttonText: string;
 }
 
-function PortalCard({ title, description, href, buttonText }: PortalCardProps) {
+function PortalCard({ title, href, buttonText }: PortalCardProps) {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
         <Link href={href} passHref>

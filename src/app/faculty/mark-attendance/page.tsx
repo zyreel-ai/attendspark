@@ -121,10 +121,6 @@ export default function MarkAttendancePage() {
 
   return (
     <DashboardLayout title="Mark Attendance" allowedRoles={['faculty']} showBackButton>
-      <p className="text-muted-foreground">
-        Select a course to generate a QR code for attendance.
-      </p>
-
       <div className="mt-6 space-y-6">
         <Card>
           <CardHeader>
@@ -164,8 +160,6 @@ export default function MarkAttendancePage() {
                 <QRCode value={JSON.stringify(qrData)} size={256} />
               </div>
               <p className="mt-4 text-center text-muted-foreground">
-                This QR code is valid for 15 minutes.
-                <br />
                 Class: {qrData.subjectName} | Room: {qrData.classroom}
               </p>
             </CardContent>
