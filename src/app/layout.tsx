@@ -12,8 +12,8 @@ declare global {
 
 
 export const metadata: Metadata = {
-  title: 'NoteShare',
-  description: 'A modern platform for sharing and discovering notes.',
+  title: 'AttendSpark',
+  description: 'The smart attendance management system.',
 };
 
 export default function RootLayout({
