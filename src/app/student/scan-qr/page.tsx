@@ -42,14 +42,6 @@ export default function ScanQrPage() {
   }, [isProcessing, router, toast]);
 
   useEffect(() => {
-    if (!useGeofence) {
-        if (videoRef.current?.srcObject) {
-            (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
-            setHasCameraPermission(null);
-        }
-        return;
-    }
-
     let stream: MediaStream | null = null;
     const getCameraPermission = async () => {
       try {
@@ -64,7 +56,16 @@ export default function ScanQrPage() {
       }
     };
 
-    getCameraPermission();
+    if (useGeofence) {
+        getCameraPermission();
+    } else {
+        // Cleanup when geofence is turned off
+        if (videoRef.current && videoRef.current.srcObject) {
+            (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+            videoRef.current.srcObject = null;
+        }
+        setHasCameraPermission(null);
+    }
 
     return () => {
       stream?.getTracks().forEach(track => track.stop());
@@ -90,7 +91,6 @@ export default function ScanQrPage() {
           });
 
           if (code && code.data) {
-            cancelAnimationFrame(animationFrameId);
             handleScanSuccess(code.data);
           } else {
             animationFrameId = requestAnimationFrame(tick);
@@ -106,7 +106,9 @@ export default function ScanQrPage() {
     } 
 
     return () => {
-        cancelAnimationFrame(animationFrameId);
+        if(animationFrameId) {
+            cancelAnimationFrame(animationFrameId);
+        }
     };
   }, [hasCameraPermission, isProcessing, handleScanSuccess]);
 
@@ -146,6 +148,11 @@ export default function ScanQrPage() {
                                 <AlertTitle>Camera Access Denied</AlertTitle>
                                 <AlertDescription>Please enable camera permissions in your browser settings to use the scanner.</AlertDescription>
                             </Alert>
+                        )}
+                         {hasCameraPermission === null && (
+                            <div className="flex items-center justify-center h-full text-muted-foreground">
+                                <p>Requesting camera permission...</p>
+                            </div>
                         )}
                     </>
                  ) : (
