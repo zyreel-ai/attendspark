@@ -20,6 +20,8 @@ import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { createUserProfile } from '@/firebase/auth/user-profile';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { FirestorePermissionError } from '@/firebase/errors';
+import { errorEmitter } from '@/firebase/error-emitter';
 
 const formSchema = z.object({
     name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -57,11 +59,28 @@ export default function AdminSignupPage() {
       const user = userCredential.user;
 
       if (user) {
-        await createUserProfile(firestore, user.uid, {
+        const profileData = {
           name: values.name,
           email: values.email,
-          role: 'admin',
-        });
+          role: 'admin' as const,
+        };
+        
+        try {
+            await createUserProfile(firestore, user.uid, profileData);
+        } catch (error) {
+            if (error instanceof FirestorePermissionError) {
+                 errorEmitter.emit('permission-error', error);
+            }
+             toast({
+                variant: 'destructive',
+                title: 'Profile Creation Failed',
+                description: 'Could not save user profile. Please contact support.',
+            });
+            // Optionally delete the auth user if profile creation fails
+            await user.delete();
+            return;
+        }
+
 
         toast({
           title: 'Registration Successful',

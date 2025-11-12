@@ -5,6 +5,8 @@ import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { type UserRole } from './use-user';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Auth, updateProfile } from 'firebase/auth';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 
 type UserProfileCreationData = {
@@ -49,10 +51,21 @@ export async function updateUserProfile(
     data: UserProfileUpdateData
   ) {
     const userProfileRef = doc(firestore, 'users', userId);
-    await updateDoc(userProfileRef, {
-        ...data,
-        updatedAt: serverTimestamp(),
-    });
+    try {
+        await updateDoc(userProfileRef, {
+            ...data,
+            updatedAt: serverTimestamp(),
+        });
+    } catch (error) {
+        const permissionError = new FirestorePermissionError({
+            path: userProfileRef.path,
+            operation: 'update',
+            requestResourceData: data,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        // Also re-throw or handle the error as needed by the UI
+        throw permissionError;
+    }
 }
 
 
@@ -91,10 +104,20 @@ export async function uploadProfilePicture(
   
     // Update Firestore profile
     const userProfileRef = doc(firestore, 'users', user.uid);
-    await updateDoc(userProfileRef, {
-      profilePictureUrl: downloadURL,
-      updatedAt: serverTimestamp(),
-    });
+    try {
+        await updateDoc(userProfileRef, {
+          profilePictureUrl: downloadURL,
+          updatedAt: serverTimestamp(),
+        });
+    } catch (error) {
+        const permissionError = new FirestorePermissionError({
+            path: userProfileRef.path,
+            operation: 'update',
+            requestResourceData: { profilePictureUrl: downloadURL },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw permissionError;
+    }
   
     return downloadURL;
 }
