@@ -50,25 +50,13 @@ export default function FacultyDashboard() {
         <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
           <Card className="flex flex-col">
             <CardHeader>
-              <CardTitle>Today's Classes</CardTitle>
-              <CardDescription>Your upcoming class for today.</CardDescription>
+              <CardTitle>New Session</CardTitle>
+              <CardDescription>Start a new attendance session for any class.</CardDescription>
             </CardHeader>
-            <CardContent className="flex-grow">
-              <div className="flex h-full flex-col justify-between rounded-lg border p-4">
-                <div>
-                  <h3 className="text-lg font-semibold">Data Structures</h3>
-                  <p className="text-sm text-muted-foreground">
-                    10:00 AM - 11:00 AM
-                  </p>
-                   <p className="text-sm text-muted-foreground">
-                    Room 404, CS Building
-                  </p>
-                </div>
-                {/* This would be dynamically generated in a real app */}
-                <Link href="/faculty/attendance?classId=CS101" passHref>
-                  <Button className="mt-4 w-full">Generate QR</Button>
+            <CardContent className="flex-grow flex items-center justify-center">
+                <Link href="/faculty/attendance" passHref>
+                  <Button className="w-full">Start New Session</Button>
                 </Link>
-              </div>
             </CardContent>
           </Card>
           <Card>
