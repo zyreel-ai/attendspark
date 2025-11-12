@@ -1,12 +1,23 @@
+'use client';
+
 import DashboardLayout from '@/components/DashboardLayout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Construction } from 'lucide-react';
 
 export default function StudentFeeStatusPage() {
   return (
     <DashboardLayout title="My Fee Status" allowedRoles={['student']} showBackButton>
-       {/* Placeholder for fee status UI */}
-      <div className="mt-6 rounded-lg border bg-card p-6 shadow-sm">
-        <p>Your fee status and payment history will be displayed here.</p>
-      </div>
+       <Card>
+        <CardHeader>
+          <CardTitle>Coming Soon</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col items-center justify-center space-y-4 p-8 text-center">
+          <Construction className="h-16 w-16 text-muted-foreground" />
+          <p className="text-muted-foreground">
+            The fee management module is currently under construction.
+          </p>
+        </CardContent>
+      </Card>
     </DashboardLayout>
   );
 }

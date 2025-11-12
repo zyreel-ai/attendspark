@@ -4,7 +4,6 @@ import DashboardLayout from '@/components/DashboardLayout';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -13,6 +12,7 @@ import {
   ArrowRight,
   BookOpen,
   FileText,
+  MessageSquare,
   Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -185,30 +185,30 @@ export default function StudentDashboard() {
             </Link>
 
             {/* My Assignments */}
-            <Card>
-                <CardHeader>
-                <CardTitle>My Assignments</CardTitle>
-                </CardHeader>
-                <CardContent>
-                <Link href="/student/assignments" passHref>
-                    <Button className="w-full">View Assignments</Button>
-                </Link>
-                </CardContent>
-            </Card>
+            <Link href="/student/assignments">
+                <Card className="flex h-full flex-col justify-center hover:border-primary transition-all">
+                    <CardHeader>
+                    <CardTitle>My Assignments</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Button className="w-full">View Assignments</Button>
+                    </CardContent>
+                </Card>
+            </Link>
 
             {/* Fee Status */}
-            <Card>
-                <CardHeader>
-                <CardTitle>My Fee Status</CardTitle>
-                </CardHeader>
-                <CardContent>
-                <Link href="/student/fee-status" passHref>
-                    <Button className="w-full" variant={MOCK_DATA.financial.dueAmount > 0 ? "destructive" : "default"}>
-                        {MOCK_DATA.financial.dueAmount > 0 ? 'Pay Now' : 'View History'}
-                    </Button>
-                </Link>
-                </CardContent>
-            </Card>
+            <Link href="/student/fee-status">
+                <Card className="flex h-full flex-col justify-center hover:border-primary transition-all">
+                    <CardHeader>
+                    <CardTitle>My Fee Status</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Button className="w-full" variant={MOCK_DATA.financial.dueAmount > 0 ? "destructive" : "default"}>
+                            {MOCK_DATA.financial.dueAmount > 0 ? 'Pay Now' : 'View History'}
+                        </Button>
+                    </CardContent>
+                </Card>
+            </Link>
         </div>
 
 
@@ -220,6 +220,7 @@ export default function StudentDashboard() {
           <CardContent className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <QuickAccessButton href="/student/documents" icon={FileText} label="SparkLocker" />
             <QuickAccessButton href="/student/academics" icon={BookOpen} label="My Academics" />
+            <QuickAccessButton href="/student/chats" icon={MessageSquare} label="Chats" />
             <QuickAccessButton href="/student/approvals" icon={Wallet} label="My Approvals" />
           </CardContent>
         </Card>

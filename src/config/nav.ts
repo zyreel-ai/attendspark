@@ -5,7 +5,7 @@ export interface NavItem {
     href: string;
     icon: React.ElementType;
     disabled?: boolean;
-    matchPaths?: string[]; // Add this to match multiple paths
+    matchPaths?: string[];
   }
   
   export const studentNavItems: NavItem[] = [
@@ -28,9 +28,8 @@ export interface NavItem {
     },
     {
       title: "Chats",
-      href: "/student/dashboard",
+      href: "/student/chats",
       icon: MessageSquare,
-      disabled: true,
     },
     {
       title: "Profile",

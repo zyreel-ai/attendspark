@@ -17,6 +17,8 @@ export interface UserProfile {
   createdAt: Timestamp | Date; // Allow both for flexibility
   profileImageUrl?: string; 
   rollNumber?: string;
+  hallTicketNumber?: string;
+  facultyId?: string;
   year?: string;
   section?: string;
   dob?: string;

@@ -16,6 +16,8 @@ type UserProfileCreationData = {
   department?: string;
   phone?: string;
   rollNumber?: string;
+  hallTicketNumber?: string;
+  facultyId?: string;
   year?: string;
   section?: string;
   dob?: string;

@@ -3,7 +3,6 @@
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -12,6 +11,7 @@ import Link from 'next/link';
 import { useUser } from '@/firebase/auth/use-user';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { Loader2 } from 'lucide-react';
 
 export default function WelcomePage() {
   const { user, isUserLoading } = useUser();
@@ -30,7 +30,6 @@ export default function WelcomePage() {
           router.push('/admin/dashboard');
           break;
         default:
-          // Stay on the welcome page if role is unknown
           break;
       }
     }
@@ -39,7 +38,7 @@ export default function WelcomePage() {
   if (isUserLoading || user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p>Loading...</p>
+        <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }

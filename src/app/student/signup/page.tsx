@@ -39,10 +39,10 @@ const formSchema = z
   .object({
     name: z.string().min(2, { message: 'Full name must be at least 2 characters.' }),
     email: z.string().email({ message: 'Please enter a valid email address.' }),
-    phone: z.string().min(10, { message: 'Phone number must be at least 10 digits.' }),
     password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
     confirmPassword: z.string(),
-    rollNumber: z.string().min(1, { message: 'Roll number is required.' }),
+    hallTicketNumber: z.string().min(1, { message: 'Hall Ticket number is required.' }),
+    phone: z.string().min(10, { message: 'Phone number must be at least 10 digits.' }),
     department: z.string({ required_error: "Please select a department."}),
     year: z.string({ required_error: "Please select a year."}),
     section: z.string({ required_error: "Please select a section."}),
@@ -66,10 +66,10 @@ export default function StudentSignupPage() {
     defaultValues: {
       name: '',
       email: '',
-      phone: '',
       password: '',
       confirmPassword: '',
-      rollNumber: '',
+      hallTicketNumber: '',
+      phone: '',
       address: '',
     },
   });
@@ -85,7 +85,7 @@ export default function StudentSignupPage() {
           name: values.name,
           email: values.email,
           phone: values.phone,
-          rollNumber: values.rollNumber,
+          hallTicketNumber: values.hallTicketNumber,
           department: values.department,
           year: values.year,
           section: values.section,
@@ -94,7 +94,7 @@ export default function StudentSignupPage() {
           address: values.address,
           role: 'student',
         });
-        toast({ title: 'Registration Successful', description: 'Your student account has been created.' });
+        toast({ title: 'Registration Successful' });
         router.push('/student/login');
       }
     } catch (error: any) {
@@ -118,12 +118,14 @@ export default function StudentSignupPage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField control={form.control} name="name" render={({ field }) => ( <FormItem> <FormLabel>Full Name</FormLabel> <FormControl> <Input placeholder="e.g., Ravi Kumar" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
               <FormField control={form.control} name="email" render={({ field }) => ( <FormItem> <FormLabel>Email</FormLabel> <FormControl> <Input placeholder="e.g., ravi@student.com" {...field} type="email" /> </FormControl> <FormMessage /> </FormItem> )} />
-              <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem> <FormLabel>Phone Number</FormLabel> <FormControl> <Input placeholder="e.g., 9876543210" {...field} type="tel" /> </FormControl> <FormMessage /> </FormItem> )} />
               <div className="grid grid-cols-2 gap-4">
                 <FormField control={form.control} name="password" render={({ field }) => ( <FormItem> <FormLabel>Password</FormLabel> <FormControl> <Input placeholder="Minimum 6 characters" {...field} type="password" /> </FormControl> <FormMessage /> </FormItem> )} />
                 <FormField control={form.control} name="confirmPassword" render={({ field }) => ( <FormItem> <FormLabel>Confirm Password</FormLabel> <FormControl> <Input placeholder="Re-enter your password" {...field} type="password" /> </FormControl> <FormMessage /> </FormItem> )} />
               </div>
-              <FormField control={form.control} name="rollNumber" render={({ field }) => ( <FormItem> <FormLabel>Roll Number</FormLabel> <FormControl> <Input placeholder="e.g., 21A91A05J4" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+              <div className="grid grid-cols-2 gap-4">
+                <FormField control={form.control} name="hallTicketNumber" render={({ field }) => ( <FormItem> <FormLabel>Hall Ticket Number</FormLabel> <FormControl> <Input placeholder="e.g., 21A91A05J4" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
+                <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem> <FormLabel>Phone Number</FormLabel> <FormControl> <Input placeholder="e.g., 9876543210" {...field} type="tel" /> </FormControl> <FormMessage /> </FormItem> )} />
+              </div>
               <div className="grid grid-cols-3 gap-4">
                 <FormField control={form.control} name="department" render={({ field }) => ( <FormItem> <FormLabel>Department</FormLabel> <Select onValueChange={field.onChange} defaultValue={field.value}> <FormControl> <SelectTrigger> <SelectValue placeholder="Select..." /> </SelectTrigger> </FormControl> <SelectContent> <SelectItem value="CSE">CSE</SelectItem> <SelectItem value="ECE">ECE</SelectItem> <SelectItem value="EEE">EEE</SelectItem> <SelectItem value="MECH">MECH</SelectItem> <SelectItem value="CIVIL">CIVIL</SelectItem> </SelectContent> </Select> <FormMessage /> </FormItem> )} />
                 <FormField control={form.control} name="year" render={({ field }) => ( <FormItem> <FormLabel>Year</FormLabel> <Select onValueChange={field.onChange} defaultValue={field.value}> <FormControl> <SelectTrigger> <SelectValue placeholder="Select..." /> </SelectTrigger> </FormControl> <SelectContent> <SelectItem value="1st">1st</SelectItem> <SelectItem value="2nd">2nd</SelectItem> <SelectItem value="3rd">3rd</SelectItem> <SelectItem value="4th">4th</SelectItem> </SelectContent> </Select> <FormMessage /> </FormItem> )} />

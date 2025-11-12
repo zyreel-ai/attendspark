@@ -107,11 +107,11 @@ export default function StudentProfilePage() {
   }, [user, form, isEditMode]);
 
   const handleLogout = async () => {
+    if (!auth) return;
     try {
       await signOut(auth);
       toast({
         title: 'Logged Out',
-        description: 'You have been successfully logged out.',
       });
       router.push('/'); // Redirect to homepage after logout
     } catch (error) {
@@ -119,7 +119,6 @@ export default function StudentProfilePage() {
       toast({
         variant: 'destructive',
         title: 'Logout Failed',
-        description: 'An unexpected error occurred.',
       });
     }
   };
@@ -138,14 +137,12 @@ export default function StudentProfilePage() {
       await updateUserProfile(firestore, user.id, data);
       toast({
         title: 'Profile Updated',
-        description: 'Your profile has been successfully updated.',
       });
       setIsEditMode(false);
     } catch (error) {
       toast({
         variant: 'destructive',
         title: 'Update Failed',
-        description: 'Could not update your profile. Please try again.',
       });
     }
   };
@@ -165,7 +162,6 @@ export default function StudentProfilePage() {
       await uploadProfilePicture(auth, firestore, selectedFile);
       toast({
         title: 'Upload Successful',
-        description: 'Your profile picture has been updated.',
       });
       setIsUploadDialogOpen(false);
       setSelectedFile(null);
@@ -184,8 +180,6 @@ export default function StudentProfilePage() {
     toast({
       variant: 'destructive',
       title: 'Feature Not Implemented',
-      description:
-        'Secure account deletion must be handled on the backend. Simulating success.',
     });
   };
 
@@ -198,7 +192,7 @@ export default function StudentProfilePage() {
           <CardHeader className="items-center text-center">
             <div className="relative">
               <Avatar className="h-24 w-24">
-                <AvatarImage src={user.profilePictureUrl} alt={user.name} />
+                <AvatarImage src={user.profileImageUrl} alt={user.name} />
                 <AvatarFallback>{userInitials}</AvatarFallback>
               </Avatar>
               <Dialog
@@ -262,7 +256,7 @@ export default function StudentProfilePage() {
                   <div className="space-y-4">
                     <FormField control={form.control} name="name" render={({ field }) => ( <FormItem> <FormLabel>Full Name</FormLabel> <FormControl> <Input {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
                     <InfoRow label="Email" value={user.email} />
-                    <InfoRow label="Roll Number" value={user.rollNumber} />
+                    <InfoRow label="Hall Ticket" value={user.hallTicketNumber} />
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem> <FormLabel>Phone</FormLabel> <FormControl> <Input {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
                       <FormField control={form.control} name="dob" render={({ field }) => ( <FormItem> <FormLabel>Date of Birth</FormLabel> <FormControl> <Input type="date" {...field} /> </FormControl> <FormMessage /> </FormItem> )} />
@@ -276,7 +270,7 @@ export default function StudentProfilePage() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <InfoRow label="Roll Number" value={user.rollNumber} />
+                    <InfoRow label="Hall Ticket" value={user.hallTicketNumber} />
                     <InfoRow label="Department" value={user.department} />
                     <InfoRow label="Year" value={user.year} />
                     <InfoRow label="Section" value={user.section} />
@@ -311,34 +305,27 @@ export default function StudentProfilePage() {
             <CardTitle>Account Actions</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col items-start gap-4 md:flex-row md:justify-between">
-            <div className="flex flex-col gap-2">
-                <Button variant="outline">Change Password</Button>
-            </div>
-            <div className="flex flex-col gap-2">
-                <Button onClick={handleLogout}><LogOut className="mr-2 h-4 w-4" /> Logout</Button>
-            </div>
-             <div className="flex flex-col gap-2">
-                <AlertDialog>
-                <AlertDialogTrigger asChild>
-                    <Button variant="destructive">Delete Account</Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        This action cannot be undone. This will permanently delete
-                        your account and remove all your data from our servers.
-                    </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDeleteAccount}>
-                        Continue
-                    </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-                </AlertDialog>
-            </div>
+            <Button onClick={handleLogout}><LogOut className="mr-2 h-4 w-4" /> Logout</Button>
+             <AlertDialog>
+              <AlertDialogTrigger asChild>
+                  <Button variant="destructive">Delete Account</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                  <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                      This action cannot be undone. This will permanently delete
+                      your account and remove all your data from our servers.
+                  </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDeleteAccount}>
+                      Continue
+                  </AlertDialogAction>
+                  </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </CardContent>
         </Card>
       </div>
