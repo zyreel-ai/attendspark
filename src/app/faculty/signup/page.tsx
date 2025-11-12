@@ -107,24 +107,22 @@ export default function FacultySignupPage() {
         return;
     }
     try {
+        const usersRef = collection(firestore, "users");
+        const q = query(usersRef, where("phone", "==", values.phone));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            toast({
+                variant: 'destructive',
+                title: 'Registration Failed',
+                description: 'An account with this phone number already exists.',
+            });
+            return;
+        }
+
         const userCredential = await confirmationResult.confirm(values.otp);
         const user = userCredential.user;
 
         if (user) {
-            const usersRef = collection(firestore, "users");
-            const q = query(usersRef, where("phone", "==", values.phone));
-            const querySnapshot = await getDocs(q);
-
-            if (!querySnapshot.empty) {
-                toast({
-                    variant: 'destructive',
-                    title: 'Registration Failed',
-                    description: 'An account with this phone number already exists.',
-                });
-                await auth.signOut();
-                return;
-            }
-
             await createUserProfile(firestore, user.uid, {
                 name: values.name,
                 email: values.email,
