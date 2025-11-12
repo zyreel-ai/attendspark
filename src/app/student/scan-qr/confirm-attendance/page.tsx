@@ -1,67 +1,123 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useUser } from '@/firebase/auth/use-user';
+import { useFirestore } from '@/firebase';
+import { collection, query, where, getDocs, doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 import DashboardLayout from '@/components/DashboardLayout';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Clock, MapPin, Tag, User } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { type AttendSmartQrData } from '@/app/faculty/mark-attendance/page';
+import { Clock, Tag, User as UserIcon, BookCopy, Calendar as CalendarIcon, CheckCircle } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+
+// This data would normally come from the QR code string.
+// For this prototype, we're fetching it based on the session ID.
+type ClassSessionDetails = {
+    id: string;
+    subjectName: string;
+    department: string;
+    year: string;
+    section: string;
+    createdAt: {
+        seconds: number;
+        nanoseconds: number;
+    };
+};
 
 function ConfirmAttendanceComponent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [qrData, setQrData] = useState<AttendSmartQrData | null>(null);
+  const firestore = useFirestore();
+  const { user } = useUser();
+  const { toast } = useToast();
+
+  const [sessionDetails, setSessionDetails] = useState<ClassSessionDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isExpired, setIsExpired] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const sessionId = searchParams.get('sessionId');
 
   useEffect(() => {
-    const qrDataString = searchParams.get('qrData');
-    if (!qrDataString) {
-      setError('No QR data found. Please scan again.');
+    if (!sessionId || !firestore) {
+      setError('Invalid session ID. Please scan again.');
+      setIsLoading(false);
       return;
     }
 
-    try {
-      const parsedData: AttendSmartQrData = JSON.parse(qrDataString);
-      if (parsedData.type !== 'ATTENDSPARK_QR') {
-        throw new Error('Invalid QR code type.');
-      }
+    const fetchSessionDetails = async () => {
+      try {
+        const classDocRef = doc(firestore, 'classes', sessionId);
+        const classDocSnap = await getDoc(classDocRef);
 
-      setQrData(parsedData);
-      
-      const checkExpiry = () => {
-        if (Date.now() > parsedData.expiryTimestamp) {
-          setIsExpired(true);
+        if (!classDocSnap.exists()) {
+          throw new Error('This class session does not exist.');
         }
-      };
 
-      checkExpiry();
-      const interval = setInterval(checkExpiry, 1000);
+        const sessionData = classDocSnap.data() as Omit<ClassSessionDetails, 'id'>;
+        
+        // Basic validation
+        const sessionAge = (Date.now() / 1000) - sessionData.createdAt.seconds;
+        if (sessionAge > 900) { // 15 minutes
+            router.push('/student/scan-qr/status?result=expired');
+            return;
+        }
 
-      return () => clearInterval(interval);
+        setSessionDetails({ ...sessionData, id: classDocSnap.id });
 
-    } catch (e) {
-      console.error("Failed to parse QR data:", e);
-      setError('Invalid or corrupted QR code. Please scan a valid code.');
+      } catch (e: any) {
+        setError(e.message || 'Could not retrieve session details.');
+        console.error("Error fetching session details:", e);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchSessionDetails();
+  }, [sessionId, firestore, router]);
+
+  const handleMarkAttendance = async () => {
+    if (!sessionId || !firestore || !user) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Cannot mark attendance. User or session is invalid.' });
+      return;
     }
-  }, [searchParams]);
 
-  const handleMarkAttendance = () => {
-    // Final check before "API call"
-    if (!qrData || Date.now() > qrData.expiryTimestamp) {
-        router.push(`/student/scan-qr/status?result=expired`);
-        return;
+    setIsSubmitting(true);
+
+    try {
+        const attendanceRef = doc(firestore, `classes/${sessionId}/attendance`, user.id);
+        const attendanceSnap = await getDoc(attendanceRef);
+
+        if (attendanceSnap.exists()) {
+            toast({ title: 'Attendance Already Marked' });
+            router.push('/student/scan-qr/status?result=success');
+            return;
+        }
+        
+        const attendanceData = {
+            name: user.name,
+            rollNumber: user.rollNumber,
+            timestamp: serverTimestamp(),
+        };
+        
+        await setDoc(attendanceRef, attendanceData);
+        router.push('/student/scan-qr/status?result=success');
+
+    } catch (error: any) {
+        console.error("Attendance marking error:", error);
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not mark attendance.' });
+        router.push('/student/scan-qr/status?result=error');
+    } finally {
+        setIsSubmitting(false);
     }
-    
-    // Simulate API call and geofence check
-    console.log("Simulating attendance marking for session:", qrData.sessionId);
-    
-    // On success:
-    router.push(`/student/scan-qr/status?result=success`);
   };
+
+  if (isLoading) {
+    return <ConfirmAttendanceSkeleton />
+  }
 
   if (error) {
     return (
@@ -83,12 +139,11 @@ function ConfirmAttendanceComponent() {
     );
   }
 
-  if (!qrData) {
-    return <Card><CardContent className="pt-6"><p>Loading QR details...</p></CardContent></Card>
+  if (!sessionDetails) {
+    return null; // Should be handled by error state
   }
   
-  const generationTime = new Date(qrData.generationTimestamp).toLocaleTimeString();
-  const expiryTime = new Date(qrData.expiryTimestamp).toLocaleTimeString();
+  const creationDate = new Date(sessionDetails.createdAt.seconds * 1000).toLocaleDateString();
 
   return (
     <Card className="w-full max-w-md mx-auto">
@@ -96,19 +151,13 @@ function ConfirmAttendanceComponent() {
             <CardTitle>Confirm Attendance</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-            <InfoRow icon={Tag} label="Subject" value={qrData.subjectName} />
-            <InfoRow icon={User} label="Faculty" value={qrData.facultyName} />
-            <InfoRow icon={MapPin} label="Classroom" value={qrData.classroom} />
-            <InfoRow icon={Clock} label="Session Time" value={`${generationTime} - ${expiryTime}`} />
-            {isExpired && (
-                 <Alert variant="destructive">
-                    <AlertDescription>This QR Code has expired.</AlertDescription>
-                 </Alert>
-            )}
+            <InfoRow icon={BookCopy} label="Subject" value={sessionDetails.subjectName} />
+            <InfoRow icon={UserIcon} label="Class" value={`${sessionDetails.department} - ${sessionDetails.year} Year (${sessionDetails.section})`} />
+            <InfoRow icon={CalendarIcon} label="Session Date" value={creationDate} />
         </CardContent>
         <CardFooter>
-            <Button className="w-full" onClick={handleMarkAttendance} disabled={isExpired}>
-                Mark My Attendance
+            <Button className="w-full" onClick={handleMarkAttendance} disabled={isSubmitting}>
+                {isSubmitting ? 'Submitting...' : 'Mark My Attendance'}
             </Button>
         </CardFooter>
     </Card>
@@ -127,11 +176,29 @@ function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType, label:
     )
 }
 
+function ConfirmAttendanceSkeleton() {
+    return (
+        <Card className="w-full max-w-md mx-auto">
+            <CardHeader>
+                <Skeleton className="h-8 w-48" />
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <div className="flex gap-3"><Skeleton className="h-6 w-6 rounded-full" /><Skeleton className="h-6 w-3/4" /></div>
+                <div className="flex gap-3"><Skeleton className="h-6 w-6 rounded-full" /><Skeleton className="h-6 w-1/2" /></div>
+                <div className="flex gap-3"><Skeleton className="h-6 w-6 rounded-full" /><Skeleton className="h-6 w-2/3" /></div>
+            </CardContent>
+            <CardFooter>
+                <Skeleton className="h-10 w-full" />
+            </CardFooter>
+        </Card>
+    );
+}
+
 
 export default function ConfirmAttendancePage() {
     return (
       <DashboardLayout title="Confirm Attendance" allowedRoles={['student']} showBackButton>
-         <Suspense fallback={<p>Loading...</p>}>
+         <Suspense fallback={<ConfirmAttendanceSkeleton />}>
            <ConfirmAttendanceComponent />
          </Suspense>
       </DashboardLayout>

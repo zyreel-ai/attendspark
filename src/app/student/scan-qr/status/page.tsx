@@ -5,7 +5,7 @@ import DashboardLayout from '@/components/DashboardLayout';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, XCircle, Clock, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock } from 'lucide-react';
 
 const statusConfig = {
   success: {
@@ -19,12 +19,6 @@ const statusConfig = {
     title: 'QR Code Expired',
     message: 'The QR code you scanned has expired. Please ask your faculty for a new one.',
     color: 'text-yellow-500',
-  },
-  geofence_failed: {
-    icon: AlertTriangle,
-    title: 'Geofence Check Failed',
-    message: 'You must be inside the classroom to mark attendance. Please move into the designated area and try again.',
-    color: 'text-orange-500',
   },
   error: {
     icon: XCircle,

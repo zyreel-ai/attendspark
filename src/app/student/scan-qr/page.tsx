@@ -1,7 +1,5 @@
 'use client';
 import DashboardLayout from '@/components/DashboardLayout';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { QrCode, List, BarChart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
@@ -9,8 +7,9 @@ import jsQR from 'jsqr';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
 import { useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { QrCode, List, BarChart } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { studentKoppulaAnjanData } from '@/lib/profile-data';
 
 export default function ScanQrPage() {
@@ -20,58 +19,34 @@ export default function ScanQrPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   
   const { user } = useUser();
-  const firestore = useFirestore();
   const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const router = useRouter();
 
-  const handleScanSuccess = useCallback(async (qrCodeValue: string) => {
-    if (isProcessing || !firestore || !user) return;
+  // This function is called when a QR code is successfully scanned and decoded.
+  const handleScanSuccess = useCallback((qrCodeValue: string) => {
+    if (isProcessing) return;
 
     setIsProcessing(true);
 
     try {
-        const classesRef = collection(firestore, 'classes');
-        const q = query(classesRef, where("qrCodeValue", "==", qrCodeValue));
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) {
-            toast({ variant: "destructive", title: "Invalid QR Code", description: "This QR code is not for a valid class session." });
+        // Example validation: Check if QR code is a simple string.
+        // In a real app, this would parse a JSON string or a structured URL.
+        if (typeof qrCodeValue !== 'string' || qrCodeValue.trim() === '') {
+            toast({ variant: "destructive", title: "Invalid QR Code", description: "The scanned code is not in the correct format." });
             setIsProcessing(false); // Allow rescanning
             return;
         }
-        
-        const classDoc = querySnapshot.docs[0];
-        const classId = classDoc.id;
 
-        const attendanceRef = doc(firestore, `classes/${classId}/attendance`, user.id);
-        const attendanceSnap = await getDoc(attendanceRef);
+        // The qrCodeValue IS the session ID in our simplified flow.
+        router.push(`/student/scan-qr/confirm-attendance?sessionId=${qrCodeValue}`);
 
-        if (attendanceSnap.exists()) {
-            toast({ title: "Attendance Already Marked", description: "You have already been marked present for this session." });
-            router.push('/student/dashboard'); // Redirect away
-            return;
-        }
-        
-        const attendanceData = {
-            name: user.name,
-            rollNumber: user.rollNumber,
-            timestamp: serverTimestamp(),
-        };
-        
-        await setDoc(attendanceRef, attendanceData);
-        toast({ title: "Attendance Marked Successfully!" });
-        router.push('/student/dashboard'); // Redirect away on success
-
-    } catch (error: any) {
-        console.error("Attendance marking error:", error);
-        toast({ variant: "destructive", title: "Error", description: "Could not mark attendance. Check permissions or try again." });
-        setIsProcessing(false); // Allow retry on error
+    } catch (error) {
+        toast({ variant: "destructive", title: "Scan Error", description: "Could not process the QR code." });
+        setIsProcessing(false); // Allow rescanning on error
     }
-
-  }, [isProcessing, firestore, user, toast, router]);
-
+  }, [isProcessing, router, toast]);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -114,7 +89,6 @@ export default function ScanQrPage() {
           });
 
           if (code && code.data) {
-            // Stop the camera and animation frame immediately
             if (video.srcObject) {
                 (video.srcObject as MediaStream).getTracks().forEach(track => track.stop());
             }

@@ -2,7 +2,7 @@
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Select,
   SelectContent,
@@ -31,7 +31,7 @@ export default function MarkAttendancePage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
-  const { control, handleSubmit, watch } = useForm({
+  const { control, handleSubmit, watch, formState: { errors } } = useForm({
     defaultValues: {
       subjectName: '',
       department: '',
@@ -45,8 +45,6 @@ export default function MarkAttendancePage() {
 
   const onSubmit = async (data: any) => {
     if (!user || !firestore) return;
-
-    const uniqueString = `${data.department}_${data.year}${data.section}_${data.subjectName}_${Date.now()}`;
     
     try {
       const docRef = await addDoc(collection(firestore, 'classes'), {
@@ -55,12 +53,13 @@ export default function MarkAttendancePage() {
         department: data.department,
         year: data.year,
         section: data.section,
-        qrCodeValue: uniqueString,
         createdAt: serverTimestamp(),
       });
-
+      
+      // The QR code value is now simply the document ID of the session
       setActiveSessionId(docRef.id);
-      setQrCodeValue(uniqueString);
+      setQrCodeValue(docRef.id);
+
       toast({
         title: 'QR Code Generated',
         description: 'Students can now scan this code to mark their attendance.',
@@ -97,11 +96,11 @@ export default function MarkAttendancePage() {
                     name="subjectName"
                     control={control}
                     rules={{ required: "Subject name is required" }}
-                    render={({ field, fieldState }) => (
+                    render={({ field }) => (
                         <div>
                             <Label htmlFor="subjectName">Subject Name</Label>
                             <Input id="subjectName" placeholder="e.g., Artificial Intelligence" {...field} />
-                            {fieldState.error && <p className="text-sm text-destructive mt-1">{fieldState.error.message}</p>}
+                            {errors.subjectName && <p className="text-sm text-destructive mt-1">{errors.subjectName.message}</p>}
                         </div>
                     )}
                 />
@@ -110,14 +109,14 @@ export default function MarkAttendancePage() {
                     name="department"
                     control={control}
                      rules={{ required: "Department is required" }}
-                    render={({ field, fieldState }) => (
+                    render={({ field }) => (
                         <div className="space-y-1">
                             <Label>Department</Label>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} value={field.value}>
                                 <SelectTrigger> <SelectValue placeholder="Select..." /> </SelectTrigger>
                                 <SelectContent> <SelectItem value="CSE">CSE</SelectItem> <SelectItem value="ECE">ECE</SelectItem> <SelectItem value="EEE">EEE</SelectItem> <SelectItem value="MECH">MECH</SelectItem> <SelectItem value="CIVIL">CIVIL</SelectItem> </SelectContent>
                             </Select>
-                            {fieldState.error && <p className="text-sm text-destructive mt-1">{fieldState.error.message}</p>}
+                            {errors.department && <p className="text-sm text-destructive mt-1">{errors.department.message}</p>}
                         </div>
                     )}
                  />
@@ -125,14 +124,14 @@ export default function MarkAttendancePage() {
                     name="year"
                     control={control}
                      rules={{ required: "Year is required" }}
-                    render={({ field, fieldState }) => (
+                    render={({ field }) => (
                        <div className="space-y-1">
                             <Label>Year</Label>
-                           <Select onValueChange={field.onChange} defaultValue={field.value}>
+                           <Select onValueChange={field.onChange} value={field.value}>
                                <SelectTrigger> <SelectValue placeholder="Select..." /> </SelectTrigger>
                                <SelectContent> <SelectItem value="1st">1st</SelectItem> <SelectItem value="2nd">2nd</SelectItem> <SelectItem value="3rd">3rd</SelectItem> <SelectItem value="4th">4th</SelectItem> </SelectContent>
                            </Select>
-                            {fieldState.error && <p className="text-sm text-destructive mt-1">{fieldState.error.message}</p>}
+                            {errors.year && <p className="text-sm text-destructive mt-1">{errors.year.message}</p>}
                         </div>
                     )}
                  />
@@ -140,14 +139,14 @@ export default function MarkAttendancePage() {
                     name="section"
                     control={control}
                      rules={{ required: "Section is required" }}
-                    render={({ field, fieldState }) => (
+                    render={({ field }) => (
                        <div className="space-y-1">
                            <Label>Section</Label>
-                           <Select onValueChange={field.onChange} defaultValue={field.value}>
+                           <Select onValueChange={field.onChange} value={field.value}>
                                <SelectTrigger> <SelectValue placeholder="Select..." /> </SelectTrigger>
                                <SelectContent> <SelectItem value="A">A</SelectItem> <SelectItem value="B">B</SelectItem> <SelectItem value="C">C</SelectItem> </SelectContent>
                            </Select>
-                            {fieldState.error && <p className="text-sm text-destructive mt-1">{fieldState.error.message}</p>}
+                            {errors.section && <p className="text-sm text-destructive mt-1">{errors.section.message}</p>}
                         </div>
                     )}
                  />
@@ -175,7 +174,6 @@ export default function MarkAttendancePage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Live Attendance ({attendanceList?.length || 0})</CardTitle>
-                    <CardDescription>Students who have successfully scanned the code.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {isLoading && <p>Loading attendance...</p>}
