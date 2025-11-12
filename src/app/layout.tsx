@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { GeofenceProvider } from '@/context/GeofenceContext';
 
 export const metadata: Metadata = {
   title: 'AttendSpark',
@@ -16,7 +17,9 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <FirebaseClientProvider>
-          {children}
+          <GeofenceProvider>
+            {children}
+          </GeofenceProvider>
         </FirebaseClientProvider>
       </body>
     </html>
