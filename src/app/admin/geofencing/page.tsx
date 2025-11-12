@@ -12,7 +12,6 @@ import {
   useCollection,
   addDocumentNonBlocking,
   updateDocumentNonBlocking,
-  deleteDocumentNonBlocking,
 } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 
@@ -26,10 +25,8 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
-import { Trash2 } from 'lucide-react';
 import Header from '@/components/Header';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
 
 interface Geofence {
   id: string;
@@ -101,12 +98,6 @@ export default function GeofencingHub() {
       <div className="flex min-h-screen w-full flex-col">
         <Header />
          <main className="grid flex-1 gap-4 overflow-auto p-4 md:grid-cols-3 lg:grid-cols-4">
-           <div className="col-span-full mb-4">
-             <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')}>
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Dashboard
-            </Button>
-           </div>
           <div className="flex flex-col gap-4 md:col-span-1 lg:col-span-1">
             <Card>
               <CardHeader>
