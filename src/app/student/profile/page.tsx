@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Camera, Edit, LogOut } from 'lucide-react';
+import { Camera, Edit } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -49,8 +49,6 @@ import {
 import { updateUserProfile, uploadProfilePicture } from '@/firebase/auth/user-profile';
 import { useAuth, useFirestore } from '@/firebase';
 import DashboardLayout from '@/components/DashboardLayout';
-import { signOut } from 'firebase/auth';
-import { useRouter } from 'next/navigation';
 import { Textarea } from '@/components/ui/textarea';
 
 const profileFormSchema = z.object({
@@ -71,7 +69,6 @@ export default function StudentProfilePage() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
-  const router = useRouter();
   const [isEditMode, setIsEditMode] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -105,23 +102,6 @@ export default function StudentProfilePage() {
       });
     }
   }, [user, form, isEditMode]);
-
-  const handleLogout = async () => {
-    if (!auth) return;
-    try {
-      await signOut(auth);
-      toast({
-        title: 'Logged Out',
-      });
-      router.push('/'); // Redirect to homepage after logout
-    } catch (error) {
-      console.error('Logout failed:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Logout Failed',
-      });
-    }
-  };
 
   if (isUserLoading || !user) {
     return <ProfileSkeleton />;
@@ -305,7 +285,6 @@ export default function StudentProfilePage() {
             <CardTitle>Account Actions</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col items-start gap-4 md:flex-row md:justify-between">
-            <Button onClick={handleLogout}><LogOut className="mr-2 h-4 w-4" /> Logout</Button>
              <AlertDialog>
               <AlertDialogTrigger asChild>
                   <Button variant="destructive">Delete Account</Button>

@@ -68,7 +68,7 @@ export default function AdminLoginPage() {
         }
       }
     } catch (error: any) {
-      console.error('Login failed:', error);
+      console.error('Admin login failed:', error);
       let description = 'An unexpected error occurred.';
       switch (error.code) {
         case 'auth/user-not-found':

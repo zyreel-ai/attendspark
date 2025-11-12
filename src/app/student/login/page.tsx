@@ -68,7 +68,7 @@ export default function StudentLoginPage() {
         }
       }
     } catch (error: any) {
-      console.error('Login failed:', error);
+      console.error('Student login failed:', error);
       let description = 'An unexpected error occurred.';
       switch (error.code) {
         case 'auth/user-not-found':

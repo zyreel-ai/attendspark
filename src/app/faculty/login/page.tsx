@@ -68,7 +68,7 @@ export default function FacultyLoginPage() {
         }
       }
     } catch (error: any) {
-      console.error('Login failed:', error);
+      console.error('Faculty login failed:', error);
       let description = 'An unexpected error occurred.';
       switch (error.code) {
         case 'auth/user-not-found':
