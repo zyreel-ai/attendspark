@@ -1,14 +1,14 @@
 {
   "entities": {
-    "UserAccount": {
+    "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "UserAccount",
+      "title": "User",
       "type": "object",
-      "description": "Represents a user account within the NoteShare application.",
+      "description": "Represents a user of the application.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the user account."
+          "description": "Unique identifier for the User entity, corresponding to the Firebase Auth UID."
         },
         "name": {
           "type": "string",
@@ -18,121 +18,18 @@
           "type": "string",
           "description": "The user's email address.",
           "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "faculty", "admin"],
+          "description": "The role of the user within the application."
         }
       },
       "required": [
         "id",
         "name",
-        "email"
-      ]
-    },
-    "Note": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Note",
-      "type": "object",
-      "description": "Represents a note uploaded by a user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the note."
-        },
-        "subject": {
-          "type": "string",
-          "description": "The subject of the note."
-        },
-        "semester": {
-          "type": "string",
-          "description": "The semester the note belongs to."
-        },
-        "description": {
-          "type": "string",
-          "description": "A short description of the note."
-        },
-        "fileUrl": {
-          "type": "string",
-          "description": "URL where the note file is stored.",
-          "format": "uri"
-        },
-        "uploadDate": {
-          "type": "string",
-          "description": "The date and time the note was uploaded.",
-          "format": "date-time"
-        },
-        "uploaderId": {
-          "type": "string",
-          "description": "Reference to UserAccount. (Relationship: UserAccount 1:N Note)"
-        }
-      },
-      "required": [
-        "id",
-        "subject",
-        "semester",
-        "description",
-        "fileUrl",
-        "uploadDate",
-        "uploaderId"
-      ]
-    },
-    "FavoriteNote": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "FavoriteNote",
-      "type": "object",
-      "description": "Represents a user's saved note.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the favorite note entry."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to UserAccount. (Relationship: UserAccount 1:N FavoriteNote)"
-        },
-        "noteId": {
-          "type": "string",
-          "description": "Reference to Note. (Relationship: Note 1:N FavoriteNote)"
-        },
-        "saveDate": {
-          "type": "string",
-          "description": "The date and time the note was saved as a favorite.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "noteId",
-        "saveDate"
-      ]
-    },
-    "TrendingNote": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "TrendingNote",
-      "type": "object",
-      "description": "Represents trending note in the application based on popularity.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the trending note."
-        },
-        "noteId": {
-          "type": "string",
-          "description": "Reference to Note. (Relationship: Note 1:N TrendingNote)"
-        },
-        "trendScore": {
-          "type": "number",
-          "description": "Numerical value representing the trend score of the note."
-        },
-        "lastCalculated": {
-          "type": "string",
-          "description": "The last date and time the trending score was calculated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "noteId",
-        "trendScore",
-        "lastCalculated"
+        "email",
+        "role"
       ]
     }
   },
@@ -143,80 +40,17 @@
     ]
   },
   "firestore": {
-    "structure": [
+     "structure": [
       {
         "path": "/users/{userId}",
         "definition": {
-          "entityName": "UserAccount",
+          "entityName": "User",
           "schema": {
-            "$ref": "#/backend/entities/UserAccount"
+            "$ref": "#/entities/User"
           },
-          "description": "Stores user account information. Path-based ownership enables simple security rules.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user account."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/notes/{noteId}",
-        "definition": {
-          "entityName": "Note",
-          "schema": {
-            "$ref": "#/backend/entities/Note"
-          },
-          "description": "Stores notes uploaded by a specific user. Path-based ownership ensures only the user can access these notes.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user account (owner of the note)."
-            },
-            {
-              "name": "noteId",
-              "description": "The unique identifier of the note."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/favoriteNotes/{favoriteNoteId}",
-        "definition": {
-          "entityName": "FavoriteNote",
-          "schema": {
-            "$ref": "#/backend/entities/FavoriteNote"
-          },
-          "description": "Stores favorite notes for a specific user.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user account."
-            },
-            {
-              "name": "favoriteNoteId",
-              "description": "The unique identifier of the favorite note entry."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/trendingNotes/{trendingNoteId}",
-        "definition": {
-          "entityName": "TrendingNote",
-          "schema": {
-            "$ref": "#/backend/entities/TrendingNote"
-          },
-          "description": "Stores trending notes. Accessible to all users.",
-          "params": [
-            {
-              "name": "trendingNoteId",
-              "description": "The unique identifier of the trending note."
-            }
-          ]
+          "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
         }
       }
-    ],
-    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and debuggability, adhering to the principles of Authorization Independence and Structural Segregation. User accounts and their associated data (notes, favorites) are separated into dedicated collections, enabling straightforward security rules. Denormalization is used to maintain authorization context within subcollections, avoiding the need for `get()` calls in rules and facilitating atomic operations.\n\n*   **User Accounts:** User data is stored in `/users/{userId}`. Path-based ownership simplifies access control. Each user document contains their profile information.\n*   **Notes:** Each user stores their notes in `/users/{userId}/notes/{noteId}`. This establishes clear ownership and enables simple security rules based on the `userId` parameter.\n*   **Favorite Notes:** Each user stores their favorite notes in `/users/{userId}/favoriteNotes/{favoriteNoteId}`.  The documents stores the `noteId` of the note that is favorited.\n*   **Trending Notes:** Trending notes are stored in a root-level collection `/trendingNotes/{trendingNoteId}`. This allows for efficient querying and display of trending notes across the application. Since this is global data, no denormalization is required.\n\nThis structure supports the required QAPs by:\n\n*   **Secure List Operations:** Segregation of notes into user-specific subcollections allows for secure listing of notes owned by a specific user.\n*   **Authorization Independence:** Denormalizing ownership eliminates the need for `get()` calls in security rules, making them more robust and easier to debug.\n*   **DBAC:**  Authorization relies solely on `request.auth.uid` matching the `userId` in the path, without the need for custom claims."
+    ]
   }
 }
