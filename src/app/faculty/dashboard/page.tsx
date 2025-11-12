@@ -2,7 +2,7 @@
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight, QrCode } from 'lucide-react';
+import { ArrowRight, CheckCheck, QrCode } from 'lucide-react';
 import Link from 'next/link';
 import { useUser } from '@/firebase/auth/use-user';
 import { useEffect, useState } from 'react';
@@ -76,12 +76,19 @@ export default function FacultyDashboard() {
                   <p className="text-sm text-muted-foreground">
                     {currentClass.startTime} - {currentClass.endTime} in Room {currentClass.room}
                   </p>
-                  <Link href={`/faculty/mark-attendance?classId=${currentClass.id}`} passHref>
-                    <Button className="w-full" disabled={currentClass.status !== 'Ongoing'}>
-                      <QrCode className="mr-2 h-4 w-4" />
-                      Generate Attendance QR
-                    </Button>
-                  </Link>
+                  {currentClass.status === 'Completed' ? (
+                    <div className="flex items-center justify-center rounded-md bg-muted p-3 text-sm text-muted-foreground">
+                        <CheckCheck className="mr-2 h-4 w-4" />
+                        Attendance for this class is complete.
+                    </div>
+                  ) : (
+                    <Link href={`/faculty/mark-attendance?classId=${currentClass.id}`} passHref>
+                        <Button className="w-full" disabled={currentClass.status !== 'Ongoing'}>
+                        <QrCode className="mr-2 h-4 w-4" />
+                        Generate Attendance QR
+                        </Button>
+                    </Link>
+                  )}
                 </div>
               ) : (
                 <p className="py-4 text-center text-muted-foreground">
