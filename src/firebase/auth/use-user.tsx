@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useDoc, useFirestore, useUser as useAuthUser, useMemoFirebase } from '@/firebase/provider';
+import { useDoc, useFirestore, useUser as useAuthUser, useMemoFirebase } from '@/firebase';
 import { doc, type Timestamp } from 'firebase/firestore';
 
 export type UserRole = 'student' | 'faculty' | 'admin' | 'hod';
