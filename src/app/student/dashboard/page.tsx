@@ -15,6 +15,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import Header from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
+import WelcomeCard from '@/components/WelcomeCard';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -68,14 +69,7 @@ export default function StudentDashboard() {
       <Header />
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
         <div className="flex flex-col gap-4 animate-fadeIn">
-         <Card className="animate-slideUpAndFade">
-            <CardHeader>
-              <CardTitle>Welcome, {user.displayName || 'Student'}!</CardTitle>
-              <CardDescription>
-                Here is your attendance summary. Use the navigation below to view your timetable or mark attendance.
-              </CardDescription>
-            </CardHeader>
-          </Card>
+          <WelcomeCard userName={user.displayName} userRole={user.role} />
           <Card className="animate-slideUpAndFade" style={{animationDelay: '150ms'}}>
             <CardHeader>
               <CardTitle>Attendance Overview</CardTitle>

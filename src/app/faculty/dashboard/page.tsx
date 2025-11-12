@@ -11,6 +11,7 @@ import { QrCode, CalendarDays } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
+import WelcomeCard from '@/components/WelcomeCard';
 
 interface Class {
     id: string;
@@ -56,6 +57,7 @@ export default function FacultyDashboard() {
        <Header />
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
         <div className="flex flex-col gap-4 animate-fadeIn">
+          <WelcomeCard userName={user.displayName} userRole={user.role} />
           <Card className="animate-slideUpAndFade">
             <CardHeader className="flex flex-row items-center justify-between">
               <div>

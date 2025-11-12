@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Map, Users, BarChart3, CalendarDays } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
+import WelcomeCard from '@/components/WelcomeCard';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -37,6 +38,7 @@ export default function AdminDashboard() {
        <Header />
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
         <div className="flex flex-col gap-4 animate-fadeIn">
+        <WelcomeCard userName={user.displayName} userRole={user.role} />
          <CardDescription>
             Manage campus locations, user roles, and view overall attendance data.
         </CardDescription>
