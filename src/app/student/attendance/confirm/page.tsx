@@ -59,7 +59,6 @@ export default function ConfirmAttendancePage() {
       return;
     }
     
-    // 1. Time check
     const now = new Date();
     const expiresAt = new Date(qrData.expiryTimestamp);
     if (now > expiresAt) {
@@ -68,9 +67,6 @@ export default function ConfirmAttendancePage() {
       return;
     }
 
-    // Geofence check is removed
-
-    // 2. Record attendance in Firestore
     try {
       if (!firestore) throw new Error("Database connection not available.");
 
@@ -81,8 +77,6 @@ export default function ConfirmAttendancePage() {
         classSession: qrData, // Storing the whole QR data for context
         markedAt: serverTimestamp(),
         status: 'present',
-        subject: qrData.subject, // denormalizing for easier log display
-        courseCode: qrData.courseCode, // denormalizing for easier log display
       };
       
       addDocumentNonBlocking(attendanceColRef, attendanceRecord);
@@ -120,7 +114,6 @@ export default function ConfirmAttendancePage() {
           <div className="rounded-md border p-4">
             <p><span className="font-semibold">Class:</span> {qrData.subject} ({qrData.courseCode})</p>
             <p><span className="font-semibold">Faculty:</span> {qrData.facultyName}</p>
-             {qrData.geofence?.name && <p><span className="font-semibold">Location:</span> {qrData.geofence.name}</p>}
             <p className="text-sm text-muted-foreground mt-2">Expires at: {new Date(qrData.expiryTimestamp).toLocaleTimeString()}</p>
           </div>
           {error && <p className="text-sm text-red-500">{error}</p>}

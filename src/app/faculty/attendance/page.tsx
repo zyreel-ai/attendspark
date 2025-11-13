@@ -3,18 +3,8 @@ import { useState, useMemo, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc, serverTimestamp, query, getDocs, where, limit } from 'firebase/firestore';
-
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
-
-// A simple placeholder since geofences are removed. We might need geofence data on Class entity in future.
-const DUMMY_GEOFENCE_DATA = {
-    name: 'Main Campus',
-    latitude: 0,
-    longitude: 0,
-    radius: 1000 // a large radius
-};
-
 
 export default function AttendanceSetupPage() {
   const router = useRouter();
@@ -55,14 +45,11 @@ export default function AttendanceSetupPage() {
       courseCode: courseCode,
       generationTimestamp: generationTimestamp.toISOString(),
       expiryTimestamp: expiryTimestamp.toISOString(),
-      geofence: DUMMY_GEOFENCE_DATA, // Using dummy data as geofencing is removed
       createdAt: serverTimestamp(),
     };
     
-    // Persist the session data to Firestore
     setDocumentNonBlocking(sessionDocRef, sessionData);
 
-    // Redirect to the live session page
     router.push(`/faculty/attendance/session?sessionId=${newSessionId}`);
   };
 

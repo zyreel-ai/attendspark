@@ -4,8 +4,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-
 
 export default function Header() {
   const auth = useAuth();
