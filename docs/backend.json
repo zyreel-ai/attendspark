@@ -82,6 +82,32 @@
             "uid", "phoneNumber", "isPhoneVerified", "fullName", "email", "role", "createdAt"
         ]
     },
+    "Admin": {
+        "title": "Admin",
+        "type": "object",
+        "description": "Represents an administrator with full onboarding details.",
+        "properties": {
+            "uid": { "type": "string" },
+            "phoneNumber": { "type": "string" },
+            "isPhoneVerified": { "type": "boolean" },
+            "fullName": { "type": "string" },
+            "email": { "type": "string", "format": "email" },
+            "dateOfBirth": { "type": "string", "format": "date" },
+            "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+            "address": { "type": "string" },
+            "role": { "type": "string", "enum": ["admin"] },
+            "adminID": { "type": "string" },
+            "department": { "type": "string" },
+            "designation": { "type": "string" },
+            "collegeName": { "type": "string" },
+            "officeContact": { "type": "string" },
+            "officialEmail": { "type": "string", "format": "email" },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": [
+            "uid", "phoneNumber", "isPhoneVerified", "fullName", "email", "role", "createdAt"
+        ]
+    },
     "Class": {
         "title": "Class",
         "type": "object",
@@ -150,6 +176,10 @@
     "/faculty/{uid}": {
         "schema": { "$ref": "#/entities/Faculty" },
         "description": "Stores detailed faculty profiles from the onboarding flow."
+    },
+    "/admins/{uid}": {
+        "schema": { "$ref": "#/entities/Admin" },
+        "description": "Stores detailed admin profiles from the onboarding flow."
     },
      "/classes/{classId}": {
       "schema": { "$ref": "#/entities/Class" },

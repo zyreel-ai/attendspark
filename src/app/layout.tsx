@@ -4,6 +4,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { StudentOnboardingProvider } from '@/context/StudentOnboardingContext';
 import { FacultyOnboardingProvider } from '@/context/FacultyOnboardingContext';
+import { AdminOnboardingProvider } from '@/context/AdminOnboardingContext';
 
 export const metadata: Metadata = {
   title: 'AttendSpark',
@@ -27,8 +28,10 @@ export default function RootLayout({
         <FirebaseClientProvider>
           <StudentOnboardingProvider>
             <FacultyOnboardingProvider>
-              <div id="recaptcha-container"></div>
-              {children}
+              <AdminOnboardingProvider>
+                <div id="recaptcha-container"></div>
+                {children}
+              </AdminOnboardingProvider>
             </FacultyOnboardingProvider>
           </StudentOnboardingProvider>
         </FirebaseClientProvider>
