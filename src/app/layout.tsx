@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/sonner';
 export const metadata: Metadata = {
   title: 'AttendSpark',
   description: 'Effortless Attendance Tracking',
+  viewport: 'width=device-width, initial-scale=1',
 };
 
 export default function RootLayout({
@@ -15,7 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
+      <body className="bg-background">
         <FirebaseClientProvider>
             {children}
         </FirebaseClientProvider>

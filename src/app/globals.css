@@ -55,8 +55,11 @@
   }
   body {
     @apply text-foreground;
-    background: #6e9df5;
-    background: linear-gradient(175deg, rgba(110, 157, 245, 1) 0%, rgba(196, 213, 242, 1) 76%);
+  }
+
+  html {
+     background: #6e9df5;
+     background: linear-gradient(175deg, rgba(110, 157, 245, 1) 0%, rgba(196, 213, 242, 1) 76%);
   }
 }
 
