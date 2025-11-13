@@ -27,6 +27,34 @@
       },
       "required": ["id", "name", "email", "role"]
     },
+    "Student": {
+      "title": "Student",
+      "type": "object",
+      "description": "Represents a student with full onboarding details.",
+      "properties": {
+        "uid": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "isPhoneVerified": { "type": "boolean" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "dateOfBirth": { "type": "string", "format": "date" },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "address": { "type": "string" },
+        "role": { "type": "string", "enum": ["student"] },
+        "collegeName": { "type": "string" },
+        "studentID": { "type": "string" },
+        "department": { "type": "string" },
+        "year": { "type": "number" },
+        "semester": { "type": "number" },
+        "section": { "type": "string" },
+        "admissionYear": { "type": "number" },
+        "attendancePercentage": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "phoneNumber", "isPhoneVerified", "fullName", "email", "role", "createdAt"
+      ]
+    },
     "Class": {
         "title": "Class",
         "type": "object",
@@ -79,13 +107,18 @@
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "anonymous",
+      "phone"
     ]
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/User" },
       "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
+    },
+    "/students/{uid}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Stores detailed student profiles from the onboarding flow."
     },
      "/classes/{classId}": {
       "schema": { "$ref": "#/entities/Class" },

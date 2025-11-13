@@ -23,10 +23,14 @@ service cloud.firestore {
       // Any authenticated user can read profiles. Only owner/admin can update.
       allow read, list: if request.auth != null;
       allow update: if isOwner(userId) || isAdmin();
-      // Only new users can create their own document.
-      allow create: if isOwner(userId);
+      // New users or admins can create user documents.
+      allow create: if isOwner(userId) || isAdmin();
       // Only admins can delete user profiles.
       allow delete: if isAdmin();
+    }
+
+    match /students/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
     match /classes/{classId} {
@@ -38,7 +42,7 @@ service cloud.firestore {
 
     match /attendance/{recordId} {
       // Students can create their own 'present' record. Faculty/admins can mark anyone.
-      allow create: if (isOwner(request.resource.data.studentId) || isFaculty() || isAdmin());
+      allow create: if (request.resource.data.studentId == request.auth.uid || isFaculty() || isAdmin());
       // Any authenticated user can view records for analytics and history.
       allow read, list: if request.auth != null;
       // Admins/faculty can update attendance (e.g., to 'excused' or 'late').

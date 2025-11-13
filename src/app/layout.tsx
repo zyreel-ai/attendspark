@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { Toaster } from '@/components/ui/sonner';
+import { StudentOnboardingProvider } from '@/context/StudentOnboardingContext';
 
 export const metadata: Metadata = {
   title: 'AttendSpark',
@@ -23,7 +24,10 @@ export default function RootLayout({
     <html lang="en" className="h-full">
       <body className="h-full">
         <FirebaseClientProvider>
+          <StudentOnboardingProvider>
+            <div id="recaptcha-container"></div>
             {children}
+          </StudentOnboardingProvider>
         </FirebaseClientProvider>
         <Toaster />
       </body>

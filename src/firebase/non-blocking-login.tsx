@@ -12,7 +12,7 @@ import { setDocumentNonBlocking } from './non-blocking-updates';
 
 interface SignUpOptions {
   name: string;
-  role: string;
+  role: 'student' | 'faculty' | 'admin';
   firestore: Firestore;
   onSuccess?: (user: User) => void;
   onError?: (error: any) => void;
@@ -32,8 +32,7 @@ export function initiateEmailSignUp(authInstance: Auth, email: string, password:
     .then(async (userCredential) => {
       const newUser = userCredential.user;
       
-      // Create the user's profile document in Firestore immediately.
-      // This is crucial to avoid race conditions with the onAuthStateChanged listener.
+      // This is the generic user document for role-based access control.
       const userDocRef = doc(firestore, 'users', newUser.uid);
       const userData = {
         id: newUser.uid,
@@ -42,9 +41,7 @@ export function initiateEmailSignUp(authInstance: Auth, email: string, password:
         role: role,
       };
       
-      // Use a non-blocking write for performance. Because this happens before
-      // the profile update, the onAuthStateChanged listener in FirebaseProvider
-      // will have the necessary role information.
+      // We still create the /users/{uid} doc for general role management
       setDocumentNonBlocking(userDocRef, userData, { merge: false });
 
       // Update the user's profile display name in Firebase Auth

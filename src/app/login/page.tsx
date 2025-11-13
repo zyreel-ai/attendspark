@@ -26,7 +26,7 @@ function AuthSkeleton() {
             <main className="flex flex-1 flex-col items-center justify-center p-4">
                 <Card className="w-full max-w-sm">
                     <CardHeader className="text-center">
-                        <Skeleton className="h-8 w-48 mx-auto mb-2" />
+                        <Skeleton className="h-8 w-48 mx-auto mb-2 pt-2" />
                         <Skeleton className="h-4 w-64 mx-auto" />
                     </CardHeader>
                     <CardContent className="grid gap-4">
@@ -95,11 +95,11 @@ export default function LoginPage() {
      <div className="flex min-h-screen w-full flex-col">
       <Header />
       <main className="flex flex-1 flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm animate-slideUpAndFade bg-card/60 backdrop-blur-xl">
+        <Card className="w-full max-w-sm animate-slideUpAndFade bg-card/60 backdrop-blur-xl shadow-lg">
           <CardHeader className="text-center">
-            <CardTitle className="text-xl pt-2">Welcome Back</CardTitle>
+            <CardTitle className="text-2xl font-bold pt-2">AttendSpark</CardTitle>
             <CardDescription>
-              Please enter your credentials to access your account.
+              Sign in to access your dashboard.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
@@ -151,7 +151,7 @@ export default function LoginPage() {
                 </div>
             </div>
             <Button className="w-full" onClick={handleSignIn} disabled={isProcessing}>
-              {isProcessing ? "Signing In..." : "Sign In"}
+              {isProcessing ? "Signing In..." : "Continue"}
             </Button>
           </CardContent>
           <div className="mb-4 text-center text-sm">
