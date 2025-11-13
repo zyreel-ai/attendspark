@@ -45,9 +45,11 @@ export default function BottomNavigation() {
 
   const links = roleLinks[user.role] || [];
   
+  const gridColsClass = `grid-cols-${links.length}`;
+  
   return (
     <nav className="fixed bottom-0 left-0 z-40 w-full h-16 bg-background/80 backdrop-blur-md border-t">
-      <div className={`grid h-full max-w-lg grid-cols-${links.length} mx-auto font-medium`}>
+      <div className={cn("grid h-full max-w-lg mx-auto font-medium", gridColsClass)}>
         {links.map(({ href, icon: Icon, label }) => {
           const isActive = pathname.startsWith(href);
           return (
@@ -63,3 +65,5 @@ export default function BottomNavigation() {
     </nav>
   );
 }
+
+    

@@ -1,45 +1,44 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle2, XCircle } from 'lucide-react';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 export default function AttendanceStatusPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [status, setStatus] = useState<{ success: boolean; message: string } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check local storage first (for redirects from confirm page)
     const statusData = localStorage.getItem('attendanceStatus');
     if (statusData) {
-      setStatus(JSON.parse(statusData));
-      localStorage.removeItem('attendanceStatus'); // Clean up
-      return;
-    }
-
-    // Check URL params as a fallback
-    const successParam = searchParams.get('success');
-    const messageParam = searchParams.get('message');
-    if (successParam && messageParam) {
-        setStatus({
-            success: successParam === 'true',
-            message: messageParam
-        });
-    } else {
-        // If no status is found, redirect to dashboard
+      try {
+        setStatus(JSON.parse(statusData));
+        localStorage.removeItem('attendanceStatus'); // Clean up after reading
+      } catch (e) {
+        // If data is malformed, redirect
         router.push('/student/dashboard');
+      }
+    } else {
+      // If no status is found in local storage, redirect
+      router.push('/student/dashboard');
     }
-  }, [router, searchParams]);
+    setIsLoading(false);
+  }, [router]);
 
-  if (!status) {
-    return <div className="flex min-h-screen items-center justify-center"><p>Loading status...</p></div>;
+  if (isLoading || !status) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center">
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4 animate-fadeIn">
       <Card className="w-full max-w-md text-center">
         <CardHeader>
           <CardTitle className="text-2xl">Attendance Status</CardTitle>
@@ -61,3 +60,5 @@ export default function AttendanceStatusPage() {
     </div>
   );
 }
+
+    

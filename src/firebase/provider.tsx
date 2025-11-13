@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
-import { Firestore, doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { Firestore, doc, onSnapshot } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged, updateProfile } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 
@@ -89,9 +89,11 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
                    role: userData.role,
                  };
                 
-                 // Sync Auth profile if needed
-                 if (firebaseUser.displayName !== userData.name) {
-                    updateProfile(firebaseUser, { displayName: userData.name });
+                 // Sync Auth profile if needed and out of sync
+                 if (firebaseUser.displayName !== userData.name && userData.name) {
+                    updateProfile(firebaseUser, { displayName: userData.name }).catch(err => {
+                        console.error("FirebaseProvider: Failed to update auth profile name", err);
+                    });
                  }
 
                  setUserAuthState({ user: updatedUser, isUserLoading: false, userError: null });
@@ -187,3 +189,5 @@ export const useUser = (): UserHookResult => {
   const { user, isUserLoading, userError } = useFirebaseContext();
   return { user, isUserLoading, userError };
 };
+
+    

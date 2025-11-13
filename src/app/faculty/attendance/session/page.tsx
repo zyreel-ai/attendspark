@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode.react';
 import {
@@ -35,6 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { toast } from 'sonner';
 
 interface User {
     id: string;
@@ -70,7 +71,6 @@ export default function LiveSessionPage() {
   }, [firestore, sessionId]);
   const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
 
-  // In a real app, you'd filter students by class enrollment. For now, we get all students.
   const usersQuery = useMemo(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'users'), where('role', '==', 'student'));
@@ -87,32 +87,11 @@ export default function LiveSessionPage() {
     return new Set(attendanceRecords?.map((rec) => rec.studentId));
   }, [attendanceRecords]);
   
-  useEffect(() => {
-      if (!session) return;
+  const handleSubmitAttendance = useCallback(async () => {
+    if (!firestore || !sessionId || !studentRoster || !session) return;
 
-      const interval = setInterval(() => {
-          const now = new Date().getTime();
-          const expiry = new Date(session.expiryTimestamp).getTime();
-          const distance = expiry - now;
-
-          if (distance < 0) {
-              clearInterval(interval);
-              setCountdown("EXPIRED");
-              return;
-          }
-
-          const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-          const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-          
-          setCountdown(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
-      }, 1000);
-      
-      return () => clearInterval(interval);
-
-  }, [session]);
-
-  const handleSubmitAttendance = async () => {
-    if (!firestore || !sessionId || !studentRoster) return;
+    setSessionSubmitted(true); // Optimistically set submitted state
+    toast.info("Submitting final attendance...");
 
     const batch = writeBatch(firestore);
 
@@ -131,12 +110,41 @@ export default function LiveSessionPage() {
 
     try {
       await batch.commit();
-      setSessionSubmitted(true);
+      // No need to set state again, already done optimistically
     } catch (e) {
       console.error('Failed to submit final attendance:', e);
-      alert('There was an error submitting attendance.');
+      toast.error('There was an error submitting attendance.');
+      setSessionSubmitted(false); // Revert on error
     }
-  };
+  }, [firestore, sessionId, studentRoster, presentStudentIds, session]);
+  
+  useEffect(() => {
+      if (!session) return;
+
+      const interval = setInterval(() => {
+          const now = new Date().getTime();
+          const expiry = new Date(session.expiryTimestamp).getTime();
+          const distance = expiry - now;
+
+          if (distance < 0) {
+              clearInterval(interval);
+              setCountdown("EXPIRED");
+              if (!sessionSubmitted) {
+                handleSubmitAttendance();
+              }
+              return;
+          }
+
+          const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+          const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+          
+          setCountdown(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
+      }, 1000);
+      
+      return () => clearInterval(interval);
+
+  }, [session, handleSubmitAttendance, sessionSubmitted]);
+
 
   if (isSessionLoading || isRosterLoading) {
     return (
@@ -258,7 +266,7 @@ export default function LiveSessionPage() {
               </Table>
             </CardContent>
           </Card>
-           <Button onClick={handleSubmitAttendance} variant="destructive" className="w-full mt-4">
+           <Button onClick={handleSubmitAttendance} variant="destructive" className="w-full mt-4" disabled={sessionSubmitted}>
             End & Submit Final Attendance
           </Button>
         </div>
@@ -266,3 +274,5 @@ export default function LiveSessionPage() {
     </div>
   );
 }
+
+    
