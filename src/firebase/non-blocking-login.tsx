@@ -1,11 +1,24 @@
 'use client';
 import {
-  Auth, // Import Auth type for type hinting
+  Auth,
   signInAnonymously,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  // Assume getAuth and app are initialized elsewhere
+  updateProfile,
+  User,
 } from 'firebase/auth';
+import { Firestore, doc } from 'firebase/firestore';
+import { setDocumentNonBlocking } from './non-blocking-updates';
+
+
+interface SignUpOptions {
+  name: string;
+  role: string;
+  firestore: Firestore;
+  onSuccess?: (user: User) => void;
+  onError?: (error: any) => void;
+}
+
 
 /** Initiate anonymous sign-in (non-blocking). */
 export function initiateAnonymousSignIn(authInstance: Auth): void {
@@ -15,11 +28,39 @@ export function initiateAnonymousSignIn(authInstance: Auth): void {
 }
 
 /** Initiate email/password sign-up (non-blocking). */
-export function initiateEmailSignUp(authInstance: Auth, email: string, password: string): void {
-  // CRITICAL: Call createUserWithEmailAndPassword directly. Do NOT use 'await createUserWithEmailAndPassword(...)'.
-  createUserWithEmailAndPassword(authInstance, email, password);
-  // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
+export function initiateEmailSignUp(authInstance: Auth, email: string, password: string, options: SignUpOptions): void {
+  const { name, role, firestore, onSuccess, onError } = options;
+  // CRITICAL: Call createUserWithEmailAndPassword and chain .then() and .catch().
+  createUserWithEmailAndPassword(authInstance, email, password)
+    .then(userCredential => {
+      const newUser = userCredential.user;
+      
+      // Chain the profile updates.
+      return updateProfile(newUser, { displayName: name })
+        .then(() => {
+          // Profile updated, now create the Firestore document.
+          const userDocRef = doc(firestore, 'users', newUser.uid);
+          const userData = {
+            id: newUser.uid,
+            name: name,
+            email: email,
+            role: role,
+          };
+          // Use non-blocking write for the Firestore doc.
+          setDocumentNonBlocking(userDocRef, userData, { merge: false });
+
+          if (onSuccess) {
+            onSuccess(newUser);
+          }
+        });
+    })
+    .catch(error => {
+      if (onError) {
+        onError(error);
+      }
+    });
 }
+
 
 /** Initiate email/password sign-in (non-blocking). */
 export function initiateEmailSignIn(authInstance: Auth, email: string, password: string): void {

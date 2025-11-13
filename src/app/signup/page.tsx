@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import {
-  createUserWithEmailAndPassword,
   updateProfile
 } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
@@ -29,6 +28,7 @@ import {
   useFirestore,
   setDocumentNonBlocking,
   useUser,
+  initiateEmailSignUp,
 } from '@/firebase';
 import Header from '@/components/Header';
 import LoadingSpinner from '@/components/LoadingSpinner';
@@ -54,7 +54,7 @@ export default function SignupPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleSignUp = async () => {
+  const handleSignUp = () => {
     if (!role) {
       toast.error('Please select a role.');
       return;
@@ -66,42 +66,28 @@ export default function SignupPage() {
     }
 
     setIsProcessing(true);
-    
-    try {
-      const userCredential = await createUserWithEmailAndPassword(
-          auth,
-          email,
-          password
-      );
-      const newUser = userCredential.user;
-      const userId = newUser.uid;
-      
-      // Also update the auth profile display name
-      await updateProfile(newUser, { displayName: name });
 
-      // Save user data to Firestore
-      const userDocRef = doc(firestore, 'users', userId);
-      const userData = {
-          id: userId,
-          name: name,
-          email: email,
-          role: role,
-      };
-      // Use non-blocking write. The redirection doesn't need to wait for this.
-      setDocumentNonBlocking(userDocRef, userData, { merge: false });
-
-      // Redirect to the appropriate dashboard
-      router.push(`/${role}/dashboard`);
-
-    } catch (error: any) {
-      console.error('Error signing up:', error);
-      if (error.code === 'auth/email-already-in-use') {
-        toast.error('This email is already in use. Please sign in instead.');
-      } else {
-        toast.error(error.message || 'Failed to sign up. Please try again.');
+    // This is a non-blocking call. The onAuthStateChanged listener in FirebaseProvider
+    // will handle the user creation, profile update, and redirection.
+    initiateEmailSignUp(auth, email, password, {
+      name,
+      role,
+      firestore, // Pass firestore instance for profile creation
+      onSuccess: (newUser) => {
+        // The listener in provider will handle redirects, but we can do things here if needed
+        // For example, analytics events.
+        // We set processing to false only on error, because on success the page will redirect.
+      },
+      onError: (error) => {
+        console.error('Error signing up:', error);
+        if (error.code === 'auth/email-already-in-use') {
+          toast.error('This email is already in use. Please sign in instead.');
+        } else {
+          toast.error(error.message || 'Failed to sign up. Please try again.');
+        }
+        setIsProcessing(false); // Re-enable the form on error
       }
-      setIsProcessing(false); // Only set to false on error
-    }
+    });
   };
   
   if (isUserLoading || (user && user.role)) {
