@@ -172,7 +172,7 @@ export default function AccountDetailsPage() {
                         </button>
                     </div>
                 </div>
-                <Button onClick={handleNext} disabled={isProcessing} className="w-full">
+                <Button onClick={handleNext} disabled={isProcessing || !areAllRequirementsMet} className="w-full">
                     {isProcessing ? 'Saving...' : 'Next'}
                 </Button>
             </div>

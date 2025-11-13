@@ -54,8 +54,8 @@ export default function AdminDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
        <Header />
-      <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
-        <div className="flex flex-col gap-4 animate-fadeIn">
+      <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
+        <div className="flex flex-col gap-4">
         <WelcomeCard userName={user.displayName} userRole={user.role} />
          <div className="text-center mb-4">
             <CardDescription>
@@ -64,7 +64,7 @@ export default function AdminDashboard() {
          </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Link href="/admin/users" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade h-full bg-card/60 backdrop-blur-xl" style={{animationDelay: '100ms'}}>
+            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '100ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">User Management</CardTitle>
                 <Users className="h-4 w-4 text-muted-foreground" />
@@ -77,7 +77,7 @@ export default function AdminDashboard() {
             </Card>
           </Link>
           <Link href="/admin/timetable" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade h-full bg-card/60 backdrop-blur-xl" style={{animationDelay: '200ms'}}>
+            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '200ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Class Timetable</CardTitle>
                 <CalendarDays className="h-4 w-4 text-muted-foreground" />
@@ -90,7 +90,7 @@ export default function AdminDashboard() {
             </Card>
           </Link>
            <Link href="/admin/analytics" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade h-full bg-card/60 backdrop-blur-xl" style={{animationDelay: '300ms'}}>
+            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '300ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Attendance Analytics</CardTitle>
                 <BarChart3 className="h-4 w-4 text-muted-foreground" />
@@ -103,7 +103,7 @@ export default function AdminDashboard() {
             </Card>
           </Link>
           <Link href="/admin/profile" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade h-full bg-card/60 backdrop-blur-xl" style={{animationDelay: '400ms'}}>
+            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '400ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">My Profile</CardTitle>
                 <UserIcon className="h-4 w-4 text-muted-foreground" />

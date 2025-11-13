@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { useFacultyOnboarding } from '@/context/FacultyOnboardingContext';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
@@ -11,7 +11,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useUser } from '@/firebase';
 import { Checkbox } from '@/components/ui/checkbox';
 
 const departments = ["Computer Science (CSE)", "Electronics & Communication (ECE)", "Artificial Intelligence & ML (AI & ML)", "Electrical Engineering (EEE)", "Mechanical Engineering (ME)", "Civil Engineering (CE)"];
@@ -121,11 +120,11 @@ export default function ProfessionalDetailsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="collegeName">College Name</Label>
-                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="Enter your college name" disabled={isSubmitting}/>
+                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="Enter college name" disabled={isSubmitting}/>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="facultyID">Faculty ID</Label>
-                        <Input id="facultyID" value={facultyID} onChange={e => setFacultyID(e.target.value)} placeholder="Enter your faculty ID" disabled={isSubmitting}/>
+                        <Input id="facultyID" value={facultyID} onChange={e => setFacultyID(e.target.value)} placeholder="Enter faculty ID" disabled={isSubmitting}/>
                     </div>
                 </div>
 

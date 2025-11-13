@@ -73,18 +73,18 @@ function ResetPasswordForm() {
 
   if (isLoading || !oobCode) {
     return (
-        <div className="flex min-h-screen items-center justify-center">
+        <main className="flex min-h-screen items-center justify-center">
             <div className="flex flex-col items-center gap-4">
                 <Skeleton className="h-10 w-10 rounded-full animate-spin" />
                 <p>Verifying Link...</p>
             </div>
-        </div>
+        </main>
     )
   }
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center p-4">
-    <Card className="w-full max-w-sm animate-slideUpAndFade bg-card/60 backdrop-blur-xl">
+    <Card className="w-full max-w-sm animate-slideUpAndFade">
       <CardHeader className="text-center">
          <CardTitle className="text-xl pt-2">Reset Your Password</CardTitle>
         <CardDescription>
@@ -148,12 +148,12 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
     return (
         <Suspense fallback={
-            <div className="flex min-h-screen items-center justify-center">
+            <main className="flex min-h-screen items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
                     <Skeleton className="h-10 w-10 rounded-full animate-spin" />
                     <p>Loading...</p>
                 </div>
-            </div>
+            </main>
         }>
             <ResetPasswordForm />
         </Suspense>

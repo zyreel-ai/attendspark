@@ -20,7 +20,7 @@ import { Eye, EyeOff } from 'lucide-react';
 
 function AuthSkeleton() {
     return (
-       <div className="flex min-h-screen w-full flex-col items-center justify-center p-4">
+       <main className="flex min-h-screen w-full flex-col items-center justify-center p-4">
             <Card className="w-full max-w-sm">
                 <CardHeader className="text-center">
                     <Skeleton className="h-8 w-48 mx-auto mb-2 pt-2" />
@@ -41,7 +41,7 @@ function AuthSkeleton() {
                    <Skeleton className="h-4 w-48 mx-auto" />
                 </div>
             </Card>
-        </div>
+        </main>
     )
 }
 
@@ -95,7 +95,7 @@ export default function LoginPage() {
   
   return (
      <main className="flex min-h-screen w-full flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm animate-slideUpAndFade bg-card/60 backdrop-blur-xl">
+        <Card className="w-full max-w-sm animate-slideUpAndFade">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-bold pt-2">AttendSpark</CardTitle>
             <CardDescription>

@@ -118,7 +118,7 @@ export default function UserManagementPage() {
                 Add New User
            </Button>
         </div>
-        <Card className="animate-slideUpAndFade">
+        <Card>
           <CardHeader>
             <CardTitle>User Management</CardTitle>
             <CardDescription>

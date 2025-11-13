@@ -81,11 +81,11 @@ export default function StudentDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
       <Header />
-      <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
-        <div className="flex flex-col gap-4 animate-fadeIn">
+      <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
+        <div className="flex flex-col gap-4">
           <WelcomeCard userName={user.displayName} userRole={user.role} />
            <Link href="/student/attendance?tab=stats" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade bg-card/60 backdrop-blur-xl" style={{animationDelay: '150ms'}}>
+            <Card className="animate-slideUpAndFade" style={{animationDelay: '150ms'}}>
               <CardHeader className="text-center">
                 <CardTitle>Attendance Overview</CardTitle>
                 <CardDescription>

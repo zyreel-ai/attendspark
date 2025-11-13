@@ -14,7 +14,7 @@ export default function RoleSelectionPage() {
 
     return (
         <main className="flex min-h-screen w-full flex-col items-center justify-center p-4">
-            <Card className="w-full max-w-md animate-slideUpAndFade bg-card/60 backdrop-blur-xl">
+            <Card className="w-full max-w-md animate-slideUpAndFade">
                 <CardHeader className="text-center">
                     <CardTitle className="text-xl pt-2">Join AttendSpark</CardTitle>
                     <CardDescription>

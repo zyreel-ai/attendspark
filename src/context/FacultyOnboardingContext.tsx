@@ -1,6 +1,7 @@
 'use client';
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { toast } from 'sonner';
 
 // Define the shape of the form data
 interface FacultyFormData {
@@ -48,6 +49,12 @@ export const FacultyOnboardingProvider = ({ children }: { children: ReactNode })
     const router = useRouter();
     const pathname = usePathname();
 
+     const resetAndRedirect = () => {
+        setFormData(initialState);
+        router.push('/signup'); // Redirect to role selection
+        toast.error("Your session has expired. Please start over.");
+    };
+
      useEffect(() => {
         let timeoutId: NodeJS.Timeout;
 
@@ -56,13 +63,9 @@ export const FacultyOnboardingProvider = ({ children }: { children: ReactNode })
         if (isOboardingRoute && formData.sessionStart) {
             const timeElapsed = Date.now() - formData.sessionStart;
             if (timeElapsed > SESSION_TIMEOUT) {
-                resetFormData();
-                router.push('/signup'); // Redirect to role selection
+                resetAndRedirect();
             } else {
-                 timeoutId = setTimeout(() => {
-                    resetFormData();
-                    router.push('/signup');
-                }, SESSION_TIMEOUT - timeElapsed);
+                 timeoutId = setTimeout(resetAndRedirect, SESSION_TIMEOUT - timeElapsed);
             }
         }
         

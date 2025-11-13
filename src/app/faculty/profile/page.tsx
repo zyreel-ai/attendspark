@@ -98,7 +98,7 @@ export default function FacultyProfilePage() {
         <div className="flex min-h-screen w-full flex-col">
             <Header />
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
-                 <Card className="w-full max-w-md mx-auto bg-card/60 backdrop-blur-xl">
+                 <Card className="w-full max-w-md mx-auto">
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>My Profile</CardTitle>
                         {!isEditing && (

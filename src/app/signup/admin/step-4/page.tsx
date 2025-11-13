@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { useAdminOnboarding } from '@/context/AdminOnboardingContext';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
@@ -11,7 +11,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useUser } from '@/firebase';
 
 const departments = ["Computer Science (CSE)", "Electronics & Communication (ECE)", "Artificial Intelligence & ML (AI & ML)", "Electrical Engineering (EEE)", "Mechanical Engineering (ME)", "Civil Engineering (CE)", "General Administration"];
 const designations = ["Principal", "Head of Department (HOD)", "Admin Officer", "Dean", "Office Staff"];
@@ -110,11 +109,11 @@ export default function OrganizationalDetailsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="collegeName">College Name</Label>
-                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="Enter your college name" disabled={isSubmitting}/>
+                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="Enter college name" disabled={isSubmitting}/>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="adminID">Admin ID</Label>
-                        <Input id="adminID" value={adminID} onChange={e => setAdminID(e.target.value)} placeholder="Enter your admin ID" disabled={isSubmitting}/>
+                        <Input id="adminID" value={adminID} onChange={e => setAdminID(e.target.value)} placeholder="Enter admin ID" disabled={isSubmitting}/>
                     </div>
                 </div>
 

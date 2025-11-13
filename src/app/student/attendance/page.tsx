@@ -365,9 +365,9 @@ export default function AttendancePage() {
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col animate-fadeIn">
+    <div className="flex min-h-screen w-full flex-col">
       <Header />
-      <main className="flex-1 p-4 pb-20">
+      <main className="flex-1 p-4 pb-20 animate-fadeIn">
          <Suspense fallback={<PageLoadingSkeleton />}>
             <AttendancePageContent />
         </Suspense>

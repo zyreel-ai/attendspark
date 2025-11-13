@@ -6,6 +6,7 @@ import {
   useFirestore,
   useCollection,
   useDoc,
+  useUser
 } from '@/firebase';
 import {
   collection,
@@ -36,10 +37,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { toast } from 'sonner';
-import { Skeleton as PageSkeleton } from '@/components/ui/skeleton';
 
 
-interface User {
+interface Student {
     id: string;
     name: string;
 }
@@ -69,7 +69,7 @@ function PageLoadingSkeleton() {
     return (
         <div className="flex min-h-screen items-center justify-center">
             <div className="flex flex-col items-center gap-4">
-                <PageSkeleton className="h-10 w-10 rounded-full animate-spin" />
+                <Skeleton className="h-10 w-10 rounded-full animate-spin" />
                 <p>Loading Session...</p>
             </div>
         </div>
@@ -96,7 +96,7 @@ function LiveSessionPage() {
     if (!firestore) return null;
     return query(collection(firestore, 'users'), where('role', '==', 'student'));
   }, [firestore]);
-  const { data: studentRoster, isLoading: isRosterLoading } = useCollection<User>(usersQuery);
+  const { data: studentRoster, isLoading: isRosterLoading } = useCollection<Student>(usersQuery);
 
   const attendanceQuery = useMemo(() => {
     if (!firestore || !sessionId) return null;
@@ -200,10 +200,13 @@ function LiveSessionPage() {
   if (!session && !isSessionLoading) {
        return (
         <div className="flex min-h-screen flex-col items-center justify-center p-4">
-            <p>Session not found or has expired.</p>
-            <Button onClick={() => router.push('/faculty/dashboard')} className="mt-4">
-                Return to Dashboard
-            </Button>
+            <Card className="w-full max-w-md text-center p-6">
+                <CardTitle>Session Not Found</CardTitle>
+                <CardDescription className="mt-2">This session may have expired or is invalid.</CardDescription>
+                <Button onClick={() => router.push('/faculty/dashboard')} className="mt-4">
+                    Return to Dashboard
+                </Button>
+            </Card>
         </div>
        )
   }
@@ -214,7 +217,7 @@ function LiveSessionPage() {
         <Card className="w-full max-w-md text-center">
           <CardHeader>
             <CardTitle>Session Complete</CardTitle>
-            <CardDescription>Attendance has been submitted for {session?.subject}. Please contact an admin if you need to make changes.</CardDescription>
+            <CardDescription>Attendance has been submitted for {session?.subject}.</CardDescription>
           </CardHeader>
           <CardContent>
             <p>
@@ -236,7 +239,7 @@ function LiveSessionPage() {
   const qrDataString = session ? JSON.stringify(session) : null;
 
   return (
-    <div className="container mx-auto p-4 animate-fadeIn">
+    <main className="container mx-auto p-4 animate-fadeIn">
       <Button
         variant="outline"
         size="sm"
@@ -314,7 +317,7 @@ function LiveSessionPage() {
           </Button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
