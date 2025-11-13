@@ -53,13 +53,12 @@
   * {
     @apply border-border;
   }
-  body {
-    @apply text-foreground;
-  }
-
   html {
      background: #6e9df5;
      background: linear-gradient(175deg, rgba(110, 157, 245, 1) 0%, rgba(196, 213, 242, 1) 76%);
+  }
+  body {
+    @apply bg-transparent text-foreground;
   }
 }
 
