@@ -31,6 +31,7 @@ import {
 } from '@/firebase';
 import Header from '@/components/Header';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { toast } from 'sonner';
 
 export default function SignupPage() {
   const auth = useAuth();
@@ -79,12 +80,12 @@ export default function SignupPage() {
 
   const handleSignUp = async () => {
     if (!role) {
-      alert('Please select a role.');
+      toast.error('Please select a role.');
       return;
     }
     
     if (!auth || !firestore) {
-        alert('Authentication service not ready. Please try again.');
+        toast.error('Authentication service not ready. Please try again.');
         return;
     }
     
@@ -121,9 +122,13 @@ export default function SignupPage() {
       setDocumentNonBlocking(userDocRef, userData, { merge: false });
 
       router.push(`/${role}/dashboard`);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error signing up:', error);
-      alert('Failed to sign up. Please try again.');
+      if (error.code === 'auth/email-already-in-use') {
+        toast.error('This email is already in use. Please sign in instead.');
+      } else {
+        toast.error('Failed to sign up. Please try again.');
+      }
     }
   };
   

@@ -94,7 +94,7 @@ export default function AttendanceSetupPage() {
             </p>
             <Button
                 onClick={startAttendanceSession}
-                className="w-full"
+                className="w-full bg-accent hover:bg-accent/90"
                 size="lg"
             >
                 Start Live Session
@@ -104,5 +104,3 @@ export default function AttendanceSetupPage() {
     </div>
   );
 }
-
-    

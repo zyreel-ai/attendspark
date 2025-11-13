@@ -110,11 +110,12 @@ export default function LiveSessionPage() {
 
     try {
       await batch.commit();
-      // No need to set state again, already done optimistically
+      // On success, the optimistic UI state is correct.
+      // The page will navigate away or show the success message.
     } catch (e) {
       console.error('Failed to submit final attendance:', e);
-      toast.error('There was an error submitting attendance.');
-      setSessionSubmitted(false); // Revert on error
+      toast.error('There was an error submitting attendance. Please try again.');
+      setSessionSubmitted(false); // Revert on error to allow retry
     }
   }, [firestore, sessionId, studentRoster, presentStudentIds, session]);
   
@@ -274,5 +275,3 @@ export default function LiveSessionPage() {
     </div>
   );
 }
-
-    
