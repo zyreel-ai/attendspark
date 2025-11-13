@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import jsQR from 'jsqr';
 
@@ -30,58 +30,28 @@ function ScannerTab() {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const router = useRouter();
 
-  useEffect(() => {
-    let stream: MediaStream | null = null;
-    
-    async function setupCamera() {
-      setError(null);
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' },
-        });
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-        setHasCameraPermission(true);
-      } catch (err) {
-        setError(
-          'Camera access denied. Please enable camera permissions in your browser settings to use the scanner.'
-        );
-        setHasCameraPermission(false);
-      }
+  const stopCamera = useCallback(() => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
     }
-
-    setupCamera();
-
-    return () => {
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
-      }
-    };
   }, []);
 
   useEffect(() => {
-    if (!videoRef.current || hasCameraPermission !== true) return;
-
-    const video = videoRef.current;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!context) return;
-    
+    let stream: MediaStream | null = null;
     let animationFrameId: number;
 
     const tick = () => {
-      if (video.readyState === video.HAVE_ENOUGH_DATA) {
-        canvas.height = video.videoHeight;
-        canvas.width = video.videoWidth;
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const imageData = context.getImageData(
-          0,
-          0,
-          canvas.width,
-          canvas.height
-        );
+      if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+
+        canvas.height = videoRef.current.videoHeight;
+        canvas.width = videoRef.current.videoWidth;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        if (!context) return;
+        
+        context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
         const code = jsQR(imageData.data, imageData.width, imageData.height, {
           inversionAttempts: 'dontInvert',
         });
@@ -92,9 +62,7 @@ function ScannerTab() {
             if (data.sessionId && data.expiryTimestamp) {
               setScanResult(code.data);
               localStorage.setItem('qrData', code.data);
-              if (videoRef.current && videoRef.current.srcObject) {
-                 (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
-              }
+              stopCamera();
               router.push('/student/attendance/confirm');
             } else {
               setError('Invalid AttendSpark QR code detected.');
@@ -108,13 +76,35 @@ function ScannerTab() {
         animationFrameId = requestAnimationFrame(tick);
       }
     };
-
-    video.addEventListener('loadeddata', () => {
-        animationFrameId = requestAnimationFrame(tick);
-    });
     
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [router, scanResult, hasCameraPermission]);
+    async function setupCamera() {
+      setError(null);
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+        });
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.addEventListener('loadeddata', () => {
+             animationFrameId = requestAnimationFrame(tick);
+          });
+        }
+        setHasCameraPermission(true);
+      } catch (err) {
+        setError('Camera access denied. Please enable camera permissions in your browser settings to use the scanner.');
+        setHasCameraPermission(false);
+      }
+    }
+
+    setupCamera();
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, [router, scanResult, stopCamera]);
 
   return (
     <Card>
