@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
+import { updateProfile } from 'firebase/auth';
+import { useAuth } from '@/firebase';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -11,10 +13,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { toast } from 'sonner';
 
 export default function AdminProfilePage() {
     const router = useRouter();
     const firestore = useFirestore();
+    const auth = useAuth();
     const { user, isUserLoading } = useUser();
     
     const [isEditing, setIsEditing] = useState(false);
@@ -32,15 +36,24 @@ export default function AdminProfilePage() {
         }
     }, [user, isUserLoading, router]);
     
-    const handleSave = () => {
-        if (!user || !firestore) return;
+    const handleSave = async () => {
+        if (!user || !firestore || !auth.currentUser) return;
         setIsSaving(true);
-        const userDocRef = doc(firestore, 'users', user.uid);
-        updateDocumentNonBlocking(userDocRef, { name: displayName });
-        // In a real app you might want to update the auth profile too
-        // updateProfile(user, { displayName: displayName });
-        setIsSaving(false);
-        setIsEditing(false);
+        try {
+            const userDocRef = doc(firestore, 'users', user.uid);
+            // Update Firestore document first
+            updateDocumentNonBlocking(userDocRef, { name: displayName });
+            // Then update the auth profile
+            await updateProfile(auth.currentUser, { displayName: displayName });
+            
+            toast.success("Profile updated successfully!");
+        } catch(error) {
+            console.error("Error updating profile:", error);
+            toast.error("Failed to update profile.");
+        } finally {
+            setIsSaving(false);
+            setIsEditing(false);
+        }
     };
 
 

@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { toast } from 'sonner';
 
 const COLORS = ['#4CAF50', '#F44336', '#FFC107']; // Added yellow for excused
 
@@ -109,7 +110,7 @@ export default function AnalyticsPage() {
     
     const exportToCsv = () => {
         if (!attendanceRecords || !users) {
-            alert("Data not loaded yet.");
+            toast.error("Data not loaded yet.");
             return;
         }
 
@@ -137,6 +138,7 @@ export default function AnalyticsPage() {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        toast.success("Attendance data has been exported.");
     };
 
     return (

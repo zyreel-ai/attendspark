@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp, query, where, getDocs, limit } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import LoadingSpinner from '@/components/LoadingSpinner';
-
+import { toast } from 'sonner';
 
 export default function ConfirmAttendancePage() {
   const router = useRouter();
@@ -30,7 +30,6 @@ export default function ConfirmAttendancePage() {
     if (data) {
       try {
         const parsedData = JSON.parse(data);
-        // Basic validation for QR data structure
         if(parsedData.sessionId && parsedData.expiryTimestamp) {
             setQrData(parsedData);
         } else {
@@ -54,7 +53,7 @@ export default function ConfirmAttendancePage() {
     setIsLoading(true);
     setError(null);
 
-    if (!qrData || !user) {
+    if (!qrData || !user || !firestore) {
       setError("Missing required data. Please try again.");
       setIsLoading(false);
       return;
@@ -69,13 +68,22 @@ export default function ConfirmAttendancePage() {
     }
 
     try {
-      if (!firestore) throw new Error("Database connection not available.");
-
       const attendanceColRef = collection(firestore, 'attendance');
+
+      // Check if attendance already marked for this session
+      const q = query(attendanceColRef, where('sessionId', '==', qrData.sessionId), where('studentId', '==', user.uid), limit(1));
+      const existingRecord = await getDocs(q);
+
+      if (!existingRecord.empty) {
+        localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: `You have already marked attendance for ${qrData.subject}.` }));
+        router.push('/student/attendance/status');
+        return;
+      }
+      
       const attendanceRecord = {
         studentId: user.uid,
         sessionId: qrData.sessionId,
-        classSession: qrData, // Storing the whole QR data for context
+        classSession: qrData,
         markedAt: serverTimestamp(),
         status: 'present',
       };

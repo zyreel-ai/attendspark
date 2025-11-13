@@ -5,6 +5,7 @@ import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc, serverTimestamp, query, getDocs, where, limit } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function AttendanceSetupPage() {
   const router = useRouter();
@@ -18,16 +19,33 @@ export default function AttendanceSetupPage() {
 
   useEffect(() => {
     if (!classId || !subject || !courseCode) {
-        alert("No class selected. Redirecting to dashboard.");
+        toast.error("No class selected. Redirecting to dashboard.");
         router.push('/faculty/dashboard');
     }
   }, [classId, subject, courseCode, router]);
 
   const startAttendanceSession = async () => {
     if (!user || !classId || !subject || !courseCode || !firestore) {
-        alert("Missing required information to start the session.");
+        toast.error("Missing required information to start the session.");
         return;
     }
+    
+    // Check if a session for this classId is already active
+    const sessionsRef = collection(firestore, 'classSessions');
+    const q = query(sessionsRef, where('classId', '==', classId), where('expiryTimestamp', '>', new Date().toISOString()), limit(1));
+    
+    const existingSessions = await getDocs(q);
+    if (!existingSessions.empty) {
+        const existingSession = existingSessions.docs[0];
+        toast.warning("An active session for this class already exists.", {
+            action: {
+                label: "Go to Session",
+                onClick: () => router.push(`/faculty/attendance/session?sessionId=${existingSession.id}`),
+            },
+        });
+        return;
+    }
+
 
     const sessionDocRef = doc(collection(firestore, 'classSessions'));
     const newSessionId = sessionDocRef.id;

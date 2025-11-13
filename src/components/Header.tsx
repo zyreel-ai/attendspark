@@ -12,9 +12,11 @@ export default function Header() {
   const { user } = useUser();
 
   const handleLogout = () => {
-    auth.signOut().then(() => {
-      router.push('/');
-    });
+    if (auth) {
+      auth.signOut().then(() => {
+        router.push('/');
+      });
+    }
   };
 
   const getDashboardUrl = () => {
@@ -30,7 +32,7 @@ export default function Header() {
           AttendSpark
         </Link>
       
-      {!isAuthPage && (
+      {!isAuthPage && user && (
         <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
             <div className="ml-auto flex items-center">
                 <Button onClick={handleLogout} variant="outline">Logout</Button>
