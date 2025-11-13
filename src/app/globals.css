@@ -54,8 +54,8 @@
     @apply border-border;
   }
   body {
-    background: #5e97ff;
-    background: linear-gradient(172deg, rgba(94, 151, 255, 1) 0%, rgba(209, 219, 237, 1) 76%);
+    background: #82acfa;
+    background: linear-gradient(172deg, rgba(130, 172, 250, 1) 0%, rgba(184, 205, 242, 1) 76%);
     @apply text-foreground;
   }
   .dark body {
