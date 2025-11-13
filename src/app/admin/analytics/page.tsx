@@ -24,7 +24,8 @@ interface AttendanceRecord {
         courseCode: string;
         facultyId: string;
         facultyName: string;
-        createdAt?: string;
+        createdAt?: any; // Can be a string or a Firestore Timestamp
+        generationTimestamp?: string;
     }
 }
 
@@ -129,13 +130,24 @@ export default function AnalyticsPage() {
 
         attendanceRecords.forEach(record => {
             const studentName = studentMap.get(record.studentId) || 'Unknown Student';
-            const recordDate = record.classSession?.createdAt ? new Date(record.classSession.createdAt).toLocaleDateString() : 'N/A';
+            
+            let recordDateStr = 'N/A';
+            const recordDateSource = record.classSession?.createdAt || record.classSession?.generationTimestamp;
+
+            if (recordDateSource) {
+                 if (typeof recordDateSource === 'string') {
+                    recordDateStr = new Date(recordDateSource).toLocaleDateString();
+                } else if (recordDateSource.toDate) { // Check if it's a Firestore Timestamp
+                    recordDateStr = recordDateSource.toDate().toLocaleDateString();
+                }
+            }
+            
             const subject = record.classSession?.subject || 'N/A';
             const courseCode = record.classSession?.courseCode || 'N/A';
             const facultyName = record.classSession?.facultyName || 'N/A';
             const status = record.status || 'N/A';
 
-            const row = [recordDate, studentName, subject, courseCode, status, facultyName].map(escapeCsvCell).join(',');
+            const row = [recordDateStr, studentName, subject, courseCode, status, facultyName].map(escapeCsvCell).join(',');
             csvContent += row + "\r\n";
         });
 

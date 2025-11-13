@@ -14,6 +14,9 @@ import Header from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { PenSquare } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,9 +66,9 @@ export default function FacultyTimetablePage() {
                         <CardContent className="flex-grow flex flex-col">
                         {isClassesLoading ? (
                             <div className="flex-grow space-y-4 pt-2">
-                                <Skeleton className="h-16 w-full" />
-                                <Skeleton className="h-16 w-full" />
-                                <Skeleton className="h-16 w-full" />
+                                <Skeleton className="h-24 w-full" />
+                                <Skeleton className="h-24 w-full" />
+                                <Skeleton className="h-24 w-full" />
                             </div>
                         ) : (
                             <div className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
@@ -81,10 +84,18 @@ export default function FacultyTimetablePage() {
                                             {c.dayOfWeek}, {c.startTime} - {c.endTime}
                                             </p>
                                         </div>
+                                         <div className="mt-4 flex justify-end">
+                                            <Link href={`/faculty/manual-attendance?classId=${c.id}&subject=${encodeURIComponent(c.subject)}&courseCode=${encodeURIComponent(c.courseCode)}`} passHref>
+                                                <Button size="sm" variant="outline">
+                                                    <PenSquare className="mr-2 h-4 w-4" />
+                                                    Mark Attendance
+                                                </Button>
+                                            </Link>
+                                        </div>
                                     </div>
                                 ))
                              ) : (
-                                 <p className="col-span-1 md:col-span-2 text-center text-muted-foreground">No classes are scheduled for you this week.</p>
+                                 <p className="col-span-1 md:col-span-2 text-center text-muted-foreground py-8">No classes are scheduled for you this week.</p>
                              )}
                             </div>
                         )}
