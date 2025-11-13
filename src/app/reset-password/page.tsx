@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import Header from '@/components/Header';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { Eye, EyeOff } from 'lucide-react';
 
 
 function ResetPasswordForm() {
@@ -28,6 +29,8 @@ function ResetPasswordForm() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
   const [oobCode, setOobCode] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     const code = searchParams.get('oobCode');
@@ -89,25 +92,45 @@ function ResetPasswordForm() {
           <CardContent className="grid gap-4">
             <div className="grid gap-2">
                 <Label htmlFor="password">New Password</Label>
-                <Input
-                    id="password"
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={isProcessing}
-                />
+                <div className="relative">
+                  <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={isProcessing}
+                      className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </button>
+                </div>
             </div>
              <div className="grid gap-2">
                 <Label htmlFor="confirm-password">Confirm New Password</Label>
-                <Input
-                    id="confirm-password"
-                    type="password"
-                    required
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    disabled={isProcessing}
-                />
+                <div className="relative">
+                  <Input
+                      id="confirm-password"
+                      type={showConfirmPassword ? "text" : "password"}
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      disabled={isProcessing}
+                      className="pr-10"
+                  />
+                   <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground"
+                  >
+                    {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </button>
+                </div>
             </div>
             {error && <p className="text-sm text-red-500">{error}</p>}
             <Button className="w-full" onClick={handleResetPassword} disabled={isProcessing}>

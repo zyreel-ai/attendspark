@@ -33,6 +33,7 @@ import {
 import Header from '@/components/Header';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Eye, EyeOff } from 'lucide-react';
 
 
 function AuthSkeleton() {
@@ -84,6 +85,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   
   useEffect(() => {
     // Redirect already logged-in and fully registered users.
@@ -172,13 +174,27 @@ export default function SignupPage() {
               </div>
               <div className="grid gap-2">
                   <Label htmlFor="password">Password</Label>
-                  <Input
-                      id="password"
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      disabled={isProcessing}
-                  />
+                   <div className="relative">
+                      <Input
+                          id="password"
+                          type={showPassword ? "text" : "password"}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          disabled={isProcessing}
+                          className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-5 w-5 transition-opacity" />
+                        ) : (
+                          <Eye className="h-5 w-5 transition-opacity" />
+                        )}
+                      </button>
+                    </div>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="role">Role</Label>
