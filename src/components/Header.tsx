@@ -27,9 +27,11 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-background/80 backdrop-blur-md px-4 md:px-6">
+      {!isAuthPage && (
        <Link href={getDashboardUrl()} className="flex items-center gap-2 text-lg font-semibold md:text-base">
           AttendSpark
         </Link>
+      )}
       
       {!isAuthPage && user && (
         <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">

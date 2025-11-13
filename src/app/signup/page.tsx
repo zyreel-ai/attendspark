@@ -137,11 +137,11 @@ export default function SignupPage() {
      <div className="flex min-h-screen w-full flex-col">
       <Header />
       <main className="flex flex-1 flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm animate-slideUpAndFade">
+        <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg">
           <CardHeader>
-            <CardTitle className="text-xl">Sign Up</CardTitle>
+            <CardTitle className="text-xl">Create an Account</CardTitle>
             <CardDescription>
-              Enter your information to create an account
+              Enter your information to get started.
             </CardDescription>
           </CardHeader>
           <CardContent>

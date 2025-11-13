@@ -88,10 +88,10 @@ export default function LoginPage() {
      <div className="flex min-h-screen w-full flex-col">
       <Header />
       <main className="flex flex-1 flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm animate-slideUpAndFade">
+        <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg">
           <CardHeader className="text-center">
             <h1 className="text-xl font-semibold text-primary">AttendSpark</h1>
-            <CardTitle className="text-2xl">Login</CardTitle>
+            <CardTitle className="text-2xl">Sign In</CardTitle>
             <CardDescription>
               Please enter your credentials to access your account.
             </CardDescription>
@@ -119,7 +119,7 @@ export default function LoginPage() {
               />
             </div>
             <Button className="w-full" onClick={handleSignIn}>
-              Sign in
+              Continue
             </Button>
           </CardContent>
           <div className="mb-4 text-center text-sm">
