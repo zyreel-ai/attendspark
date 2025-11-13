@@ -110,7 +110,6 @@ export default function AnalyticsPage() {
 
     const escapeCsvCell = (cell: any) => {
         const strCell = String(cell ?? '');
-        // Enclose in quotes if it contains a comma, double quote, or newline
         if (/[",\n]/.test(strCell)) {
             return `"${strCell.replace(/"/g, '""')}"`;
         }
@@ -123,7 +122,7 @@ export default function AnalyticsPage() {
             return;
         }
 
-        const studentMap = new Map(users.map(u => [u.id, u.name]));
+        const studentMap = new Map(users.filter(u => u.role === 'student').map(u => [u.id, u.name]));
         
         const headers = ["Date", "Student Name", "Class", "Course Code", "Status", "Faculty"];
         let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
