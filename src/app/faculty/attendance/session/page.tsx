@@ -130,6 +130,7 @@ function LiveSessionPage() {
     const sessionRef = doc(firestore, 'classSessions', sessionId);
     batch.update(sessionRef, { expiryTimestamp: new Date().toISOString() });
 
+    // Use the complete session data from the loaded 'session' state
     const completeSessionData = session;
 
     studentRoster.forEach((student) => {
