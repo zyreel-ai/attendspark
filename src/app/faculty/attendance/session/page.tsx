@@ -223,7 +223,7 @@ function LiveSessionPage() {
     );
   }
   
-  const qrDataString = session ? JSON.stringify(session) : '';
+  const qrDataString = session ? JSON.stringify(session) : null;
 
   return (
     <div className="container mx-auto p-4 animate-fadeIn">
