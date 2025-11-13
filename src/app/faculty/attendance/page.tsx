@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 function generateUniqueCode() {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -18,6 +20,7 @@ function AttendanceSetup() {
   const searchParams = useSearchParams();
   const firestore = useFirestore();
   const { user } = useUser();
+  const [duration, setDuration] = useState(15);
   
   const classId = searchParams.get('classId');
   const subject = searchParams.get('subject');
@@ -61,7 +64,7 @@ function AttendanceSetup() {
     const newSessionId = sessionDocRef.id;
 
     const generationTimestamp = new Date();
-    const expiryTimestamp = new Date(generationTimestamp.getTime() + 15 * 60 * 1000); 
+    const expiryTimestamp = new Date(generationTimestamp.getTime() + duration * 60 * 1000); 
 
     const sessionData = {
       sessionId: newSessionId,
@@ -97,11 +100,23 @@ function AttendanceSetup() {
         <div className="text-center p-8 border rounded-lg shadow-lg bg-card">
             <h1 className="text-2xl font-bold mb-2">{subject} ({courseCode})</h1>
             <p className="text-muted-foreground mb-6">
-                You are about to start a new attendance session for this class.
+                You are about to start a new attendance session for this class. Set the duration below.
             </p>
+            <div className="mb-6">
+                <Label htmlFor="duration" className="mb-2 block">Session Duration (minutes)</Label>
+                <Input 
+                    id="duration"
+                    type="number"
+                    value={duration}
+                    onChange={(e) => setDuration(parseInt(e.target.value, 10) || 1)}
+                    min="1"
+                    max="60"
+                    className="w-40 mx-auto text-center"
+                />
+            </div>
             <Button
                 onClick={startAttendanceSession}
-                className="w-full bg-accent hover:bg-accent/90"
+                className="w-full bg-primary hover:bg-primary/90"
                 size="lg"
             >
                 Start Live Session

@@ -56,9 +56,10 @@
         "facultyName": { "type": "string" },
         "generationTimestamp": { "type": "string", "format": "date-time" },
         "expiryTimestamp": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "uniqueCode": { "type": "string" }
       },
-      "required": ["sessionId", "classId", "subject", "courseCode", "facultyId", "facultyName", "createdAt", "expiryTimestamp"]
+      "required": ["sessionId", "classId", "subject", "courseCode", "facultyId", "facultyName", "createdAt", "expiryTimestamp", "uniqueCode"]
     },
     "AttendanceRecord": {
       "title": "Attendance Record",
