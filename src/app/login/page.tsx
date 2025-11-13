@@ -88,7 +88,7 @@ export default function LoginPage() {
      <div className="flex min-h-screen w-full flex-col">
       <Header />
       <main className="flex flex-1 flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg">
+        <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg bg-card/60 backdrop-blur-lg">
           <CardHeader className="text-center">
             <h1 className="text-3xl font-bold text-primary">AttendSpark</h1>
             <CardTitle className="text-2xl pt-2">Sign In</CardTitle>
@@ -109,7 +109,15 @@ export default function LoginPage() {
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
+                <div className="flex items-center">
+                    <Label htmlFor="password">Password</Label>
+                    <Link
+                        href="/forgot-password"
+                        className="ml-auto inline-block text-sm underline"
+                    >
+                        Forgot your password?
+                    </Link>
+                </div>
               <Input
                 id="password"
                 type="password"
