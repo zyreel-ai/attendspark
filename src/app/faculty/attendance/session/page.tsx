@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode.react';
 import {
@@ -36,6 +36,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { toast } from 'sonner';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 interface User {
     id: string;
@@ -61,7 +62,7 @@ interface ClassSession {
     createdAt: any;
 }
 
-export default function LiveSessionPage() {
+function LiveSessionPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
@@ -319,4 +320,12 @@ export default function LiveSessionPage() {
       </div>
     </div>
   );
+}
+
+export default function LiveSessionSuspenseWrapper() {
+    return (
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>}>
+            <LiveSessionPage />
+        </Suspense>
+    )
 }
