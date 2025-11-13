@@ -18,7 +18,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!isUserLoading) {
       if (!user) {
-        router.push('/');
+        router.push('/login');
       } else if (user.role !== 'admin') {
         router.push(`/${user.role}/dashboard`);
       }

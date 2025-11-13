@@ -40,7 +40,7 @@ export default function StudentTimetablePage() {
 
     useEffect(() => {
         if (!isUserLoading && !user) {
-            router.push('/');
+            router.push('/login');
         } else if (user && user.role !== 'student') {
             router.push(`/${user.role}/dashboard`);
         }

@@ -38,7 +38,7 @@ export default function FacultyDashboard() {
   useEffect(() => {
     if (!isUserLoading) {
       if (!user) {
-        router.push('/');
+        router.push('/login');
       } else if (user.role !== 'faculty') {
         router.push(`/${user.role}/dashboard`);
       }

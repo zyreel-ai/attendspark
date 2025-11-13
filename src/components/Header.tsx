@@ -14,7 +14,7 @@ export default function Header() {
   const handleLogout = async () => {
     if (auth) {
       await auth.signOut();
-      router.push('/');
+      router.push('/login');
     }
   };
 
@@ -23,7 +23,7 @@ export default function Header() {
       return `/${user.role}/dashboard`;
   }
   
-  const isAuthPage = pathname === '/' || pathname === '/signup';
+  const isAuthPage = pathname === '/login' || pathname === '/signup' || pathname === '/';
 
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center gap-4 backdrop-blur-lg px-4 md:px-6">
