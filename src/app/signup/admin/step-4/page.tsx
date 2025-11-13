@@ -110,11 +110,11 @@ export default function OrganizationalDetailsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="collegeName">College Name</Label>
-                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="JNTU Hyderabad" disabled={isSubmitting}/>
+                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="Enter your college name" disabled={isSubmitting}/>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="adminID">Admin ID</Label>
-                        <Input id="adminID" value={adminID} onChange={e => setAdminID(e.target.value)} placeholder="ADM-001" disabled={isSubmitting}/>
+                        <Input id="adminID" value={adminID} onChange={e => setAdminID(e.target.value)} placeholder="Enter your admin ID" disabled={isSubmitting}/>
                     </div>
                 </div>
 
@@ -138,11 +138,11 @@ export default function OrganizationalDetailsPage() {
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="officeContact">Office Contact Number</Label>
-                        <Input id="officeContact" type="tel" value={officeContact} onChange={e => setOfficeContact(e.target.value)} placeholder="040-12345678" disabled={isSubmitting}/>
+                        <Input id="officeContact" type="tel" value={officeContact} onChange={e => setOfficeContact(e.target.value)} placeholder="Enter office contact" disabled={isSubmitting}/>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="officialEmail">Official Email (Optional)</Label>
-                        <Input id="officialEmail" type="email" value={officialEmail} onChange={e => setOfficialEmail(e.target.value)} placeholder="admin.office@jntuh.ac.in" disabled={isSubmitting}/>
+                        <Input id="officialEmail" type="email" value={officialEmail} onChange={e => setOfficialEmail(e.target.value)} placeholder="e.g., admin.office@example.com" disabled={isSubmitting}/>
                     </div>
                 </div>
                 

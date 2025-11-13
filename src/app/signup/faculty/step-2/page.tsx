@@ -87,7 +87,10 @@ export default function AccountDetailsPage() {
         try {
             const currentUser = auth.currentUser;
             if (!currentUser || currentUser.phoneNumber !== formData.phoneNumber) {
-                throw new Error("Phone authentication session is invalid. Please start over.");
+                toast.error("Phone authentication session is invalid. Please start over.");
+                await auth.signOut().catch();
+                router.push('/signup/faculty');
+                return;
             }
 
             const credential = EmailAuthProvider.credential(email, password);
@@ -134,11 +137,11 @@ export default function AccountDetailsPage() {
             <div className="space-y-4">
                 <div className="space-y-2">
                     <Label htmlFor="fullName">Full Name</Label>
-                    <Input id="fullName" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Dr. Ravi Kumar" disabled={isProcessing}/>
+                    <Input id="fullName" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Enter your full name" disabled={isProcessing}/>
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="email">Email Address</Label>
-                    <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="ravi.kumar@college.edu" disabled={isProcessing}/>
+                    <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="your.email@example.com" disabled={isProcessing}/>
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="password">Password</Label>

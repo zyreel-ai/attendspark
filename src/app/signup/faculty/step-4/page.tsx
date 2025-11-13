@@ -121,11 +121,11 @@ export default function ProfessionalDetailsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="collegeName">College Name</Label>
-                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="JNTU Hyderabad" disabled={isSubmitting}/>
+                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="Enter your college name" disabled={isSubmitting}/>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="facultyID">Faculty ID</Label>
-                        <Input id="facultyID" value={facultyID} onChange={e => setFacultyID(e.target.value)} placeholder="FAC-102" disabled={isSubmitting}/>
+                        <Input id="facultyID" value={facultyID} onChange={e => setFacultyID(e.target.value)} placeholder="Enter your faculty ID" disabled={isSubmitting}/>
                     </div>
                 </div>
 
@@ -156,7 +156,7 @@ export default function ProfessionalDetailsPage() {
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="experience">Years of Experience</Label>
-                        <Input id="experience" type="number" value={experienceYears} onChange={e => setExperienceYears(Number(e.target.value))} placeholder="e.g., 7" disabled={isSubmitting} />
+                        <Input id="experience" type="number" value={experienceYears} onChange={e => setExperienceYears(Number(e.target.value))} placeholder="e.g., 5" disabled={isSubmitting} />
                     </div>
                 </div>
 

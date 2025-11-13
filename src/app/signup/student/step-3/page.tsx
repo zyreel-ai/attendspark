@@ -77,7 +77,7 @@ export default function PersonalDetailsPage() {
                         id="address"
                         value={address}
                         onChange={e => setAddress(e.target.value)}
-                        placeholder="Karimnagar, Telangana"
+                        placeholder="Enter your city and state"
                     />
                 </div>
                 <Button onClick={handleNext} className="w-full">

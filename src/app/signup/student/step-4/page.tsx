@@ -110,11 +110,11 @@ export default function AcademicDetailsPage() {
             <div className="space-y-4">
                  <div className="space-y-2">
                     <Label htmlFor="collegeName">College Name</Label>
-                    <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="JNTU Hyderabad" disabled={isSubmitting} />
+                    <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="Enter your college name" disabled={isSubmitting} />
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="studentID">Student ID / Roll Number</Label>
-                    <Input id="studentID" value={studentID} onChange={e => setStudentID(e.target.value)} placeholder="21B91A1234" disabled={isSubmitting}/>
+                    <Input id="studentID" value={studentID} onChange={e => setStudentID(e.target.value)} placeholder="Enter your student ID" disabled={isSubmitting}/>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
