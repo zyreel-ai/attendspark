@@ -1,0 +1,184 @@
+'use client';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useFirestore } from '@/firebase';
+import { doc, serverTimestamp } from 'firebase/firestore';
+import { useFacultyOnboarding } from '@/context/FacultyOnboardingContext';
+import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from 'sonner';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useUser, initiateEmailSignUp } from '@/firebase';
+import { Checkbox } from '@/components/ui/checkbox';
+
+const departments = ["Computer Science (CSE)", "Electronics & Communication (ECE)", "Artificial Intelligence & ML (AI & ML)", "Electrical Engineering (EEE)", "Mechanical Engineering (ME)", "Civil Engineering (CE)"];
+const designations = ["Assistant Professor", "Associate Professor", "Professor", "Head of Department (HOD)", "Lecturer"];
+const qualifications = ["B.Tech", "M.Tech", "PhD", "Other"];
+const allSubjects = ["Machine Learning", "Deep Learning", "Data Structures", "Algorithms", "Database Management", "Operating Systems", "Computer Networks"];
+
+
+export default function ProfessionalDetailsPage() {
+    const router = useRouter();
+    const firestore = useFirestore();
+    const { user: authUser } = useUser();
+    const { formData, updateFormData, resetFormData } = useFacultyOnboarding();
+    
+    const [collegeName, setCollegeName] = useState(formData.collegeName || '');
+    const [facultyID, setFacultyID] = useState(formData.facultyID || '');
+    const [department, setDepartment] = useState(formData.department || '');
+    const [designation, setDesignation] = useState(formData.designation || '');
+    const [qualification, setQualification] = useState(formData.qualification || '');
+    const [experienceYears, setExperienceYears] = useState<number | ''>(formData.experienceYears || '');
+    const [subjectsHandled, setSubjectsHandled] = useState<string[]>(formData.subjectsHandled || []);
+
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    useEffect(() => {
+        if (!formData.uid) {
+            toast.error("Account details are missing. Please start over.");
+            router.push('/signup/faculty');
+        }
+    }, [formData.uid, router]);
+    
+    const handleSubjectChange = (subject: string) => {
+        setSubjectsHandled(prev => 
+            prev.includes(subject) 
+                ? prev.filter(s => s !== subject) 
+                : [...prev, subject]
+        );
+    };
+
+    const handleFinish = async () => {
+        if (!collegeName || !facultyID || !department || !designation || !qualification || !experienceYears || subjectsHandled.length === 0) {
+            toast.error("Please fill in all professional details.");
+            return;
+        }
+        if (!firestore || !formData.uid || !formData.email || !formData.name || !formData.password) {
+             toast.error("Session expired. Please start the sign-up process again.");
+             router.push('/signup/faculty');
+             return;
+        }
+
+        setIsSubmitting(true);
+        toast.info("Finalizing your setup...");
+
+        const finalData = {
+            ...formData,
+            collegeName,
+            facultyID,
+            department,
+            designation,
+            qualification,
+            experienceYears: Number(experienceYears),
+            subjectsHandled,
+            createdAt: serverTimestamp()
+        };
+        delete finalData.password;
+        
+        try {
+            if (!authUser?.auth) {
+                throw new Error("Authentication service is not available.");
+            }
+            initiateEmailSignUp(authUser.auth, formData.email, formData.password, {
+                name: formData.name,
+                role: 'faculty',
+                firestore,
+                onSuccess: (newUser) => {
+                    const facultyDocRef = doc(firestore, 'faculty', newUser.uid);
+                    // Make sure the UID in the data matches the new user's UID
+                    finalData.uid = newUser.uid;
+                    setDocumentNonBlocking(facultyDocRef, finalData);
+                    
+                    toast.success("Setup complete! Welcome to AttendSpark.");
+                    resetFormData();
+                },
+                onError: (error) => {
+                    throw error; 
+                }
+            });
+
+        } catch (error: any) {
+            console.error("Error finalizing setup:", error);
+            toast.error(error.message || "Failed to save your profile. Please try again.");
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <OnboardingStepLayout
+            title="Academic & Teaching Details"
+            description="Help us connect your profile with your department."
+            step={4}
+            totalSteps={4}
+        >
+            <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="collegeName">College Name</Label>
+                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="JNTU Hyderabad" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="facultyID">Faculty ID</Label>
+                        <Input id="facultyID" value={facultyID} onChange={e => setFacultyID(e.target.value)} placeholder="FAC-102" />
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <Label htmlFor="department">Department</Label>
+                        <Select onValueChange={setDepartment} value={department}>
+                            <SelectTrigger id="department"><SelectValue placeholder="Select Department" /></SelectTrigger>
+                            <SelectContent>{departments.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="designation">Designation</Label>
+                        <Select onValueChange={setDesignation} value={designation}>
+                            <SelectTrigger id="designation"><SelectValue placeholder="Select Designation" /></SelectTrigger>
+                            <SelectContent>{designations.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+                        </Select>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="qualification">Qualification</Label>
+                         <Select onValueChange={setQualification} value={qualification}>
+                            <SelectTrigger id="qualification"><SelectValue placeholder="Select Qualification" /></SelectTrigger>
+                            <SelectContent>{qualifications.map(q => <SelectItem key={q} value={q}>{q}</SelectItem>)}</SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="experience">Years of Experience</Label>
+                        <Input id="experience" type="number" value={experienceYears} onChange={e => setExperienceYears(Number(e.target.value))} placeholder="e.g., 7" />
+                    </div>
+                </div>
+
+                <div className="space-y-3">
+                    <Label>Subject(s) Handled</Label>
+                    <div className="grid grid-cols-2 gap-2 p-3 border rounded-md max-h-40 overflow-y-auto">
+                        {allSubjects.map(subject => (
+                            <div key={subject} className="flex items-center space-x-2">
+                                <Checkbox
+                                    id={subject}
+                                    checked={subjectsHandled.includes(subject)}
+                                    onCheckedChange={() => handleSubjectChange(subject)}
+                                />
+                                <label htmlFor={subject} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                    {subject}
+                                </label>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                
+                <Button onClick={handleFinish} disabled={isSubmitting} className="w-full">
+                    {isSubmitting ? 'Finishing Setup...' : 'Finish Setup'}
+                </Button>
+            </div>
+        </OnboardingStepLayout>
+    );
+}

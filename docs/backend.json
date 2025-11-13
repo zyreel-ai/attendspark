@@ -55,6 +55,33 @@
         "uid", "phoneNumber", "isPhoneVerified", "fullName", "email", "role", "createdAt"
       ]
     },
+    "Faculty": {
+        "title": "Faculty",
+        "type": "object",
+        "description": "Represents a faculty member with full onboarding details.",
+        "properties": {
+            "uid": { "type": "string" },
+            "phoneNumber": { "type": "string" },
+            "isPhoneVerified": { "type": "boolean" },
+            "fullName": { "type": "string" },
+            "email": { "type": "string", "format": "email" },
+            "dateOfBirth": { "type": "string", "format": "date" },
+            "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+            "address": { "type": "string" },
+            "role": { "type": "string", "enum": ["faculty"] },
+            "facultyID": { "type": "string" },
+            "department": { "type": "string" },
+            "designation": { "type": "string" },
+            "qualification": { "type": "string" },
+            "experienceYears": { "type": "number" },
+            "subjectsHandled": { "type": "array", "items": { "type": "string" } },
+            "collegeName": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": [
+            "uid", "phoneNumber", "isPhoneVerified", "fullName", "email", "role", "createdAt"
+        ]
+    },
     "Class": {
         "title": "Class",
         "type": "object",
@@ -119,6 +146,10 @@
     "/students/{uid}": {
       "schema": { "$ref": "#/entities/Student" },
       "description": "Stores detailed student profiles from the onboarding flow."
+    },
+    "/faculty/{uid}": {
+        "schema": { "$ref": "#/entities/Faculty" },
+        "description": "Stores detailed faculty profiles from the onboarding flow."
     },
      "/classes/{classId}": {
       "schema": { "$ref": "#/entities/Class" },
