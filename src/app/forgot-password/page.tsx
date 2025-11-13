@@ -48,7 +48,7 @@ export default function ForgotPasswordPage() {
      <div className="flex min-h-screen w-full flex-col">
       <Header />
       <main className="flex flex-1 flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg bg-card/60 backdrop-blur-lg">
+        <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg bg-card/60 backdrop-blur-xl">
           <CardHeader className="text-center">
             <h1 className="text-3xl font-bold text-primary">AttendSpark</h1>
             <CardTitle className="text-2xl pt-2">Forgot Password</CardTitle>

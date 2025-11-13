@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Header from '@/components/Header';
 import { toast } from 'sonner';
-import LoadingSpinner from '@/components/LoadingSpinner';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Eye, EyeOff } from 'lucide-react';
 
 
@@ -73,7 +73,10 @@ function ResetPasswordForm() {
   if (!oobCode) {
     return (
         <div className="flex min-h-screen items-center justify-center">
-            <LoadingSpinner />
+            <div className="flex flex-col items-center gap-4">
+                <Skeleton className="h-10 w-10 rounded-full animate-spin" />
+                <p>Loading...</p>
+            </div>
         </div>
     )
   }
@@ -82,7 +85,7 @@ function ResetPasswordForm() {
     <div className="flex min-h-screen w-full flex-col">
         <Header />
         <main className="flex flex-1 flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg bg-card/60 backdrop-blur-lg">
+        <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg bg-card/60 backdrop-blur-xl">
           <CardHeader className="text-center">
              <CardTitle className="text-2xl pt-2">Reset Your Password</CardTitle>
             <CardDescription>
@@ -146,7 +149,14 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
     return (
-        <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>}>
+        <Suspense fallback={
+            <div className="flex min-h-screen items-center justify-center">
+                <div className="flex flex-col items-center gap-4">
+                    <Skeleton className="h-10 w-10 rounded-full animate-spin" />
+                    <p>Loading...</p>
+                </div>
+            </div>
+        }>
             <ResetPasswordForm />
         </Suspense>
     )
