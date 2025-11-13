@@ -2,10 +2,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import {
-  updateProfile
-} from 'firebase/auth';
-import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -26,7 +22,6 @@ import {
 import {
   useAuth,
   useFirestore,
-  setDocumentNonBlocking,
   useUser,
   initiateEmailSignUp,
 } from '@/firebase';
@@ -88,7 +83,6 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   
   useEffect(() => {
-    // Redirect already logged-in and fully registered users.
     if (!isUserLoading && user && user.role) {
       router.push(`/${user.role}/dashboard`);
       return;
@@ -96,6 +90,10 @@ export default function SignupPage() {
   }, [user, isUserLoading, router]);
 
   const handleSignUp = () => {
+    if (!name || !email || !password) {
+        toast.error("Please fill in all fields.");
+        return;
+    }
     if (!role) {
       toast.error('Please select a role.');
       return;
@@ -108,25 +106,21 @@ export default function SignupPage() {
 
     setIsProcessing(true);
 
-    // This is a non-blocking call. The onAuthStateChanged listener in FirebaseProvider
-    // will handle the user creation, profile update, and redirection.
     initiateEmailSignUp(auth, email, password, {
       name,
       role,
-      firestore, // Pass firestore instance for profile creation
-      onSuccess: (newUser) => {
-        // The listener in provider will handle redirects, but we can do things here if needed
-        // For example, analytics events.
-        // We set processing to false only on error, because on success the page will redirect.
-      },
+      firestore,
       onError: (error) => {
         console.error('Error signing up:', error);
         if (error.code === 'auth/email-already-in-use') {
           toast.error('This email is already in use. Please sign in instead.');
-        } else {
+        } else if (error.code === 'auth/weak-password') {
+          toast.error('Password is too weak. It should be at least 6 characters long.');
+        }
+        else {
           toast.error(error.message || 'Failed to sign up. Please try again.');
         }
-        setIsProcessing(false); // Re-enable the form on error
+        setIsProcessing(false);
       }
     });
   };

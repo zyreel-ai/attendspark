@@ -3,7 +3,7 @@
 import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore, doc, onSnapshot } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged, updateProfile } from 'firebase/auth';
+import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 
 // Define a user type that includes the custom 'role' field
@@ -70,35 +70,24 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       return;
     }
 
-    setUserAuthState({ user: null, isUserLoading: true, userError: null });
-
     const unsubscribe = onAuthStateChanged(
       auth,
       (firebaseUser) => {
         if (firebaseUser) {
-           // User is signed in, fetch their custom role from Firestore
            const userDocRef = doc(firestore, "users", firebaseUser.uid);
            
-           // Use onSnapshot for real-time updates to user profile
            const unsubUserDoc = onSnapshot(userDocRef, (docSnap) => {
                if (docSnap.exists()) {
                  const userData = docSnap.data();
                  const updatedUser: AppUser = {
                    ...firebaseUser,
-                   displayName: userData.name, // Make sure display name is also in sync
+                   displayName: userData.name || firebaseUser.displayName, // Fallback to auth display name
                    role: userData.role,
                  };
-                
-                 // Sync Auth profile if needed and out of sync
-                 if (firebaseUser.displayName !== userData.name && userData.name) {
-                    updateProfile(firebaseUser, { displayName: userData.name }).catch(err => {
-                        console.error("FirebaseProvider: Failed to update auth profile name", err);
-                    });
-                 }
-
                  setUserAuthState({ user: updatedUser, isUserLoading: false, userError: null });
                } else {
-                 // User document doesn't exist yet (e.g., during sign-up)
+                 // User document doesn't exist yet (e.g., during sign-up race condition).
+                 // We provide the basic user object; the app should handle this state gracefully.
                  setUserAuthState({ user: firebaseUser as AppUser, isUserLoading: false, userError: null });
                }
            }, (error) => {
@@ -189,5 +178,3 @@ export const useUser = (): UserHookResult => {
   const { user, isUserLoading, userError } = useFirebaseContext();
   return { user, isUserLoading, userError };
 };
-
-    

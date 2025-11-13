@@ -57,18 +57,11 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   
   useEffect(() => {
-    // If loading is done and we have a user object...
-    if (!isUserLoading && user) {
-        // If user has a role, they are fully registered. Redirect to their dashboard.
-        if (user.role) {
-            router.push(`/${user.role}/dashboard`);
-        } else {
-            // If user exists but has NO role, they are likely a new user
-            // who needs to complete registration. Redirect to the signup page.
-            router.push('/signup');
-        }
+    if (!isUserLoading && user && user.role) {
+        router.push(`/${user.role}/dashboard`);
     }
   }, [user, isUserLoading, router]);
 
@@ -78,14 +71,23 @@ export default function LoginPage() {
         return;
     }
     if (!auth) return;
-    initiateEmailSignIn(auth, email, password);
+    setIsProcessing(true);
+    initiateEmailSignIn(auth, email, password, {
+      onError: (error) => {
+        setIsProcessing(false);
+        if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') {
+          toast.error("Invalid email or password. Please try again.");
+        } else {
+          toast.error(error.message || "An unknown error occurred.");
+        }
+      }
+    });
   };
   
-  if (isUserLoading || user) {
+  if (isUserLoading || (user && user.role)) {
     return <AuthSkeleton />;
   }
   
-  // Only show the login form if loading is complete AND there is no user.
   return (
      <div className="flex min-h-screen w-full flex-col">
       <Header />
@@ -108,6 +110,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={isProcessing}
               />
             </div>
             <div className="grid gap-2">
@@ -127,6 +130,7 @@ export default function LoginPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    disabled={isProcessing}
                     className="pr-10"
                   />
                   <button
@@ -142,8 +146,8 @@ export default function LoginPage() {
                   </button>
                 </div>
             </div>
-            <Button className="w-full" onClick={handleSignIn}>
-              Continue
+            <Button className="w-full" onClick={handleSignIn} disabled={isProcessing}>
+              {isProcessing ? "Signing In..." : "Continue"}
             </Button>
           </CardContent>
           <div className="mb-4 text-center text-sm">

@@ -67,7 +67,6 @@ function ManualAttendance() {
 
         const batch = writeBatch(firestore);
         
-        // 1. Create a class session for this manual submission
         const sessionDocRef = doc(collection(firestore, 'classSessions'));
         const newSessionId = sessionDocRef.id;
         const now = new Date();
@@ -80,23 +79,23 @@ function ManualAttendance() {
             subject: subject,
             courseCode: courseCode,
             generationTimestamp: now.toISOString(),
-            expiryTimestamp: now.toISOString(), // Expires immediately as it's a manual entry
+            expiryTimestamp: now.toISOString(),
             createdAt: serverTimestamp(),
-            type: 'manual', // Differentiate from QR code sessions
+            uniqueCode: `manual_${newSessionId.substring(0,6)}`,
+            type: 'manual',
         };
         batch.set(sessionDocRef, sessionData);
 
-        // 2. Create an attendance record for each student
         studentRoster.forEach(student => {
             const status = studentRecords[student.id];
             const recordRef = doc(collection(firestore, 'attendance'));
             batch.set(recordRef, {
                 studentId: student.id,
                 sessionId: newSessionId,
-                classSession: sessionData, // Denormalize session data
+                classSession: sessionData, 
                 markedAt: serverTimestamp(),
                 status: status,
-                markedBy: user.uid, // Record who marked it
+                markedBy: user.uid,
             });
         });
 

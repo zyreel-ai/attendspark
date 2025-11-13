@@ -1,7 +1,6 @@
 'use client';
 import {
   Auth,
-  signInAnonymously,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
@@ -19,40 +18,40 @@ interface SignUpOptions {
   onError?: (error: any) => void;
 }
 
-
-/** Initiate anonymous sign-in (non-blocking). */
-export function initiateAnonymousSignIn(authInstance: Auth): void {
-  // CRITICAL: Call signInAnonymously directly. Do NOT use 'await signInAnonymously(...)'.
-  signInAnonymously(authInstance);
-  // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
+interface SignInOptions {
+  onSuccess?: (user: User) => void;
+  onError?: (error: any) => void;
 }
+
 
 /** Initiate email/password sign-up (non-blocking). */
 export function initiateEmailSignUp(authInstance: Auth, email: string, password: string, options: SignUpOptions): void {
   const { name, role, firestore, onSuccess, onError } = options;
-  // CRITICAL: Call createUserWithEmailAndPassword and chain .then() and .catch().
+  
   createUserWithEmailAndPassword(authInstance, email, password)
-    .then(userCredential => {
+    .then(async (userCredential) => {
       const newUser = userCredential.user;
       
-      // Chain the profile updates.
-      return updateProfile(newUser, { displayName: name })
-        .then(() => {
-          // Profile updated, now create the Firestore document.
-          const userDocRef = doc(firestore, 'users', newUser.uid);
-          const userData = {
-            id: newUser.uid,
-            name: name,
-            email: email,
-            role: role,
-          };
-          // Use non-blocking write for the Firestore doc.
-          setDocumentNonBlocking(userDocRef, userData, { merge: false });
+      // Update the user's profile display name in Firebase Auth
+      await updateProfile(newUser, { displayName: name });
 
-          if (onSuccess) {
-            onSuccess(newUser);
-          }
-        });
+      // Create the user's profile document in Firestore immediately.
+      // This is crucial to avoid race conditions with the onAuthStateChanged listener.
+      const userDocRef = doc(firestore, 'users', newUser.uid);
+      const userData = {
+        id: newUser.uid,
+        name: name,
+        email: email,
+        role: role,
+      };
+      // Use a non-blocking write for performance, but it's essential it's called
+      // before the auth state listener might finish processing.
+      setDocumentNonBlocking(userDocRef, userData, { merge: false });
+
+      if (onSuccess) {
+        onSuccess(newUser);
+      }
+      // The onAuthStateChanged listener in FirebaseProvider will handle the redirect.
     })
     .catch(error => {
       if (onError) {
@@ -63,8 +62,16 @@ export function initiateEmailSignUp(authInstance: Auth, email: string, password:
 
 
 /** Initiate email/password sign-in (non-blocking). */
-export function initiateEmailSignIn(authInstance: Auth, email: string, password: string): void {
-  // CRITICAL: Call signInWithEmailAndPassword directly. Do NOT use 'await signInWithEmailAndPassword(...)'.
-  signInWithEmailAndPassword(authInstance, email, password);
-  // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
+export function initiateEmailSignIn(authInstance: Auth, email: string, password: string, options?: SignInOptions): void {
+  signInWithEmailAndPassword(authInstance, email, password)
+    .then(userCredential => {
+        if (options?.onSuccess) {
+            options.onSuccess(userCredential.user);
+        }
+    })
+    .catch(error => {
+        if (options?.onError) {
+            options.onError(error);
+        }
+    });
 }

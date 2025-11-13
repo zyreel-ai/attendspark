@@ -20,12 +20,12 @@ interface AttendanceRecord {
     sessionId: string;
     status: 'present' | 'absent' | 'excused';
     classSession?: {
+        classId: string;
         subject: string;
         courseCode: string;
         facultyId: string;
         facultyName: string;
-        createdAt?: any; // Can be a string or a Firestore Timestamp
-        generationTimestamp?: string;
+        generationTimestamp: string;
     }
 }
 
@@ -71,7 +71,7 @@ export default function AnalyticsPage() {
     const statsByClass = useMemo(() => {
         if (!attendanceRecords || !classes) return [];
         return classes.map(c => {
-            const recordsForClass = attendanceRecords.filter(r => r.classSession && r.classSession.courseCode === c.courseCode);
+            const recordsForClass = attendanceRecords.filter(r => r.classSession?.classId === c.id);
             const present = recordsForClass.filter(r => r.status === 'present').length;
             const considered = recordsForClass.filter(r => r.status === 'present' || r.status === 'absent');
             const percentage = considered.length > 0 ? Math.round((present / considered.length) * 100) : 0;
@@ -131,17 +131,9 @@ export default function AnalyticsPage() {
         attendanceRecords.forEach(record => {
             const studentName = studentMap.get(record.studentId) || 'Unknown Student';
             
-            let recordDateStr = 'N/A';
-            // Prioritize generationTimestamp as it's a reliable ISO string, then fall back to createdAt
-            const recordDateSource = record.classSession?.generationTimestamp || record.classSession?.createdAt;
-
-            if (recordDateSource) {
-                 if (typeof recordDateSource === 'string') {
-                    recordDateStr = new Date(recordDateSource).toLocaleDateString();
-                } else if (recordDateSource.toDate) { // Check if it's a Firestore Timestamp
-                    recordDateStr = recordDateSource.toDate().toLocaleDateString();
-                }
-            }
+            const recordDateStr = record.classSession?.generationTimestamp
+                ? new Date(record.classSession.generationTimestamp).toLocaleDateString()
+                : 'N/A';
             
             const subject = record.classSession?.subject || 'N/A';
             const courseCode = record.classSession?.courseCode || 'N/A';
