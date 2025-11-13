@@ -9,7 +9,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, CheckCircle2, XCircle } from 'lucide-react';
+
+const PasswordRequirement = ({ label, met }: { label: string; met: boolean }) => (
+    <div className={`flex items-center text-sm ${met ? 'text-green-600' : 'text-muted-foreground'}`}>
+        {met ? <CheckCircle2 className="h-4 w-4 mr-2" /> : <XCircle className="h-4 w-4 mr-2" />}
+        {label}
+    </div>
+);
+
 
 export default function AccountDetailsPage() {
     const router = useRouter();
@@ -24,6 +32,14 @@ export default function AccountDetailsPage() {
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
 
+    const [passwordRequirements, setPasswordRequirements] = useState({
+        length: false,
+        uppercase: false,
+        lowercase: false,
+        number: false,
+        special: false,
+    });
+    
     useEffect(() => {
         // Redirect if phone isn't verified
         if (!formData.isPhoneVerified) {
@@ -31,14 +47,32 @@ export default function AccountDetailsPage() {
             router.push('/signup/student');
         }
     }, [formData.isPhoneVerified, router]);
+    
+    const validatePassword = (pass: string) => {
+        setPasswordRequirements({
+            length: pass.length >= 8,
+            uppercase: /[A-Z]/.test(pass),
+            lowercase: /[a-z]/.test(pass),
+            number: /[0-9]/.test(pass),
+            special: /[!@#$%^&*]/.test(pass),
+        });
+    };
+
+    const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const newPassword = e.target.value;
+        setPassword(newPassword);
+        validatePassword(newPassword);
+    }
+    
+    const areAllRequirementsMet = Object.values(passwordRequirements).every(Boolean);
 
     const handleNext = async () => {
         if (!fullName || !email || !password || !confirmPassword) {
             toast.error("Please fill in all fields.");
             return;
         }
-        if (password.length < 6) {
-            toast.error("Password must be at least 6 characters long.");
+        if (!areAllRequirementsMet) {
+             toast.error("Password does not meet all requirements.");
             return;
         }
         if (password !== confirmPassword) {
@@ -81,7 +115,7 @@ export default function AccountDetailsPage() {
             if (error.code === 'auth/email-already-in-use') {
                 toast.error("This email is already in use by another account.");
             } else if (error.code === 'auth/weak-password') {
-                toast.error("Password is too weak. Must be at least 6 characters.");
+                toast.error("Password is too weak. Please meet all requirements.");
             } else if(error.code === 'auth/credential-already-in-use') {
                 toast.error("This phone number is already linked to another account.");
                  setTimeout(() => router.push('/login'), 2000);
@@ -117,11 +151,18 @@ export default function AccountDetailsPage() {
                 <div className="space-y-2">
                     <Label htmlFor="password">Password</Label>
                     <div className="relative">
-                        <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" disabled={isProcessing}/>
+                        <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={handlePasswordChange} placeholder="••••••••" disabled={isProcessing}/>
                         <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground transition-opacity">
                             {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                         </button>
                     </div>
+                </div>
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs mt-2 p-2 rounded-md bg-muted/50">
+                    <PasswordRequirement label="At least 8 characters" met={passwordRequirements.length} />
+                    <PasswordRequirement label="One uppercase letter" met={passwordRequirements.uppercase} />
+                    <PasswordRequirement label="One lowercase letter" met={passwordRequirements.lowercase} />
+                    <PasswordRequirement label="One number" met={passwordRequirements.number} />
+                    <PasswordRequirement label="One special character" met={passwordRequirements.special} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="confirmPassword">Re-enter Password</Label>
