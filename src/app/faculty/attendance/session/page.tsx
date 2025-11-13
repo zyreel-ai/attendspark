@@ -15,6 +15,7 @@ import {
   where,
   writeBatch,
   onSnapshot,
+  serverTimestamp,
 } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
@@ -106,8 +107,6 @@ function LiveSessionPage() {
               if (change.type === "added") {
                   const studentId = change.doc.data().studentId;
                   const studentName = studentMap.get(studentId);
-                  // Ensure we don't toast for the initial data load, only new additions.
-                  // This simple check might not be perfect but prevents initial load toasts.
                   if (studentName && !change.doc.metadata.hasPendingWrites) {
                       toast.success(`${studentName} has marked their attendance.`);
                   }
@@ -132,14 +131,8 @@ function LiveSessionPage() {
         batch.set(absentRecordRef, {
           studentId: student.id,
           sessionId: sessionId,
-          classSession: { // denormalize session details
-            subject: session.subject,
-            courseCode: session.courseCode,
-            facultyId: session.facultyId,
-            facultyName: session.facultyName,
-            createdAt: session.createdAt,
-          },
-          markedAt: new Date(), // use client time for absent mark
+          classSession: session, // denormalize session details
+          markedAt: serverTimestamp(),
           status: 'absent',
         });
       }
@@ -165,7 +158,9 @@ function LiveSessionPage() {
           if (distance < 0) {
               clearInterval(interval);
               setCountdown("EXPIRED");
-              handleSubmitAttendance();
+              if(!sessionSubmitted) {
+                handleSubmitAttendance();
+              }
               return;
           }
 
