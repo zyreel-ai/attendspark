@@ -6,7 +6,7 @@ import {
   createUserWithEmailAndPassword,
   updateProfile
 } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -130,7 +130,8 @@ export default function SignupPage() {
     }
   };
   
-  // Show a loading spinner if we're still checking auth state, or if a user is found but their role isn't loaded yet.
+  // Show a loading spinner if we're still checking auth state, OR if we have an authenticated user
+  // but are still waiting for their role to load (and it's not a Google sign-up completion flow).
   if (isUserLoading || (user && !user.role && !isGoogleSignUpCompletion)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
@@ -138,9 +139,9 @@ export default function SignupPage() {
       </div>
     );
   }
-
-  // If a user is logged in and doesn't need to complete registration, they should be redirected.
-  // This state should be brief, but this prevents the form from flashing.
+  
+  // If the user is logged in and has a role, they should be redirected.
+  // This state should be brief, but this prevents the form from flashing on reloads.
   if (user && user.role) {
       return (
         <div className="flex min-h-screen flex-col items-center justify-center">
