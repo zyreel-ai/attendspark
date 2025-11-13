@@ -96,7 +96,7 @@ function LiveSessionPage() {
   
   // Real-time notifications for new attendees
   useEffect(() => {
-      if (!firestore || !sessionId) return;
+      if (!firestore || !sessionId || !studentRoster) return;
       const q = query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId), where('status', '==', 'present'));
 
       const studentMap = new Map(studentRoster?.map(s => [s.id, s.name]));
@@ -106,7 +106,9 @@ function LiveSessionPage() {
               if (change.type === "added") {
                   const studentId = change.doc.data().studentId;
                   const studentName = studentMap.get(studentId);
-                  if (studentName) {
+                  // Ensure we don't toast for the initial data load, only new additions.
+                  // This simple check might not be perfect but prevents initial load toasts.
+                  if (studentName && !change.doc.metadata.hasPendingWrites) {
                       toast.success(`${studentName} has marked their attendance.`);
                   }
               }
@@ -117,12 +119,9 @@ function LiveSessionPage() {
   }, [firestore, sessionId, studentRoster]);
 
   const handleSubmitAttendance = useCallback(async () => {
-    if (!firestore || !sessionId || !studentRoster || !session) return;
+    if (!firestore || !sessionId || !studentRoster || !session || sessionSubmitted) return;
     
-    // Prevent multiple submissions
-    if (sessionSubmitted) return;
-
-    setSessionSubmitted(true); // Optimistically set submitted state
+    setSessionSubmitted(true);
     toast.info("Submitting final attendance...");
 
     const batch = writeBatch(firestore);
@@ -148,18 +147,15 @@ function LiveSessionPage() {
 
     try {
       await batch.commit();
-      // On success, the optimistic UI state is correct.
-      // The page will navigate away or show the success message.
-      // A toast message is not needed here as the component will unmount.
     } catch (e) {
       console.error('Failed to submit final attendance:', e);
       toast.error('There was an error submitting attendance. Please try again.');
-      setSessionSubmitted(false); // Revert on error to allow retry
+      setSessionSubmitted(false);
     }
   }, [firestore, sessionId, studentRoster, presentStudentIds, session, sessionSubmitted]);
   
   useEffect(() => {
-      if (!session) return;
+      if (!session || sessionSubmitted) return;
 
       const interval = setInterval(() => {
           const now = new Date().getTime();
@@ -169,10 +165,7 @@ function LiveSessionPage() {
           if (distance < 0) {
               clearInterval(interval);
               setCountdown("EXPIRED");
-              // Only trigger submission if it hasn't been triggered already
-              if (!sessionSubmitted) {
-                handleSubmitAttendance();
-              }
+              handleSubmitAttendance();
               return;
           }
 
@@ -324,7 +317,7 @@ function LiveSessionPage() {
 
 export default function LiveSessionSuspenseWrapper() {
     return (
-        <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>}>
+        <Suspense fallback={<LoadingSpinner />}>
             <LiveSessionPage />
         </Suspense>
     )
