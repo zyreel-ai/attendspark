@@ -127,10 +127,12 @@ function LiveSessionPage() {
 
     const batch = writeBatch(firestore);
     
-    // Mark session as expired
+    // Mark session as expired in Firestore
     const sessionRef = doc(firestore, 'classSessions', sessionId);
     batch.update(sessionRef, { expiryTimestamp: new Date().toISOString() });
 
+    // Use the complete session object for denormalization
+    const completeSessionData = session;
 
     studentRoster.forEach((student) => {
       if (!presentStudentIds.has(student.id)) {
@@ -138,23 +140,22 @@ function LiveSessionPage() {
         batch.set(absentRecordRef, {
           studentId: student.id,
           sessionId: sessionId,
-          classSession: session, // denormalize session details
+          classSession: completeSessionData, // Use the full session data object
           markedAt: serverTimestamp(),
           status: 'absent',
+          markedBy: 'auto_system'
         });
       }
     });
 
     try {
       await batch.commit();
+      toast.success("Attendance has been finalized and submitted.");
     } catch (e) {
       console.error('Failed to submit final attendance:', e);
       toast.error('There was an error submitting attendance. Please try again.');
       setSessionSubmitted(false); // Allow retry
-      return; // Stop execution
     }
-
-    toast.success("Attendance has been finalized and submitted.");
   }, [firestore, sessionId, studentRoster, presentStudentIds, session, sessionSubmitted]);
   
   useEffect(() => {
@@ -248,7 +249,7 @@ function LiveSessionPage() {
            <Card className="text-center">
             <CardHeader>
               <CardTitle>Scan QR Code or Enter Manual Code</CardTitle>
-              <CardDescription>{countdown === "EXPIRED" ? "Session has expired." : `The code will expire in ${countdown}.`}</CardDescription>
+              <CardDescription>{countdown === "EXPIRED" ? "Session has expired. Please contact your administrator." : `The code will expire in ${countdown}.`}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center gap-6 min-h-[300px]">
               {qrDataString ? (
@@ -317,3 +318,5 @@ export default function LiveSessionSuspenseWrapper() {
         </Suspense>
     )
 }
+
+    
