@@ -16,6 +16,7 @@ import Header from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import { ArrowLeft, Eye } from 'lucide-react';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 interface ClassSession {
     id: string;
@@ -51,13 +52,13 @@ export default function SessionHistoryPage() {
     }, [user, isUserLoading, router]);
 
     if (isUserLoading || !user) {
-        return <div className="flex min-h-screen items-center justify-center"><p>Loading...</p></div>;
+        return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
     }
 
     return (
         <div className="flex min-h-screen w-full flex-col">
             <Header />
-            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
+            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
                  <div className="max-w-4xl mx-auto">
                     <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')} className="w-fit mb-4">
                         <ArrowLeft className="mr-2 h-4 w-4" />

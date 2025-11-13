@@ -9,6 +9,7 @@ import { Users, BarChart3, CalendarDays } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -28,7 +29,7 @@ export default function AdminDashboard() {
   if (isUserLoading || !user || user.role !== 'admin') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
-        <p>Loading...</p>
+        <LoadingSpinner />
       </div>
     );
   }
@@ -40,7 +41,7 @@ export default function AdminDashboard() {
         <div className="flex flex-col gap-4 animate-fadeIn">
         <WelcomeCard userName={user.displayName} userRole={user.role} />
          <CardDescription>
-            Manage campus locations, user roles, and view overall attendance data.
+            Manage user roles, class schedules, and view overall attendance data.
         </CardDescription>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <Link href="/admin/users" className="block hover:bg-muted/50 rounded-lg transition-colors">

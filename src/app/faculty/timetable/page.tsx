@@ -17,6 +17,7 @@ import Header from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import { QrCode } from 'lucide-react';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 
 interface Class {
@@ -49,14 +50,14 @@ export default function FacultyTimetablePage() {
     }, [user, isUserLoading, router]);
 
     if (isUserLoading || !user) {
-        return <div className="flex min-h-screen items-center justify-center"><p>Loading...</p></div>;
+        return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
     }
 
     return (
         <div className="flex min-h-screen w-full flex-col">
             <Header />
-            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
-                 <Card className="animate-slideUpAndFade">
+            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
+                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
                         <div>
                             <CardTitle>Your Weekly Schedule</CardTitle>

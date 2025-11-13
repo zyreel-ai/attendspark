@@ -30,6 +30,7 @@ import {
   useUser,
 } from '@/firebase';
 import Header from '@/components/Header';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 export default function SignupPage() {
   const auth = useAuth();
@@ -44,7 +45,7 @@ export default function SignupPage() {
   const [isGoogleSignIn, setIsGoogleSignIn] = useState(false);
 
   useEffect(() => {
-    if (!isUserLoading && user) {
+    if (!isUserLoading && user && firestore) {
        // Pre-fill form if user signed in with Google and is new
       const isNewGoogleUser = user.providerData.some(p => p.providerId === 'google.com') && !isGoogleSignIn;
 
@@ -80,6 +81,11 @@ export default function SignupPage() {
     if (!role) {
       alert('Please select a role.');
       return;
+    }
+    
+    if (!auth || !firestore) {
+        alert('Authentication service not ready. Please try again.');
+        return;
     }
     
     // For new Google users, we just need to save their role
@@ -124,7 +130,7 @@ export default function SignupPage() {
   if (isUserLoading && !user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
-        <p>Loading...</p>
+        <LoadingSpinner />
       </div>
     );
   }
@@ -132,7 +138,7 @@ export default function SignupPage() {
   return (
      <div className="flex min-h-screen w-full flex-col">
       <Header />
-      <main className="flex flex-1 flex-col items-center justify-center p-4 bg-gray-50/50">
+      <main className="flex flex-1 flex-col items-center justify-center p-4">
         <Card className="w-full max-w-sm animate-slideUpAndFade">
           <CardHeader>
             <CardTitle className="text-xl">Sign Up</CardTitle>

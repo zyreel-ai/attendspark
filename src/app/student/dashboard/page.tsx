@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -60,7 +61,7 @@ export default function StudentDashboard() {
   if (isUserLoading || !user || user.role !== 'student') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
-        <p>Loading...</p>
+        <LoadingSpinner />
       </div>
     );
   }

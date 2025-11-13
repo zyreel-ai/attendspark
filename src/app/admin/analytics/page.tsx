@@ -23,6 +23,7 @@ interface AttendanceRecord {
         courseCode: string;
         facultyId: string;
         facultyName: string;
+        createdAt?: string;
     }
 }
 
@@ -59,7 +60,7 @@ export default function AnalyticsPage() {
         const present = attendanceRecords.filter(r => r.status === 'present').length;
         const totalRecords = attendanceRecords.length;
         const absent = attendanceRecords.filter(r => r.status === 'absent').length;
-        const excused = totalRecords - present - absent;
+        const excused = attendanceRecords.filter(r => r.status === 'excused').length;
         const totalConsidered = present + absent; // Excused doesn't count towards percentage
         const percentage = totalConsidered > 0 ? Math.round((present / totalConsidered) * 100) : 0;
         return { present, absent, excused, percentage, total: totalRecords };
@@ -166,6 +167,22 @@ export default function AnalyticsPage() {
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.percentage}%</div>}
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Total Classes</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{classes?.length || 0}</div>}
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{users?.filter(u => u.role === 'student').length || 0}</div>}
                         </CardContent>
                     </Card>
                 </div>

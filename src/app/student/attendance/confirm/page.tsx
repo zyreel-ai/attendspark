@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 
 export default function ConfirmAttendancePage() {
@@ -96,13 +97,13 @@ export default function ConfirmAttendancePage() {
   if (isUserLoading || !user || !qrData) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
-        <p>Loading...</p>
+        <LoadingSpinner />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center p-4 animate-fadeIn">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Confirm Attendance</CardTitle>

@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 export default function AdminProfilePage() {
     const router = useRouter();
@@ -44,13 +45,13 @@ export default function AdminProfilePage() {
 
 
     if (isUserLoading || !user) {
-        return <div className="flex min-h-screen items-center justify-center"><p>Loading...</p></div>;
+        return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
     }
 
     return (
         <div className="flex min-h-screen w-full flex-col">
             <Header />
-            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
+            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
                  <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>My Profile</CardTitle>

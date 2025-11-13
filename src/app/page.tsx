@@ -17,6 +17,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import Header from '@/components/Header';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -51,6 +52,7 @@ export default function LoginPage() {
   };
   
   const handleGoogleSignIn = async () => {
+    if (!auth) return;
     const provider = new GoogleAuthProvider();
     try {
         await signInWithPopup(auth, provider);
@@ -62,7 +64,7 @@ export default function LoginPage() {
   if (isUserLoading || user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
-        <p>Loading...</p>
+        <LoadingSpinner />
       </div>
     );
   }
@@ -70,7 +72,7 @@ export default function LoginPage() {
   return (
      <div className="flex min-h-screen w-full flex-col">
       <Header />
-      <main className="flex flex-1 flex-col items-center justify-center p-4 bg-gray-50/50">
+      <main className="flex flex-1 flex-col items-center justify-center p-4">
         <Card className="w-full max-w-sm animate-slideUpAndFade">
           <CardHeader>
             <CardTitle className="text-2xl">Login</CardTitle>

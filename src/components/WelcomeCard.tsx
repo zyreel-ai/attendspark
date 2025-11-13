@@ -11,9 +11,9 @@ const RoleBadge = ({ role }: { role: WelcomeCardProps['userRole'] }) => {
     if (!role) return null;
 
     const roleStyles = {
-        student: 'bg-blue-100 text-blue-800',
-        faculty: 'bg-green-100 text-green-800',
-        admin: 'bg-purple-100 text-purple-800',
+        student: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300',
+        faculty: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
+        admin: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300',
     };
 
     return (
@@ -47,7 +47,7 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
     };
 
     const formatTime = (date: Date) => {
-        return date.toLocaleTimeString();
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     };
 
     return (

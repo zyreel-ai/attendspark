@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import BottomNavigation from '@/components/BottomNavigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -194,7 +195,7 @@ function LogTab() {
                 className="flex justify-between items-center p-3 border rounded-md"
               >
                 <div>
-                  <p className="font-semibold">{log.classSession?.subject || log.subject || 'Class'} ({log.classSession?.courseCode || log.courseCode || 'N/A'})</p>
+                  <p className="font-semibold">{log.classSession?.subject || 'Class'} ({log.classSession?.courseCode || 'N/A'})</p>
                   <p className="text-sm text-muted-foreground">
                     {log.markedAt ? new Date(log.markedAt?.toDate()).toLocaleString() : 'Date unavailable'}
                   </p>
@@ -309,7 +310,7 @@ export default function AttendancePage() {
   if (isUserLoading || !user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
-        <p>Loading...</p>
+        <LoadingSpinner />
       </div>
     );
   }
