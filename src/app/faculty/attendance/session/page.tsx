@@ -127,11 +127,9 @@ function LiveSessionPage() {
 
     const batch = writeBatch(firestore);
     
-    // Mark session as expired in Firestore
     const sessionRef = doc(firestore, 'classSessions', sessionId);
     batch.update(sessionRef, { expiryTimestamp: new Date().toISOString() });
 
-    // Use the complete session object from the fully loaded `useDoc` hook for denormalization
     const completeSessionData = session;
 
     studentRoster.forEach((student) => {
@@ -140,7 +138,7 @@ function LiveSessionPage() {
         batch.set(absentRecordRef, {
           studentId: student.id,
           sessionId: sessionId,
-          classSession: completeSessionData, // Use the full session data object
+          classSession: completeSessionData,
           markedAt: serverTimestamp(),
           status: 'absent',
           markedBy: 'auto_system'
@@ -255,7 +253,7 @@ function LiveSessionPage() {
               {qrDataString && session ? (
                 <div className="flex flex-col items-center gap-4 animate-fadeIn">
                   <QRCode value={qrDataString} size={256} />
-                   <div className="text-center">
+                   <div className="text-center mt-4">
                         <p className="text-muted-foreground">Or enter this code:</p>
                         <p className="text-4xl font-bold tracking-widest">{session.uniqueCode}</p>
                     </div>
