@@ -26,10 +26,10 @@ export default function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <div className="flex flex-col items-center justify-center gap-6 text-center animate-fadeIn">
-        <h1 className="text-6xl md:text-8xl font-bold tracking-tight text-white shadow-lg">
+        <h1 className="text-6xl md:text-8xl font-bold tracking-tight text-slate-800 shadow-lg animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
           AttendSpark
         </h1>
-        <p className="max-w-md text-lg text-white/80">
+        <p className="max-w-md text-lg text-white/80 animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>
           Effortless Attendance Tracking for the Modern Campus.
         </p>
         <Button
