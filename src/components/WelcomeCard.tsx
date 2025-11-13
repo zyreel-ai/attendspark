@@ -51,7 +51,7 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
     };
 
     return (
-        <Card className="animate-slideUpAndFade">
+        <Card className="animate-slideUpAndFade bg-card/60 backdrop-blur-xl">
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
