@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { User, Briefcase, Shield } from 'lucide-react';
-import Header from '@/components/Header';
 
 export default function RoleSelectionPage() {
     const router = useRouter();
@@ -15,7 +14,7 @@ export default function RoleSelectionPage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <Header />
+            
             <main className="flex flex-1 flex-col items-center justify-center p-4">
                 <Card className="w-full max-w-md animate-slideUpAndFade bg-card/60 backdrop-blur-xl">
                     <CardHeader className="text-center">

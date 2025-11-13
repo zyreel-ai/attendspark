@@ -18,7 +18,6 @@ import {
   useUser,
   initiateEmailSignUp,
 } from '@/firebase';
-import Header from '@/components/Header';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
@@ -27,7 +26,7 @@ import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
 function AuthSkeleton() {
     return (
        <div className="flex min-h-screen w-full flex-col">
-            <Header />
+            
             <main className="flex flex-1 flex-col items-center justify-center p-4">
                 <Card className="w-full max-w-sm">
                     <CardHeader className="text-center">
@@ -115,7 +114,7 @@ export default function AdminSignupPage() {
 
   return (
      <div className="flex min-h-screen w-full flex-col">
-      <Header />
+      
       <main className="flex flex-1 flex-col items-center justify-center p-4">
         <Card className="w-full max-w-sm animate-slideUpAndFade bg-card/60 backdrop-blur-xl">
           <CardHeader className="text-center">
