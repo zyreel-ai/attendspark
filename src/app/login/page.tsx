@@ -158,7 +158,6 @@ export default function LoginPage() {
             </Link>
           </div>
         </Card>
-      </main>
     </div>
   );
 }
