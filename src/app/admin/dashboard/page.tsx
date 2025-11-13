@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Map, Users, BarChart3, CalendarDays } from 'lucide-react';
+import { Users, BarChart3, CalendarDays } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
@@ -42,22 +42,7 @@ export default function AdminDashboard() {
          <CardDescription>
             Manage campus locations, user roles, and view overall attendance data.
         </CardDescription>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Link href="/admin/geofencing" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade h-full">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Geofencing Hub
-                </CardTitle>
-                <Map className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <CardDescription>
-                  Define and manage classroom location boundaries.
-                </CardDescription>
-              </CardContent>
-            </Card>
-          </Link>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <Link href="/admin/users" className="block hover:bg-muted/50 rounded-lg transition-colors">
             <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '100ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

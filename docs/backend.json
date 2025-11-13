@@ -53,15 +53,6 @@
         "courseCode": { "type": "string" },
         "facultyId": { "type": "string" },
         "facultyName": { "type": "string" },
-        "geofence": { 
-          "type": "object",
-          "properties": {
-            "name": {"type": "string"},
-            "latitude": {"type": "number"},
-            "longitude": {"type": "number"},
-            "radius": {"type": "number"}
-          }
-        },
         "generationTimestamp": { "type": "string", "format": "date-time" },
         "expiryTimestamp": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" }
@@ -81,18 +72,6 @@
         "markedBy": { "type": "string", "description": "UID of user who marked attendance (for manual override)"}
       },
       "required": ["studentId", "sessionId", "markedAt", "status"]
-    },
-     "Geofence": {
-      "title": "Geofence",
-      "type": "object",
-      "description": "Represents a geographical boundary for a classroom or location.",
-      "properties": {
-        "name": { "type": "string" },
-        "latitude": { "type": "number" },
-        "longitude": { "type": "number" },
-        "radius": { "type": "number" }
-      },
-      "required": ["name", "latitude", "longitude", "radius"]
     }
   },
   "auth": {
@@ -118,10 +97,6 @@
     "/classSessions/{sessionId}": {
         "schema": { "$ref": "#/entities/ClassSession"},
         "description": "Stores details for each attendance session."
-    },
-    "/geofences/{geofenceId}": {
-        "schema": { "$ref": "#/entities/Geofence"},
-        "description": "Stores geofence data for classrooms."
     }
   }
 }

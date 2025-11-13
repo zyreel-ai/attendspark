@@ -13,30 +13,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { useGeofence } from '@/context/GeofenceContext';
-
-// Haversine distance formula
-function getDistance(lat1:number, lon1:number, lat2:number, lon2:number) {
-  const R = 6371e3; // metres
-  const φ1 = lat1 * Math.PI/180; // φ, λ in radians
-  const φ2 = lat2 * Math.PI/180;
-  const Δφ = (lat2-lat1) * Math.PI/180;
-  const Δλ = (lon2-lon1) * Math.PI/180;
-
-  const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-            Math.cos(φ1) * Math.cos(φ2) *
-            Math.sin(Δλ/2) * Math.sin(Δλ/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-
-  return R * c; // in metres
-}
 
 
 export default function ConfirmAttendancePage() {
   const router = useRouter();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
-  const { location, error: locationError } = useGeofence();
 
   const [qrData, setQrData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -47,10 +29,11 @@ export default function ConfirmAttendancePage() {
     if (data) {
       try {
         const parsedData = JSON.parse(data);
-        if(parsedData.type === 'ATTENDSMART_QR') {
+        // Basic validation for QR data structure
+        if(parsedData.sessionId && parsedData.expiryTimestamp) {
             setQrData(parsedData);
         } else {
-            router.push('/student/attendance/status?success=false&message=Invalid QR Code Type.');
+            router.push('/student/attendance/status?success=false&message=Invalid QR Code content.');
         }
       } catch {
         router.push('/student/attendance/status?success=false&message=Invalid QR Code data.');
@@ -85,24 +68,9 @@ export default function ConfirmAttendancePage() {
       return;
     }
 
-    // 2. Geofence check
-    const geofence = qrData.geofence;
-    if (geofence.latitude && geofence.longitude && geofence.radius) {
-        if (!location) {
-             setError("Could not determine your location. Please ensure location services are enabled and permissions are granted.");
-             setIsLoading(false);
-             return;
-        }
-        const distance = getDistance(location.latitude, location.longitude, geofence.latitude, geofence.longitude);
-        if (distance > geofence.radius) {
-          localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: `You are not within the classroom's range. You are ${Math.round(distance)}m away.` }));
-          router.push('/student/attendance/status');
-          return;
-        }
-    }
+    // Geofence check is removed
 
-
-    // 3. Record attendance in Firestore
+    // 2. Record attendance in Firestore
     try {
       if (!firestore) throw new Error("Database connection not available.");
 
@@ -152,14 +120,13 @@ export default function ConfirmAttendancePage() {
           <div className="rounded-md border p-4">
             <p><span className="font-semibold">Class:</span> {qrData.subject} ({qrData.courseCode})</p>
             <p><span className="font-semibold">Faculty:</span> {qrData.facultyName}</p>
-             {qrData.geofence.name && <p><span className="font-semibold">Location:</span> {qrData.geofence.name}</p>}
+             {qrData.geofence?.name && <p><span className="font-semibold">Location:</span> {qrData.geofence.name}</p>}
             <p className="text-sm text-muted-foreground mt-2">Expires at: {new Date(qrData.expiryTimestamp).toLocaleTimeString()}</p>
           </div>
-          {locationError && <p className="text-sm text-red-500">{locationError}</p>}
           {error && <p className="text-sm text-red-500">{error}</p>}
         </CardContent>
         <CardFooter>
-          <Button onClick={handleConfirm} className="w-full" disabled={isLoading || (!!qrData.geofence.radius && !!locationError)}>
+          <Button onClick={handleConfirm} className="w-full" disabled={isLoading}>
             {isLoading ? 'Marking...' : 'Mark My Attendance'}
           </Button>
         </CardFooter>

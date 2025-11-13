@@ -44,7 +44,7 @@ service cloud.firestore {
       allow read: if isOwner(resource.data.studentId) || isFaculty() || isAdmin();
       
       // Admins/faculty can list all records. Students can only query their own.
-      allow list: if request.auth != null && (isAdmin() || isFaculty() || request.query.where.studentId == request.auth.uid);
+      allow list: if request.auth != null && (isAdmin() || isFaculty() || (request.query.limit == null && request.query.where.studentId == request.auth.uid));
       
       // Attendance can be updated by faculty/admins (e.g., manual overrides).
       allow update: if isFaculty() || isAdmin();
@@ -59,13 +59,6 @@ service cloud.firestore {
       allow read: if request.auth != null;
       // Only the faculty who created it or an admin can modify/delete it.
       allow update, delete: if isOwner(resource.data.facultyId) || isAdmin();
-    }
-
-    match /geofences/{geofenceId} {
-      // All users need to read geofence data for validation.
-      allow read, list: if request.auth != null;
-      // Only admins can manage geofence locations.
-      allow write: if isAdmin();
     }
   }
 }

@@ -2,19 +2,19 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
-import { collection, doc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, query, getDocs, where, limit } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
-import { useCollection } from '@/firebase/firestore/use-collection';
 
-interface Geofence {
-  id: string;
-  name: string;
-  latitude: number;
-  longitude: number;
-  radius: number;
-}
+// A simple placeholder since geofences are removed. We might need geofence data on Class entity in future.
+const DUMMY_GEOFENCE_DATA = {
+    name: 'Main Campus',
+    latitude: 0,
+    longitude: 0,
+    radius: 1000 // a large radius
+};
+
 
 export default function AttendanceSetupPage() {
   const router = useRouter();
@@ -25,14 +25,6 @@ export default function AttendanceSetupPage() {
   const classId = searchParams.get('classId');
   const subject = searchParams.get('subject');
   const courseCode = searchParams.get('courseCode');
-
-  // In a real-world scenario, the specific geofence for the class would be fetched.
-  // For this demo, we assume there's one geofence to be used or we let faculty choose.
-  // To simplify, we'll fetch the first available geofence and use it automatically.
-  const geofencesQuery = useMemo(() => firestore ? collection(firestore, 'geofences') : null, [firestore]);
-  const { data: geofences, isLoading: isGeofencesLoading } = useCollection<Geofence>(geofencesQuery);
-  const defaultGeofence = useMemo(() => geofences?.[0], [geofences]);
-
 
   useEffect(() => {
     if (!classId || !subject || !courseCode) {
@@ -46,11 +38,6 @@ export default function AttendanceSetupPage() {
         alert("Missing required information to start the session.");
         return;
     }
-    
-    if (!defaultGeofence) {
-        alert("No classroom location (geofence) has been configured by the admin.");
-        return;
-    }
 
     const sessionDocRef = doc(collection(firestore, 'classSessions'));
     const newSessionId = sessionDocRef.id;
@@ -61,7 +48,6 @@ export default function AttendanceSetupPage() {
 
     const sessionData = {
       sessionId: newSessionId,
-      type: "ATTENDSMART_QR",
       facultyId: user.uid,
       facultyName: user.displayName || 'Faculty',
       classId: classId,
@@ -69,12 +55,7 @@ export default function AttendanceSetupPage() {
       courseCode: courseCode,
       generationTimestamp: generationTimestamp.toISOString(),
       expiryTimestamp: expiryTimestamp.toISOString(),
-      geofence: {
-        name: defaultGeofence.name,
-        latitude: defaultGeofence.latitude,
-        longitude: defaultGeofence.longitude,
-        radius: defaultGeofence.radius,
-      },
+      geofence: DUMMY_GEOFENCE_DATA, // Using dummy data as geofencing is removed
       createdAt: serverTimestamp(),
     };
     
@@ -105,17 +86,11 @@ export default function AttendanceSetupPage() {
             </p>
             <Button
                 onClick={startAttendanceSession}
-                disabled={isGeofencesLoading}
                 className="w-full"
                 size="lg"
             >
-                {isGeofencesLoading ? 'Loading Location...' : 'Start Live Session'}
+                Start Live Session
             </Button>
-             {!isGeofencesLoading && !defaultGeofence && (
-                <p className="text-red-500 text-xs mt-4">
-                    Error: No geofence location is configured. Please contact an admin.
-                </p>
-            )}
         </div>
       </div>
     </div>

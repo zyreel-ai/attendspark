@@ -3,7 +3,6 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import jsQR from 'jsqr';
 
-import { useGeofence } from '@/context/GeofenceContext';
 import {
   Card,
   CardContent,
@@ -27,15 +26,10 @@ function ScannerTab() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scanResult, setScanResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { isGeofenceEnabled, error: geofenceError } = useGeofence();
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const router = useRouter();
 
   useEffect(() => {
-    if (!isGeofenceEnabled) {
-      setError("Geofencing is disabled. Please enable it in the header to use the scanner.");
-      return;
-    }
-
     let stream: MediaStream | null = null;
     
     async function setupCamera() {
@@ -47,10 +41,12 @@ function ScannerTab() {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
         }
+        setHasCameraPermission(true);
       } catch (err) {
         setError(
-          'Camera access denied. Please enable camera permissions in your browser settings.'
+          'Camera access denied. Please enable camera permissions in your browser settings to use the scanner.'
         );
+        setHasCameraPermission(false);
       }
     }
 
@@ -61,10 +57,10 @@ function ScannerTab() {
         stream.getTracks().forEach((track) => track.stop());
       }
     };
-  }, [isGeofenceEnabled]);
+  }, []);
 
   useEffect(() => {
-    if (!videoRef.current || !isGeofenceEnabled) return;
+    if (!videoRef.current || hasCameraPermission !== true) return;
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -92,7 +88,7 @@ function ScannerTab() {
         if (code) {
           try {
             const data = JSON.parse(code.data);
-            if (data.type === 'ATTENDSMART_QR' && data.sessionId) {
+            if (data.sessionId && data.expiryTimestamp) {
               setScanResult(code.data);
               localStorage.setItem('qrData', code.data);
               if (videoRef.current && videoRef.current.srcObject) {
@@ -100,10 +96,10 @@ function ScannerTab() {
               }
               router.push('/student/attendance/confirm');
             } else {
-              setError('Invalid AttendSpark QR code.');
+              setError('Invalid AttendSpark QR code detected.');
             }
           } catch (e) {
-            setError('Scanned QR code is not valid JSON.');
+            setError('Scanned QR code is not valid.');
           }
         }
       }
@@ -117,7 +113,7 @@ function ScannerTab() {
     });
     
     return () => cancelAnimationFrame(animationFrameId);
-  }, [router, scanResult, isGeofenceEnabled]);
+  }, [router, scanResult, hasCameraPermission]);
 
   return (
     <Card>
@@ -133,6 +129,13 @@ function ScannerTab() {
             <AlertTitle>Scanner Error</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
+        ) : hasCameraPermission === false ? (
+           <Alert variant="destructive">
+            <AlertTitle>Camera Access Required</AlertTitle>
+            <AlertDescription>Camera access denied. Please enable camera permissions in your browser settings.</AlertDescription>
+          </Alert>
+        ) : hasCameraPermission === null ? (
+            <Skeleton className="h-64 w-full max-w-sm" />
         ) : (
           <div className="relative h-64 w-full max-w-sm overflow-hidden rounded-md border bg-black">
             <video

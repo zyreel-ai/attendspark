@@ -4,9 +4,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { useGeofence } from '@/context/GeofenceContext';
 import { cn } from '@/lib/utils';
 
 
@@ -15,7 +12,6 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useUser();
-  const { isGeofenceEnabled, toggleGeofence } = useGeofence();
 
   const handleLogout = () => {
     auth.signOut().then(() => {
@@ -38,13 +34,7 @@ export default function Header() {
       
       {!isAuthPage && (
         <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
-            {user?.role === 'student' && (
-                <div className="ml-auto flex items-center space-x-2">
-                    <Switch id="geofence-toggle" checked={isGeofenceEnabled} onCheckedChange={toggleGeofence} />
-                    <Label htmlFor="geofence-toggle">Geofence</Label>
-                </div>
-            )}
-            <div className={cn("flex items-center", {'ml-auto': user?.role !== 'student'})}>
+            <div className="ml-auto flex items-center">
                 <Button onClick={handleLogout} variant="outline">Logout</Button>
             </div>
         </div>
