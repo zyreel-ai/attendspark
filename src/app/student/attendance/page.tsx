@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import jsQR from 'jsqr';
 
@@ -285,12 +285,34 @@ function StatsTab() {
   );
 }
 
+function AttendancePageContent() {
+  const searchParams = useSearchParams();
+  const tab = searchParams.get('tab') || 'scanner';
+  
+  return (
+     <Tabs defaultValue={tab} className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="scanner">Scanner</TabsTrigger>
+            <TabsTrigger value="log">Log</TabsTrigger>
+            <TabsTrigger value="stats">Stats</TabsTrigger>
+          </TabsList>
+          <TabsContent value="scanner" className="mt-4 animate-slideUpAndFade">
+            <ScannerTab />
+          </TabsContent>
+          <TabsContent value="log" className="mt-4 animate-slideUpAndFade">
+            <LogTab />
+          </TabsContent>
+          <TabsContent value="stats" className="mt-4 animate-slideUpAndFade">
+            <StatsTab />
+          </TabsContent>
+        </Tabs>
+  )
+}
+
 export default function AttendancePage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user, isUserLoading } = useUser();
-  const tab = searchParams.get('tab') || 'scanner';
-
+  
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login');
@@ -309,22 +331,9 @@ export default function AttendancePage() {
     <div className="flex min-h-screen w-full flex-col animate-fadeIn">
       <Header />
       <main className="flex-1 p-4 sm:p-6 pb-20">
-        <Tabs defaultValue={tab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="scanner">Scanner</TabsTrigger>
-            <TabsTrigger value="log">Log</TabsTrigger>
-            <TabsTrigger value="stats">Stats</TabsTrigger>
-          </TabsList>
-          <TabsContent value="scanner" className="mt-4 animate-slideUpAndFade">
-            <ScannerTab />
-          </TabsContent>
-          <TabsContent value="log" className="mt-4 animate-slideUpAndFade">
-            <LogTab />
-          </TabsContent>
-          <TabsContent value="stats" className="mt-4 animate-slideUpAndFade">
-            <StatsTab />
-          </TabsContent>
-        </Tabs>
+         <Suspense fallback={<LoadingSpinner />}>
+            <AttendancePageContent />
+        </Suspense>
       </main>
        <BottomNavigation />
     </div>

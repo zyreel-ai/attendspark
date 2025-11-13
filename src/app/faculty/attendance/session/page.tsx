@@ -228,13 +228,7 @@ function LiveSessionPage() {
     );
   }
   
-  const qrDataString = session ? JSON.stringify({
-      sessionId: session.sessionId,
-      subject: session.subject,
-      courseCode: session.courseCode,
-      facultyName: session.facultyName,
-      expiryTimestamp: session.expiryTimestamp,
-  }) : '';
+  const qrDataString = session ? JSON.stringify(session) : '';
 
   return (
     <div className="container mx-auto p-4 animate-fadeIn">
@@ -317,7 +311,7 @@ function LiveSessionPage() {
 
 export default function LiveSessionSuspenseWrapper() {
     return (
-        <Suspense fallback={<LoadingSpinner />}>
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>}>
             <LiveSessionPage />
         </Suspense>
     )
