@@ -84,7 +84,7 @@ export default function FacultyDashboard() {
                             <p className="text-sm text-muted-foreground">{c.dayOfWeek}, {c.startTime} - {c.endTime}</p>
                           </div>
                            <Link href={`/faculty/attendance?classId=${c.id}&subject=${encodeURIComponent(c.subject)}&courseCode=${encodeURIComponent(c.courseCode)}`} passHref>
-                              <Button variant="outline" className="w-full sm:w-auto">
+                              <Button className="w-full sm:w-auto">
                                 <QrCode className="mr-2 h-4 w-4" />
                                 Start Session
                               </Button>
