@@ -32,19 +32,18 @@ export default function AttendanceSetupPage() {
     
     // Check if a session for this classId is already active
     const sessionsRef = collection(firestore, 'classSessions');
-    // Refactored query to avoid composite index. Filter by faculty and expiry, then check classId on the client.
+    // Query for active sessions by the current faculty member
     const q = query(sessionsRef, where('facultyId', '==', user.uid), where('expiryTimestamp', '>', new Date().toISOString()));
     
-    const existingSessions = await getDocs(q);
+    const existingSessionsSnapshot = await getDocs(q);
     
-    const activeSessionForThisClass = existingSessions.docs.find(doc => doc.data().classId === classId);
+    const activeSessionForThisClass = existingSessionsSnapshot.docs.find(doc => doc.data().classId === classId);
 
     if (activeSessionForThisClass) {
-        const existingSession = activeSessionForThisClass;
         toast.warning("An active session for this class already exists.", {
             action: {
                 label: "Go to Session",
-                onClick: () => router.push(`/faculty/attendance/session?sessionId=${existingSession.id}`),
+                onClick: () => router.push(`/faculty/attendance/session?sessionId=${activeSessionForThisClass.id}`),
             },
         });
         return;

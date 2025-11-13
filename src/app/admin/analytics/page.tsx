@@ -107,6 +107,14 @@ export default function AnalyticsPage() {
         { name: 'Absent', value: overallStats.absent },
         { name: 'Excused', value: overallStats.excused },
     ];
+
+    const escapeCsvCell = (cell: string) => {
+        // Enclose in quotes if it contains a comma, double quote, or newline
+        if (/[",\n]/.test(cell)) {
+            return `"${cell.replace(/"/g, '""')}"`;
+        }
+        return cell;
+    };
     
     const exportToCsv = () => {
         if (!attendanceRecords || !users) {
@@ -116,8 +124,8 @@ export default function AnalyticsPage() {
 
         const studentMap = new Map(users.map(u => [u.id, u.name]));
         
-        let csvContent = "data:text/csv;charset=utf-8,";
-        csvContent += "Date,Student Name,Class,Course Code,Status,Faculty\n";
+        const headers = ["Date", "Student Name", "Class", "Course Code", "Status", "Faculty"];
+        let csvContent = headers.join(',') + '\r\n';
 
         attendanceRecords.forEach(record => {
             const studentName = studentMap.get(record.studentId) || 'Unknown Student';
@@ -127,13 +135,14 @@ export default function AnalyticsPage() {
             const facultyName = record.classSession?.facultyName || 'N/A';
             const status = record.status || 'N/A';
 
-            const row = [recordDate, studentName, subject, courseCode, status, facultyName].join(',');
+            const row = [recordDate, studentName, subject, courseCode, status, facultyName].map(escapeCsvCell).join(',');
             csvContent += row + "\r\n";
         });
 
-        const encodedUri = encodeURI(csvContent);
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
         link.setAttribute("download", "attendance_export.csv");
         document.body.appendChild(link);
         link.click();

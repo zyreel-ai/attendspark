@@ -32,6 +32,7 @@
         "type": "object",
         "description": "Represents a scheduled class in the timetable.",
         "properties": {
+            "id": { "type": "string", "description": "The unique identifier for the class document." },
             "subject": { "type": "string" },
             "courseCode": { "type": "string" },
             "facultyId": { "type": "string" },
