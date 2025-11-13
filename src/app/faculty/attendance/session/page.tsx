@@ -131,7 +131,7 @@ function LiveSessionPage() {
     const sessionRef = doc(firestore, 'classSessions', sessionId);
     batch.update(sessionRef, { expiryTimestamp: new Date().toISOString() });
 
-    // Use the complete session object for denormalization
+    // Use the complete session object from the fully loaded `useDoc` hook for denormalization
     const completeSessionData = session;
 
     studentRoster.forEach((student) => {
@@ -318,5 +318,3 @@ export default function LiveSessionSuspenseWrapper() {
         </Suspense>
     )
 }
-
-    
