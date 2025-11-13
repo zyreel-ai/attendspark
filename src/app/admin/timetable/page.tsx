@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import Header from '@/components/Header';
 import { Trash2, PlusCircle, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from 'sonner';
 
 interface User {
   id: string;
@@ -29,6 +30,7 @@ interface Class {
     dayOfWeek: string;
     startTime: string;
     endTime: string;
+    archived?: boolean;
 }
 
 const daysOfWeek = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -52,7 +54,8 @@ export default function TimetablePage() {
 
     const classesQuery = useMemo(() => {
         if (!firestore) return null;
-        return collection(firestore, 'classes');
+        // Only show classes that are not archived
+        return query(collection(firestore, 'classes'), where('archived', '!=', true));
     }, [firestore]);
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
 
@@ -60,7 +63,7 @@ export default function TimetablePage() {
         const selectedFaculty = faculty?.find(f => f.id === facultyId);
 
         if (!subject || !courseCode || !selectedFaculty || !dayOfWeek || !startTime || !endTime) {
-            alert('Please fill out all fields.');
+            toast.error('Please fill out all fields.');
             return;
         }
 
@@ -74,17 +77,21 @@ export default function TimetablePage() {
             dayOfWeek,
             startTime,
             endTime,
+            archived: false,
         };
 
         addDocumentNonBlocking(collection(firestore, 'classes'), classData);
+        toast.success(`Class "${subject}" has been added.`);
         // Reset form
         setSubject(''); setCourseCode(''); setFacultyId(''); setDayOfWeek(''); setStartTime(''); setEndTime('');
     };
     
-    const handleDeleteClass = (classId: string) => {
+    const handleDeleteClass = (classId: string, className: string) => {
         if (!firestore) return;
-        if(confirm('Are you sure you want to delete this class from the timetable?')) {
-            deleteDocumentNonBlocking(doc(firestore, 'classes', classId));
+        if(confirm('Are you sure you want to delete this class? This will hide it from all timetables.')) {
+            // Soft delete by marking as archived
+            updateDocumentNonBlocking(doc(firestore, 'classes', classId), { archived: true });
+            toast.success(`Class "${className}" has been deleted.`);
         }
     };
 
@@ -102,7 +109,7 @@ export default function TimetablePage() {
                             <CardTitle>Add New Class</CardTitle>
                             <CardDescription>Create a new entry in the weekly timetable.</CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-4">
+                        <CardContent className="space-y-4 pt-6">
                             <Input value={subject} onChange={e => setSubject(e.target.value)} placeholder="Subject Name" />
                             <Input value={courseCode} onChange={e => setCourseCode(e.target.value)} placeholder="Course Code" />
                             <Select onValueChange={setFacultyId} value={facultyId}>
@@ -138,7 +145,7 @@ export default function TimetablePage() {
                             <CardTitle>Weekly Timetable</CardTitle>
                              <CardDescription>View and manage all scheduled classes.</CardDescription>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="pt-6">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -156,7 +163,7 @@ export default function TimetablePage() {
                                     ))}
                                     {!isClassesLoading && classes?.length === 0 && (
                                         <TableRow>
-                                            <TableCell colSpan={4} className="text-center text-muted-foreground">No classes scheduled yet.</TableCell>
+                                            <TableCell colSpan={4} className="text-center text-muted-foreground py-8">No classes scheduled yet.</TableCell>
                                         </TableRow>
                                     )}
                                     {classes?.map(c => (
@@ -168,7 +175,7 @@ export default function TimetablePage() {
                                             <TableCell>{c.facultyName}</TableCell>
                                             <TableCell>{c.dayOfWeek}, {c.startTime} - {c.endTime}</TableCell>
                                             <TableCell className="text-right">
-                                                <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id)}>
+                                                <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id, c.subject)}>
                                                     <Trash2 className="h-4 w-4 text-red-500" />
                                                 </Button>
                                             </TableCell>
