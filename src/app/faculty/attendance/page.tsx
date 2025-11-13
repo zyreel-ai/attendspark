@@ -32,14 +32,19 @@ function AttendanceSetup() {
         return;
     }
     
+    // Query for active sessions for this specific class
     const sessionsRef = collection(firestore, 'classSessions');
-    const q = query(sessionsRef, where('facultyId', '==', user.uid), where('expiryTimestamp', '>', new Date().toISOString()));
+    const q = query(
+        sessionsRef, 
+        where('classId', '==', classId), 
+        where('expiryTimestamp', '>', new Date().toISOString()),
+        limit(1)
+    );
     
     const existingSessionsSnapshot = await getDocs(q);
-    
-    const activeSessionForThisClass = existingSessionsSnapshot.docs.find(doc => doc.data().classId === classId);
 
-    if (activeSessionForThisClass) {
+    if (!existingSessionsSnapshot.empty) {
+        const activeSessionForThisClass = existingSessionsSnapshot.docs[0];
         toast.warning("An active session for this class already exists.", {
             action: {
                 label: "Go to Session",
