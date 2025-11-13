@@ -14,7 +14,6 @@ import { useAuth, useUser } from '@/firebase';
 import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import Header from '@/components/Header';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { toast } from 'sonner';
@@ -35,16 +34,9 @@ export default function LoginPage() {
         if (user.role) {
             router.push(`/${user.role}/dashboard`);
         } else {
-            // If user exists but has NO role, they are likely a new social sign-in user
+            // If user exists but has NO role, they are likely a new user
             // who needs to complete registration. Redirect to the signup page.
-            const isSocialUser = user.providerData.some(p => p.providerId === 'google.com');
-            if (isSocialUser) {
-                router.push('/signup');
-            } else {
-                // This is an unlikely edge case (e.g., email user in auth but Firestore doc is missing).
-                // Sending them to signup is a safe fallback.
-                router.push('/signup');
-            }
+            router.push('/signup');
         }
     }
   }, [user, isUserLoading, router]);
@@ -58,18 +50,6 @@ export default function LoginPage() {
     initiateEmailSignIn(auth, email, password);
   };
   
-  const handleGoogleSignIn = async () => {
-    if (!auth) return;
-    const provider = new GoogleAuthProvider();
-    try {
-        await signInWithPopup(auth, provider);
-        // After successful popup sign-in, the useEffect above will handle the redirection.
-    } catch (error) {
-        console.error("Error during Google sign-in:", error);
-        toast.error("Failed to sign in with Google.");
-    }
-  };
-
   // If we are still checking for a user, or if a user is found (triggering the redirect in useEffect), show a loading spinner.
   // This prevents the login form from flashing for already logged-in users.
   if (isUserLoading || user) {
@@ -116,9 +96,6 @@ export default function LoginPage() {
             </div>
             <Button className="w-full" onClick={handleSignIn}>
               Sign in
-            </Button>
-            <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
-              Sign in with Google
             </Button>
           </CardContent>
           <div className="mb-4 text-center text-sm">

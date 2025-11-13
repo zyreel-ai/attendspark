@@ -46,26 +46,11 @@ export default function SignupPage() {
   const [role, setRole] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   
-  // This state specifically tracks if the current registration flow
-  // was initiated by a Google sign-in that needs to be completed.
-  const [isGoogleSignUpCompletion, setIsGoogleSignUpCompletion] = useState(false);
-
   useEffect(() => {
     // Redirect already logged-in and fully registered users.
     if (!isUserLoading && user && user.role) {
       router.push(`/${user.role}/dashboard`);
       return;
-    }
-
-    // Handle new Google Sign-in users who need to complete registration
-    if (!isUserLoading && user && !user.role) {
-      const isGoogleUser = user.providerData.some(p => p.providerId === 'google.com');
-      if (isGoogleUser) {
-        // Pre-fill form details from Google account
-        setName(user.displayName || '');
-        setEmail(user.email || '');
-        setIsGoogleSignUpCompletion(true); // Flag that we're in the Google completion flow
-      }
     }
   }, [user, isUserLoading, router]);
 
@@ -83,34 +68,23 @@ export default function SignupPage() {
     setIsProcessing(true);
     
     try {
-      let userId: string;
-      let userName: string = name;
-      let userEmail: string = email;
-
-      // Scenario 1: Completing registration for a Google user
-      if (isGoogleSignUpCompletion && user) {
-          userId = user.uid;
-      } 
-      // Scenario 2: Standard email/password signup
-      else {
-          const userCredential = await createUserWithEmailAndPassword(
-              auth,
-              email,
-              password
-          );
-          const newUser = userCredential.user;
-          userId = newUser.uid;
-          
-          // Also update the auth profile display name
-          await updateProfile(newUser, { displayName: name });
-      }
+      const userCredential = await createUserWithEmailAndPassword(
+          auth,
+          email,
+          password
+      );
+      const newUser = userCredential.user;
+      const userId = newUser.uid;
+      
+      // Also update the auth profile display name
+      await updateProfile(newUser, { displayName: name });
 
       // Save user data to Firestore
       const userDocRef = doc(firestore, 'users', userId);
       const userData = {
           id: userId,
-          name: userName,
-          email: userEmail,
+          name: name,
+          email: email,
           role: role,
       };
       // Use non-blocking write. The redirection doesn't need to wait for this.
@@ -130,24 +104,12 @@ export default function SignupPage() {
     }
   };
   
-  // Show a loading spinner if we're still checking auth state, OR if we have an authenticated user
-  // but are still waiting for their role to load (and it's not a Google sign-up completion flow).
-  if (isUserLoading || (user && !user.role && !isGoogleSignUpCompletion)) {
+  if (isUserLoading || (user && user.role)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <LoadingSpinner />
       </div>
     );
-  }
-  
-  // If the user is logged in and has a role, they should be redirected.
-  // This state should be brief, but this prevents the form from flashing on reloads.
-  if (user && user.role) {
-      return (
-        <div className="flex min-h-screen flex-col items-center justify-center">
-          <LoadingSpinner />
-        </div>
-      );
   }
 
   return (
@@ -158,7 +120,7 @@ export default function SignupPage() {
           <CardHeader>
             <CardTitle className="text-xl">Sign Up</CardTitle>
             <CardDescription>
-              {isGoogleSignUpCompletion ? "Please select your role to complete registration." : "Enter your information to create an account"}
+              Enter your information to create an account
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -171,7 +133,7 @@ export default function SignupPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  disabled={isGoogleSignUpCompletion || isProcessing}
+                  disabled={isProcessing}
                 />
               </div>
               <div className="grid gap-2">
@@ -183,21 +145,19 @@ export default function SignupPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  disabled={isGoogleSignUpCompletion || isProcessing}
+                  disabled={isProcessing}
                 />
               </div>
-              {!isGoogleSignUpCompletion && (
-                  <div className="grid gap-2">
-                      <Label htmlFor="password">Password</Label>
-                      <Input
-                          id="password"
-                          type="password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          disabled={isProcessing}
-                      />
-                  </div>
-              )}
+              <div className="grid gap-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                      id="password"
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={isProcessing}
+                  />
+              </div>
               <div className="grid gap-2">
                 <Label htmlFor="role">Role</Label>
                 <Select onValueChange={setRole} value={role} disabled={isProcessing}>
@@ -212,17 +172,15 @@ export default function SignupPage() {
                 </Select>
               </div>
               <Button onClick={handleSignUp} type="submit" className="w-full" disabled={isProcessing}>
-                {isProcessing ? 'Processing...' : (isGoogleSignUpCompletion ? "Complete Registration" : "Create an account")}
+                {isProcessing ? 'Processing...' : 'Create an account'}
               </Button>
             </div>
-            {!isGoogleSignUpCompletion && (
-              <div className="mt-4 text-center text-sm">
-                  Already have an account?{' '}
-                  <Link href="/login" className="underline">
-                  Sign in
-                  </Link>
-              </div>
-            )}
+            <div className="mt-4 text-center text-sm">
+                Already have an account?{' '}
+                <Link href="/login" className="underline">
+                Sign in
+                </Link>
+            </div>
           </CardContent>
         </Card>
       </main>
