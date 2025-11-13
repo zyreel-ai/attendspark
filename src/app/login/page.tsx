@@ -89,10 +89,11 @@ export default function LoginPage() {
       <Header />
       <main className="flex flex-1 flex-col items-center justify-center p-4">
         <Card className="w-full max-w-sm animate-slideUpAndFade">
-          <CardHeader>
+          <CardHeader className="text-center">
+            <h1 className="text-xl font-semibold text-primary">AttendSpark</h1>
             <CardTitle className="text-2xl">Login</CardTitle>
             <CardDescription>
-              Enter your email below to login to your account
+              Please enter your credentials to access your account.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
