@@ -163,27 +163,28 @@ export default function TimetablePage() {
                                             <TableCell colSpan={4}><Skeleton className="h-8 w-full" /></TableCell>
                                         </TableRow>
                                     ))}
-                                    {!isClassesLoading && classes?.length === 0 && (
+                                    {!isClassesLoading && classes?.length === 0 ? (
                                         <TableRow>
                                             <TableCell colSpan={4} className="text-center text-muted-foreground py-8">No classes scheduled yet.</TableCell>
                                         </TableRow>
+                                    ) : (
+                                        classes?.map(c => (
+                                            <TableRow key={c.id}>
+                                                <TableCell>
+                                                    <div className="font-medium">{c.subject}</div>
+                                                    <div className="text-sm text-muted-foreground">{c.courseCode}</div>
+                                                    <div className="text-sm text-muted-foreground md:hidden">{c.dayOfWeek}, {c.startTime} - {c.endTime}</div>
+                                                </TableCell>
+                                                <TableCell className="hidden sm:table-cell">{c.facultyName}</TableCell>
+                                                <TableCell className="hidden md:table-cell">{c.dayOfWeek}, {c.startTime} - {c.endTime}</TableCell>
+                                                <TableCell className="text-right">
+                                                    <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id, c.subject)}>
+                                                        <Trash2 className="h-4 w-4 text-red-500" />
+                                                    </Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
                                     )}
-                                    {classes?.map(c => (
-                                        <TableRow key={c.id}>
-                                            <TableCell>
-                                                <div className="font-medium">{c.subject}</div>
-                                                <div className="text-sm text-muted-foreground">{c.courseCode}</div>
-                                                <div className="text-sm text-muted-foreground md:hidden">{c.dayOfWeek}, {c.startTime} - {c.endTime}</div>
-                                            </TableCell>
-                                            <TableCell className="hidden sm:table-cell">{c.facultyName}</TableCell>
-                                            <TableCell className="hidden md:table-cell">{c.dayOfWeek}, {c.startTime} - {c.endTime}</TableCell>
-                                            <TableCell className="text-right">
-                                                <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id, c.subject)}>
-                                                    <Trash2 className="h-4 w-4 text-red-500" />
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
                                 </TableBody>
                             </Table>
                         </CardContent>

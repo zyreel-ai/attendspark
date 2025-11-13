@@ -30,6 +30,7 @@ function ResetPasswordForm() {
   const [oobCode, setOobCode] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const code = searchParams.get('oobCode');
@@ -39,6 +40,7 @@ function ResetPasswordForm() {
     } else {
         setOobCode(code);
     }
+    setIsLoading(false);
   }, [searchParams, router]);
 
   const handleResetPassword = () => {
@@ -69,12 +71,12 @@ function ResetPasswordForm() {
       });
   };
 
-  if (!oobCode) {
+  if (isLoading || !oobCode) {
     return (
         <div className="flex min-h-screen items-center justify-center">
             <div className="flex flex-col items-center gap-4">
                 <Skeleton className="h-10 w-10 rounded-full animate-spin" />
-                <p>Loading...</p>
+                <p>Verifying Link...</p>
             </div>
         </div>
     )

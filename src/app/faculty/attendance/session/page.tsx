@@ -113,7 +113,7 @@ function LiveSessionPage() {
       if (!firestore || !sessionId || !studentRoster) return;
       const q = query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId), where('status', '==', 'present'));
 
-      const studentMap = new Map(studentRoster?.map(s => [s.id, s.name]));
+      const studentMap = new Map(studentRoster.map(s => [s.id, s.name]));
 
       const unsubscribe = onSnapshot(q, (snapshot) => {
           snapshot.docChanges().forEach((change) => {
@@ -256,7 +256,7 @@ function LiveSessionPage() {
            <Card className="text-center">
             <CardHeader>
               <CardTitle>Scan QR Code or Enter Manual Code</CardTitle>
-              <CardDescription>{countdown === "EXPIRED" ? "Session has expired. Please contact your administrator." : `The code will expire in ${countdown}.`}</CardDescription>
+              <CardDescription>{countdown === "EXPIRED" ? "Session has expired." : `The code will expire in ${countdown}.`}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center gap-6 min-h-[300px]">
               {qrDataString && session ? (
