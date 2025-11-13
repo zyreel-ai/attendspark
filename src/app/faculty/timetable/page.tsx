@@ -16,7 +16,7 @@ import BottomNavigation from '@/components/BottomNavigation';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { PenSquare } from 'lucide-react';
+import { QrCode } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,10 +85,10 @@ export default function FacultyTimetablePage() {
                                             </p>
                                         </div>
                                          <div className="mt-4 flex justify-end">
-                                            <Link href={`/faculty/manual-attendance?classId=${c.id}&subject=${encodeURIComponent(c.subject)}&courseCode=${encodeURIComponent(c.courseCode)}`} passHref>
-                                                <Button size="sm" variant="outline">
-                                                    <PenSquare className="mr-2 h-4 w-4" />
-                                                    Mark Attendance
+                                            <Link href={`/faculty/attendance?classId=${c.id}&subject=${encodeURIComponent(c.subject)}&courseCode=${encodeURIComponent(c.courseCode)}`} passHref>
+                                                <Button size="sm">
+                                                    <QrCode className="mr-2 h-4 w-4" />
+                                                    Start QR Session
                                                 </Button>
                                             </Link>
                                         </div>
