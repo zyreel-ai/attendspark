@@ -71,7 +71,7 @@ export default function AnalyticsPage() {
     const statsByClass = useMemo(() => {
         if (!attendanceRecords || !classes) return [];
         return classes.map(c => {
-            const recordsForClass = attendanceRecords.filter(r => r.classSession?.courseCode === c.courseCode);
+            const recordsForClass = attendanceRecords.filter(r => r.classSession && r.classSession.courseCode === c.courseCode);
             const present = recordsForClass.filter(r => r.status === 'present').length;
             const considered = recordsForClass.filter(r => r.status === 'present' || r.status === 'absent');
             const percentage = considered.length > 0 ? Math.round((present / considered.length) * 100) : 0;
@@ -83,7 +83,7 @@ export default function AnalyticsPage() {
         if (!attendanceRecords || !users) return [];
         const faculty = users.filter(u => u.role === 'faculty');
         return faculty.map(f => {
-            const recordsForFaculty = attendanceRecords.filter(r => r.classSession?.facultyId === f.id);
+            const recordsForFaculty = attendanceRecords.filter(r => r.classSession && r.classSession.facultyId === f.id);
             const present = recordsForFaculty.filter(r => r.status === 'present').length;
             const considered = recordsForFaculty.filter(r => r.status === 'present' || r.status === 'absent');
             const percentage = considered.length > 0 ? Math.round((present / considered.length) * 100) : 0;
