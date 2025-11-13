@@ -74,6 +74,7 @@ export default function ProfessionalDetailsPage() {
             qualification,
             experienceYears: Number(experienceYears),
             subjectsHandled,
+            role: 'faculty',
             createdAt: serverTimestamp()
         };
         delete finalFacultyData.password;
@@ -87,19 +88,20 @@ export default function ProfessionalDetailsPage() {
         
         try {
             if (!authUser) {
-                throw new Error("Authentication service is not available.");
+                throw new Error("Authentication session expired. Please log in.");
             }
-            // Create the generic user document for role management
+            // 1. Create the generic user document first for role management.
             const userDocRef = doc(firestore, 'users', formData.uid);
             setDocumentNonBlocking(userDocRef, finalUserData, { merge: true });
 
-            // Create the detailed faculty document
+            // 2. Create the detailed faculty document.
             const facultyDocRef = doc(firestore, 'faculty', formData.uid);
-            setDocumentNonBlocking(facultyDocRef, finalFacultyData);
+            setDocumentNonBlocking(facultyDocRef, finalFacultyData, { merge: false });
             
             toast.success("Setup complete! Welcome to AttendSpark.");
             resetFormData();
             // The useUser hook will automatically handle redirecting to the dashboard
+
         } catch (error: any) {
             console.error("Error finalizing setup:", error);
             toast.error(error.message || "Failed to save your profile. Please try again.");

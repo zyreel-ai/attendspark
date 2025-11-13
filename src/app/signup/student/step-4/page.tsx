@@ -64,6 +64,7 @@ export default function AcademicDetailsPage() {
             semester: Number(semester),
             section,
             admissionYear: Number(admissionYear),
+            role: 'student',
             createdAt: serverTimestamp()
         };
         delete finalStudentData.password;
@@ -77,15 +78,15 @@ export default function AcademicDetailsPage() {
         
         try {
             if (!authUser) {
-                throw new Error("Authentication service is not available.");
+                throw new Error("Authentication session expired. Please log in.");
             }
-            // Create the generic user document for role management
+            // 1. Create the generic user document first for role management.
             const userDocRef = doc(firestore, 'users', formData.uid);
             setDocumentNonBlocking(userDocRef, finalUserData, { merge: true });
 
-            // Create the detailed student document
+            // 2. Create the detailed student document.
             const studentDocRef = doc(firestore, 'students', formData.uid);
-            setDocumentNonBlocking(studentDocRef, finalStudentData);
+            setDocumentNonBlocking(studentDocRef, finalStudentData, { merge: false });
             
             toast.success("Setup complete! Welcome to AttendSpark.");
             resetFormData();

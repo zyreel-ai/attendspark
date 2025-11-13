@@ -60,9 +60,10 @@ export default function OrganizationalDetailsPage() {
             designation,
             officeContact,
             officialEmail,
+            role: 'admin',
             createdAt: serverTimestamp()
         };
-        delete finalAdminData.password;
+        delete finalAdminData.password; // Don't store password in firestore
         
         const finalUserData = {
             id: formData.uid,
@@ -73,19 +74,21 @@ export default function OrganizationalDetailsPage() {
 
         try {
             if (!authUser) {
-                throw new Error("Authentication service is not available.");
+                throw new Error("Authentication session expired. Please log in.");
             }
-            // Create the generic user document for role management
+            
+            // 1. Create the generic user document first for role management.
             const userDocRef = doc(firestore, 'users', formData.uid);
             setDocumentNonBlocking(userDocRef, finalUserData, { merge: true });
 
-            // Create the detailed admin document
+            // 2. Create the detailed admin document.
             const adminDocRef = doc(firestore, 'admins', formData.uid);
-            setDocumentNonBlocking(adminDocRef, finalAdminData);
+            setDocumentNonBlocking(adminDocRef, finalAdminData, { merge: false });
             
             toast.success("Setup complete! Welcome to AttendSpark.");
             resetFormData();
             // The useUser hook will automatically handle redirecting to the dashboard
+            // as the onAuthStateChanged listener will fire with the new user.
 
         } catch (error: any) {
             console.error("Error finalizing setup:", error);

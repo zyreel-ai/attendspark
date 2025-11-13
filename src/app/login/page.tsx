@@ -53,14 +53,15 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(true);
+  const [isProcessing, setIsProcessing] = useState(false);
   
+  // This derived state is true if we are in any loading state.
+  const isLoading = isUserLoading || isProcessing;
+
   useEffect(() => {
-    if (!isUserLoading) {
-        setIsProcessing(false);
-        if (user && user.role) {
-            router.push(`/${user.role}/dashboard`);
-        }
+    // Redirect only when loading is complete and user data is available
+    if (!isUserLoading && user && user.role) {
+      router.push(`/${user.role}/dashboard`);
     }
   }, [user, isUserLoading, router]);
 
@@ -73,7 +74,8 @@ export default function LoginPage() {
     setIsProcessing(true);
     initiateEmailSignIn(auth, email, password, {
       onSuccess: () => {
-        // The useUser hook will handle the redirect
+        // The useUser hook will handle the redirect. We don't need to do anything here.
+        // We keep isProcessing true to allow the auth state to propagate.
       },
       onError: (error) => {
         setIsProcessing(false);
@@ -86,7 +88,8 @@ export default function LoginPage() {
     });
   };
   
-  if (isUserLoading || (user && user.role)) {
+  // Show skeleton if user is loading OR if user exists but their role isn't loaded yet.
+  if (isUserLoading || (user && !user.role)) {
     return <AuthSkeleton />;
   }
   
@@ -109,7 +112,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                disabled={isProcessing}
+                disabled={isLoading}
                 onKeyDown={(e) => e.key === 'Enter' && handleSignIn()}
               />
             </div>
@@ -130,7 +133,7 @@ export default function LoginPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    disabled={isProcessing}
+                    disabled={isLoading}
                     className="pr-10"
                     onKeyDown={(e) => e.key === 'Enter' && handleSignIn()}
                   />
@@ -138,6 +141,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground transition-opacity"
+                    disabled={isLoading}
                   >
                     {showPassword ? (
                       <EyeOff className="h-5 w-5" />
@@ -147,8 +151,8 @@ export default function LoginPage() {
                   </button>
                 </div>
             </div>
-            <Button className="w-full" onClick={handleSignIn} disabled={isProcessing}>
-              {isProcessing ? "Signing In..." : "Continue"}
+            <Button className="w-full" onClick={handleSignIn} disabled={isLoading}>
+              {isLoading ? "Signing In..." : "Continue"}
             </Button>
           </CardContent>
           <div className="mb-4 text-center text-sm">
