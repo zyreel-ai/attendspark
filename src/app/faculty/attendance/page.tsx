@@ -1,13 +1,15 @@
+
 'use client';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc, serverTimestamp, query, getDocs, where, limit } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
-export default function AttendanceSetupPage() {
+function AttendanceSetup() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
@@ -30,14 +32,11 @@ export default function AttendanceSetupPage() {
         return;
     }
     
-    // Check if a session for this classId is already active
     const sessionsRef = collection(firestore, 'classSessions');
-    // Query for active sessions by the current faculty member that haven't expired
     const q = query(sessionsRef, where('facultyId', '==', user.uid), where('expiryTimestamp', '>', new Date().toISOString()));
     
     const existingSessionsSnapshot = await getDocs(q);
     
-    // Client-side check to see if an active session for this specific class exists
     const activeSessionForThisClass = existingSessionsSnapshot.docs.find(doc => doc.data().classId === classId);
 
     if (activeSessionForThisClass) {
@@ -54,7 +53,6 @@ export default function AttendanceSetupPage() {
     const newSessionId = sessionDocRef.id;
 
     const generationTimestamp = new Date();
-    // QR Code expires in 15 minutes
     const expiryTimestamp = new Date(generationTimestamp.getTime() + 15 * 60 * 1000); 
 
     const sessionData = {
@@ -103,4 +101,12 @@ export default function AttendanceSetupPage() {
       </div>
     </div>
   );
+}
+
+export default function AttendanceSetupPage() {
+    return (
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>}>
+            <AttendanceSetup />
+        </Suspense>
+    )
 }
