@@ -67,19 +67,5 @@ service cloud.firestore {
       // Only admins can manage geofence locations.
       allow write: if isAdmin();
     }
-
-    match /leaveRequests/{requestId} {
-      // Students can create their own leave requests.
-      allow create: if isOwner(request.resource.data.studentId);
-      // Students, the relevant faculty, or an admin can read a request.
-      allow read: if isOwner(resource.data.studentId) || isOwner(resource.data.facultyId) || isAdmin();
-      // Only the assigned faculty or an admin can approve/deny a request.
-      allow update: if isOwner(resource.data.facultyId) || isAdmin();
-      // Students can delete a request only if it's still pending.
-      allow delete: if isOwner(resource.data.studentId) && resource.data.status == 'pending';
-      
-      // Admins and faculty can list all requests. Students can only query their own.
-      allow list: if request.auth != null && (isAdmin() || isFaculty() || request.query.where.studentId == request.auth.uid || request.query.where.facultyId == request.auth.uid);
-    }
   }
 }

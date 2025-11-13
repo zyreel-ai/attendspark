@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Calendar, ScanLine, User as UserIcon, ListChecks, FileText } from 'lucide-react';
+import { Home, Users, Calendar, ScanLine, User as UserIcon } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 
@@ -17,7 +17,6 @@ const studentLinks = [
 const facultyLinks = [
   { href: '/faculty/dashboard', icon: Home, label: 'Home' },
   { href: '/faculty/timetable', icon: Calendar, label: 'Timetable' },
-  { href: '/faculty/requests', icon: ListChecks, label: 'Requests' },
   { href: '/faculty/profile', icon: UserIcon, label: 'Profile' },
 ];
 
@@ -47,7 +46,7 @@ export default function BottomNavigation() {
   
   return (
     <nav className="fixed bottom-0 left-0 z-40 w-full h-16 bg-background/80 backdrop-blur-md border-t">
-      <div className="grid h-full max-w-lg grid-cols-4 mx-auto font-medium">
+      <div className={`grid h-full max-w-lg grid-cols-${links.length} mx-auto font-medium`}>
         {links.map(({ href, icon: Icon, label }) => {
           const isActive = pathname === href;
           return (

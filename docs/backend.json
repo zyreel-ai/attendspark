@@ -93,23 +93,6 @@
         "radius": { "type": "number" }
       },
       "required": ["name", "latitude", "longitude", "radius"]
-    },
-    "LeaveRequest": {
-        "title": "Leave Request",
-        "type": "object",
-        "description": "Represents a student's request for an excused absence.",
-        "properties": {
-            "studentId": { "type": "string" },
-            "studentName": { "type": "string" },
-            "classId": { "type": "string" },
-            "className": { "type": "string" },
-            "facultyId": { "type": "string" },
-            "requestDate": { "type": "string", "format": "date" },
-            "reason": { "type": "string" },
-            "status": { "type": "string", "enum": ["pending", "approved", "denied"] },
-            "createdAt": { "type": "string", "format": "date-time" }
-        },
-        "required": ["studentId", "studentName", "classId", "className", "facultyId", "requestDate", "reason", "status", "createdAt"]
     }
   },
   "auth": {
@@ -139,10 +122,6 @@
     "/geofences/{geofenceId}": {
         "schema": { "$ref": "#/entities/Geofence"},
         "description": "Stores geofence data for classrooms."
-    },
-    "/leaveRequests/{requestId}": {
-        "schema": { "$ref": "#/entities/LeaveRequest" },
-        "description": "Stores student leave requests."
     }
   }
 }
