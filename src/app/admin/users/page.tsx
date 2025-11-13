@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import {
   useFirestore,
   useCollection,
-  setDocumentNonBlocking,
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking,
 } from '@/firebase';
@@ -25,6 +24,7 @@ import { useRouter } from 'next/navigation';
 import { UserTable } from '@/components/admin/UserTable';
 import { UserFormDialog } from '@/components/admin/UserFormDialog';
 import { toast } from 'sonner';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export interface User {
   id: string;

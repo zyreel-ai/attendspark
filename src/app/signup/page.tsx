@@ -13,7 +13,7 @@ export default function RoleSelectionPage() {
     };
 
     return (
-        <div className="flex min-h-screen w-full flex-col items-center justify-center p-4">
+        <main className="flex min-h-screen w-full flex-col items-center justify-center p-4">
             <Card className="w-full max-w-md animate-slideUpAndFade bg-card/60 backdrop-blur-xl shadow-lg">
                 <CardHeader className="text-center">
                     <CardTitle className="text-xl pt-2">Join AttendSpark</CardTitle>
@@ -66,6 +66,6 @@ export default function RoleSelectionPage() {
                     </Link>
                 </div>
             </Card>
-        </div>
+        </main>
     );
 }

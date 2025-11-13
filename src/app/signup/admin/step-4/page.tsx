@@ -87,7 +87,7 @@ export default function OrganizationalDetailsPage() {
             resetFormData();
             // The useUser hook will automatically handle redirecting to the dashboard
 
-        } catch (error: any) => {
+        } catch (error: any) {
             console.error("Error finalizing setup:", error);
             toast.error(error.message || "Failed to save your profile. Please try again.");
             setIsSubmitting(false);

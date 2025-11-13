@@ -41,6 +41,7 @@ export default function MobileVerificationPage() {
             }, 1000);
         } else if (timer === 0) {
             setCanResend(true);
+            setTimer(60);
         }
         return () => clearInterval(interval);
     }, [confirmationResult, timer]);
@@ -158,7 +159,7 @@ export default function MobileVerificationPage() {
                             {isVerifyingOtp ? 'Verifying...' : 'Verify & Continue'}
                         </Button>
                          <div className="text-center text-sm">
-                            {canResend ? (
+                           {canResend && timer === 60 ? (
                                 <Button variant="link" onClick={() => handleSendOtp(true)} disabled={isSendingOtp}>
                                     Resend OTP
                                 </Button>
