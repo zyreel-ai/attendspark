@@ -1,7 +1,7 @@
 'use client';
 import { useMemo } from 'react';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -11,13 +11,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-const COLORS = ['#4CAF50', '#F44336'];
+const COLORS = ['#4CAF50', '#F44336', '#FFC107']; // Added yellow for excused
 
 interface AttendanceRecord {
     id: string;
     studentId: string;
     sessionId: string;
-    status: 'present' | 'absent';
+    status: 'present' | 'absent' | 'excused';
     classSession?: {
         subject: string;
         courseCode: string;
@@ -55,12 +55,14 @@ export default function AnalyticsPage() {
     const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading;
 
     const overallStats = useMemo(() => {
-        if (!attendanceRecords) return { present: 0, absent: 0, percentage: 0, total: 0 };
+        if (!attendanceRecords) return { present: 0, absent: 0, excused: 0, percentage: 0, total: 0 };
         const present = attendanceRecords.filter(r => r.status === 'present').length;
-        const total = attendanceRecords.length;
-        const absent = total - present;
-        const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-        return { present, absent, percentage, total };
+        const totalRecords = attendanceRecords.length;
+        const absent = attendanceRecords.filter(r => r.status === 'absent').length;
+        const excused = totalRecords - present - absent;
+        const totalConsidered = present + absent; // Excused doesn't count towards percentage
+        const percentage = totalConsidered > 0 ? Math.round((present / totalConsidered) * 100) : 0;
+        return { present, absent, excused, percentage, total: totalRecords };
     }, [attendanceRecords]);
 
     const statsByClass = useMemo(() => {
@@ -68,9 +70,9 @@ export default function AnalyticsPage() {
         return classes.map(c => {
             const recordsForClass = attendanceRecords.filter(r => r.classSession?.courseCode === c.courseCode);
             const present = recordsForClass.filter(r => r.status === 'present').length;
-            const total = recordsForClass.length;
-            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-            return { ...c, present, total, percentage };
+            const considered = recordsForClass.filter(r => r.status === 'present' || r.status === 'absent');
+            const percentage = considered.length > 0 ? Math.round((present / considered.length) * 100) : 0;
+            return { ...c, present, total: considered.length, percentage };
         });
     }, [attendanceRecords, classes]);
     
@@ -80,9 +82,9 @@ export default function AnalyticsPage() {
         return faculty.map(f => {
             const recordsForFaculty = attendanceRecords.filter(r => r.classSession?.facultyId === f.id);
             const present = recordsForFaculty.filter(r => r.status === 'present').length;
-            const total = recordsForFaculty.length;
-            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-            return { ...f, present, total, percentage };
+            const considered = recordsForFaculty.filter(r => r.status === 'present' || r.status === 'absent');
+            const percentage = considered.length > 0 ? Math.round((present / considered.length) * 100) : 0;
+            return { ...f, present, total: considered.length, percentage };
         });
     }, [attendanceRecords, users]);
 
@@ -92,24 +94,62 @@ export default function AnalyticsPage() {
         return students.map(s => {
             const recordsForStudent = attendanceRecords.filter(r => r.studentId === s.id);
             const present = recordsForStudent.filter(r => r.status === 'present').length;
-            const total = recordsForStudent.length;
-            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-            return { ...s, present, total, percentage };
+            const considered = recordsForStudent.filter(r => r.status === 'present' || r.status === 'absent');
+            const percentage = considered.length > 0 ? Math.round((present / considered.length) * 100) : 0;
+            return { ...s, present, total: considered.length, percentage };
         });
     }, [attendanceRecords, users]);
 
     const chartData = [
         { name: 'Present', value: overallStats.present },
         { name: 'Absent', value: overallStats.absent },
+        { name: 'Excused', value: overallStats.excused },
     ];
+    
+    const exportToCsv = () => {
+        if (!attendanceRecords || !users) {
+            alert("Data not loaded yet.");
+            return;
+        }
+
+        const studentMap = new Map(users.map(u => [u.id, u.name]));
+        
+        let csvContent = "data:text/csv;charset=utf-8,";
+        csvContent += "Date,Student Name,Class,Course Code,Status,Faculty\n";
+
+        attendanceRecords.forEach(record => {
+            const studentName = studentMap.get(record.studentId) || 'Unknown Student';
+            const recordDate = record.classSession?.createdAt ? new Date(record.classSession.createdAt).toLocaleDateString() : 'N/A';
+            const subject = record.classSession?.subject || 'N/A';
+            const courseCode = record.classSession?.courseCode || 'N/A';
+            const facultyName = record.classSession?.facultyName || 'N/A';
+            const status = record.status || 'N/A';
+
+            const row = [recordDate, studentName, subject, courseCode, status, facultyName].join(',');
+            csvContent += row + "\r\n";
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "attendance_export.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
 
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
-                 <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="w-fit">
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to Dashboard
-                </Button>
+                 <div className="flex items-center justify-between">
+                    <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="w-fit">
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Back to Dashboard
+                    </Button>
+                    <Button onClick={exportToCsv} size="sm" disabled={isLoading}>
+                        Export All to CSV
+                    </Button>
+                </div>
                 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <Card>
@@ -140,7 +180,7 @@ export default function AnalyticsPage() {
                                  <div className="h-48 w-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <PieChart>
-                                            <Pie data={chartData} cx="50%" cy="50%" outerRadius={80} dataKey="value">
+                                            <Pie data={chartData} cx="50%" cy="50%" outerRadius={60} dataKey="value">
                                                 {chartData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                                             </Pie>
                                             <Tooltip />
@@ -156,14 +196,14 @@ export default function AnalyticsPage() {
                             <CardTitle>Detailed Breakdown</CardTitle>
                              <CardDescription>View attendance data by different categories.</CardDescription>
                         </CardHeader>
-                         <CardContent>
+                         <CardContent className="max-h-[400px] overflow-y-auto">
                              <Tabs defaultValue="class">
                                 <TabsList className="grid w-full grid-cols-3">
                                     <TabsTrigger value="class">By Class</TabsTrigger>
                                     <TabsTrigger value="faculty">By Faculty</TabsTrigger>
                                     <TabsTrigger value="student">By Student</TabsTrigger>
                                 </TabsList>
-                                <div className="mt-4 max-h-[400px] overflow-y-auto">
+                                <div className="mt-4">
                                 <TabsContent value="class">
                                      <Table>
                                         <TableHeader>

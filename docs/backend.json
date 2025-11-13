@@ -71,7 +71,7 @@
         "sessionId": { "type": "string" },
         "classSession": { "$ref": "#/entities/ClassSession" },
         "markedAt": { "type": "object", "properties": { "seconds": { "type": "number" }, "nanoseconds": { "type": "number" } } },
-        "status": { "type": "string", "enum": ["present", "absent", "late"] },
+        "status": { "type": "string", "enum": ["present", "absent", "late", "excused"] },
         "markedBy": { "type": "string", "description": "UID of user who marked attendance (for manual override)"}
       },
       "required": ["studentId", "sessionId", "markedAt", "status"]
@@ -87,6 +87,37 @@
         "radius": { "type": "number" }
       },
       "required": ["name", "latitude", "longitude", "radius"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "type": "object",
+      "description": "Represents a notification for a user.",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "link": { "type": "string" }
+      },
+      "required": ["userId", "title", "message", "read", "createdAt"]
+    },
+    "LeaveRequest": {
+        "title": "Leave Request",
+        "type": "object",
+        "description": "Represents a student's request for an excused absence.",
+        "properties": {
+            "studentId": { "type": "string" },
+            "studentName": { "type": "string" },
+            "classId": { "type": "string" },
+            "className": { "type": "string" },
+            "facultyId": { "type": "string" },
+            "requestDate": { "type": "string", "format": "date" },
+            "reason": { "type": "string" },
+            "status": { "type": "string", "enum": ["pending", "approved", "denied"] },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["studentId", "studentName", "classId", "className", "facultyId", "requestDate", "reason", "status", "createdAt"]
     }
   },
   "auth": {
@@ -116,6 +147,14 @@
     "/geofences/{geofenceId}": {
         "schema": { "$ref": "#/entities/Geofence"},
         "description": "Stores geofence data for classrooms."
+    },
+    "/notifications/{notificationId}": {
+        "schema": { "$ref": "#/entities/Notification" },
+        "description": "Stores user-specific notifications."
+    },
+    "/leaveRequests/{requestId}": {
+        "schema": { "$ref": "#/entities/LeaveRequest" },
+        "description": "Stores student leave requests."
     }
   }
 }

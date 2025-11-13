@@ -2,23 +2,20 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Calendar, QrCode, ScanLine, User as UserIcon } from 'lucide-react';
+import { Home, Users, Calendar, QrCode, ScanLine, User as UserIcon, ListChecks, FileText } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 
-const commonLinks = [
-  { href: '/dashboard', icon: Home, label: 'Home' },
-];
 
 const studentLinks = [
   { href: '/student/timetable', icon: Calendar, label: 'Timetable' },
   { href: '/student/attendance', icon: ScanLine, label: 'Scanner' },
-  { href: '/student/profile', icon: UserIcon, label: 'Profile' },
+  { href: '/student/leave', icon: FileText, label: 'Leave' },
 ];
 
 const facultyLinks = [
   { href: '/faculty/timetable', icon: Calendar, label: 'Timetable' },
-  { href: '/faculty/attendance', icon: QrCode, label: 'QR Code' },
+  { href: '/faculty/requests', icon: ListChecks, label: 'Requests' },
   { href: '/faculty/profile', icon: UserIcon, label: 'Profile' },
 ];
 

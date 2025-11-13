@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Header } from '@/components/Header';
+import Header from '@/components/Header';
 import { Trash2, PlusCircle, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
@@ -16,6 +16,10 @@ interface Class {
     subject: string;
     courseCode: string;
     facultyId: string;
+    facultyName: string;
+    dayOfWeek: string;
+    startTime: string;
+    endTime: string;
 }
 
 export default function ManageClassesPage() {
@@ -39,20 +43,14 @@ export default function ManageClassesPage() {
             return;
         }
 
-        const classData = {
-            subject,
-            courseCode,
-            facultyId: user.uid,
-        };
-
-        addDocumentNonBlocking(collection(firestore, 'classes'), classData);
-        setSubject('');
-        setCourseCode('');
+        // This feature is disabled for faculty as admins should manage class creation.
+        // In a real app, you might have different logic.
+        alert("Class creation is managed by the administrator via the Timetable page.");
     };
 
     const handleDeleteClass = (classId: string) => {
         if (!firestore) return;
-        if(confirm('Are you sure you want to delete this class?')) {
+        if(confirm('Are you sure you want to delete this class? This can only be undone by an administrator.')) {
             deleteDocumentNonBlocking(doc(firestore, 'classes', classId));
         }
     };
@@ -65,58 +63,24 @@ export default function ManageClassesPage() {
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to Dashboard
                 </Button>
-                <div className="grid gap-8 md:grid-cols-2">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Add a New Class</CardTitle>
-                            <CardDescription>Enter the details for a new class you are teaching.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="subject">Subject Name</Label>
-                                <Input
-                                    id="subject"
-                                    value={subject}
-                                    onChange={(e) => setSubject(e.target.value)}
-                                    placeholder="e.g., Advanced Quantum Physics"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="course-code">Course Code</Label>
-                                <Input
-                                    id="course-code"
-                                    value={courseCode}
-                                    onChange={(e) => setCourseCode(e.target.value)}
-                                    placeholder="e.g., PHYS-401"
-                                />
-                            </div>
-                            <Button onClick={handleAddClass} className="w-full">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Class
-                            </Button>
-                        </CardContent>
-                    </Card>
-
+                <div className="grid gap-8 md:grid-cols-1">
                     <Card>
                         <CardHeader>
                             <CardTitle>Your Classes</CardTitle>
-                             <CardDescription>The list of classes you currently manage.</CardDescription>
+                             <CardDescription>The list of classes you currently manage. Class creation is handled by administrators.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             {isLoading && <p>Loading classes...</p>}
                             {classes && classes.length === 0 && !isLoading && (
-                                <p className="text-center text-muted-foreground">You haven't added any classes yet.</p>
+                                <p className="text-center text-muted-foreground">You are not assigned to any classes yet.</p>
                             )}
                             <div className="max-h-96 space-y-2 overflow-y-auto">
                                 {classes?.map((c) => (
                                     <div key={c.id} className="flex items-center justify-between rounded-md border p-4">
                                         <div>
-                                            <p className="font-semibold">{c.subject}</p>
-                                            <p className="text-sm text-muted-foreground">{c.courseCode}</p>
+                                            <p className="font-semibold">{c.subject} ({c.courseCode})</p>
+                                            <p className="text-sm text-muted-foreground">{c.dayOfWeek}, {c.startTime} - {c.endTime}</p>
                                         </div>
-                                        <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id)}>
-                                            <Trash2 className="h-5 w-5 text-red-500" />
-                                        </Button>
                                     </div>
                                 ))}
                             </div>
