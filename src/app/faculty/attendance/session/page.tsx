@@ -6,6 +6,7 @@ import {
   useFirestore,
   useCollection,
   useDoc,
+  AppUser,
 } from '@/firebase';
 import {
   collection,
@@ -54,7 +55,10 @@ interface ClassSession {
     sessionId: string;
     subject: string;
     courseCode: string;
+    facultyId: string;
+    facultyName: string;
     expiryTimestamp: string;
+    createdAt: any;
 }
 
 export default function LiveSessionPage() {
@@ -113,6 +117,9 @@ export default function LiveSessionPage() {
 
   const handleSubmitAttendance = useCallback(async () => {
     if (!firestore || !sessionId || !studentRoster || !session) return;
+    
+    // Prevent multiple submissions
+    if (sessionSubmitted) return;
 
     setSessionSubmitted(true); // Optimistically set submitted state
     toast.info("Submitting final attendance...");
@@ -142,12 +149,13 @@ export default function LiveSessionPage() {
       await batch.commit();
       // On success, the optimistic UI state is correct.
       // The page will navigate away or show the success message.
+      // A toast message is not needed here as the component will unmount.
     } catch (e) {
       console.error('Failed to submit final attendance:', e);
       toast.error('There was an error submitting attendance. Please try again.');
       setSessionSubmitted(false); // Revert on error to allow retry
     }
-  }, [firestore, sessionId, studentRoster, presentStudentIds, session]);
+  }, [firestore, sessionId, studentRoster, presentStudentIds, session, sessionSubmitted]);
   
   useEffect(() => {
       if (!session) return;
@@ -160,6 +168,7 @@ export default function LiveSessionPage() {
           if (distance < 0) {
               clearInterval(interval);
               setCountdown("EXPIRED");
+              // Only trigger submission if it hasn't been triggered already
               if (!sessionSubmitted) {
                 handleSubmitAttendance();
               }
