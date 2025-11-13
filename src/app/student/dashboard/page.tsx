@@ -17,9 +17,23 @@ import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
-import LoadingSpinner from '@/components/LoadingSpinner';
 
 const COLORS = ['#4CAF50', '#F44336'];
+
+function DashboardSkeleton() {
+  return (
+    <div className="flex min-h-screen w-full flex-col">
+      <Header />
+      <main className="flex-1 p-4 md:p-8">
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-36 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </main>
+      <BottomNavigation />
+    </div>
+  );
+}
 
 export default function StudentDashboard() {
   const router = useRouter();
@@ -61,11 +75,7 @@ export default function StudentDashboard() {
   }, [user, isUserLoading, router]);
 
   if (isUserLoading || !user || user.role !== 'student') {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (

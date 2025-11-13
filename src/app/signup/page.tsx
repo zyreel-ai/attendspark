@@ -31,8 +31,47 @@ import {
   initiateEmailSignUp,
 } from '@/firebase';
 import Header from '@/components/Header';
-import LoadingSpinner from '@/components/LoadingSpinner';
 import { toast } from 'sonner';
+import { Skeleton } from '@/components/ui/skeleton';
+
+
+function AuthSkeleton() {
+    return (
+       <div className="flex min-h-screen w-full flex-col">
+            <Header />
+            <main className="flex flex-1 flex-col items-center justify-center p-4">
+                <Card className="w-full max-w-sm">
+                    <CardHeader>
+                        <Skeleton className="h-8 w-24 mb-2" />
+                        <Skeleton className="h-4 w-full" />
+                    </CardHeader>
+                    <CardContent className="grid gap-4">
+                        <div className="grid gap-2">
+                            <Skeleton className="h-4 w-12" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                        <div className="grid gap-2">
+                            <Skeleton className="h-4 w-16" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                         <div className="grid gap-2">
+                            <Skeleton className="h-4 w-16" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                         <div className="grid gap-2">
+                            <Skeleton className="h-4 w-16" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                        <Skeleton className="h-10 w-full" />
+                    </CardContent>
+                    <div className="mb-4 text-center text-sm">
+                       <Skeleton className="h-4 w-48 mx-auto" />
+                    </div>
+                </Card>
+            </main>
+        </div>
+    )
+}
 
 export default function SignupPage() {
   const auth = useAuth();
@@ -91,11 +130,7 @@ export default function SignupPage() {
   };
   
   if (isUserLoading || (user && user.role)) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
+    return <AuthSkeleton />;
   }
 
   return (

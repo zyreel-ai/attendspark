@@ -9,7 +9,27 @@ import { Users, BarChart3, CalendarDays, User as UserIcon } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
-import LoadingSpinner from '@/components/LoadingSpinner';
+import { Skeleton } from '@/components/ui/skeleton';
+
+function DashboardSkeleton() {
+  return (
+    <div className="flex min-h-screen w-full flex-col">
+      <Header />
+      <main className="flex-1 p-4 md:p-8">
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-36 w-full" />
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+        </div>
+      </main>
+      <BottomNavigation />
+    </div>
+  );
+}
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -27,11 +47,7 @@ export default function AdminDashboard() {
 
 
   if (isUserLoading || !user || user.role !== 'admin') {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (

@@ -3,7 +3,19 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/firebase';
 import { useEffect } from 'react';
-import LoadingSpinner from '@/components/LoadingSpinner';
+import { Skeleton } from '@/components/ui/skeleton';
+
+function LandingSkeleton() {
+  return (
+     <div className="flex min-h-screen flex-col items-center justify-center p-4">
+      <div className="flex flex-col items-center justify-center gap-6 text-center">
+        <Skeleton className="h-20 w-80 md:h-24 md:w-96" />
+        <Skeleton className="h-6 w-72" />
+        <Skeleton className="h-12 w-32 mt-4" />
+      </div>
+    </div>
+  )
+}
 
 export default function LandingPage() {
   const router = useRouter();
@@ -16,11 +28,7 @@ export default function LandingPage() {
   }, [user, isUserLoading, router]);
 
   if (isUserLoading || user) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
+    return <LandingSkeleton />;
   }
 
   return (

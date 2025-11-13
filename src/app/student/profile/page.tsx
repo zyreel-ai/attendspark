@@ -12,8 +12,38 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import LoadingSpinner from '@/components/LoadingSpinner';
 import { toast } from 'sonner';
+import { Skeleton } from '@/components/ui/skeleton';
+
+function ProfileSkeleton() {
+    return (
+        <div className="flex min-h-screen w-full flex-col">
+            <Header />
+            <main className="flex-1 p-4 md:p-8">
+                <Card>
+                    <CardHeader>
+                        <Skeleton className="h-8 w-32" />
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                            <Skeleton className="h-4 w-16" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                        <div className="space-y-2">
+                            <Skeleton className="h-4 w-16" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                         <div className="space-y-2">
+                            <Skeleton className="h-4 w-16" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                    </CardContent>
+                </Card>
+            </main>
+            <BottomNavigation />
+        </div>
+    )
+}
 
 export default function StudentProfilePage() {
     const router = useRouter();
@@ -55,7 +85,7 @@ export default function StudentProfilePage() {
     };
 
     if (isUserLoading || !user) {
-        return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
+        return <ProfileSkeleton />;
     }
 
     return (
