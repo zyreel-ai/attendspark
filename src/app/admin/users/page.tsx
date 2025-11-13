@@ -1,12 +1,16 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   useFirestore,
   useCollection,
+  setDocumentNonBlocking,
   updateDocumentNonBlocking,
+  deleteDocumentNonBlocking,
 } from '@/firebase';
 import { collection, doc, query } from 'firebase/firestore';
+import { useAuth } from '@/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -15,18 +19,14 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, PlusCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { UserTable } from '@/components/admin/UserTable';
+import { UserFormDialog } from '@/components/admin/UserFormDialog';
+import { toast } from 'sonner';
 
-interface User {
+export interface User {
   id: string;
   name: string;
   email: string;
@@ -35,7 +35,12 @@ interface User {
 
 export default function UserManagementPage() {
   const firestore = useFirestore();
+  const auth = useAuth();
   const router = useRouter();
+  
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+
   const usersQuery = useMemo(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'users'));
@@ -43,72 +48,101 @@ export default function UserManagementPage() {
 
   const { data: users, isLoading } = useCollection<User>(usersQuery);
 
-  const handleRoleChange = (userId: string, newRole: string) => {
+  const handleAddNewUser = () => {
+    setEditingUser(null);
+    setIsDialogOpen(true);
+  };
+
+  const handleEditUser = (user: User) => {
+    setEditingUser(user);
+    setIsDialogOpen(true);
+  };
+
+  const handleDeleteUser = (userId: string) => {
     if (!firestore) return;
-    const userDocRef = doc(firestore, 'users', userId);
-    updateDocumentNonBlocking(userDocRef, { role: newRole });
+    if(confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+        const userDocRef = doc(firestore, 'users', userId);
+        // Note: This only deletes the Firestore record. The Firebase Auth user remains.
+        // For a full deletion, a backend function would be required.
+        deleteDocumentNonBlocking(userDocRef);
+        toast.success("User profile deleted.");
+    }
+  };
+
+  const handleSaveUser = async (userData: Partial<User>, password?: string) => {
+    if (!firestore || !auth) return;
+
+    if (editingUser) { // Update existing user
+      const userDocRef = doc(firestore, 'users', editingUser.id);
+      updateDocumentNonBlocking(userDocRef, { name: userData.name, role: userData.role });
+      toast.success("User updated successfully.");
+    } else { // Create new user
+      if (!userData.email || !password || !userData.role || !userData.name) {
+        toast.error("Please fill all fields for new user.");
+        return;
+      }
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, userData.email, password);
+        const newUser = userCredential.user;
+        const userDocRef = doc(firestore, 'users', newUser.uid);
+        const newUserData = {
+            id: newUser.uid,
+            name: userData.name,
+            email: userData.email,
+            role: userData.role,
+        };
+        setDocumentNonBlocking(userDocRef, newUserData, { merge: false });
+        toast.success("New user created successfully.");
+      } catch (error: any) {
+        console.error("Error creating user:", error);
+        toast.error(error.message || "Failed to create user.");
+      }
+    }
+    setIsDialogOpen(false);
   };
 
   return (
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
-        <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="w-fit">
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Dashboard
-       </Button>
+        <div className="flex items-center justify-between">
+            <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="w-fit">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Dashboard
+           </Button>
+           <Button size="sm" onClick={handleAddNewUser}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add New User
+           </Button>
+        </div>
         <Card className="animate-slideUpAndFade">
           <CardHeader>
             <CardTitle>User Management</CardTitle>
             <CardDescription>
-              View all users and manage their roles.
+              View, create, edit, and delete user profiles.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {isLoading && (
-                <>
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                </>
-              )}
-              {!isLoading && users?.length === 0 && (
-                <p className="text-center text-muted-foreground pt-4">No users found.</p>
-              )}
-              {users?.map((user) => (
-                <div
-                  key={user.id}
-                  className="flex flex-col gap-2 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex-1">
-                    <p className="font-semibold">{user.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {user.email}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">Role:</span>
-                    <Select
-                      value={user.role}
-                      onValueChange={(newRole) =>
-                        handleRoleChange(user.id, newRole)
-                      }
-                    >
-                      <SelectTrigger className="w-[180px]">
-                        <SelectValue placeholder="Select a role" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="student">Student</SelectItem>
-                        <SelectItem value="faculty">Faculty</SelectItem>
-                        <SelectItem value="admin">Admin</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+            {isLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
                 </div>
-              ))}
-            </div>
+            ) : (
+                <UserTable
+                  users={users || []}
+                  onEdit={handleEditUser}
+                  onDelete={handleDeleteUser}
+                />
+            )}
           </CardContent>
         </Card>
+        <UserFormDialog
+            isOpen={isDialogOpen}
+            onOpenChange={setIsDialogOpen}
+            user={editingUser}
+            onSave={handleSaveUser}
+        />
       </main>
     </div>
   );
