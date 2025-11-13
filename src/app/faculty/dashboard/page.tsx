@@ -29,24 +29,27 @@ export default function FacultyDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
-  const [now, setNow] = useState(new Date());
+  const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60000); // Update every minute
+    // Set initial time on mount and then update every minute
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 60000); 
     return () => clearInterval(timer);
   }, []);
 
+  const currentDay = useMemo(() => now ? days[now.getDay()] : null, [now]);
+
   const classesQuery = useMemo(() => {
-    if (!firestore || !user) return null;
-    const currentDay = days[now.getDay()];
+    if (!firestore || !user || !currentDay) return null;
     // Query for classes on the current day
     return query(collection(firestore, 'classes'), where('facultyId', '==', user.uid), where('dayOfWeek', '==', currentDay));
-  }, [firestore, user, now]);
+  }, [firestore, user, currentDay]);
 
   const { data: todaysClasses, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
 
   const currentClasses = useMemo(() => {
-    if (!todaysClasses) return [];
+    if (!todaysClasses || !now) return [];
     
     const currentTime = now.getHours() * 60 + now.getMinutes(); // Current time in minutes from midnight
 
@@ -79,6 +82,8 @@ export default function FacultyDashboard() {
     );
   }
 
+  const isLoading = isClassesLoading || now === null;
+
   return (
     <div className="flex min-h-screen w-full flex-col">
        <Header />
@@ -96,12 +101,12 @@ export default function FacultyDashboard() {
               <CalendarDays className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
              <CardContent>
-                {isClassesLoading && (
+                {isLoading && (
                   <div className="space-y-4">
-                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-24 w-full" />
                   </div>
                 )}
-                {currentClasses && currentClasses.length > 0 ? (
+                {!isLoading && currentClasses && currentClasses.length > 0 && (
                   <div className="space-y-4">
                     {currentClasses.map(c => (
                        <div key={c.id} className="rounded-lg border bg-card text-card-foreground shadow-sm p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -118,8 +123,9 @@ export default function FacultyDashboard() {
                       </div>
                     ))}
                   </div>
-                ) : (
-                  !isClassesLoading && <p className='text-sm text-center text-muted-foreground py-8'>You have no classes at the moment.</p>
+                )}
+                {!isLoading && currentClasses.length === 0 && (
+                  <p className='text-sm text-center text-muted-foreground py-8'>You have no classes at the moment.</p>
                 )}
             </CardContent>
           </Card>
