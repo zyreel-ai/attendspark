@@ -14,12 +14,18 @@ function CodeVerificationPage() {
     const code = searchParams.get('code');
 
     useEffect(() => {
-        if (isUserLoading || !firestore || !user || !code) return;
+        if (isUserLoading || !firestore || !user) return;
+
+        if (!code) {
+             toast.error('No code provided.');
+             router.push('/student/attendance?tab=code');
+             return;
+        }
 
         async function verifyCode() {
             if (code.length !== 6) {
                 toast.error('Invalid code format.');
-                router.push('/student/attendance');
+                router.push('/student/attendance?tab=code');
                 return;
             }
 

@@ -2,7 +2,6 @@
 import { useState, useRef, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import jsQR from 'jsqr';
-
 import {
   Card,
   CardContent,
@@ -27,84 +26,77 @@ const COLORS = ['#4CAF50', '#F44336'];
 function ScannerTab() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [scanResult, setScanResult] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
   const router = useRouter();
 
-  const stopCamera = useCallback(() => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+  const handleScan = useCallback((data: string) => {
+    if (isProcessing) return;
+    setIsProcessing(true);
+    try {
+      const parsedData = JSON.parse(data);
+      if (parsedData.sessionId && parsedData.expiryTimestamp) {
+        localStorage.setItem('qrData', data);
+        router.push('/student/attendance/confirm');
+      } else {
+        throw new Error("Invalid QR code content");
+      }
+    } catch (e) {
+      alert("Invalid or unreadable QR code. Please try again.");
+      setIsProcessing(false);
     }
-  }, []);
+  }, [router, isProcessing]);
 
   useEffect(() => {
-    let stream: MediaStream | null = null;
     let animationFrameId: number;
-
-    const tick = () => {
-      if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-
-        canvas.height = videoRef.current.videoHeight;
-        canvas.width = videoRef.current.videoWidth;
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        if (!context) return;
-        
-        context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-        const code = jsQR(imageData.data, imageData.width, imageData.height, {
-          inversionAttempts: 'dontInvert',
-        });
-
-        if (code) {
-          try {
-            const data = JSON.parse(code.data);
-            // Stricter validation: ensure the parsed data has the fields we need.
-            if (data.sessionId && data.expiryTimestamp) {
-              setScanResult(code.data);
-              localStorage.setItem('qrData', code.data);
-              stopCamera();
-              router.push('/student/attendance/confirm');
-            } else {
-              setError('Invalid AttendSpark QR code detected.');
-            }
-          } catch (e) {
-            setError('Scanned QR code is not valid JSON.');
-          }
-        }
-      }
-      if (!scanResult) {
-        animationFrameId = requestAnimationFrame(tick);
-      }
-    };
+    let stream: MediaStream | null = null;
     
-    async function setupCamera() {
-      setError(null);
+    const setupCamera = async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' },
-        });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        setHasCameraPermission(true);
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
         }
-        setHasCameraPermission(true);
-        animationFrameId = requestAnimationFrame(tick);
       } catch (err) {
-        console.error('Camera access error:', err);
-        setError('Camera access denied. Please enable camera permissions in your browser settings to use the scanner.');
         setHasCameraPermission(false);
+        console.error("Camera permission denied:", err);
       }
-    }
+    };
+    
+    const tick = () => {
+      if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
+        const canvas = canvasRef.current;
+        const video = videoRef.current;
+        if (canvas && video) {
+          const context = canvas.getContext('2d', { willReadFrequently: true });
+          if (context) {
+            canvas.height = video.videoHeight;
+            canvas.width = video.videoWidth;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+            const code = jsQR(imageData.data, imageData.width, imageData.height, {
+              inversionAttempts: 'dontInvert',
+            });
+            if (code) {
+              handleScan(code.data);
+            }
+          }
+        }
+      }
+      animationFrameId = requestAnimationFrame(tick);
+    };
 
     setupCamera();
-
+    animationFrameId = requestAnimationFrame(tick);
+    
     return () => {
       cancelAnimationFrame(animationFrameId);
-      stopCamera();
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
     };
-  }, [router, scanResult, stopCamera]);
+  }, [handleScan]);
 
   return (
     <Card>
@@ -115,30 +107,23 @@ function ScannerTab() {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
-        {error ? (
+        {hasCameraPermission === null ? (
+          <div className="flex flex-col items-center justify-center h-64 w-full max-w-sm"><LoadingSpinner /></div>
+        ) : hasCameraPermission === false ? (
           <Alert variant="destructive">
-            <AlertTitle>Scanner Error</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
+            <AlertTitle>Camera Access Required</AlertTitle>
+            <AlertDescription>Please enable camera permissions in your browser settings to use the scanner.</AlertDescription>
           </Alert>
         ) : (
           <div className="relative h-64 w-full max-w-sm overflow-hidden rounded-md border bg-black">
-            {hasCameraPermission === null && <Skeleton className="h-full w-full" />}
             <video
               ref={videoRef}
               playsInline
               autoPlay
               muted
-              className={`h-full w-full object-cover ${hasCameraPermission === null ? 'hidden' : ''}`}
+              className="h-full w-full object-cover"
             />
             <canvas ref={canvasRef} className="hidden" />
-            {hasCameraPermission === false && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/80">
-                    <Alert variant="destructive" className="w-auto">
-                        <AlertTitle>Camera Access Required</AlertTitle>
-                        <AlertDescription>Please enable camera permissions.</AlertDescription>
-                    </Alert>
-                </div>
-            )}
             <div className="absolute inset-0 z-10" style={{
                 clipPath: 'polygon(evenodd, 0% 0%, 0% 100%, 20% 100%, 20% 20%, 80% 20%, 80% 80%, 20% 80%, 20% 100%, 100% 100%, 100% 0%)',
                 background: 'rgba(0,0,0,0.5)'
@@ -153,10 +138,12 @@ function ScannerTab() {
 
 function CodeEntryTab() {
   const [code, setCode] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
   const handleCodeSubmit = () => {
     if(code.length === 6) {
+        setIsLoading(true);
         router.push(`/student/attendance/code?code=${code}`);
     }
   }
@@ -177,8 +164,11 @@ function CodeEntryTab() {
                 value={code}
                 onChange={(e) => setCode(e.target.value.slice(0, 6))}
                 className="text-center text-2xl tracking-[0.5em]"
+                disabled={isLoading}
             />
-            <Button onClick={handleCodeSubmit} disabled={code.length !== 6}>Submit</Button>
+            <Button onClick={handleCodeSubmit} disabled={code.length !== 6 || isLoading}>
+                {isLoading ? "Verifying..." : "Submit"}
+            </Button>
         </div>
       </CardContent>
     </Card>
@@ -229,10 +219,10 @@ function LogTab() {
                 <span
                   className={`font-bold text-sm px-3 py-1 rounded-full ${
                     log.status === 'present'
-                      ? 'bg-green-100 text-green-800'
+                      ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
                       : log.status === 'excused' 
-                      ? 'bg-blue-100 text-blue-800'
-                      : 'bg-red-100 text-red-800'
+                      ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
+                      : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
                   }`}
                 >
                   {log.status.toUpperCase()}
@@ -272,7 +262,7 @@ function StatsTab() {
   const chartData = [
     { name: 'Present', value: stats.present },
     { name: 'Absent', value: stats.absent },
-  ];
+  ].filter(d => d.value > 0);
 
   return (
     <Card>
@@ -313,7 +303,7 @@ function StatsTab() {
                 </div>
                 <div className="text-4xl font-bold mt-4">{stats.percentage}%</div>
                 <p className="text-muted-foreground">Overall Attendance</p>
-                <p className="text-sm text-muted-foreground">({stats.present} / {stats.total} classes attended)</p>
+                <p className="text-sm text-muted-foreground">({stats.present} of {stats.total} classes attended)</p>
              </>
          )}
       </CardContent>

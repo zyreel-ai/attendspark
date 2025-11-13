@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp, query, where, getDocs, limit } from 'firebase/firestore';
+import { useUser, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp, query, where, getDocs, limit, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -14,9 +14,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { toast } from 'sonner';
 
-export default function ConfirmAttendancePage() {
+function ConfirmAttendance() {
   const router = useRouter();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
@@ -33,10 +32,12 @@ export default function ConfirmAttendancePage() {
         if(parsedData.sessionId && parsedData.expiryTimestamp) {
             setQrData(parsedData);
         } else {
-            router.push('/student/attendance/status?success=false&message=Invalid QR Code content.');
+             localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'Invalid QR Code content.' }));
+             router.push('/student/attendance/status');
         }
       } catch {
-        router.push('/student/attendance/status?success=false&message=Invalid QR Code data.');
+         localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'Invalid QR Code data.' }));
+         router.push('/student/attendance/status');
       }
     } else {
       router.push('/student/dashboard');
@@ -62,7 +63,7 @@ export default function ConfirmAttendancePage() {
     const now = new Date();
     const expiresAt = new Date(qrData.expiryTimestamp);
     if (now > expiresAt) {
-      localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'This QR Code has expired.' }));
+      localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'This attendance session has expired.' }));
       router.push('/student/attendance/status');
       return;
     }
@@ -70,7 +71,6 @@ export default function ConfirmAttendancePage() {
     try {
       const attendanceColRef = collection(firestore, 'attendance');
 
-      // Check if attendance already marked for this session
       const q = query(attendanceColRef, where('sessionId', '==', qrData.sessionId), where('studentId', '==', user.uid), limit(1));
       const existingRecord = await getDocs(q);
 
@@ -80,6 +80,7 @@ export default function ConfirmAttendancePage() {
         return;
       }
       
+      const newRecordRef = doc(attendanceColRef);
       const attendanceRecord = {
         studentId: user.uid,
         sessionId: qrData.sessionId,
@@ -88,7 +89,7 @@ export default function ConfirmAttendancePage() {
         status: 'present',
       };
       
-      addDocumentNonBlocking(attendanceColRef, attendanceRecord);
+      setDocumentNonBlocking(newRecordRef, attendanceRecord);
 
       localStorage.setItem('attendanceStatus', JSON.stringify({ success: true, message: `Attendance Marked for ${qrData.subject}!` }));
       router.push('/student/attendance/status');
@@ -135,4 +136,12 @@ export default function ConfirmAttendancePage() {
       </Card>
     </div>
   );
+}
+
+export default function ConfirmAttendancePage() {
+    return (
+        <Suspense fallback={<LoadingSpinner />}>
+            <ConfirmAttendance />
+        </Suspense>
+    )
 }

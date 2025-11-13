@@ -37,8 +37,10 @@ export default function StudentDashboard() {
 
   const stats = useMemo(() => {
     if (!records) return { present: 0, absent: 0, percentage: 0, total: 0 };
-    const present = records.filter(r => r.status === 'present').length;
-    const total = records.length;
+    // Only 'present' and 'absent' records count towards the attendance percentage
+    const consideredRecords = records.filter(r => r.status === 'present' || r.status === 'absent');
+    const present = consideredRecords.filter(r => r.status === 'present').length;
+    const total = consideredRecords.length;
     const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
     return { present, absent: total - present, percentage, total };
   }, [records]);
@@ -46,7 +48,7 @@ export default function StudentDashboard() {
   const chartData = [
     { name: 'Present', value: stats.present },
     { name: 'Absent', value: stats.absent },
-  ];
+  ].filter(d => d.value > 0);
 
   useEffect(() => {
     if (!isUserLoading) {
