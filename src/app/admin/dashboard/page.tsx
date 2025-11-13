@@ -62,7 +62,7 @@ export default function AdminDashboard() {
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Class Timetable</CardTitle>
                 <CalendarDays className="h-4 w-4 text-muted-foreground" />
-              </Header>
+              </CardHeader>
               <CardContent>
                 <CardDescription>
                   Create and manage the weekly class schedule.
@@ -75,7 +75,7 @@ export default function AdminDashboard() {
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Attendance Analytics</CardTitle>
                 <BarChart3 className="h-4 w-4 text-muted-foreground" />
-              </Header>
+              </CardHeader>
               <CardContent>
                 <CardDescription>
                   View campus-wide attendance statistics.
