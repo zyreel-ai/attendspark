@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Calendar, ScanLine, User as UserIcon, History } from 'lucide-react';
+import { Home, Calendar, ScanLine, User as UserIcon, BarChart3, Users } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 
@@ -22,9 +22,9 @@ const facultyLinks = [
 
 const adminLinks = [
   { href: '/admin/dashboard', icon: Home, label: 'Home' },
-  { href: '/admin/users', icon: UserIcon, label: 'Users' },
+  { href: '/admin/users', icon: Users, label: 'Users' },
   { href: '/admin/timetable', icon: Calendar, label: 'Timetable' },
-  { href: '/admin/analytics', icon: History, label: 'Analytics' },
+  { href: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
   { href: '/admin/profile', icon: UserIcon, label: 'Profile' },
 ];
 

@@ -143,8 +143,11 @@ function LiveSessionPage() {
     } catch (e) {
       console.error('Failed to submit final attendance:', e);
       toast.error('There was an error submitting attendance. Please try again.');
-      setSessionSubmitted(false);
+      setSessionSubmitted(false); // Allow retry
+      return; // Stop execution
     }
+
+    toast.success("Attendance has been finalized and submitted.");
   }, [firestore, sessionId, studentRoster, presentStudentIds, session, sessionSubmitted]);
   
   useEffect(() => {
@@ -176,15 +179,7 @@ function LiveSessionPage() {
 
 
   if (isSessionLoading || isRosterLoading) {
-    return (
-      <div className="container mx-auto p-4 animate-fadeIn">
-        <Skeleton className="h-8 w-1/4 mb-4" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <Skeleton className="h-96 md:col-span-1" />
-          <Skeleton className="h-96 md:col-span-2" />
-        </div>
-      </div>
-    );
+    return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
   }
   
   if (!session && !isSessionLoading) {
@@ -246,7 +241,7 @@ function LiveSessionPage() {
            <Card className="text-center">
             <CardHeader>
               <CardTitle>Scan to Mark Attendance</CardTitle>
-              <CardDescription>The code will expire in {countdown}.</CardDescription>
+              <CardDescription>{countdown === "EXPIRED" ? "Session has expired." : `The code will expire in ${countdown}.`}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center gap-4 min-h-[300px]">
               {qrDataString ? (

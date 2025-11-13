@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, BarChart3, CalendarDays } from 'lucide-react';
+import { Users, BarChart3, CalendarDays, User as UserIcon } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
@@ -43,7 +43,7 @@ export default function AdminDashboard() {
          <CardDescription>
             Manage user roles, class schedules, and view overall attendance data.
         </CardDescription>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
           <Link href="/admin/users" className="block hover:bg-muted/50 rounded-lg transition-colors">
             <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '100ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -60,9 +60,9 @@ export default function AdminDashboard() {
           <Link href="/admin/timetable" className="block hover:bg-muted/50 rounded-lg transition-colors">
             <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '200ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Classroom Timetable</CardTitle>
+                <CardTitle className="text-sm font-medium">Class Timetable</CardTitle>
                 <CalendarDays className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
+              </Header>
               <CardContent>
                 <CardDescription>
                   Create and manage the weekly class schedule.
@@ -75,10 +75,23 @@ export default function AdminDashboard() {
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Attendance Analytics</CardTitle>
                 <BarChart3 className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
+              </Header>
               <CardContent>
                 <CardDescription>
                   View campus-wide attendance statistics.
+                </CardDescription>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/admin/profile" className="block hover:bg-muted/50 rounded-lg transition-colors">
+            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '400ms'}}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">My Profile</CardTitle>
+                <UserIcon className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <CardDescription>
+                  View and edit your profile information.
                 </CardDescription>
               </CardContent>
             </Card>
