@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Calendar, ScanLine, User as UserIcon, BarChart3, Users } from 'lucide-react';
+import { Home, Calendar, ScanLine, User as UserIcon, BarChart3, Users, History } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 
@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 const studentLinks = [
   { href: '/student/dashboard', icon: Home, label: 'Home' },
   { href: '/student/timetable', icon: Calendar, label: 'Timetable' },
-  { href: '/student/attendance', icon: ScanLine, label: 'Scanner' },
+  { href: '/student/attendance', icon: ScanLine, label: 'Attendance' },
   { href: '/student/profile', icon: UserIcon, label: 'Profile' },
 ];
 
@@ -45,6 +45,34 @@ export default function BottomNavigation() {
 
   const links = roleLinks[user.role] || [];
   
+  // Special case for student attendance page
+  if (user.role === 'student' && pathname.startsWith('/student/attendance')) {
+      const attendanceLinks = [
+        { href: '/student/dashboard', icon: Home, label: 'Home' },
+        { href: '/student/timetable', icon: Calendar, label: 'Timetable' },
+        { href: '/student/attendance', icon: ScanLine, label: 'Attendance' },
+        { href: '/student/profile', icon: UserIcon, label: 'Profile' },
+      ];
+      return (
+         <nav className="fixed bottom-0 left-0 z-40 w-full h-16 bg-background/80 backdrop-blur-md border-t">
+          <div className="grid h-full max-w-lg grid-cols-4 mx-auto font-medium">
+            {attendanceLinks.map(({ href, icon: Icon, label }) => {
+                const isAttendanceActive = href === '/student/attendance';
+                 return (
+                    <Link key={href} href={href} className="inline-flex flex-col items-center justify-center px-5 hover:bg-muted/50 group">
+                    <Icon className={cn("w-6 h-6 mb-1 text-muted-foreground group-hover:text-primary", { "text-primary": isAttendanceActive })} />
+                    <span className={cn("text-xs text-muted-foreground group-hover:text-primary", { "text-primary": isAttendanceActive })}>
+                        {label}
+                    </span>
+                    </Link>
+                );
+            })}
+          </div>
+        </nav>
+      )
+  }
+
+
   return (
     <nav className="fixed bottom-0 left-0 z-40 w-full h-16 bg-background/80 backdrop-blur-md border-t">
       <div 
@@ -52,8 +80,6 @@ export default function BottomNavigation() {
         style={{ gridTemplateColumns: `repeat(${links.length}, 1fr)` }}
       >
         {links.map(({ href, icon: Icon, label }) => {
-          // More specific check for active state.
-          // True if the current path is exactly the href or starts with it followed by a '/'.
           const isActive = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link key={href} href={href} className="inline-flex flex-col items-center justify-center px-5 hover:bg-muted/50 group">

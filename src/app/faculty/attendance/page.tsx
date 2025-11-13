@@ -9,6 +9,10 @@ import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
+function generateUniqueCode() {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
 function AttendanceSetup() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -32,7 +36,6 @@ function AttendanceSetup() {
         return;
     }
     
-    // Query for active sessions for this specific class
     const sessionsRef = collection(firestore, 'classSessions');
     const q = query(
         sessionsRef, 
@@ -70,6 +73,7 @@ function AttendanceSetup() {
       generationTimestamp: generationTimestamp.toISOString(),
       expiryTimestamp: expiryTimestamp.toISOString(),
       createdAt: serverTimestamp(),
+      uniqueCode: generateUniqueCode(),
     };
     
     setDocumentNonBlocking(sessionDocRef, sessionData);

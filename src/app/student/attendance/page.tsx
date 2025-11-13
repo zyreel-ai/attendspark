@@ -19,6 +19,8 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import BottomNavigation from '@/components/BottomNavigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -148,6 +150,39 @@ function ScannerTab() {
   );
 }
 
+function CodeEntryTab() {
+  const [code, setCode] = useState('');
+  const router = useRouter();
+
+  const handleCodeSubmit = () => {
+    if(code.length === 6) {
+        router.push(`/student/attendance/code?code=${code}`);
+    }
+  }
+
+  return (
+     <Card>
+      <CardHeader>
+        <CardTitle>Manual Code Entry</CardTitle>
+        <CardDescription>
+          Enter the 6-digit code provided by your faculty.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col items-center gap-4">
+        <div className="flex w-full max-w-sm items-center space-x-2">
+            <Input 
+                type="number" 
+                placeholder="123456" 
+                value={code}
+                onChange={(e) => setCode(e.target.value.slice(0, 6))}
+                className="text-center text-2xl tracking-[0.5em]"
+            />
+            <Button onClick={handleCodeSubmit} disabled={code.length !== 6}>Submit</Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
 
 function LogTab() {
   const firestore = useFirestore();
@@ -291,13 +326,17 @@ function AttendancePageContent() {
   
   return (
      <Tabs defaultValue={tab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="scanner">Scanner</TabsTrigger>
+            <TabsTrigger value="code">Code Entry</TabsTrigger>
             <TabsTrigger value="log">Log</TabsTrigger>
             <TabsTrigger value="stats">Stats</TabsTrigger>
           </TabsList>
           <TabsContent value="scanner" className="mt-4 animate-slideUpAndFade">
             <ScannerTab />
+          </TabsContent>
+           <TabsContent value="code" className="mt-4 animate-slideUpAndFade">
+            <CodeEntryTab />
           </TabsContent>
           <TabsContent value="log" className="mt-4 animate-slideUpAndFade">
             <LogTab />

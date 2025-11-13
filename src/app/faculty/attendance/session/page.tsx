@@ -6,7 +6,7 @@ import {
   useFirestore,
   useCollection,
   useDoc,
-  AppUser,
+  updateDocumentNonBlocking,
 } from '@/firebase';
 import {
   collection,
@@ -49,6 +49,7 @@ interface AttendanceRecord {
     studentId: string;
     classSession: {
         subject: string;
+        courseCode: string;
     }
 }
 
@@ -60,6 +61,7 @@ interface ClassSession {
     facultyId: string;
     facultyName: string;
     expiryTimestamp: string;
+    uniqueCode: string;
     createdAt: any;
 }
 
@@ -124,6 +126,11 @@ function LiveSessionPage() {
     toast.info("Submitting final attendance...");
 
     const batch = writeBatch(firestore);
+    
+    // Mark session as expired
+    const sessionRef = doc(firestore, 'classSessions', sessionId);
+    batch.update(sessionRef, { expiryTimestamp: new Date().toISOString() });
+
 
     studentRoster.forEach((student) => {
       if (!presentStudentIds.has(student.id)) {
@@ -199,7 +206,7 @@ function LiveSessionPage() {
         <Card className="w-full max-w-md text-center">
           <CardHeader>
             <CardTitle>Session Complete</CardTitle>
-            <CardDescription>Attendance has been submitted for {session?.subject}.</CardDescription>
+            <CardDescription>Attendance has been submitted for {session?.subject}. Please contact an admin if you need to make changes.</CardDescription>
           </CardHeader>
           <CardContent>
             <p>
@@ -240,13 +247,17 @@ function LiveSessionPage() {
         <div className="md:col-span-2">
            <Card className="text-center">
             <CardHeader>
-              <CardTitle>Scan to Mark Attendance</CardTitle>
+              <CardTitle>Scan QR Code or Enter Manual Code</CardTitle>
               <CardDescription>{countdown === "EXPIRED" ? "Session has expired." : `The code will expire in ${countdown}.`}</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col items-center justify-center gap-4 min-h-[300px]">
+            <CardContent className="flex flex-col items-center justify-center gap-6 min-h-[300px]">
               {qrDataString ? (
                 <div className="flex flex-col items-center gap-4 animate-fadeIn">
                   <QRCode value={qrDataString} size={256} />
+                   <div className="text-center">
+                        <p className="text-muted-foreground">Or enter this code:</p>
+                        <p className="text-4xl font-bold tracking-widest">{session.uniqueCode}</p>
+                    </div>
                 </div>
               ) : (
                 <Skeleton className="h-64 w-64" />
