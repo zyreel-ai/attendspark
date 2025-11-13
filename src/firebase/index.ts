@@ -4,6 +4,7 @@ import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
@@ -27,6 +28,20 @@ export function initializeFirebase() {
       }
       firebaseApp = initializeApp(firebaseConfig);
     }
+    
+    // Initialize App Check
+    if (typeof window !== 'undefined') {
+       // Set the debug token in development
+      if (process.env.NODE_ENV === 'development') {
+        (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = "A92714D7-6B1D-4146-9A04-05B988DC128A";
+      }
+
+      initializeAppCheck(firebaseApp, {
+        provider: new ReCaptchaV3Provider('6LcvWwssAAAAAMQIj0HQ576kCXYsBPrZ7xYSkJCE'),
+        isTokenAutoRefreshEnabled: true,
+      });
+    }
+
 
     return getSdks(firebaseApp);
   }
