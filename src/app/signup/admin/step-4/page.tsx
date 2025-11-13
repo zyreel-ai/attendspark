@@ -63,7 +63,8 @@ export default function OrganizationalDetailsPage() {
             role: 'admin',
             createdAt: serverTimestamp()
         };
-        delete finalAdminData.password; // Don't store password in firestore
+        // This data is sensitive and should not be in the context or final document
+        delete (finalAdminData as any).password;
         
         const finalUserData = {
             id: formData.uid,

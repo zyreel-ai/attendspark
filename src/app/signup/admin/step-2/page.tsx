@@ -68,7 +68,6 @@ export default function AccountDetailsPage() {
                 uid: currentUser.uid,
                 fullName,
                 email,
-                password, // For final creation step
             });
             
             toast.success("Account details saved!");

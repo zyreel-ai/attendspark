@@ -47,7 +47,7 @@ export default function PersonalDetailsPage() {
             step={3}
             totalSteps={4}
             onBack={() => {
-                updateFormData({ dateOfBirth: undefined, gender: undefined, address: undefined });
+                updateFormData({ fullName: undefined, email: undefined });
                 router.push('/signup/admin/step-2');
             }}
         >

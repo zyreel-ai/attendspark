@@ -77,7 +77,7 @@ export default function ProfessionalDetailsPage() {
             role: 'faculty',
             createdAt: serverTimestamp()
         };
-        delete finalFacultyData.password;
+        delete (finalFacultyData as any).password;
         
         const finalUserData = {
              id: formData.uid,

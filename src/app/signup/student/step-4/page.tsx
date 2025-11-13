@@ -67,7 +67,7 @@ export default function AcademicDetailsPage() {
             role: 'student',
             createdAt: serverTimestamp()
         };
-        delete finalStudentData.password;
+        delete (finalStudentData as any).password;
         
         const finalUserData = {
             id: formData.uid,

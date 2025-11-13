@@ -71,7 +71,6 @@ export default function AccountDetailsPage() {
                 uid: currentUser.uid,
                 fullName,
                 email,
-                // Do NOT store password in context for long, but needed for final step
             });
             
             toast.success("Account details saved!");
