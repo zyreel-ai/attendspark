@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useUser, useFirestore, useCollection } from '@/firebase';
@@ -23,17 +23,43 @@ interface Class {
     endTime: string;
 }
 
+const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
 export default function FacultyDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60000); // Update every minute
+    return () => clearInterval(timer);
+  }, []);
 
   const classesQuery = useMemo(() => {
     if (!firestore || !user) return null;
-    return query(collection(firestore, 'classes'), where('facultyId', '==', user.uid));
-  }, [firestore, user]);
+    const currentDay = days[now.getDay()];
+    // Query for classes on the current day
+    return query(collection(firestore, 'classes'), where('facultyId', '==', user.uid), where('dayOfWeek', '==', currentDay));
+  }, [firestore, user, now]);
 
-  const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
+  const { data: todaysClasses, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
+
+  const currentClasses = useMemo(() => {
+    if (!todaysClasses) return [];
+    
+    const currentTime = now.getHours() * 60 + now.getMinutes(); // Current time in minutes from midnight
+
+    return todaysClasses.filter(c => {
+        const [startHour, startMinute] = c.startTime.split(':').map(Number);
+        const [endHour, endMinute] = c.endTime.split(':').map(Number);
+        const startTimeInMinutes = startHour * 60 + startMinute;
+        const endTimeInMinutes = endHour * 60 + endMinute;
+
+        return currentTime >= startTimeInMinutes && currentTime < endTimeInMinutes;
+    });
+  }, [todaysClasses, now]);
+
 
   useEffect(() => {
     if (!isUserLoading) {
@@ -62,9 +88,9 @@ export default function FacultyDashboard() {
           <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
-                <CardTitle>Today's Classes</CardTitle>
+                <CardTitle>Live Classes</CardTitle>
                 <CardDescription>
-                  Start an attendance session for your class.
+                  Start an attendance session for any class currently in session.
                 </CardDescription>
               </div>
               <CalendarDays className="h-6 w-6 text-muted-foreground" />
@@ -73,12 +99,11 @@ export default function FacultyDashboard() {
                 {isClassesLoading && (
                   <div className="space-y-4">
                     <Skeleton className="h-20 w-full" />
-                    <Skeleton className="h-20 w-full" />
                   </div>
                 )}
-                {classes && classes.length > 0 ? (
+                {currentClasses && currentClasses.length > 0 ? (
                   <div className="space-y-4">
-                    {classes.map(c => (
+                    {currentClasses.map(c => (
                        <div key={c.id} className="rounded-lg border bg-card text-card-foreground shadow-sm p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                           <div>
                             <h3 className="font-semibold">{c.subject} ({c.courseCode})</h3>
@@ -94,7 +119,7 @@ export default function FacultyDashboard() {
                     ))}
                   </div>
                 ) : (
-                  !isClassesLoading && <p className='text-sm text-center text-muted-foreground py-8'>You have no classes scheduled. An administrator needs to assign them to you.</p>
+                  !isClassesLoading && <p className='text-sm text-center text-muted-foreground py-8'>You have no classes at the moment.</p>
                 )}
             </CardContent>
           </Card>
