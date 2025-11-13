@@ -85,12 +85,11 @@ function ScannerTab() {
         });
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          videoRef.current.addEventListener('loadeddata', () => {
-             animationFrameId = requestAnimationFrame(tick);
-          });
         }
         setHasCameraPermission(true);
+        animationFrameId = requestAnimationFrame(tick);
       } catch (err) {
+        console.error('Camera access error:', err);
         setError('Camera access denied. Please enable camera permissions in your browser settings to use the scanner.');
         setHasCameraPermission(false);
       }
@@ -100,9 +99,7 @@ function ScannerTab() {
 
     return () => {
       cancelAnimationFrame(animationFrameId);
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
-      }
+      stopCamera();
     };
   }, [router, scanResult, stopCamera]);
 
@@ -120,23 +117,25 @@ function ScannerTab() {
             <AlertTitle>Scanner Error</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
-        ) : hasCameraPermission === false ? (
-           <Alert variant="destructive">
-            <AlertTitle>Camera Access Required</AlertTitle>
-            <AlertDescription>Camera access denied. Please enable camera permissions in your browser settings.</AlertDescription>
-          </Alert>
-        ) : hasCameraPermission === null ? (
-            <Skeleton className="h-64 w-full max-w-sm" />
         ) : (
           <div className="relative h-64 w-full max-w-sm overflow-hidden rounded-md border bg-black">
+            {hasCameraPermission === null && <Skeleton className="h-full w-full" />}
             <video
               ref={videoRef}
               playsInline
               autoPlay
               muted
-              className="h-full w-full object-cover"
+              className={`h-full w-full object-cover ${hasCameraPermission === null ? 'hidden' : ''}`}
             />
             <canvas ref={canvasRef} className="hidden" />
+            {hasCameraPermission === false && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/80">
+                    <Alert variant="destructive" className="w-auto">
+                        <AlertTitle>Camera Access Required</AlertTitle>
+                        <AlertDescription>Please enable camera permissions.</AlertDescription>
+                    </Alert>
+                </div>
+            )}
             <div className="absolute inset-0 z-10" style={{
                 clipPath: 'polygon(evenodd, 0% 0%, 0% 100%, 20% 100%, 20% 20%, 80% 20%, 80% 80%, 20% 80%, 20% 100%, 100% 100%, 100% 0%)',
                 background: 'rgba(0,0,0,0.5)'
@@ -148,6 +147,7 @@ function ScannerTab() {
     </Card>
   );
 }
+
 
 function LogTab() {
   const firestore = useFirestore();
