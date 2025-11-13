@@ -94,7 +94,10 @@ export default function MobileVerificationPage() {
 
         setIsVerifyingOtp(true);
         try {
-            await confirmationResult.confirm(otp);
+            const verificationResult = await confirmationResult.confirm(otp);
+             if (!verificationResult.user) {
+                throw new Error("Phone number is already linked to another account.");
+            }
             updateFormData({ 
                 phoneNumber: `+91${phoneNumber}`,
                 isPhoneVerified: true 
@@ -103,7 +106,12 @@ export default function MobileVerificationPage() {
             router.push('/signup/admin/step-2');
         } catch (error: any) {
             console.error("Error verifying OTP:", error);
-            toast.error(error.message || "Invalid OTP. Please try again.");
+            if (error.code === 'auth/credential-already-in-use') {
+                 toast.error("This phone number is already linked to another account. Please sign in.");
+                 setTimeout(() => router.push('/login'), 2000);
+            } else {
+                toast.error(error.message || "Invalid OTP. Please try again.");
+            }
         } finally {
             setIsVerifyingOtp(false);
         }
