@@ -92,8 +92,8 @@ export default function LoginPage() {
       <main className="flex flex-1 flex-col items-center justify-center p-4">
         <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg bg-card/60 backdrop-blur-xl">
           <CardHeader className="text-center">
-            <h1 className="text-3xl font-bold text-primary">AttendSpark</h1>
-            <CardTitle className="text-2xl pt-2">Sign In</CardTitle>
+            <h1 className="text-2xl font-bold text-primary">AttendSpark</h1>
+            <CardTitle className="text-xl pt-2">Sign In</CardTitle>
             <CardDescription>
               Please enter your credentials to access your account.
             </CardDescription>
