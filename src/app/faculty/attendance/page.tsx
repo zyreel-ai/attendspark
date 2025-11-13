@@ -39,27 +39,6 @@ function AttendanceSetup() {
         return;
     }
     
-    const sessionsRef = collection(firestore, 'classSessions');
-    const q = query(
-        sessionsRef, 
-        where('classId', '==', classId), 
-        where('expiryTimestamp', '>', new Date().toISOString()),
-        limit(1)
-    );
-    
-    const existingSessionsSnapshot = await getDocs(q);
-
-    if (!existingSessionsSnapshot.empty) {
-        const activeSessionForThisClass = existingSessionsSnapshot.docs[0];
-        toast.warning("An active session for this class already exists.", {
-            action: {
-                label: "Go to Session",
-                onClick: () => router.push(`/faculty/attendance/session?sessionId=${activeSessionForThisClass.id}`),
-            },
-        });
-        return;
-    }
-
     const sessionDocRef = doc(collection(firestore, 'classSessions'));
     const newSessionId = sessionDocRef.id;
 
