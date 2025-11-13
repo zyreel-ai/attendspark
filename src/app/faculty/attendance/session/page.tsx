@@ -37,7 +37,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { toast } from 'sonner';
-import LoadingSpinner from '@/components/LoadingSpinner';
+import { Skeleton as PageSkeleton } from '@/components/ui/skeleton';
+
 
 interface User {
     id: string;
@@ -63,6 +64,17 @@ interface ClassSession {
     expiryTimestamp: string;
     uniqueCode: string;
     createdAt: any;
+}
+
+function PageLoadingSkeleton() {
+    return (
+        <div className="flex min-h-screen items-center justify-center">
+            <div className="flex flex-col items-center gap-4">
+                <PageSkeleton className="h-10 w-10 rounded-full animate-spin" />
+                <p>Loading Session...</p>
+            </div>
+        </div>
+    )
 }
 
 function LiveSessionPage() {
@@ -186,7 +198,7 @@ function LiveSessionPage() {
 
 
   if (isSessionLoading || isRosterLoading) {
-    return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
+    return <PageLoadingSkeleton />;
   }
   
   if (!session && !isSessionLoading) {
@@ -312,7 +324,7 @@ function LiveSessionPage() {
 
 export default function LiveSessionSuspenseWrapper() {
     return (
-        <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>}>
+        <Suspense fallback={<PageLoadingSkeleton />}>
             <LiveSessionPage />
         </Suspense>
     )

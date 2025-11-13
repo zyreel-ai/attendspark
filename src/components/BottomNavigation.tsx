@@ -46,25 +46,20 @@ export default function BottomNavigation() {
 
   const links = roleLinks[user.role] || [];
   
-  // Special case for student attendance page
-  if (user.role === 'student' && pathname.startsWith('/student/attendance')) {
-      const attendanceLinks = [
-        { href: '/student/dashboard', icon: Home, label: 'Home' },
-        { href: '/student/timetable', icon: Calendar, label: 'Timetable' },
-        { href: '/student/attendance', icon: ScanLine, label: 'Attendance' },
-        { href: '/student/profile', icon: UserIcon, label: 'Profile' },
-      ];
+  // Special handling to keep the 'Attendance' tab active on all its sub-pages
+  if (user.role === 'student') {
+      const isAttendancePath = pathname.startsWith('/student/attendance');
       return (
-         <nav className="fixed bottom-0 left-0 z-40 w-full h-16 bg-background/80 backdrop-blur-md border-t">
+         <nav className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background/80 backdrop-blur-md border-t">
           <div className="grid h-full max-w-lg grid-cols-4 mx-auto font-medium">
-            {attendanceLinks.map(({ href, icon: Icon, label }) => {
-                const isAttendanceActive = href === '/student/attendance';
+            {studentLinks.map(({ href, icon: Icon, label }) => {
+                const isActive = (href === '/student/attendance' && isAttendancePath) || pathname === href;
                  return (
                     <Link key={href} href={href} className="inline-flex flex-col items-center justify-center px-5 hover:bg-muted/50 group">
-                    <Icon className={cn("w-6 h-6 mb-1 text-muted-foreground group-hover:text-primary", { "text-primary": isAttendanceActive })} />
-                    <span className={cn("text-xs text-muted-foreground group-hover:text-primary", { "text-primary": isAttendanceActive })}>
-                        {label}
-                    </span>
+                      <Icon className={cn("w-6 h-6 mb-1 text-muted-foreground group-hover:text-primary", { "text-primary": isActive })} />
+                      <span className={cn("text-xs text-muted-foreground group-hover:text-primary", { "text-primary": isActive })}>
+                          {label}
+                      </span>
                     </Link>
                 );
             })}
@@ -75,20 +70,19 @@ export default function BottomNavigation() {
 
 
   return (
-    <nav className="fixed bottom-0 left-0 z-40 w-full h-16 bg-background/80 backdrop-blur-md border-t">
+    <nav className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background/80 backdrop-blur-md border-t">
       <div 
         className="grid h-full max-w-lg mx-auto font-medium" 
         style={{ gridTemplateColumns: `repeat(${links.length}, 1fr)` }}
       >
         {links.map(({ href, icon: Icon, label }) => {
-          const isActive = pathname === href || (pathname.startsWith(href) && href !== `/${user?.role}/dashboard`);
-          const isDashboard = href === `/${user?.role}/dashboard`;
-          const active = isDashboard ? pathname === href : isActive;
+          // Exact match for dashboard, prefix match for others.
+          const isActive = (href === `/${user?.role}/dashboard`) ? pathname === href : pathname.startsWith(href);
 
           return (
             <Link key={href} href={href} className="inline-flex flex-col items-center justify-center px-5 hover:bg-muted/50 group">
-              <Icon className={cn("w-6 h-6 mb-1 text-muted-foreground group-hover:text-primary", { "text-primary": active })} />
-              <span className={cn("text-xs text-muted-foreground group-hover:text-primary", { "text-primary": active })}>
+              <Icon className={cn("w-6 h-6 mb-1 text-muted-foreground group-hover:text-primary", { "text-primary": isActive })} />
+              <span className={cn("text-xs text-muted-foreground group-hover:text-primary", { "text-primary": isActive })}>
                 {label}
               </span>
             </Link>

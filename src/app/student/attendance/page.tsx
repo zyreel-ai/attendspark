@@ -17,11 +17,22 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import BottomNavigation from '@/components/BottomNavigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import LoadingSpinner from '@/components/LoadingSpinner';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 const COLORS = ['#4CAF50', '#F44336'];
+
+
+function PageLoadingSkeleton() {
+    return (
+        <div className="flex min-h-screen flex-col items-center justify-center">
+            <div className="flex flex-col items-center gap-4">
+                <Skeleton className="h-10 w-10 rounded-full animate-spin" />
+                <p>Loading...</p>
+            </div>
+        </div>
+    )
+}
 
 function ScannerTab() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -108,7 +119,7 @@ function ScannerTab() {
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
         {hasCameraPermission === null ? (
-          <div className="flex flex-col items-center justify-center h-64 w-full max-w-sm"><LoadingSpinner /></div>
+          <div className="flex flex-col items-center justify-center h-64 w-full max-w-sm"><PageLoadingSkeleton /></div>
         ) : hasCameraPermission === false ? (
           <Alert variant="destructive">
             <AlertTitle>Camera Access Required</AlertTitle>
@@ -316,7 +327,7 @@ function AttendancePageContent() {
   const tab = searchParams.get('tab') || 'scanner';
   
   return (
-     <Tabs defaultValue={tab} className="w-full">
+     <Tabs defaultValue={tab} className="w-full max-w-md mx-auto">
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="scanner">Scanner</TabsTrigger>
             <TabsTrigger value="code">Code Entry</TabsTrigger>
@@ -350,18 +361,14 @@ export default function AttendancePage() {
   }, [user, isUserLoading, router]);
 
   if (isUserLoading || !user) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   return (
     <div className="flex min-h-screen w-full flex-col animate-fadeIn">
       <Header />
-      <main className="flex-1 p-4 sm:p-6 pb-20">
-         <Suspense fallback={<LoadingSpinner />}>
+      <main className="flex-1 p-4 pb-20">
+         <Suspense fallback={<PageLoadingSkeleton />}>
             <AttendancePageContent />
         </Suspense>
       </main>

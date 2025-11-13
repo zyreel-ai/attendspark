@@ -104,41 +104,43 @@ export default function TimetablePage() {
                     Back to Dashboard
                 </Button>
                 <div className="grid gap-8 lg:grid-cols-3">
-                    <Card className="lg:col-span-1 animate-slideUpAndFade">
-                        <CardHeader>
-                            <CardTitle>Add New Class</CardTitle>
-                            <CardDescription>Create a new entry in the weekly timetable.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4 pt-6">
-                            <Input value={subject} onChange={e => setSubject(e.target.value)} placeholder="Subject Name" />
-                            <Input value={courseCode} onChange={e => setCourseCode(e.target.value)} placeholder="Course Code" />
-                            <Select onValueChange={setFacultyId} value={facultyId}>
-                                <SelectTrigger><SelectValue placeholder="Select Faculty" /></SelectTrigger>
-                                <SelectContent>
-                                    {isFacultyLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
-                                <SelectTrigger><SelectValue placeholder="Select Day of Week" /></SelectTrigger>
-                                <SelectContent>
-                                    {daysOfWeek.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <div className="flex gap-4">
-                                <div className="w-1/2 space-y-2">
-                                    <Label htmlFor="start-time">Start Time</Label>
-                                    <Input id="start-time" type="time" value={startTime} onChange={e => setStartTime(e.target.value)} />
+                    <div className="lg:col-span-1 animate-slideUpAndFade">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Add New Class</CardTitle>
+                                <CardDescription>Create a new entry in the weekly timetable.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4 pt-6">
+                                <Input value={subject} onChange={e => setSubject(e.target.value)} placeholder="Subject Name" />
+                                <Input value={courseCode} onChange={e => setCourseCode(e.target.value)} placeholder="Course Code" />
+                                <Select onValueChange={setFacultyId} value={facultyId}>
+                                    <SelectTrigger><SelectValue placeholder="Select Faculty" /></SelectTrigger>
+                                    <SelectContent>
+                                        {isFacultyLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
+                                    <SelectTrigger><SelectValue placeholder="Select Day of Week" /></SelectTrigger>
+                                    <SelectContent>
+                                        {daysOfWeek.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="start-time">Start Time</Label>
+                                        <Input id="start-time" type="time" value={startTime} onChange={e => setStartTime(e.target.value)} />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="end-time">End Time</Label>
+                                        <Input id="end-time" type="time" value={endTime} onChange={e => setEndTime(e.target.value)} />
+                                    </div>
                                 </div>
-                                <div className="w-1/2 space-y-2">
-                                     <Label htmlFor="end-time">End Time</Label>
-                                    <Input id="end-time" type="time" value={endTime} onChange={e => setEndTime(e.target.value)} />
-                                </div>
-                            </div>
-                            <Button onClick={handleAddClass} className="w-full">
-                                <PlusCircle className="mr-2 h-4 w-4" /> Add to Timetable
-                            </Button>
-                        </CardContent>
-                    </Card>
+                                <Button onClick={handleAddClass} className="w-full">
+                                    <PlusCircle className="mr-2 h-4 w-4" /> Add to Timetable
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    </div>
 
                     <Card className="lg:col-span-2 animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                         <CardHeader>
@@ -150,8 +152,8 @@ export default function TimetablePage() {
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Subject</TableHead>
-                                        <TableHead>Faculty</TableHead>
-                                        <TableHead>Day & Time</TableHead>
+                                        <TableHead className="hidden sm:table-cell">Faculty</TableHead>
+                                        <TableHead className="hidden md:table-cell">Day & Time</TableHead>
                                         <TableHead className="text-right">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -171,9 +173,10 @@ export default function TimetablePage() {
                                             <TableCell>
                                                 <div className="font-medium">{c.subject}</div>
                                                 <div className="text-sm text-muted-foreground">{c.courseCode}</div>
+                                                <div className="text-sm text-muted-foreground md:hidden">{c.dayOfWeek}, {c.startTime} - {c.endTime}</div>
                                             </TableCell>
-                                            <TableCell>{c.facultyName}</TableCell>
-                                            <TableCell>{c.dayOfWeek}, {c.startTime} - {c.endTime}</TableCell>
+                                            <TableCell className="hidden sm:table-cell">{c.facultyName}</TableCell>
+                                            <TableCell className="hidden md:table-cell">{c.dayOfWeek}, {c.startTime} - {c.endTime}</TableCell>
                                             <TableCell className="text-right">
                                                 <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id, c.subject)}>
                                                     <Trash2 className="h-4 w-4 text-red-500" />

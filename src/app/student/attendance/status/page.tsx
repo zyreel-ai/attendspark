@@ -5,7 +5,18 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle2, XCircle } from 'lucide-react';
-import LoadingSpinner from '@/components/LoadingSpinner';
+import { Skeleton } from '@/components/ui/skeleton';
+
+function PageLoadingSkeleton() {
+    return (
+        <div className="flex min-h-screen flex-col items-center justify-center">
+            <div className="flex flex-col items-center gap-4">
+                <Skeleton className="h-10 w-10 rounded-full animate-spin" />
+                <p>Loading Status...</p>
+            </div>
+        </div>
+    );
+}
 
 export default function AttendanceStatusPage() {
   const router = useRouter();
@@ -30,15 +41,11 @@ export default function AttendanceStatusPage() {
   }, [router]);
 
   if (isLoading || !status) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
+    return <PageLoadingSkeleton />;
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4 animate-fadeIn">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background/80 p-4 animate-fadeIn">
       <Card className="w-full max-w-md text-center">
         <CardHeader>
           <CardTitle className="text-2xl">Attendance Status</CardTitle>

@@ -30,12 +30,12 @@ export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
   }
 
   return (
-    <div className="border rounded-md">
+    <div className="border rounded-md overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Name</TableHead>
-            <TableHead>Email</TableHead>
+            <TableHead className="hidden sm:table-cell">Email</TableHead>
             <TableHead>Role</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
@@ -43,8 +43,11 @@ export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
         <TableBody>
           {users.map((user) => (
             <TableRow key={user.id}>
-              <TableCell className="font-medium">{user.name}</TableCell>
-              <TableCell>{user.email}</TableCell>
+              <TableCell className="font-medium">
+                  <div>{user.name}</div>
+                  <div className="text-muted-foreground text-sm sm:hidden">{user.email}</div>
+              </TableCell>
+              <TableCell className="hidden sm:table-cell">{user.email}</TableCell>
               <TableCell>
                  <Badge className={`${roleColors[user.role] || ''} hover:${roleColors[user.role] || ''}`}>{user.role}</Badge>
               </TableCell>

@@ -18,7 +18,7 @@ function DashboardSkeleton() {
       <main className="flex-1 p-4 md:p-8">
         <div className="flex flex-col gap-4">
           <Skeleton className="h-36 w-full" />
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
@@ -59,7 +59,7 @@ export default function AdminDashboard() {
          <CardDescription>
             Manage user roles, class schedules, and view overall attendance data.
         </CardDescription>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Link href="/admin/users" className="block hover:bg-muted/50 rounded-lg transition-colors">
             <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '100ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

@@ -6,7 +6,7 @@ import { Toaster } from '@/components/ui/sonner';
 export const metadata: Metadata = {
   title: 'AttendSpark',
   description: 'Effortless Attendance Tracking',
-  viewport: 'width=device-width, initial-scale=1',
+  viewport: 'width=device-width, initial-scale=1, maximum-scale=1',
 };
 
 export default function RootLayout({
@@ -15,8 +15,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen">
+    <html lang="en" className="h-full">
+      <body className="h-full">
         <FirebaseClientProvider>
             {children}
         </FirebaseClientProvider>
