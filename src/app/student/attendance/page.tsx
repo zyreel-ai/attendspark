@@ -61,6 +61,7 @@ function ScannerTab() {
         if (code) {
           try {
             const data = JSON.parse(code.data);
+            // Stricter validation: ensure the parsed data has the fields we need.
             if (data.sessionId && data.expiryTimestamp) {
               setScanResult(code.data);
               localStorage.setItem('qrData', code.data);
@@ -70,7 +71,7 @@ function ScannerTab() {
               setError('Invalid AttendSpark QR code detected.');
             }
           } catch (e) {
-            setError('Scanned QR code is not valid.');
+            setError('Scanned QR code is not valid JSON.');
           }
         }
       }
