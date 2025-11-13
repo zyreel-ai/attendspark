@@ -30,6 +30,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface User {
     id: string;
@@ -39,6 +40,14 @@ interface User {
 interface AttendanceRecord {
     id: string;
     studentId: string;
+}
+
+interface Geofence {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  radius: number;
 }
 
 
@@ -55,6 +64,7 @@ export default function AttendanceManagementPage() {
   const [qrData, setQrData] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessionSubmitted, setSessionSubmitted] = useState(false);
+  const [selectedGeofence, setSelectedGeofence] = useState<Geofence | null>(null);
 
   useEffect(() => {
     if (!classId || !subject || !courseCode) {
@@ -63,6 +73,8 @@ export default function AttendanceManagementPage() {
     }
   }, [classId, subject, courseCode, router]);
 
+  const geofencesQuery = useMemo(() => firestore ? collection(firestore, 'geofences') : null, [firestore]);
+  const { data: geofences, isLoading: isGeofencesLoading } = useCollection<Geofence>(geofencesQuery);
 
   // In a real app, you'd filter students by class enrollment. For now, we get all students.
   const usersQuery = useMemo(() => {
@@ -86,28 +98,45 @@ export default function AttendanceManagementPage() {
   }, [attendanceRecords]);
 
   const generateQrCode = async () => {
-    if (!user || !classId || !subject || !courseCode || !firestore) return;
+    if (!user || !classId || !subject || !courseCode || !firestore || !selectedGeofence) {
+        alert("Please select a classroom location (geofence).");
+        return;
+    }
 
     const sessionDocRef = doc(collection(firestore, 'classSessions'));
     const newSessionId = sessionDocRef.id;
     setSessionId(newSessionId);
 
-    const expiresAt = new Date();
-    expiresAt.setMinutes(expiresAt.getMinutes() + 15); // QR code valid for 15 minutes
+    const generationTimestamp = new Date();
+    const expiryTimestamp = new Date(generationTimestamp.getTime() + 15 * 60 * 1000); // 15 minutes validity
 
     const sessionData: any = {
       sessionId: newSessionId,
+      type: "ATTENDSMART_QR",
       facultyId: user.uid,
       facultyName: user.displayName || 'Faculty',
       classId: classId,
       subject: subject,
       courseCode: courseCode,
-      createdAt: new Date().toISOString(),
-      expiresAt: expiresAt.toISOString(),
+      generationTimestamp: generationTimestamp.toISOString(),
+      expiryTimestamp: expiryTimestamp.toISOString(),
+      geofence: {
+        name: selectedGeofence.name,
+        latitude: selectedGeofence.latitude,
+        longitude: selectedGeofence.longitude,
+        radius: selectedGeofence.radius,
+      },
+      createdAt: serverTimestamp(), // for backend usage
     };
     
     setQrData(JSON.stringify(sessionData));
-    setDocumentNonBlocking(sessionDocRef, sessionData);
+    // Persist the session data to Firestore
+    setDocumentNonBlocking(sessionDocRef, {
+        ...sessionData,
+        // remove the 'type' field before saving to firestore if not needed in the DB model
+        // but keep it in the QR data for validation.
+        expiresAt: expiryTimestamp, // for queries
+    });
   };
 
   const handleManualMark = async (studentId: string, isPresent: boolean) => {
@@ -285,14 +314,25 @@ export default function AttendanceManagementPage() {
                 </div>
               ) : (
                 <div className="w-full max-w-sm space-y-4">
+                  <Select onValueChange={(geofenceId) => {
+                      const fence = geofences?.find(g => g.id === geofenceId);
+                      setSelectedGeofence(fence || null);
+                  }}>
+                      <SelectTrigger>
+                          <SelectValue placeholder="Select Classroom Location" />
+                      </SelectTrigger>
+                      <SelectContent>
+                          {isGeofencesLoading ? <SelectItem disabled value="loading">Loading locations...</SelectItem> : 
+                            geofences?.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)
+                          }
+                      </SelectContent>
+                  </Select>
                   <Button
                     onClick={generateQrCode}
-                    disabled={isRosterLoading}
+                    disabled={isRosterLoading || isGeofencesLoading || !selectedGeofence}
                     className="w-full"
                   >
-                    {isRosterLoading
-                      ? 'Loading...'
-                      : 'Generate QR Code to Start Session'}
+                    Generate Attendance QR
                   </Button>
                 </div>
               )}

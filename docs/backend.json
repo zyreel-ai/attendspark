@@ -52,15 +52,21 @@
         "subject": { "type": "string" },
         "courseCode": { "type": "string" },
         "facultyId": { "type": "string" },
-        "locationName": { "type": "string" },
         "facultyName": { "type": "string" },
-        "latitude": { "type": "number" },
-        "longitude": { "type": "number" },
-        "radius": { "type": "number" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "expiresAt": { "type": "string", "format": "date-time" }
+        "geofence": { 
+          "type": "object",
+          "properties": {
+            "name": {"type": "string"},
+            "latitude": {"type": "number"},
+            "longitude": {"type": "number"},
+            "radius": {"type": "number"}
+          }
+        },
+        "generationTimestamp": { "type": "string", "format": "date-time" },
+        "expiryTimestamp": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["sessionId", "classId", "subject", "courseCode", "facultyId", "facultyName", "createdAt", "expiresAt"]
+      "required": ["sessionId", "classId", "subject", "courseCode", "facultyId", "facultyName", "createdAt", "expiryTimestamp"]
     },
     "AttendanceRecord": {
       "title": "Attendance Record",

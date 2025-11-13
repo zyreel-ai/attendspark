@@ -45,7 +45,16 @@ export default function ConfirmAttendancePage() {
   useEffect(() => {
     const data = localStorage.getItem('qrData');
     if (data) {
-      setQrData(JSON.parse(data));
+      try {
+        const parsedData = JSON.parse(data);
+        if(parsedData.type === 'ATTENDSMART_QR') {
+            setQrData(parsedData);
+        } else {
+            router.push('/student/attendance/status?success=false&message=Invalid QR Code Type.');
+        }
+      } catch {
+        router.push('/student/attendance/status?success=false&message=Invalid QR Code data.');
+      }
     } else {
       router.push('/student/dashboard');
     }
@@ -69,23 +78,24 @@ export default function ConfirmAttendancePage() {
     
     // 1. Time check
     const now = new Date();
-    const expiresAt = new Date(qrData.expiresAt);
+    const expiresAt = new Date(qrData.expiryTimestamp);
     if (now > expiresAt) {
-      localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'QR Code has expired.' }));
+      localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'This QR Code has expired.' }));
       router.push('/student/attendance/status');
       return;
     }
 
-    // 2. Geofence check (only if location data is in QR and location is available)
-    if (qrData.latitude && qrData.longitude && qrData.radius) {
+    // 2. Geofence check
+    const geofence = qrData.geofence;
+    if (geofence.latitude && geofence.longitude && geofence.radius) {
         if (!location) {
-             setError("Could not determine your location. Please ensure location services are enabled.");
+             setError("Could not determine your location. Please ensure location services are enabled and permissions are granted.");
              setIsLoading(false);
              return;
         }
-        const distance = getDistance(location.latitude, location.longitude, qrData.latitude, qrData.longitude);
-        if (distance > qrData.radius) {
-          localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'You are not within the classroom geofence.' }));
+        const distance = getDistance(location.latitude, location.longitude, geofence.latitude, geofence.longitude);
+        if (distance > geofence.radius) {
+          localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: `You are not within the classroom's range. You are ${Math.round(distance)}m away.` }));
           router.push('/student/attendance/status');
           return;
         }
@@ -94,13 +104,17 @@ export default function ConfirmAttendancePage() {
 
     // 3. Record attendance in Firestore
     try {
+      if (!firestore) throw new Error("Database connection not available.");
+
       const attendanceColRef = collection(firestore, 'attendance');
       const attendanceRecord = {
         studentId: user.uid,
         sessionId: qrData.sessionId,
         classSession: qrData, // Storing the whole QR data for context
         markedAt: serverTimestamp(),
-        status: 'present'
+        status: 'present',
+        subject: qrData.subject, // denormalizing for easier log display
+        courseCode: qrData.courseCode, // denormalizing for easier log display
       };
       
       addDocumentNonBlocking(attendanceColRef, attendanceRecord);
@@ -138,13 +152,14 @@ export default function ConfirmAttendancePage() {
           <div className="rounded-md border p-4">
             <p><span className="font-semibold">Class:</span> {qrData.subject} ({qrData.courseCode})</p>
             <p><span className="font-semibold">Faculty:</span> {qrData.facultyName}</p>
-             {qrData.locationName && <p><span className="font-semibold">Location:</span> {qrData.locationName}</p>}
+             {qrData.geofence.name && <p><span className="font-semibold">Location:</span> {qrData.geofence.name}</p>}
+            <p className="text-sm text-muted-foreground mt-2">Expires at: {new Date(qrData.expiryTimestamp).toLocaleTimeString()}</p>
           </div>
           {locationError && <p className="text-sm text-red-500">{locationError}</p>}
           {error && <p className="text-sm text-red-500">{error}</p>}
         </CardContent>
         <CardFooter>
-          <Button onClick={handleConfirm} className="w-full" disabled={isLoading || (!!qrData.radius && !!locationError)}>
+          <Button onClick={handleConfirm} className="w-full" disabled={isLoading || (!!qrData.geofence.radius && !!locationError)}>
             {isLoading ? 'Marking...' : 'Mark My Attendance'}
           </Button>
         </CardFooter>

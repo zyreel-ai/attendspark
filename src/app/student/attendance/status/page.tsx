@@ -1,25 +1,38 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle2, XCircle } from 'lucide-react';
 
 export default function AttendanceStatusPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [status, setStatus] = useState<{ success: boolean; message: string } | null>(null);
 
   useEffect(() => {
+    // Check local storage first (for redirects from confirm page)
     const statusData = localStorage.getItem('attendanceStatus');
     if (statusData) {
       setStatus(JSON.parse(statusData));
       localStorage.removeItem('attendanceStatus'); // Clean up
-    } else {
-      // If no status is found, maybe redirect to dashboard
-      router.push('/student/dashboard');
+      return;
     }
-  }, [router]);
+
+    // Check URL params as a fallback
+    const successParam = searchParams.get('success');
+    const messageParam = searchParams.get('message');
+    if (successParam && messageParam) {
+        setStatus({
+            success: successParam === 'true',
+            message: messageParam
+        });
+    } else {
+        // If no status is found, redirect to dashboard
+        router.push('/student/dashboard');
+    }
+  }, [router, searchParams]);
 
   if (!status) {
     return <div className="flex min-h-screen items-center justify-center"><p>Loading status...</p></div>;

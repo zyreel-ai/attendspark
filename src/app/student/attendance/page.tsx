@@ -17,6 +17,8 @@ import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import BottomNavigation from '@/components/BottomNavigation';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -25,13 +27,19 @@ function ScannerTab() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scanResult, setScanResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { isGeofenceEnabled } = useGeofence();
+  const { isGeofenceEnabled, error: geofenceError } = useGeofence();
   const router = useRouter();
 
   useEffect(() => {
+    if (!isGeofenceEnabled) {
+      setError("Geofencing is disabled. Please enable it in the header to use the scanner.");
+      return;
+    }
+
     let stream: MediaStream | null = null;
     
     async function setupCamera() {
+      setError(null);
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'environment' },
@@ -53,10 +61,10 @@ function ScannerTab() {
         stream.getTracks().forEach((track) => track.stop());
       }
     };
-  }, []);
+  }, [isGeofenceEnabled]);
 
   useEffect(() => {
-    if (!videoRef.current) return;
+    if (!videoRef.current || !isGeofenceEnabled) return;
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -84,7 +92,7 @@ function ScannerTab() {
         if (code) {
           try {
             const data = JSON.parse(code.data);
-            if (data.sessionId) {
+            if (data.type === 'ATTENDSMART_QR' && data.sessionId) {
               setScanResult(code.data);
               localStorage.setItem('qrData', code.data);
               if (videoRef.current && videoRef.current.srcObject) {
@@ -92,7 +100,7 @@ function ScannerTab() {
               }
               router.push('/student/attendance/confirm');
             } else {
-              setError('Invalid QR code format.');
+              setError('Invalid AttendSpark QR code.');
             }
           } catch (e) {
             setError('Scanned QR code is not valid JSON.');
@@ -109,7 +117,7 @@ function ScannerTab() {
     });
     
     return () => cancelAnimationFrame(animationFrameId);
-  }, [router, scanResult]);
+  }, [router, scanResult, isGeofenceEnabled]);
 
   return (
     <Card>
@@ -121,7 +129,10 @@ function ScannerTab() {
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
         {error ? (
-          <div className="text-center text-red-500 p-4">{error}</div>
+          <Alert variant="destructive">
+            <AlertTitle>Scanner Error</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         ) : (
           <div className="relative h-64 w-full max-w-sm overflow-hidden rounded-md border bg-black">
             <video
@@ -180,7 +191,7 @@ function LogTab() {
                 className="flex justify-between items-center p-3 border rounded-md"
               >
                 <div>
-                  <p className="font-semibold">{log.classSession?.subject || 'Class'} ({log.classSession?.courseCode || 'N/A'})</p>
+                  <p className="font-semibold">{log.classSession?.subject || log.subject || 'Class'} ({log.classSession?.courseCode || log.courseCode || 'N/A'})</p>
                   <p className="text-sm text-muted-foreground">
                     {log.markedAt ? new Date(log.markedAt?.toDate()).toLocaleString() : 'Date unavailable'}
                   </p>
@@ -189,6 +200,8 @@ function LogTab() {
                   className={`font-bold text-sm px-3 py-1 rounded-full ${
                     log.status === 'present'
                       ? 'bg-green-100 text-green-800'
+                      : log.status === 'excused' 
+                      ? 'bg-blue-100 text-blue-800'
                       : 'bg-red-100 text-red-800'
                   }`}
                 >
@@ -219,8 +232,9 @@ function StatsTab() {
 
   const stats = useMemo(() => {
     if (!records) return { present: 0, absent: 0, percentage: 0, total: 0 };
-    const present = records.filter(r => r.status === 'present').length;
-    const total = records.length;
+    const consideredRecords = records.filter(r => r.status === 'present' || r.status === 'absent');
+    const present = consideredRecords.filter(r => r.status === 'present').length;
+    const total = consideredRecords.length;
     const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
     return { present, absent: total - present, percentage, total };
   }, [records]);
@@ -234,7 +248,7 @@ function StatsTab() {
     <Card>
       <CardHeader>
         <CardTitle>Attendance Statistics</CardTitle>
-        <CardDescription>A summary of your attendance.</CardDescription>
+        <CardDescription>A summary of your attendance (excused absences are not included in rate).</CardDescription>
       </CardHeader>
       <CardContent className="text-center">
          {isLoading ? (

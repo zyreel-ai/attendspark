@@ -61,9 +61,9 @@ export default function FacultyDashboard() {
           <Card className="animate-slideUpAndFade">
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
-                <CardTitle>Your Weekly Schedule</CardTitle>
+                <CardTitle>Today's Classes</CardTitle>
                 <CardDescription>
-                  Start an attendance session directly from your scheduled class.
+                  Start an attendance session for your class.
                 </CardDescription>
               </div>
               <CalendarDays className="h-6 w-6 text-muted-foreground" />
