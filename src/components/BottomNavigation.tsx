@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Calendar, ScanLine, User as UserIcon, History } from 'lucide-react';
+import { Home, Calendar, ScanLine, User as UserIcon, History } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 
@@ -16,15 +16,15 @@ const studentLinks = [
 
 const facultyLinks = [
   { href: '/faculty/dashboard', icon: Home, label: 'Home' },
-  { href: '/faculty/timetable', icon: Calendar, label: 'Timetable' },
   { href: '/faculty/history', icon: History, label: 'History' },
   { href: '/faculty/profile', icon: UserIcon, label: 'Profile' },
 ];
 
 const adminLinks = [
   { href: '/admin/dashboard', icon: Home, label: 'Home' },
-  { href: '/admin/users', icon: Users, label: 'Users' },
+  { href: '/admin/users', icon: UserIcon, label: 'Users' },
   { href: '/admin/timetable', icon: Calendar, label: 'Timetable' },
+  { href: '/admin/analytics', icon: History, label: 'Analytics' },
   { href: '/admin/profile', icon: UserIcon, label: 'Profile' },
 ];
 
@@ -45,13 +45,16 @@ export default function BottomNavigation() {
 
   const links = roleLinks[user.role] || [];
   
-  const gridColsClass = `grid-cols-${links.length}`;
-  
   return (
     <nav className="fixed bottom-0 left-0 z-40 w-full h-16 bg-background/80 backdrop-blur-md border-t">
-      <div className={cn("grid h-full max-w-lg mx-auto font-medium", gridColsClass)}>
+      <div 
+        className="grid h-full max-w-lg mx-auto font-medium" 
+        style={{ gridTemplateColumns: `repeat(${links.length}, 1fr)` }}
+      >
         {links.map(({ href, icon: Icon, label }) => {
-          const isActive = pathname.startsWith(href);
+          // More specific check for active state.
+          // True if the current path is exactly the href or starts with it followed by a '/'.
+          const isActive = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link key={href} href={href} className="inline-flex flex-col items-center justify-center px-5 hover:bg-muted/50 group">
               <Icon className={cn("w-6 h-6 mb-1 text-muted-foreground group-hover:text-primary", { "text-primary": isActive })} />
@@ -65,5 +68,4 @@ export default function BottomNavigation() {
     </nav>
   );
 }
-
     

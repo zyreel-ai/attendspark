@@ -108,8 +108,8 @@ export default function AnalyticsPage() {
         { name: 'Excused', value: overallStats.excused },
     ].filter(d => d.value > 0);
 
-    const escapeCsvCell = (cell: string) => {
-        const strCell = String(cell);
+    const escapeCsvCell = (cell: any) => {
+        const strCell = String(cell ?? '');
         // Enclose in quotes if it contains a comma, double quote, or newline
         if (/[",\n]/.test(strCell)) {
             return `"${strCell.replace(/"/g, '""')}"`;
@@ -291,5 +291,4 @@ export default function AnalyticsPage() {
         </div>
     );
 }
-
     

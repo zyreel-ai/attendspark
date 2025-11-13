@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import {
   createUserWithEmailAndPassword,
+  updateProfile
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -43,40 +44,30 @@ export default function SignupPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('');
-  const [isGoogleSignIn, setIsGoogleSignIn] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  
+  // This state specifically tracks if the current registration flow
+  // was initiated by a Google sign-in that needs to be completed.
+  const [isGoogleSignUpCompletion, setIsGoogleSignUpCompletion] = useState(false);
 
   useEffect(() => {
-    if (!isUserLoading && user && firestore) {
-       // Pre-fill form if user signed in with Google and is new
-      const isNewGoogleUser = user.providerData.some(p => p.providerId === 'google.com') && !isGoogleSignIn;
+    // Redirect already logged-in and fully registered users.
+    if (!isUserLoading && user && user.role) {
+      router.push(`/${user.role}/dashboard`);
+      return;
+    }
 
-      if (isNewGoogleUser) {
-        const userDocRef = doc(firestore, 'users', user.uid);
-        getDoc(userDocRef).then(docSnap => {
-            if (!docSnap.exists()) {
-                setName(user.displayName || '');
-                setEmail(user.email || '');
-                setIsGoogleSignIn(true);
-            } else {
-                // User already exists, redirect them
-                const userData = docSnap.data();
-                router.push(`/${userData.role}/dashboard`);
-            }
-        });
-      } else if (!isGoogleSignIn && user) {
-        // User is already logged in and not a new Google user, check role and redirect
-        const userDocRef = doc(firestore, 'users', user.uid);
-        getDoc(userDocRef).then(docSnap => {
-            if (docSnap.exists()) {
-                const userData = docSnap.data();
-                if (userData.role) {
-                    router.push(`/${userData.role}/dashboard`);
-                }
-            }
-        });
+    // Handle new Google Sign-in users who need to complete registration
+    if (!isUserLoading && user && !user.role) {
+      const isGoogleUser = user.providerData.some(p => p.providerId === 'google.com');
+      if (isGoogleUser) {
+        // Pre-fill form details from Google account
+        setName(user.displayName || '');
+        setEmail(user.email || '');
+        setIsGoogleSignUpCompletion(true); // Flag that we're in the Google completion flow
       }
     }
-  }, [user, isUserLoading, router, firestore, isGoogleSignIn]);
+  }, [user, isUserLoading, router]);
 
   const handleSignUp = async () => {
     if (!role) {
@@ -88,56 +79,74 @@ export default function SignupPage() {
         toast.error('Authentication service not ready. Please try again.');
         return;
     }
+
+    setIsProcessing(true);
     
-    // For new Google users, we just need to save their role
-    if (isGoogleSignIn && user) {
-        const userDocRef = doc(firestore, 'users', user.uid);
-        const userData = {
-            id: user.uid,
-            name: name,
-            email: email,
-            role: role,
-        };
-        setDocumentNonBlocking(userDocRef, userData, { merge: false });
-        router.push(`/${role}/dashboard`);
-        return;
-    }
-
-    // Standard email/password signup
     try {
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        email,
-        password
-      );
-      const newUser = userCredential.user;
+      let userId: string;
+      let userName: string = name;
+      let userEmail: string = email;
 
-      const userDocRef = doc(firestore, 'users', newUser.uid);
+      // Scenario 1: Completing registration for a Google user
+      if (isGoogleSignUpCompletion && user) {
+          userId = user.uid;
+      } 
+      // Scenario 2: Standard email/password signup
+      else {
+          const userCredential = await createUserWithEmailAndPassword(
+              auth,
+              email,
+              password
+          );
+          const newUser = userCredential.user;
+          userId = newUser.uid;
+          
+          // Also update the auth profile display name
+          await updateProfile(newUser, { displayName: name });
+      }
+
+      // Save user data to Firestore
+      const userDocRef = doc(firestore, 'users', userId);
       const userData = {
-        id: newUser.uid,
-        name,
-        email,
-        role,
+          id: userId,
+          name: userName,
+          email: userEmail,
+          role: role,
       };
+      // Use non-blocking write. The redirection doesn't need to wait for this.
       setDocumentNonBlocking(userDocRef, userData, { merge: false });
 
+      // Redirect to the appropriate dashboard
       router.push(`/${role}/dashboard`);
+
     } catch (error: any) {
       console.error('Error signing up:', error);
       if (error.code === 'auth/email-already-in-use') {
         toast.error('This email is already in use. Please sign in instead.');
       } else {
-        toast.error('Failed to sign up. Please try again.');
+        toast.error(error.message || 'Failed to sign up. Please try again.');
       }
+      setIsProcessing(false); // Only set to false on error
     }
   };
   
-  if (isUserLoading && !user) {
+  // Show a loading spinner if we're still checking auth state, or if a user is found but their role isn't loaded yet.
+  if (isUserLoading || (user && !user.role && !isGoogleSignUpCompletion)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <LoadingSpinner />
       </div>
     );
+  }
+
+  // If a user is logged in and doesn't need to complete registration, they should be redirected.
+  // This state should be brief, but this prevents the form from flashing.
+  if (user && user.role) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center">
+          <LoadingSpinner />
+        </div>
+      );
   }
 
   return (
@@ -148,7 +157,7 @@ export default function SignupPage() {
           <CardHeader>
             <CardTitle className="text-xl">Sign Up</CardTitle>
             <CardDescription>
-              {isGoogleSignIn ? "Please select your role to complete registration." : "Enter your information to create an account"}
+              {isGoogleSignUpCompletion ? "Please select your role to complete registration." : "Enter your information to create an account"}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -161,7 +170,7 @@ export default function SignupPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  disabled={isGoogleSignIn}
+                  disabled={isGoogleSignUpCompletion || isProcessing}
                 />
               </div>
               <div className="grid gap-2">
@@ -173,10 +182,10 @@ export default function SignupPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  disabled={isGoogleSignIn}
+                  disabled={isGoogleSignUpCompletion || isProcessing}
                 />
               </div>
-              {!isGoogleSignIn && (
+              {!isGoogleSignUpCompletion && (
                   <div className="grid gap-2">
                       <Label htmlFor="password">Password</Label>
                       <Input
@@ -184,12 +193,13 @@ export default function SignupPage() {
                           type="password"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
+                          disabled={isProcessing}
                       />
                   </div>
               )}
               <div className="grid gap-2">
                 <Label htmlFor="role">Role</Label>
-                <Select onValueChange={setRole} value={role}>
+                <Select onValueChange={setRole} value={role} disabled={isProcessing}>
                   <SelectTrigger id="role">
                     <SelectValue placeholder="Select a role" />
                   </SelectTrigger>
@@ -200,11 +210,11 @@ export default function SignupPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button onClick={handleSignUp} type="submit" className="w-full">
-                {isGoogleSignIn ? "Complete Registration" : "Create an account"}
+              <Button onClick={handleSignUp} type="submit" className="w-full" disabled={isProcessing}>
+                {isProcessing ? 'Processing...' : (isGoogleSignUpCompletion ? "Complete Registration" : "Create an account")}
               </Button>
             </div>
-            {!isGoogleSignIn && (
+            {!isGoogleSignUpCompletion && (
               <div className="mt-4 text-center text-sm">
                   Already have an account?{' '}
                   <Link href="/" className="underline">
@@ -218,3 +228,4 @@ export default function SignupPage() {
     </div>
   );
 }
+    

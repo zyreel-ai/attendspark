@@ -10,9 +10,8 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth, useUser, useFirestore } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
-import { doc, getDoc } from 'firebase/firestore';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
@@ -22,30 +21,25 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 export default function LoginPage() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
-  const firestore = useFirestore();
   const router = useRouter();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
   useEffect(() => {
-    if (!isUserLoading && user && firestore) {
-      const userDocRef = doc(firestore, 'users', user.uid);
-      getDoc(userDocRef).then((docSnap) => {
-        if (docSnap.exists()) {
-          const userData = docSnap.data();
-          const role = userData.role;
-          if (role) {
-            router.push(`/${role}/dashboard`);
-          } else {
-            router.push('/signup');
-          }
+    // If user object is available and has a role, redirect immediately.
+    if (!isUserLoading && user) {
+        if (user.role) {
+            router.push(`/${user.role}/dashboard`);
         } else {
-          router.push('/signup');
+            // This can happen if the user signed up but the Firestore doc isn't created yet or lacks a role.
+            // Redirecting to signup will allow them to complete registration.
+            router.push('/signup');
         }
-      });
     }
-  }, [user, isUserLoading, firestore, router]);
+    // If the user is still loading, the component will show the spinner.
+    // If loading is finished and there's no user, the login form will be displayed.
+  }, [user, isUserLoading, router]);
 
   const handleSignIn = () => {
     initiateEmailSignIn(auth, email, password);
@@ -120,3 +114,4 @@ export default function LoginPage() {
     </div>
   );
 }
+    
