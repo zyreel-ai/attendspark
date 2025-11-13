@@ -15,6 +15,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
+export const dynamic = 'force-dynamic';
+
 interface Class {
     id: string;
     subject: string;
