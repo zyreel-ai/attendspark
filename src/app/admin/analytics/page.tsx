@@ -132,7 +132,8 @@ export default function AnalyticsPage() {
             const studentName = studentMap.get(record.studentId) || 'Unknown Student';
             
             let recordDateStr = 'N/A';
-            const recordDateSource = record.classSession?.createdAt || record.classSession?.generationTimestamp;
+            // Prioritize generationTimestamp as it's a reliable ISO string, then fall back to createdAt
+            const recordDateSource = record.classSession?.generationTimestamp || record.classSession?.createdAt;
 
             if (recordDateSource) {
                  if (typeof recordDateSource === 'string') {
