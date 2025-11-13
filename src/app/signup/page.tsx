@@ -37,9 +37,10 @@ function AuthSkeleton() {
             <Header />
             <main className="flex flex-1 flex-col items-center justify-center p-4">
                 <Card className="w-full max-w-sm">
-                    <CardHeader>
-                        <Skeleton className="h-8 w-24 mb-2" />
-                        <Skeleton className="h-4 w-full" />
+                    <CardHeader className="text-center">
+                        <Skeleton className="h-8 w-48 mx-auto mb-2" />
+                        <Skeleton className="h-6 w-32 mx-auto" />
+                        <Skeleton className="h-4 w-64 mx-auto" />
                     </CardHeader>
                     <CardContent className="grid gap-4">
                         <div className="grid gap-2">
@@ -85,7 +86,6 @@ export default function SignupPage() {
   useEffect(() => {
     if (!isUserLoading && user && user.role) {
       router.push(`/${user.role}/dashboard`);
-      return;
     }
   }, [user, isUserLoading, router]);
 
@@ -137,7 +137,7 @@ export default function SignupPage() {
      <div className="flex min-h-screen w-full flex-col">
       <Header />
       <main className="flex flex-1 flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg bg-card/60 backdrop-blur-xl">
+        <Card className="w-full max-w-sm animate-slideUpAndFade bg-card/60 backdrop-blur-xl">
           <CardHeader className="text-center">
             <h1 className="text-2xl font-bold">AttendSpark</h1>
             <CardTitle className="text-xl pt-2">Create an Account</CardTitle>
@@ -159,8 +159,7 @@ export default function SignupPage() {
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
+                <Label htmlFor="email">Email</Label>                <Input
                   id="email"
                   type="email"
                   placeholder="m@example.com"
@@ -223,4 +222,3 @@ export default function SignupPage() {
     </div>
   );
 }
-    

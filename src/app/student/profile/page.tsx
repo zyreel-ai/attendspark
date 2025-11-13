@@ -38,6 +38,9 @@ function ProfileSkeleton() {
                             <Skeleton className="h-10 w-full" />
                         </div>
                     </CardContent>
+                     <CardFooter>
+                        <Skeleton className="h-10 w-24 ml-auto" />
+                    </CardFooter>
                 </Card>
             </main>
             <BottomNavigation />
@@ -59,7 +62,7 @@ export default function StudentProfilePage() {
         if (!isUserLoading && !user) {
             router.push('/login');
         } else if (user && user.role !== 'student') {
-            router.push(`/${user.role}/dashboard`);
+            if (user.role) router.push(`/${user.role}/dashboard`);
         }
         if (user) {
             setDisplayName(user.displayName || '');
@@ -87,7 +90,7 @@ export default function StudentProfilePage() {
         }
     };
 
-    if (isUserLoading || !user) {
+    if (isUserLoading || !user || !user.role) {
         return <ProfileSkeleton />;
     }
 
@@ -95,7 +98,7 @@ export default function StudentProfilePage() {
         <div className="flex min-h-screen w-full flex-col">
             <Header />
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
-                <Card className="w-full max-w-md mx-auto">
+                <Card className="w-full max-w-md mx-auto bg-card/60 backdrop-blur-xl">
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>My Profile</CardTitle>
                          {!isEditing && (
@@ -124,7 +127,7 @@ export default function StudentProfilePage() {
                                 </div>
                             </div>
                         ) : (
-                            <div className="space-y-2">
+                            <div className="space-y-4">
                                 <p><strong>Name:</strong> {user.displayName || 'N/A'}</p>
                                 <p><strong>Email:</strong> {user.email || 'N/A'}</p>
                                 <p><strong>Role:</strong> {user.role}</p>

@@ -69,12 +69,12 @@ export default function StudentDashboard() {
       if (!user) {
         router.push('/login');
       } else if (user.role !== 'student') {
-        router.push(`/${user.role}/dashboard`);
+        if (user.role) router.push(`/${user.role}/dashboard`);
       }
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user || user.role !== 'student') {
+  if (isUserLoading || !user || !user.role) {
     return <DashboardSkeleton />;
   }
 
@@ -86,7 +86,7 @@ export default function StudentDashboard() {
           <WelcomeCard userName={user.displayName} userRole={user.role} />
            <Link href="/student/attendance?tab=stats" className="block hover:bg-muted/50 rounded-lg transition-colors">
             <Card className="animate-slideUpAndFade bg-card/60 backdrop-blur-xl" style={{animationDelay: '150ms'}}>
-              <CardHeader>
+              <CardHeader className="text-center">
                 <CardTitle>Attendance Overview</CardTitle>
                 <CardDescription>
                   Your attendance summary so far. Click to see more details.

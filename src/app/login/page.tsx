@@ -25,9 +25,10 @@ function AuthSkeleton() {
             <Header />
             <main className="flex flex-1 flex-col items-center justify-center p-4">
                 <Card className="w-full max-w-sm">
-                    <CardHeader>
-                        <Skeleton className="h-8 w-24 mb-2" />
-                        <Skeleton className="h-4 w-full" />
+                    <CardHeader className="text-center">
+                        <Skeleton className="h-8 w-48 mx-auto mb-2" />
+                        <Skeleton className="h-6 w-32 mx-auto" />
+                        <Skeleton className="h-4 w-64 mx-auto" />
                     </CardHeader>
                     <CardContent className="grid gap-4">
                         <div className="grid gap-2">

@@ -40,13 +40,14 @@ export default function AdminDashboard() {
       if (!user) {
         router.push('/login');
       } else if (user.role !== 'admin') {
-        router.push(`/${user.role}/dashboard`);
+        // Redirect if role is defined and not admin
+        if (user.role) router.push(`/${user.role}/dashboard`);
       }
     }
   }, [user, isUserLoading, router]);
 
 
-  if (isUserLoading || !user || user.role !== 'admin') {
+  if (isUserLoading || !user || !user.role) {
     return <DashboardSkeleton />;
   }
 
@@ -56,9 +57,11 @@ export default function AdminDashboard() {
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
         <div className="flex flex-col gap-4 animate-fadeIn">
         <WelcomeCard userName={user.displayName} userRole={user.role} />
-         <CardDescription>
-            Manage user roles, class schedules, and view overall attendance data.
-        </CardDescription>
+         <div className="text-center mb-4">
+            <CardDescription>
+                Manage user roles, class schedules, and view overall attendance data.
+            </CardDescription>
+         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Link href="/admin/users" className="block hover:bg-muted/50 rounded-lg transition-colors">
             <Card className="animate-slideUpAndFade h-full bg-card/60 backdrop-blur-xl" style={{animationDelay: '100ms'}}>

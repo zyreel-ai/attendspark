@@ -38,6 +38,9 @@ function ProfileSkeleton() {
                             <Skeleton className="h-10 w-full" />
                         </div>
                     </CardContent>
+                     <CardFooter>
+                        <Skeleton className="h-10 w-24 ml-auto" />
+                    </CardFooter>
                 </Card>
             </main>
             <BottomNavigation />
@@ -60,7 +63,7 @@ export default function AdminProfilePage() {
         if (!isUserLoading && !user) {
             router.push('/login');
         } else if (user && user.role !== 'admin') {
-            router.push(`/${user.role}/dashboard`);
+            if(user.role) router.push(`/${user.role}/dashboard`);
         }
         if (user) {
             setDisplayName(user.displayName || '');
@@ -72,12 +75,15 @@ export default function AdminProfilePage() {
         setIsSaving(true);
         try {
             const userDocRef = doc(firestore, 'users', user.uid);
-            // Update Firestore document first
+            
+            // This will only update the name in the Firestore document
             updateDocumentNonBlocking(userDocRef, { name: displayName });
-            // Then update the auth profile
+            
+            // This updates the displayName in the Firebase Auth user record
             await updateProfile(auth.currentUser, { displayName: displayName });
             
-            // Manually trigger a refresh of the user data in the context
+            // This forces the useUser hook to re-fetch the user data,
+            // including the freshly updated name from both auth and firestore
             await refreshUser();
 
             toast.success("Profile updated successfully!");
@@ -99,7 +105,7 @@ export default function AdminProfilePage() {
         <div className="flex min-h-screen w-full flex-col">
             <Header />
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
-                 <Card className="w-full max-w-md mx-auto">
+                 <Card className="w-full max-w-md mx-auto bg-card/60 backdrop-blur-xl">
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>My Profile</CardTitle>
                          {!isEditing && (
@@ -128,7 +134,7 @@ export default function AdminProfilePage() {
                                 </div>
                             </div>
                         ) : (
-                             <div className="space-y-2">
+                             <div className="space-y-4">
                                 <p><strong>Name:</strong> {user.displayName || 'N/A'}</p>
                                 <p><strong>Email:</strong> {user.email || 'N/A'}</p>
                                 <p><strong>Role:</strong> {user.role}</p>

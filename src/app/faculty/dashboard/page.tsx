@@ -37,12 +37,12 @@ export default function FacultyDashboard() {
       if (!user) {
         router.push('/login');
       } else if (user.role !== 'faculty') {
-        router.push(`/${user.role}/dashboard`);
+        if (user.role) router.push(`/${user.role}/dashboard`);
       }
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user || user.role !== 'faculty') {
+  if (isUserLoading || !user || !user.role) {
     return <DashboardSkeleton />;
   }
 
@@ -54,13 +54,13 @@ export default function FacultyDashboard() {
           <WelcomeCard userName={user.displayName} userRole={user.role} />
           <Card className="animate-slideUpAndFade bg-card/60 backdrop-blur-xl" style={{animationDelay: '100ms'}}>
             <CardHeader className="flex flex-row items-center justify-between">
-              <div>
+              <div className="text-center flex-grow">
                 <CardTitle>Start Attendance</CardTitle>
                 <CardDescription>
                   Go to your timetable to start a QR code session for any of your classes.
                 </CardDescription>
               </div>
-              <CalendarDays className="h-6 w-6 text-muted-foreground" />
+              <CalendarDays className="h-6 w-6 text-muted-foreground ml-4" />
             </CardHeader>
              <CardContent>
                 <Link href="/faculty/timetable" passHref>
