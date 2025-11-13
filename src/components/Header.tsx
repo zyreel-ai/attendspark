@@ -11,11 +11,10 @@ export default function Header() {
   const pathname = usePathname();
   const { user } = useUser();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (auth) {
-      auth.signOut().then(() => {
-        router.push('/');
-      });
+      await auth.signOut();
+      router.push('/');
     }
   };
 
@@ -42,3 +41,5 @@ export default function Header() {
     </header>
   );
 }
+
+    

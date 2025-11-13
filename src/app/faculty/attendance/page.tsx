@@ -32,11 +32,12 @@ export default function AttendanceSetupPage() {
     
     // Check if a session for this classId is already active
     const sessionsRef = collection(firestore, 'classSessions');
-    // Query for active sessions by the current faculty member
+    // Query for active sessions by the current faculty member that haven't expired
     const q = query(sessionsRef, where('facultyId', '==', user.uid), where('expiryTimestamp', '>', new Date().toISOString()));
     
     const existingSessionsSnapshot = await getDocs(q);
     
+    // Client-side check to see if an active session for this specific class exists
     const activeSessionForThisClass = existingSessionsSnapshot.docs.find(doc => doc.data().classId === classId);
 
     if (activeSessionForThisClass) {
@@ -48,7 +49,6 @@ export default function AttendanceSetupPage() {
         });
         return;
     }
-
 
     const sessionDocRef = doc(collection(firestore, 'classSessions'));
     const newSessionId = sessionDocRef.id;
@@ -104,3 +104,5 @@ export default function AttendanceSetupPage() {
     </div>
   );
 }
+
+    

@@ -12,7 +12,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recha
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 
-const COLORS = ['#4CAF50', '#F44336', '#FFC107']; // Added yellow for excused
+const COLORS = ['#4CAF50', '#F44336', '#FFC107']; // Green for present, Red for absent, Yellow for excused
 
 interface AttendanceRecord {
     id: string;
@@ -59,9 +59,9 @@ export default function AnalyticsPage() {
     const overallStats = useMemo(() => {
         if (!attendanceRecords) return { present: 0, absent: 0, excused: 0, percentage: 0, total: 0 };
         const present = attendanceRecords.filter(r => r.status === 'present').length;
-        const totalRecords = attendanceRecords.length;
         const absent = attendanceRecords.filter(r => r.status === 'absent').length;
         const excused = attendanceRecords.filter(r => r.status === 'excused').length;
+        const totalRecords = attendanceRecords.length;
         const totalConsidered = present + absent; // Excused doesn't count towards percentage
         const percentage = totalConsidered > 0 ? Math.round((present / totalConsidered) * 100) : 0;
         return { present, absent, excused, percentage, total: totalRecords };
@@ -106,14 +106,15 @@ export default function AnalyticsPage() {
         { name: 'Present', value: overallStats.present },
         { name: 'Absent', value: overallStats.absent },
         { name: 'Excused', value: overallStats.excused },
-    ];
+    ].filter(d => d.value > 0);
 
     const escapeCsvCell = (cell: string) => {
+        const strCell = String(cell);
         // Enclose in quotes if it contains a comma, double quote, or newline
-        if (/[",\n]/.test(cell)) {
-            return `"${cell.replace(/"/g, '""')}"`;
+        if (/[",\n]/.test(strCell)) {
+            return `"${strCell.replace(/"/g, '""')}"`;
         }
-        return cell;
+        return strCell;
     };
     
     const exportToCsv = () => {
@@ -125,7 +126,7 @@ export default function AnalyticsPage() {
         const studentMap = new Map(users.map(u => [u.id, u.name]));
         
         const headers = ["Date", "Student Name", "Class", "Course Code", "Status", "Faculty"];
-        let csvContent = headers.join(',') + '\r\n';
+        let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
 
         attendanceRecords.forEach(record => {
             const studentName = studentMap.get(record.studentId) || 'Unknown Student';
@@ -290,3 +291,5 @@ export default function AnalyticsPage() {
         </div>
     );
 }
+
+    

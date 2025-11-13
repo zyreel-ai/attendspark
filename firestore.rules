@@ -44,7 +44,7 @@ service cloud.firestore {
       allow read: if isOwner(resource.data.studentId) || isFaculty() || isAdmin();
       
       // Admins/faculty can list all records. Students can only list their own.
-      allow list: if isAdmin() || isFaculty() || (request.query.where.studentId == request.auth.uid);
+      allow list: if isAdmin() || isFaculty() || (request.query.where[0] == 'studentId' && request.query.where[2] == request.auth.uid);
       
       // Admins/faculty can update attendance (e.g., to 'excused' or 'late').
       allow update: if isFaculty() || isAdmin();
@@ -55,10 +55,14 @@ service cloud.firestore {
     match /classSessions/{sessionId} {
       // Only faculty can create a new class session.
       allow create: if isFaculty();
-      // Any authenticated user needs to read session details (students from QR).
+      // Any authenticated user needs to read session details (students from QR, faculty for history).
       allow read: if request.auth != null;
+      // Admins/faculty can list all sessions for their history/analytics views
+      allow list: if isFaculty() || isAdmin();
       // Only the faculty who created it or an admin can modify/delete it.
       allow update, delete: if isOwner(resource.data.facultyId) || isAdmin();
     }
   }
 }
+
+    
