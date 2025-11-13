@@ -83,15 +83,18 @@ export default function UserManagementPage() {
         return;
       }
       try {
+        // We are creating a new user, so we don't know the UID yet.
+        // We will create the auth user first, then use the returned UID.
         const userCredential = await createUserWithEmailAndPassword(auth, userData.email, password);
         const newUser = userCredential.user;
         const userDocRef = doc(firestore, 'users', newUser.uid);
         const newUserData = {
-            id: newUser.uid,
+            id: newUser.uid, // CRITICAL: Use the UID from the newly created auth user
             name: userData.name,
             email: userData.email,
             role: userData.role,
         };
+        // Now create the user document in Firestore with the correct UID.
         setDocumentNonBlocking(userDocRef, newUserData, { merge: false });
         toast.success("New user created successfully.");
       } catch (error: any) {

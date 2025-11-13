@@ -42,7 +42,7 @@ function ScannerTab() {
   const router = useRouter();
 
   const handleScan = useCallback((data: string) => {
-    if (isProcessing) return;
+    if (isProcessing) return; // Prevent multiple scans
     setIsProcessing(true);
     try {
       const parsedData = JSON.parse(data);
@@ -54,7 +54,7 @@ function ScannerTab() {
       }
     } catch (e) {
       alert("Invalid or unreadable QR code. Please try again.");
-      setIsProcessing(false);
+      setIsProcessing(false); // Reset processing state on error
     }
   }, [router, isProcessing]);
 
