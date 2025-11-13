@@ -60,10 +60,11 @@ export default function UserManagementPage() {
 
   const handleDeleteUser = (userId: string) => {
     if (!firestore) return;
-    if(confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+    if(confirm('Are you sure you want to delete this user profile? This action cannot be undone and only removes the database record, not the authentication credential.')) {
         const userDocRef = doc(firestore, 'users', userId);
-        // Note: This only deletes the Firestore record. The Firebase Auth user remains.
-        // For a full deletion, a backend function would be required.
+        // Note: This only deletes the Firestore record. The Firebase Auth user remains (orphaned).
+        // For a full user deletion, a backend Cloud Function is required to interact with the Admin SDK
+        // which can delete the user from Firebase Authentication.
         deleteDocumentNonBlocking(userDocRef);
         toast.success("User profile deleted.");
     }
@@ -118,7 +119,7 @@ export default function UserManagementPage() {
           <CardHeader>
             <CardTitle>User Management</CardTitle>
             <CardDescription>
-              View, create, edit, and delete user profiles.
+              View, create, edit, and manage all user profiles and roles.
             </CardDescription>
           </CardHeader>
           <CardContent>

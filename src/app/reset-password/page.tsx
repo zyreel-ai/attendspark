@@ -82,7 +82,7 @@ function ResetPasswordForm() {
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center p-4">
-    <Card className="w-full max-w-sm animate-slideUpAndFade bg-card/60 backdrop-blur-xl shadow-lg">
+    <Card className="w-full max-w-sm animate-slideUpAndFade bg-card/60 backdrop-blur-xl">
       <CardHeader className="text-center">
          <CardTitle className="text-xl pt-2">Reset Your Password</CardTitle>
         <CardDescription>

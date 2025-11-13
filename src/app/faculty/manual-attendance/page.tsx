@@ -36,6 +36,8 @@ function ManualAttendance() {
 
     const usersQuery = useMemo(() => {
         if (!firestore) return null;
+        // In a real app, this should query students enrolled in this specific class.
+        // For this demo, we fetch all students.
         return query(collection(firestore, 'users'), where('role', '==', 'student'));
     }, [firestore]);
     const { data: studentRoster, isLoading: isRosterLoading } = useCollection<User>(usersQuery);
@@ -127,7 +129,7 @@ function ManualAttendance() {
             </Button>
             <Card>
                 <CardHeader>
-                    <CardTitle>Manual Attendance</CardTitle>
+                    <CardTitle>Manual Attendance Entry</CardTitle>
                     <CardDescription>Mark attendance for {subject} ({courseCode}).</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -172,7 +174,7 @@ function ManualAttendance() {
             </Card>
             <div className="mt-6 flex justify-end">
                 <Button onClick={handleSubmit} disabled={isSubmitting || Object.keys(studentRecords).length < studentRoster.length}>
-                    {isSubmitting ? 'Submitting...' : 'Submit All Records'}
+                    {isSubmitting ? 'Submitting...' : 'Submit Attendance'}
                 </Button>
             </div>
         </div>
