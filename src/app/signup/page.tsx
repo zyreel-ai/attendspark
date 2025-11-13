@@ -138,8 +138,9 @@ export default function SignupPage() {
       <Header />
       <main className="flex flex-1 flex-col items-center justify-center p-4">
         <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-xl">Create an Account</CardTitle>
+          <CardHeader className="text-center">
+            <h1 className="text-3xl font-bold text-primary">AttendSpark</h1>
+            <CardTitle className="text-2xl pt-2">Create an Account</CardTitle>
             <CardDescription>
               Enter your information to get started.
             </CardDescription>
