@@ -73,9 +73,12 @@ export default function LoginPage() {
     if (!auth) return;
     setIsProcessing(true);
     initiateEmailSignIn(auth, email, password, {
+      onSuccess: () => {
+        // The useUser hook will handle the redirect
+      },
       onError: (error) => {
         setIsProcessing(false);
-        if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') {
+        if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
           toast.error("Invalid email or password. Please try again.");
         } else {
           toast.error(error.message || "An unknown error occurred.");
@@ -94,7 +97,7 @@ export default function LoginPage() {
       <main className="flex flex-1 flex-col items-center justify-center p-4">
         <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg bg-card/60 backdrop-blur-xl">
           <CardHeader className="text-center">
-            <h1 className="text-2xl font-bold text-primary">AttendSpark</h1>
+            <h1 className="text-2xl font-bold">AttendSpark</h1>
             <CardTitle className="text-xl pt-2">Sign In</CardTitle>
             <CardDescription>
               Please enter your credentials to access your account.
@@ -111,6 +114,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isProcessing}
+                onKeyDown={(e) => e.key === 'Enter' && handleSignIn()}
               />
             </div>
             <div className="grid gap-2">
@@ -132,6 +136,7 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={isProcessing}
                     className="pr-10"
+                    onKeyDown={(e) => e.key === 'Enter' && handleSignIn()}
                   />
                   <button
                     type="button"

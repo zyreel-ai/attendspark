@@ -1,8 +1,8 @@
 'use client';
 
-import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
+import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, useCallback } from 'react';
 import { FirebaseApp } from 'firebase/app';
-import { Firestore, doc, onSnapshot } from 'firebase/firestore';
+import { Firestore, doc, getDoc } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 
@@ -28,22 +28,17 @@ interface UserAuthState {
 }
 
 // Combined state for the Firebase context
-export interface FirebaseContextState {
+export interface FirebaseContextState extends UserAuthState {
   areServicesAvailable: boolean; // True if core services (app, firestore, auth instance) are provided
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
   auth: Auth | null; // The Auth service instance
-  // User authentication state
-  user: AppUser | null;
-  isUserLoading: boolean; // True during initial auth check
-  userError: Error | null; // Error from auth listener
+  refreshUser: () => Promise<void>; // Function to manually refresh user data
 }
 
 // Return type for useUser() - specific to user auth state
-export interface UserHookResult {
-  user: AppUser | null;
-  isUserLoading: boolean;
-  userError: Error | null;
+export interface UserHookResult extends UserAuthState {
+  refreshUser: () => Promise<void>;
 }
 
 // React Context
@@ -64,6 +59,36 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     userError: null,
   });
 
+  const fetchAndSetUser = useCallback(async (firebaseUser: User | null) => {
+    if (!firebaseUser) {
+      setUserAuthState({ user: null, isUserLoading: false, userError: null });
+      return;
+    }
+    
+    try {
+      const userDocRef = doc(firestore, "users", firebaseUser.uid);
+      const docSnap = await getDoc(userDocRef);
+
+      if (docSnap.exists()) {
+        const userData = docSnap.data();
+        const updatedUser: AppUser = {
+          ...firebaseUser,
+          displayName: userData.name || firebaseUser.displayName || 'User', // Prioritize Firestore name
+          role: userData.role,
+        };
+        setUserAuthState({ user: updatedUser, isUserLoading: false, userError: null });
+      } else {
+        // User document doesn't exist yet (e.g., during sign-up race condition).
+        setUserAuthState({ user: { ...firebaseUser, displayName: firebaseUser.displayName || 'User' } as AppUser, isUserLoading: false, userError: null });
+      }
+    } catch (error: any) {
+        console.error("FirebaseProvider: User document fetch error:", error);
+        // Set user with auth data even if firestore fails
+        setUserAuthState({ user: { ...firebaseUser, displayName: firebaseUser.displayName || 'User' } as AppUser, isUserLoading: false, userError: error });
+    }
+  }, [firestore]);
+
+
   // Effect to subscribe to Firebase auth state changes
   useEffect(() => {
     if (!auth || !firestore) { 
@@ -74,34 +99,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     const unsubscribe = onAuthStateChanged(
       auth,
       (firebaseUser) => {
-        if (firebaseUser) {
-           const userDocRef = doc(firestore, "users", firebaseUser.uid);
-           
-           const unsubUserDoc = onSnapshot(userDocRef, (docSnap) => {
-               if (docSnap.exists()) {
-                 const userData = docSnap.data();
-                 const updatedUser: AppUser = {
-                   ...firebaseUser,
-                   displayName: userData.name || firebaseUser.displayName || 'User', // Prioritize Firestore name
-                   role: userData.role,
-                 };
-                 setUserAuthState({ user: updatedUser, isUserLoading: false, userError: null });
-               } else {
-                 // User document doesn't exist yet (e.g., during sign-up race condition).
-                 // The app should handle this gracefully. The `initiateEmailSignUp` now ensures this is less likely.
-                 setUserAuthState({ user: { ...firebaseUser, displayName: firebaseUser.displayName || 'User' } as AppUser, isUserLoading: false, userError: null });
-               }
-           }, (error) => {
-                console.error("FirebaseProvider: User document snapshot error:", error);
-                setUserAuthState({ user: { ...firebaseUser, displayName: firebaseUser.displayName || 'User' } as AppUser, isUserLoading: false, userError: error });
-           });
-
-           return () => unsubUserDoc(); // Unsubscribe from the document listener
-
-        } else {
-          // User is signed out
-          setUserAuthState({ user: null, isUserLoading: false, userError: null });
-        }
+        fetchAndSetUser(firebaseUser);
       },
       (error) => {
         console.error("FirebaseProvider: onAuthStateChanged error:", error);
@@ -109,7 +107,15 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       }
     );
     return () => unsubscribe();
-  }, [auth, firestore]);
+  }, [auth, firestore, fetchAndSetUser]);
+
+  const refreshUser = useCallback(async () => {
+    if (auth.currentUser) {
+        // This will force a re-fetch of the user document and auth state
+        await auth.currentUser.reload();
+        await fetchAndSetUser(auth.currentUser);
+    }
+  }, [auth, fetchAndSetUser]);
 
   // Memoize the context value
   const contextValue = useMemo((): FirebaseContextState => {
@@ -122,8 +128,9 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       user: userAuthState.user,
       isUserLoading: userAuthState.isUserLoading,
       userError: userAuthState.userError,
+      refreshUser,
     };
-  }, [firebaseApp, firestore, auth, userAuthState]);
+  }, [firebaseApp, firestore, auth, userAuthState, refreshUser]);
 
   return (
     <FirebaseContext.Provider value={contextValue}>
@@ -173,9 +180,9 @@ export const useFirebaseApp = (): FirebaseApp => {
 /**
  * Hook specifically for accessing the authenticated user's state.
  * This provides the User object, loading status, and any auth errors.
- * @returns {UserHookResult} Object with user, isUserLoading, userError.
+ * @returns {UserHookResult} Object with user, isUserLoading, userError, and a refresh function.
  */
 export const useUser = (): UserHookResult => {
-  const { user, isUserLoading, userError } = useFirebaseContext();
-  return { user, isUserLoading, userError };
+  const { user, isUserLoading, userError, refreshUser } = useFirebaseContext();
+  return { user, isUserLoading, userError, refreshUser };
 };

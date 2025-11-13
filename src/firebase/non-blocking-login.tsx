@@ -19,7 +19,7 @@ interface SignUpOptions {
 }
 
 interface SignInOptions {
-  onSuccess?: (user: User) => void;
+  onSuccess?: () => void;
   onError?: (error: any) => void;
 }
 
@@ -32,9 +32,6 @@ export function initiateEmailSignUp(authInstance: Auth, email: string, password:
     .then(async (userCredential) => {
       const newUser = userCredential.user;
       
-      // Update the user's profile display name in Firebase Auth
-      await updateProfile(newUser, { displayName: name });
-
       // Create the user's profile document in Firestore immediately.
       // This is crucial to avoid race conditions with the onAuthStateChanged listener.
       const userDocRef = doc(firestore, 'users', newUser.uid);
@@ -44,9 +41,14 @@ export function initiateEmailSignUp(authInstance: Auth, email: string, password:
         email: email,
         role: role,
       };
-      // Use a non-blocking write for performance, but it's essential it's called
-      // before the auth state listener might finish processing.
+      
+      // Use a non-blocking write for performance. Because this happens before
+      // the profile update, the onAuthStateChanged listener in FirebaseProvider
+      // will have the necessary role information.
       setDocumentNonBlocking(userDocRef, userData, { merge: false });
+
+      // Update the user's profile display name in Firebase Auth
+      await updateProfile(newUser, { displayName: name });
 
       if (onSuccess) {
         onSuccess(newUser);
@@ -66,7 +68,7 @@ export function initiateEmailSignIn(authInstance: Auth, email: string, password:
   signInWithEmailAndPassword(authInstance, email, password)
     .then(userCredential => {
         if (options?.onSuccess) {
-            options.onSuccess(userCredential.user);
+            options.onSuccess();
         }
     })
     .catch(error => {

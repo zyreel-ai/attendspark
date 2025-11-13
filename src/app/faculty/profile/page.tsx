@@ -49,7 +49,7 @@ export default function FacultyProfilePage() {
     const router = useRouter();
     const firestore = useFirestore();
     const auth = useAuth();
-    const { user, isUserLoading } = useUser();
+    const { user, isUserLoading, refreshUser } = useUser();
     
     const [isEditing, setIsEditing] = useState(false);
     const [displayName, setDisplayName] = useState('');
@@ -73,6 +73,9 @@ export default function FacultyProfilePage() {
             const userDocRef = doc(firestore, 'users', user.uid);
             updateDocumentNonBlocking(userDocRef, { name: displayName });
             await updateProfile(auth.currentUser, { displayName: displayName });
+
+            // Manually trigger a refresh of the user data in the context
+            await refreshUser();
 
             toast.success("Profile updated successfully!");
         } catch(error) {

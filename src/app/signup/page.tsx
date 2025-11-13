@@ -110,6 +110,10 @@ export default function SignupPage() {
       name,
       role,
       firestore,
+      onSuccess: () => {
+        // The useUser hook will handle the redirect.
+        // No need to set isProcessing to false here as the page will be unmounted.
+      },
       onError: (error) => {
         console.error('Error signing up:', error);
         if (error.code === 'auth/email-already-in-use') {
@@ -135,7 +139,7 @@ export default function SignupPage() {
       <main className="flex flex-1 flex-col items-center justify-center p-4">
         <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg bg-card/60 backdrop-blur-xl">
           <CardHeader className="text-center">
-            <h1 className="text-2xl font-bold text-primary">AttendSpark</h1>
+            <h1 className="text-2xl font-bold">AttendSpark</h1>
             <CardTitle className="text-xl pt-2">Create an Account</CardTitle>
             <CardDescription>
               Enter your information to get started.
