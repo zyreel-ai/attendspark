@@ -54,9 +54,12 @@
     @apply border-border;
   }
   html {
-     background: #6e9df5;
-     background: linear-gradient(175deg, rgba(110, 157, 245, 1) 0%, rgba(196, 213, 242, 1) 76%);
-     height: 100%;
+    background: #2a6eeb;
+    background: -webkit-linear-gradient(178deg, rgba(42, 110, 235, 1) 0%, rgba(196, 213, 242, 1) 76%, rgba(247, 247, 247, 1) 99%);
+    background: -moz-linear-gradient(178deg, rgba(42, 110, 235, 1) 0%, rgba(196, 213, 242, 1) 76%, rgba(247, 247, 247, 1) 99%);
+    background: linear-gradient(178deg, rgba(42, 110, 235, 1) 0%, rgba(196, 213, 242, 1) 76%, rgba(247, 247, 247, 1) 99%);
+    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr="#2A6EEB", endColorstr="#F7F7F7", GradientType=0);
+    height: 100%;
   }
   body {
     @apply bg-transparent text-foreground;
