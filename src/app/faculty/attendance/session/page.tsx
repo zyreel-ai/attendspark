@@ -252,7 +252,7 @@ function LiveSessionPage() {
               <CardDescription>{countdown === "EXPIRED" ? "Session has expired. Please contact your administrator." : `The code will expire in ${countdown}.`}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center gap-6 min-h-[300px]">
-              {qrDataString ? (
+              {qrDataString && session ? (
                 <div className="flex flex-col items-center gap-4 animate-fadeIn">
                   <QRCode value={qrDataString} size={256} />
                    <div className="text-center">
