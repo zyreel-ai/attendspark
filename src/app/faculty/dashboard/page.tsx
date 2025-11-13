@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { QrCode, CalendarDays } from 'lucide-react';
+import { QrCode, CalendarDays, BarChart3 } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
@@ -59,6 +59,19 @@ export default function FacultyDashboard() {
                 </Link>
             </CardContent>
           </Card>
+          <Link href="/faculty/analytics" className="block hover:bg-muted/50 rounded-lg transition-colors">
+            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '200ms'}}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Attendance Overview</CardTitle>
+                <BarChart3 className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <CardDescription>
+                  View and analyze attendance data for your classes.
+                </CardDescription>
+              </CardContent>
+            </Card>
+          </Link>
         </div>
       </main>
       <BottomNavigation />

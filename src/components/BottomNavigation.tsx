@@ -17,6 +17,7 @@ const studentLinks = [
 const facultyLinks = [
   { href: '/faculty/dashboard', icon: Home, label: 'Home' },
   { href: '/faculty/timetable', icon: Calendar, label: 'Timetable' },
+  { href: '/faculty/analytics', icon: BarChart3, label: 'Analytics' },
   { href: '/faculty/profile', icon: UserIcon, label: 'Profile' },
 ];
 
@@ -80,11 +81,14 @@ export default function BottomNavigation() {
         style={{ gridTemplateColumns: `repeat(${links.length}, 1fr)` }}
       >
         {links.map(({ href, icon: Icon, label }) => {
-          const isActive = pathname === href || pathname.startsWith(`${href}/`);
+          const isActive = pathname === href || (pathname.startsWith(href) && href !== `/${user?.role}/dashboard`);
+          const isDashboard = href === `/${user?.role}/dashboard`;
+          const active = isDashboard ? pathname === href : isActive;
+
           return (
             <Link key={href} href={href} className="inline-flex flex-col items-center justify-center px-5 hover:bg-muted/50 group">
-              <Icon className={cn("w-6 h-6 mb-1 text-muted-foreground group-hover:text-primary", { "text-primary": isActive })} />
-              <span className={cn("text-xs text-muted-foreground group-hover:text-primary", { "text-primary": isActive })}>
+              <Icon className={cn("w-6 h-6 mb-1 text-muted-foreground group-hover:text-primary", { "text-primary": active })} />
+              <span className={cn("text-xs text-muted-foreground group-hover:text-primary", { "text-primary": active })}>
                 {label}
               </span>
             </Link>
@@ -94,4 +98,3 @@ export default function BottomNavigation() {
     </nav>
   );
 }
-    

@@ -30,10 +30,10 @@ function CodeVerificationPage() {
             }
 
             const sessionsRef = collection(firestore, 'classSessions');
+            // Query only by uniqueCode first to avoid needing a composite index
             const q = query(
                 sessionsRef,
                 where('uniqueCode', '==', code),
-                where('expiryTimestamp', '>', new Date().toISOString()),
                 limit(1)
             );
 
@@ -43,12 +43,24 @@ function CodeVerificationPage() {
                 if (querySnapshot.empty) {
                     toast.error('Invalid or expired code. Please try again.');
                     router.push('/student/attendance?tab=code');
+                    return;
+                } 
+                
+                const sessionDoc = querySnapshot.docs[0];
+                const sessionData = sessionDoc.data();
+
+                // Now, check for expiry on the client
+                const now = new Date();
+                const expiry = new Date(sessionData.expiryTimestamp);
+
+                if (now > expiry) {
+                    toast.error('This attendance code has expired.');
+                    router.push('/student/attendance?tab=code');
                 } else {
-                    const sessionDoc = querySnapshot.docs[0];
-                    const sessionData = sessionDoc.data();
                     localStorage.setItem('qrData', JSON.stringify(sessionData));
                     router.push('/student/attendance/confirm');
                 }
+
             } catch (error) {
                 console.error('Error verifying code:', error);
                 toast.error('An error occurred. Please try again.');
