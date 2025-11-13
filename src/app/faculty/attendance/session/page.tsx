@@ -6,7 +6,6 @@ import {
   useFirestore,
   useCollection,
   useDoc,
-  updateDocumentNonBlocking,
 } from '@/firebase';
 import {
   collection,
@@ -141,17 +140,14 @@ function LiveSessionPage() {
     
     const sessionRef = doc(firestore, 'classSessions', sessionId);
     batch.update(sessionRef, { expiryTimestamp: new Date().toISOString() });
-
-    // Use the complete session data from the loaded 'session' state
-    const completeSessionData = session;
-
+    
     studentRoster.forEach((student) => {
       if (!presentStudentIds.has(student.id)) {
         const absentRecordRef = doc(collection(firestore, 'attendance'));
         batch.set(absentRecordRef, {
           studentId: student.id,
           sessionId: sessionId,
-          classSession: completeSessionData,
+          classSession: session, // Use the complete session data from the loaded 'session' state
           markedAt: serverTimestamp(),
           status: 'absent',
           markedBy: 'auto_system'

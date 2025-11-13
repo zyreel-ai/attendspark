@@ -8,6 +8,7 @@ import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 
 // Define a user type that includes the custom 'role' field
 export type AppUser = User & {
+  displayName: string; // Ensure displayName is always a string
   role?: 'student' | 'faculty' | 'admin';
 };
 
@@ -81,18 +82,18 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
                  const userData = docSnap.data();
                  const updatedUser: AppUser = {
                    ...firebaseUser,
-                   displayName: userData.name || firebaseUser.displayName, // Fallback to auth display name
+                   displayName: userData.name || firebaseUser.displayName || 'User', // Prioritize Firestore name
                    role: userData.role,
                  };
                  setUserAuthState({ user: updatedUser, isUserLoading: false, userError: null });
                } else {
                  // User document doesn't exist yet (e.g., during sign-up race condition).
-                 // We provide the basic user object; the app should handle this state gracefully.
-                 setUserAuthState({ user: firebaseUser as AppUser, isUserLoading: false, userError: null });
+                 // The app should handle this gracefully. The `initiateEmailSignUp` now ensures this is less likely.
+                 setUserAuthState({ user: { ...firebaseUser, displayName: firebaseUser.displayName || 'User' } as AppUser, isUserLoading: false, userError: null });
                }
            }, (error) => {
                 console.error("FirebaseProvider: User document snapshot error:", error);
-                setUserAuthState({ user: firebaseUser as AppUser, isUserLoading: false, userError: error });
+                setUserAuthState({ user: { ...firebaseUser, displayName: firebaseUser.displayName || 'User' } as AppUser, isUserLoading: false, userError: error });
            });
 
            return () => unsubUserDoc(); // Unsubscribe from the document listener
