@@ -17,7 +17,6 @@ const studentLinks = [
 const facultyLinks = [
   { href: '/faculty/dashboard', icon: Home, label: 'Home' },
   { href: '/faculty/timetable', icon: Calendar, label: 'Timetable' },
-  { href: '/faculty/history', icon: History, label: 'History' },
   { href: '/faculty/profile', icon: UserIcon, label: 'Profile' },
 ];
 
