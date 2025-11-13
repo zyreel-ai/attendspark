@@ -26,26 +26,23 @@ export default function OnboardingStepLayout({
     const handleBack = onBack || (() => router.back());
 
     return (
-        <div className="flex min-h-screen w-full flex-col">
-            
-            <main className="flex flex-1 flex-col items-center justify-center p-4">
-                <Card className="w-full max-w-md animate-slideUpAndFade bg-card/60 backdrop-blur-xl">
-                    <CardHeader>
-                        <div className="flex justify-between items-center mb-2">
-                            <Button variant="ghost" size="sm" onClick={handleBack}>
-                                <ArrowLeft className="h-4 w-4 mr-2" />
-                                Back
-                            </Button>
-                            <span className="text-sm font-medium text-muted-foreground">
-                                Step {step}/{totalSteps}
-                            </span>
-                        </div>
-                        <CardTitle className="text-xl pt-2">{title}</CardTitle>
-                        <CardDescription>{description}</CardDescription>
-                    </CardHeader>
-                    <CardContent>{children}</CardContent>
-                </Card>
-            </main>
+        <div className="flex min-h-screen w-full flex-col items-center justify-center p-4">
+            <Card className="w-full max-w-md animate-slideUpAndFade bg-card/60 backdrop-blur-xl shadow-lg">
+                <CardHeader>
+                    <div className="flex justify-between items-center mb-2">
+                        <Button variant="ghost" size="sm" onClick={handleBack} className="disabled:opacity-50">
+                            <ArrowLeft className="h-4 w-4 mr-2" />
+                            Back
+                        </Button>
+                        <span className="text-sm font-medium text-muted-foreground">
+                            Step {step}/{totalSteps}
+                        </span>
+                    </div>
+                    <CardTitle className="text-xl pt-2">{title}</CardTitle>
+                    <CardDescription>{description}</CardDescription>
+                </CardHeader>
+                <CardContent>{children}</CardContent>
+            </Card>
         </div>
     );
 }

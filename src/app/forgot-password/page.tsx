@@ -13,7 +13,6 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/firebase';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { useState } from 'react';
-import Header from '@/components/Header';
 import { toast } from 'sonner';
 
 export default function ForgotPasswordPage() {
@@ -45,10 +44,8 @@ export default function ForgotPasswordPage() {
   };
   
   return (
-     <div className="flex min-h-screen w-full flex-col">
-      <Header />
-      <main className="flex flex-1 flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg bg-card/60 backdrop-blur-xl">
+     <div className="flex min-h-screen w-full flex-col items-center justify-center p-4">
+        <Card className="w-full max-w-sm animate-slideUpAndFade bg-card/60 backdrop-blur-xl shadow-lg">
           <CardHeader className="text-center">
             <CardTitle className="text-xl pt-2">Forgot Password</CardTitle>
             <CardDescription>

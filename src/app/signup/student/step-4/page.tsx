@@ -11,18 +11,18 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useUser, initiateEmailSignUp } from '@/firebase';
+import { useUser } from '@/firebase';
 
 const departments = ["Computer Science (CSE)", "Electronics & Communication (ECE)", "Artificial Intelligence & ML (AI & ML)", "Electrical Engineering (EEE)", "Mechanical Engineering (ME)", "Civil Engineering (CE)"];
 const years = [1, 2, 3, 4];
 const semesters = [1, 2, 3, 4, 5, 6, 7, 8];
 const sections = ["A", "B", "C", "D", "E"];
-const admissionYears = Array.from({ length: 7 }, (_, i) => 2025 - i);
+const admissionYears = Array.from({ length: 7 }, (_, i) => new Date().getFullYear() - i);
 
 export default function AcademicDetailsPage() {
     const router = useRouter();
     const firestore = useFirestore();
-    const auth = useUser();
+    const { user: authUser } = useUser();
     const { formData, updateFormData, resetFormData } = useStudentOnboarding();
     
     const [collegeName, setCollegeName] = useState(formData.collegeName || '');
@@ -46,7 +46,7 @@ export default function AcademicDetailsPage() {
             toast.error("Please fill in all academic details.");
             return;
         }
-        if (!firestore || !formData.uid || !formData.email || !formData.name || !formData.password) {
+        if (!firestore || !formData.uid) {
              toast.error("Session expired. Please start the sign-up process again.");
              router.push('/signup/student');
              return;
@@ -55,7 +55,7 @@ export default function AcademicDetailsPage() {
         setIsSubmitting(true);
         toast.info("Finalizing your setup...");
 
-        const finalData = {
+        const finalStudentData = {
             ...formData,
             collegeName,
             studentID,
@@ -66,28 +66,30 @@ export default function AcademicDetailsPage() {
             admissionYear: Number(admissionYear),
             createdAt: serverTimestamp()
         };
-        // Remove password before saving to Firestore
-        delete finalData.password;
+        delete finalStudentData.password;
+        
+        const finalUserData = {
+            id: formData.uid,
+            name: formData.fullName,
+            email: formData.email,
+            role: 'student'
+        };
         
         try {
-            // First, create the general user document for role management
-            initiateEmailSignUp(auth.user?.auth!, formData.email, formData.password, {
-                name: formData.name,
-                role: 'student',
-                firestore,
-                onSuccess: () => {
-                    // Then, save the detailed student profile
-                    const studentDocRef = doc(firestore, 'students', formData.uid!);
-                    setDocumentNonBlocking(studentDocRef, finalData);
-                    
-                    toast.success("Setup complete! Welcome to AttendSpark.");
-                    resetFormData(); // Clean up context
-                    // The useUser hook will automatically handle redirecting to the dashboard
-                },
-                onError: (error) => {
-                    throw error; // Propagate error to catch block
-                }
-            });
+            if (!authUser) {
+                throw new Error("Authentication service is not available.");
+            }
+            // Create the generic user document for role management
+            const userDocRef = doc(firestore, 'users', formData.uid);
+            setDocumentNonBlocking(userDocRef, finalUserData, { merge: true });
+
+            // Create the detailed student document
+            const studentDocRef = doc(firestore, 'students', formData.uid);
+            setDocumentNonBlocking(studentDocRef, finalStudentData);
+            
+            toast.success("Setup complete! Welcome to AttendSpark.");
+            resetFormData();
+            // The useUser hook will automatically handle redirecting to the dashboard
 
         } catch (error: any) {
             console.error("Error finalizing setup:", error);
@@ -102,28 +104,29 @@ export default function AcademicDetailsPage() {
             description="Help us connect your profile with your college and class."
             step={4}
             totalSteps={4}
+            onBack={() => router.push('/signup/student/step-3')}
         >
             <div className="space-y-4">
                  <div className="space-y-2">
                     <Label htmlFor="collegeName">College Name</Label>
-                    <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="JNTU Hyderabad" />
+                    <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="JNTU Hyderabad" disabled={isSubmitting} />
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="studentID">Student ID / Roll Number</Label>
-                    <Input id="studentID" value={studentID} onChange={e => setStudentID(e.target.value)} placeholder="21B91A1234" />
+                    <Input id="studentID" value={studentID} onChange={e => setStudentID(e.target.value)} placeholder="21B91A1234" disabled={isSubmitting}/>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <div className="space-y-2">
                         <Label htmlFor="department">Department</Label>
-                        <Select onValueChange={setDepartment} value={department}>
+                        <Select onValueChange={setDepartment} value={department} disabled={isSubmitting}>
                             <SelectTrigger id="department"><SelectValue placeholder="Select Department" /></SelectTrigger>
                             <SelectContent>{departments.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
                         </Select>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="admissionYear">Admission Year</Label>
-                        <Select onValueChange={v => setAdmissionYear(Number(v))} value={String(admissionYear)}>
+                        <Select onValueChange={v => setAdmissionYear(Number(v))} value={String(admissionYear)} disabled={isSubmitting}>
                             <SelectTrigger id="admissionYear"><SelectValue placeholder="Select Year" /></SelectTrigger>
                             <SelectContent>{admissionYears.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
                         </Select>
@@ -133,21 +136,21 @@ export default function AcademicDetailsPage() {
                 <div className="grid grid-cols-3 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="year">Year</Label>
-                        <Select onValueChange={v => setYear(Number(v))} value={String(year)}>
+                        <Select onValueChange={v => setYear(Number(v))} value={String(year)} disabled={isSubmitting}>
                             <SelectTrigger id="year"><SelectValue placeholder="Select" /></SelectTrigger>
                             <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
                         </Select>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="semester">Semester</Label>
-                        <Select onValueChange={v => setSemester(Number(v))} value={String(semester)}>
+                        <Select onValueChange={v => setSemester(Number(v))} value={String(semester)} disabled={isSubmitting}>
                             <SelectTrigger id="semester"><SelectValue placeholder="Select" /></SelectTrigger>
                             <SelectContent>{semesters.map(s => <SelectItem key={s} value={String(s)}>{s}</SelectItem>)}</SelectContent>
                         </Select>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="section">Section</Label>
-                        <Select onValueChange={setSection} value={section}>
+                        <Select onValueChange={setSection} value={section} disabled={isSubmitting}>
                             <SelectTrigger id="section"><SelectValue placeholder="Select" /></SelectTrigger>
                             <SelectContent>{sections.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                         </Select>

@@ -46,6 +46,11 @@ export default function PersonalDetailsPage() {
             description="Tell us more about yourself to personalize your experience."
             step={3}
             totalSteps={4}
+            onBack={() => {
+                // Clear this step's data before going back
+                updateFormData({ dateOfBirth: undefined, gender: undefined, address: undefined });
+                router.push('/signup/student/step-2')
+            }}
         >
             <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

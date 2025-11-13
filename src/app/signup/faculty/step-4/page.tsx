@@ -11,13 +11,13 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useUser, initiateEmailSignUp } from '@/firebase';
+import { useUser } from '@/firebase';
 import { Checkbox } from '@/components/ui/checkbox';
 
 const departments = ["Computer Science (CSE)", "Electronics & Communication (ECE)", "Artificial Intelligence & ML (AI & ML)", "Electrical Engineering (EEE)", "Mechanical Engineering (ME)", "Civil Engineering (CE)"];
 const designations = ["Assistant Professor", "Associate Professor", "Professor", "Head of Department (HOD)", "Lecturer"];
 const qualifications = ["B.Tech", "M.Tech", "PhD", "Other"];
-const allSubjects = ["Machine Learning", "Deep Learning", "Data Structures", "Algorithms", "Database Management", "Operating Systems", "Computer Networks"];
+const allSubjects = ["Machine Learning", "Deep Learning", "Data Structures", "Algorithms", "Database Management", "Operating Systems", "Computer Networks", "Software Engineering", "Web Technologies"];
 
 
 export default function ProfessionalDetailsPage() {
@@ -56,7 +56,7 @@ export default function ProfessionalDetailsPage() {
             toast.error("Please fill in all professional details.");
             return;
         }
-        if (!firestore || !formData.uid || !formData.email || !formData.name || !formData.password) {
+        if (!firestore || !formData.uid) {
              toast.error("Session expired. Please start the sign-up process again.");
              router.push('/signup/faculty');
              return;
@@ -65,7 +65,7 @@ export default function ProfessionalDetailsPage() {
         setIsSubmitting(true);
         toast.info("Finalizing your setup...");
 
-        const finalData = {
+        const finalFacultyData = {
             ...formData,
             collegeName,
             facultyID,
@@ -76,30 +76,30 @@ export default function ProfessionalDetailsPage() {
             subjectsHandled,
             createdAt: serverTimestamp()
         };
-        delete finalData.password;
+        delete finalFacultyData.password;
+        
+        const finalUserData = {
+             id: formData.uid,
+             name: formData.fullName,
+             email: formData.email,
+             role: 'faculty'
+        };
         
         try {
-            if (!authUser?.auth) {
+            if (!authUser) {
                 throw new Error("Authentication service is not available.");
             }
-            initiateEmailSignUp(authUser.auth, formData.email, formData.password, {
-                name: formData.name,
-                role: 'faculty',
-                firestore,
-                onSuccess: (newUser) => {
-                    const facultyDocRef = doc(firestore, 'faculty', newUser.uid);
-                    // Make sure the UID in the data matches the new user's UID
-                    finalData.uid = newUser.uid;
-                    setDocumentNonBlocking(facultyDocRef, finalData);
-                    
-                    toast.success("Setup complete! Welcome to AttendSpark.");
-                    resetFormData();
-                },
-                onError: (error) => {
-                    throw error; 
-                }
-            });
+            // Create the generic user document for role management
+            const userDocRef = doc(firestore, 'users', formData.uid);
+            setDocumentNonBlocking(userDocRef, finalUserData, { merge: true });
 
+            // Create the detailed faculty document
+            const facultyDocRef = doc(firestore, 'faculty', formData.uid);
+            setDocumentNonBlocking(facultyDocRef, finalFacultyData);
+            
+            toast.success("Setup complete! Welcome to AttendSpark.");
+            resetFormData();
+            // The useUser hook will automatically handle redirecting to the dashboard
         } catch (error: any) {
             console.error("Error finalizing setup:", error);
             toast.error(error.message || "Failed to save your profile. Please try again.");
@@ -113,30 +113,31 @@ export default function ProfessionalDetailsPage() {
             description="Help us connect your profile with your department."
             step={4}
             totalSteps={4}
+            onBack={() => router.push('/signup/faculty/step-3')}
         >
             <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="collegeName">College Name</Label>
-                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="JNTU Hyderabad" />
+                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="JNTU Hyderabad" disabled={isSubmitting}/>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="facultyID">Faculty ID</Label>
-                        <Input id="facultyID" value={facultyID} onChange={e => setFacultyID(e.target.value)} placeholder="FAC-102" />
+                        <Input id="facultyID" value={facultyID} onChange={e => setFacultyID(e.target.value)} placeholder="FAC-102" disabled={isSubmitting}/>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <div className="space-y-2">
                         <Label htmlFor="department">Department</Label>
-                        <Select onValueChange={setDepartment} value={department}>
+                        <Select onValueChange={setDepartment} value={department} disabled={isSubmitting}>
                             <SelectTrigger id="department"><SelectValue placeholder="Select Department" /></SelectTrigger>
                             <SelectContent>{departments.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
                         </Select>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="designation">Designation</Label>
-                        <Select onValueChange={setDesignation} value={designation}>
+                        <Select onValueChange={setDesignation} value={designation} disabled={isSubmitting}>
                             <SelectTrigger id="designation"><SelectValue placeholder="Select Designation" /></SelectTrigger>
                             <SelectContent>{designations.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
                         </Select>
@@ -146,14 +147,14 @@ export default function ProfessionalDetailsPage() {
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="qualification">Qualification</Label>
-                         <Select onValueChange={setQualification} value={qualification}>
+                         <Select onValueChange={setQualification} value={qualification} disabled={isSubmitting}>
                             <SelectTrigger id="qualification"><SelectValue placeholder="Select Qualification" /></SelectTrigger>
                             <SelectContent>{qualifications.map(q => <SelectItem key={q} value={q}>{q}</SelectItem>)}</SelectContent>
                         </Select>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="experience">Years of Experience</Label>
-                        <Input id="experience" type="number" value={experienceYears} onChange={e => setExperienceYears(Number(e.target.value))} placeholder="e.g., 7" />
+                        <Input id="experience" type="number" value={experienceYears} onChange={e => setExperienceYears(Number(e.target.value))} placeholder="e.g., 7" disabled={isSubmitting} />
                     </div>
                 </div>
 
@@ -166,6 +167,7 @@ export default function ProfessionalDetailsPage() {
                                     id={subject}
                                     checked={subjectsHandled.includes(subject)}
                                     onCheckedChange={() => handleSubjectChange(subject)}
+                                    disabled={isSubmitting}
                                 />
                                 <label htmlFor={subject} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                                     {subject}

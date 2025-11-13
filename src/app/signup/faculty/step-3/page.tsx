@@ -46,6 +46,10 @@ export default function PersonalDetailsPage() {
             description="Tell us more about yourself to set up your faculty profile."
             step={3}
             totalSteps={4}
+            onBack={() => {
+                updateFormData({ dateOfBirth: undefined, gender: undefined, address: undefined });
+                router.push('/signup/faculty/step-2');
+            }}
         >
             <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

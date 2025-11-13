@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import Header from '@/components/Header';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Eye, EyeOff } from 'lucide-react';
@@ -82,66 +81,64 @@ function ResetPasswordForm() {
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
-        <Header />
-        <main className="flex flex-1 flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm animate-slideUpAndFade shadow-lg bg-card/60 backdrop-blur-xl">
-          <CardHeader className="text-center">
-             <CardTitle className="text-xl pt-2">Reset Your Password</CardTitle>
-            <CardDescription>
-              Enter a new password for your account.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <div className="grid gap-2">
-                <Label htmlFor="password">New Password</Label>
-                <div className="relative">
-                  <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      disabled={isProcessing}
-                      className="pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground"
-                  >
-                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </button>
-                </div>
+    <div className="flex min-h-screen w-full flex-col items-center justify-center p-4">
+    <Card className="w-full max-w-sm animate-slideUpAndFade bg-card/60 backdrop-blur-xl shadow-lg">
+      <CardHeader className="text-center">
+         <CardTitle className="text-xl pt-2">Reset Your Password</CardTitle>
+        <CardDescription>
+          Enter a new password for your account.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div className="grid gap-2">
+            <Label htmlFor="password">New Password</Label>
+            <div className="relative">
+              <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={isProcessing}
+                  className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground transition-opacity"
+              >
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
             </div>
-             <div className="grid gap-2">
-                <Label htmlFor="confirm-password">Confirm New Password</Label>
-                <div className="relative">
-                  <Input
-                      id="confirm-password"
-                      type={showConfirmPassword ? "text" : "password"}
-                      required
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      disabled={isProcessing}
-                      className="pr-10"
-                  />
-                   <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground"
-                  >
-                    {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </button>
-                </div>
+        </div>
+         <div className="grid gap-2">
+            <Label htmlFor="confirm-password">Confirm New Password</Label>
+            <div className="relative">
+              <Input
+                  id="confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  disabled={isProcessing}
+                  className="pr-10"
+              />
+               <button
+                type="button"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground transition-opacity"
+              >
+                {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
             </div>
-            {error && <p className="text-sm text-red-500">{error}</p>}
-            <Button className="w-full" onClick={handleResetPassword} disabled={isProcessing}>
-                {isProcessing ? 'Resetting...' : 'Reset Password'}
-            </Button>
-          </CardContent>
-        </Card>
-      </main>
+        </div>
+        {error && <p className="text-sm text-red-500">{error}</p>}
+        <Button className="w-full" onClick={handleResetPassword} disabled={isProcessing}>
+            {isProcessing ? 'Resetting...' : 'Reset Password'}
+        </Button>
+      </CardContent>
+    </Card>
+  </main>
     </div>
   );
 }

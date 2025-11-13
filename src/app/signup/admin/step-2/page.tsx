@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { useAdminOnboarding } from '@/context/AdminOnboardingContext';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile, linkWithCredential, EmailAuthProvider } from 'firebase/auth';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,6 +37,10 @@ export default function AccountDetailsPage() {
             toast.error("Please fill in all fields.");
             return;
         }
+        if (password.length < 6) {
+            toast.error("Password must be at least 6 characters long.");
+            return;
+        }
         if (password !== confirmPassword) {
             toast.error("Passwords do not match.");
             return;
@@ -52,22 +56,22 @@ export default function AccountDetailsPage() {
             if (!currentUser || currentUser.phoneNumber !== formData.phoneNumber) {
                 throw new Error("Phone authentication session is invalid. Please start over.");
             }
-
-            await auth.signOut();
             
-            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-            const newUser = userCredential.user;
-
-            await updateProfile(newUser, { displayName: fullName });
+            // This links the email/password to the existing phone auth user
+            const credential = EmailAuthProvider.credential(email, password);
+            await linkWithCredential(currentUser, credential);
+            
+            // Update the user's profile display name
+            await updateProfile(currentUser, { displayName: fullName });
 
             updateFormData({
-                uid: newUser.uid,
+                uid: currentUser.uid,
                 fullName,
                 email,
-                password,
+                password, // For final creation step
             });
             
-            toast.success("Account created successfully!");
+            toast.success("Account details saved!");
             router.push('/signup/admin/step-3');
 
         } catch (error: any) {
@@ -76,10 +80,16 @@ export default function AccountDetailsPage() {
                 toast.error("This email is already in use by another account.");
             } else if (error.code === 'auth/weak-password') {
                 toast.error("Password is too weak. Must be at least 6 characters.");
-            } else {
-                toast.error(error.message || "Failed to create account.");
+            } else if(error.code === 'auth/credential-already-in-use') {
+                toast.error("This phone number is already linked to another account.");
+                 setTimeout(() => router.push('/login'), 2000);
             }
-             setTimeout(() => router.push('/signup/admin'), 3000);
+            else {
+                toast.error(error.message || "Failed to create account.");
+                // If linking fails, the user might be in a weird state. Guide them back to start.
+                await auth.signOut().catch(); // Try to sign out
+                router.push('/signup/admin');
+            }
         } finally {
             setIsProcessing(false);
         }
@@ -91,21 +101,22 @@ export default function AccountDetailsPage() {
             description="Set up your secure login credentials."
             step={2}
             totalSteps={4}
+            onBack={() => router.push('/signup/admin')}
         >
             <div className="space-y-4">
                 <div className="space-y-2">
                     <Label htmlFor="fullName">Full Name</Label>
-                    <Input id="fullName" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Priya Reddy" />
+                    <Input id="fullName" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Priya Reddy" disabled={isProcessing}/>
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="email">Email Address</Label>
-                    <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@attendspark.com" />
+                    <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@attendspark.com" disabled={isProcessing} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="password">Password</Label>
                     <div className="relative">
-                        <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" />
-                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground">
+                        <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" disabled={isProcessing}/>
+                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground transition-opacity">
                             {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                         </button>
                     </div>
@@ -113,14 +124,14 @@ export default function AccountDetailsPage() {
                 <div className="space-y-2">
                     <Label htmlFor="confirmPassword">Re-enter Password</Label>
                     <div className="relative">
-                        <Input id="confirmPassword" type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="••••••••" />
-                        <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground">
+                        <Input id="confirmPassword" type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="••••••••" disabled={isProcessing}/>
+                        <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground transition-opacity">
                             {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                         </button>
                     </div>
                 </div>
                 <Button onClick={handleNext} disabled={isProcessing} className="w-full">
-                    {isProcessing ? 'Creating Account...' : 'Next'}
+                    {isProcessing ? 'Saving...' : 'Next'}
                 </Button>
             </div>
         </OnboardingStepLayout>

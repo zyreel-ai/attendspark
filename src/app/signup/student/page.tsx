@@ -20,17 +20,32 @@ export default function MobileVerificationPage() {
     const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
     const [isSendingOtp, setIsSendingOtp] = useState(false);
     const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+    const [timer, setTimer] = useState(60);
+    const [canResend, setCanResend] = useState(false);
 
     useEffect(() => {
         if (!auth) return;
-        const recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-            'size': 'invisible',
-        });
-        // @ts-ignore
-        window.recaptchaVerifier = recaptchaVerifier;
+        // Ensure RecaptchaVerifier is initialized only once
+        if (!(window as any).recaptchaVerifier) {
+            (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+                'size': 'invisible',
+            });
+        }
     }, [auth]);
 
-    const handleSendOtp = async () => {
+    useEffect(() => {
+        let interval: NodeJS.Timeout;
+        if (confirmationResult && timer > 0) {
+            interval = setInterval(() => {
+                setTimer(prevTimer => prevTimer - 1);
+            }, 1000);
+        } else if (timer === 0) {
+            setCanResend(true);
+        }
+        return () => clearInterval(interval);
+    }, [confirmationResult, timer]);
+
+    const handleSendOtp = async (isResend = false) => {
         if (!auth) {
             toast.error("Authentication service not available.");
             return;
@@ -41,21 +56,26 @@ export default function MobileVerificationPage() {
         }
 
         setIsSendingOtp(true);
+        setCanResend(false);
         try {
-            // @ts-ignore
-            const verifier = window.recaptchaVerifier;
+            const verifier = (window as any).recaptchaVerifier;
             const fullPhoneNumber = `+91${phoneNumber}`;
             const result = await signInWithPhoneNumber(auth, fullPhoneNumber, verifier);
             setConfirmationResult(result);
-            toast.success("OTP sent successfully!");
+            setTimer(60); // Reset timer
+            toast.success(isResend ? "OTP resent successfully!" : "OTP sent successfully!");
         } catch (error: any) {
             console.error("Error sending OTP:", error);
             toast.error(error.message || "Failed to send OTP. Please try again.");
-            // @ts-ignore
-            window.recaptchaVerifier.render().then(widgetId => {
+            setCanResend(true); // Allow retry on error
+            try {
                 // @ts-ignore
+                const widgetId = await (window as any).recaptchaVerifier.render();
+                 // @ts-ignore
                 grecaptcha.reset(widgetId);
-            });
+            } catch (resetError) {
+                console.error("Recaptcha reset failed", resetError)
+            }
         } finally {
             setIsSendingOtp(false);
         }
@@ -94,12 +114,13 @@ export default function MobileVerificationPage() {
             description="Let’s begin by verifying your phone number to secure your account."
             step={1}
             totalSteps={4}
+            onBack={() => router.push('/signup')}
         >
             <div className="space-y-4">
                 <div className="space-y-2">
                     <Label htmlFor="phone">Phone Number</Label>
                     <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
+                         <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-sm h-10">
                             +91
                         </span>
                         <Input
@@ -115,7 +136,7 @@ export default function MobileVerificationPage() {
                 </div>
 
                 {!confirmationResult ? (
-                    <Button onClick={handleSendOtp} disabled={isSendingOtp} className="w-full">
+                    <Button onClick={() => handleSendOtp(false)} disabled={isSendingOtp} className="w-full">
                         {isSendingOtp ? 'Sending OTP...' : 'Send OTP'}
                     </Button>
                 ) : (
@@ -130,11 +151,23 @@ export default function MobileVerificationPage() {
                                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                                 disabled={isVerifyingOtp}
                                 className="text-center tracking-[0.5em]"
+                                onKeyDown={(e) => e.key === 'Enter' && handleVerifyOtp()}
                             />
                         </div>
                         <Button onClick={handleVerifyOtp} disabled={isVerifyingOtp} className="w-full">
                             {isVerifyingOtp ? 'Verifying...' : 'Verify & Continue'}
                         </Button>
+                         <div className="text-center text-sm">
+                            {canResend ? (
+                                <Button variant="link" onClick={() => handleSendOtp(true)} disabled={isSendingOtp}>
+                                    Resend OTP
+                                </Button>
+                            ) : (
+                                <p className="text-muted-foreground">
+                                    Resend OTP in {timer}s
+                                </p>
+                            )}
+                        </div>
                     </div>
                 )}
             </div>

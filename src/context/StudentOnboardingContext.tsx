@@ -1,5 +1,6 @@
 'use client';
-import React, { createContext, useState, useContext, ReactNode } from 'react';
+import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
 
 // Define the shape of the form data
 interface StudentFormData {
@@ -22,6 +23,7 @@ interface StudentFormData {
     admissionYear?: number;
     attendancePercentage: number;
     createdAt?: any; // To be replaced with serverTimestamp
+    sessionStart?: number;
 }
 
 // Define the context type
@@ -37,15 +39,49 @@ const initialState: StudentFormData = {
     attendancePercentage: 0,
 };
 
+const SESSION_TIMEOUT = 5 * 60 * 1000; // 5 minutes
+
 // Create the context
 const StudentOnboardingContext = createContext<StudentOnboardingContextType | undefined>(undefined);
 
 // Create the provider component
 export const StudentOnboardingProvider = ({ children }: { children: ReactNode }) => {
     const [formData, setFormData] = useState<StudentFormData>(initialState);
+    const router = useRouter();
+    const pathname = usePathname();
+
+    useEffect(() => {
+        let timeoutId: NodeJS.Timeout;
+        const isOboardingRoute = pathname.startsWith('/signup/student');
+
+        if (isOboardingRoute && formData.sessionStart) {
+            const timeElapsed = Date.now() - formData.sessionStart;
+            
+            if (timeElapsed > SESSION_TIMEOUT) {
+                resetFormData();
+                router.push('/signup'); // Redirect to role selection
+            } else {
+                 // Set a timeout for the remaining time
+                 timeoutId = setTimeout(() => {
+                    resetFormData();
+                    router.push('/signup');
+                }, SESSION_TIMEOUT - timeElapsed);
+            }
+        }
+        
+        return () => clearTimeout(timeoutId);
+
+    }, [formData.sessionStart, pathname, router]);
+
 
     const updateFormData = (newData: Partial<StudentFormData>) => {
-        setFormData(prevData => ({ ...prevData, ...newData }));
+        setFormData(prevData => {
+            // Start the session timer on the first *real* update (i.e., after phone verification)
+            if (!prevData.sessionStart && newData.isPhoneVerified) {
+                return { ...prevData, ...newData, sessionStart: Date.now() };
+            }
+            return { ...prevData, ...newData };
+        });
     };
     
     const resetFormData = () => {

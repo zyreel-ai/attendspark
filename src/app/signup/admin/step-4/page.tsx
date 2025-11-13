@@ -11,10 +11,10 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useUser, initiateEmailSignUp } from '@/firebase';
+import { useUser } from '@/firebase';
 
-const departments = ["Computer Science (CSE)", "Electronics & Communication (ECE)", "Artificial Intelligence & ML (AI & ML)", "Electrical Engineering (EEE)", "Mechanical Engineering (ME)", "Civil Engineering (CE)"];
-const designations = ["Principal", "Head of Department (HOD)", "Admin Officer", "Dean"];
+const departments = ["Computer Science (CSE)", "Electronics & Communication (ECE)", "Artificial Intelligence & ML (AI & ML)", "Electrical Engineering (EEE)", "Mechanical Engineering (ME)", "Civil Engineering (CE)", "General Administration"];
+const designations = ["Principal", "Head of Department (HOD)", "Admin Officer", "Dean", "Office Staff"];
 
 export default function OrganizationalDetailsPage() {
     const router = useRouter();
@@ -43,7 +43,7 @@ export default function OrganizationalDetailsPage() {
             toast.error("Please fill in all required fields.");
             return;
         }
-        if (!firestore || !formData.uid || !formData.email || !formData.name || !formData.password) {
+        if (!firestore || !formData.uid) {
              toast.error("Session expired. Please start the sign-up process again.");
              router.push('/signup/admin');
              return;
@@ -52,7 +52,7 @@ export default function OrganizationalDetailsPage() {
         setIsSubmitting(true);
         toast.info("Finalizing your setup...");
 
-        const finalData = {
+        const finalAdminData = {
             ...formData,
             collegeName,
             adminID,
@@ -62,30 +62,32 @@ export default function OrganizationalDetailsPage() {
             officialEmail,
             createdAt: serverTimestamp()
         };
-        delete finalData.password;
+        delete finalAdminData.password;
         
+        const finalUserData = {
+            id: formData.uid,
+            name: formData.fullName,
+            email: formData.email,
+            role: 'admin'
+        };
+
         try {
-            if (!authUser?.auth) {
+            if (!authUser) {
                 throw new Error("Authentication service is not available.");
             }
-            initiateEmailSignUp(authUser.auth, formData.email, formData.password, {
-                name: formData.name,
-                role: 'admin',
-                firestore,
-                onSuccess: (newUser) => {
-                    const adminDocRef = doc(firestore, 'admins', newUser.uid);
-                    finalData.uid = newUser.uid;
-                    setDocumentNonBlocking(adminDocRef, finalData);
-                    
-                    toast.success("Setup complete! Welcome to AttendSpark.");
-                    resetFormData();
-                },
-                onError: (error) => {
-                    throw error; 
-                }
-            });
+            // Create the generic user document for role management
+            const userDocRef = doc(firestore, 'users', formData.uid);
+            setDocumentNonBlocking(userDocRef, finalUserData, { merge: true });
 
-        } catch (error: any) {
+            // Create the detailed admin document
+            const adminDocRef = doc(firestore, 'admins', formData.uid);
+            setDocumentNonBlocking(adminDocRef, finalAdminData);
+            
+            toast.success("Setup complete! Welcome to AttendSpark.");
+            resetFormData();
+            // The useUser hook will automatically handle redirecting to the dashboard
+
+        } catch (error: any) => {
             console.error("Error finalizing setup:", error);
             toast.error(error.message || "Failed to save your profile. Please try again.");
             setIsSubmitting(false);
@@ -98,30 +100,31 @@ export default function OrganizationalDetailsPage() {
             description="Connect your profile to your institution."
             step={4}
             totalSteps={4}
+             onBack={() => router.push('/signup/admin/step-3')}
         >
             <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="collegeName">College Name</Label>
-                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="JNTU Hyderabad" />
+                        <Input id="collegeName" value={collegeName} onChange={e => setCollegeName(e.target.value)} placeholder="JNTU Hyderabad" disabled={isSubmitting}/>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="adminID">Admin ID</Label>
-                        <Input id="adminID" value={adminID} onChange={e => setAdminID(e.target.value)} placeholder="ADM-001" />
+                        <Input id="adminID" value={adminID} onChange={e => setAdminID(e.target.value)} placeholder="ADM-001" disabled={isSubmitting}/>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <div className="space-y-2">
                         <Label htmlFor="department">Department</Label>
-                        <Select onValueChange={setDepartment} value={department}>
+                        <Select onValueChange={setDepartment} value={department} disabled={isSubmitting}>
                             <SelectTrigger id="department"><SelectValue placeholder="Select Department" /></SelectTrigger>
                             <SelectContent>{departments.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
                         </Select>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="designation">Designation</Label>
-                        <Select onValueChange={setDesignation} value={designation}>
+                        <Select onValueChange={setDesignation} value={designation} disabled={isSubmitting}>
                             <SelectTrigger id="designation"><SelectValue placeholder="Select Designation" /></SelectTrigger>
                             <SelectContent>{designations.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
                         </Select>
@@ -131,11 +134,11 @@ export default function OrganizationalDetailsPage() {
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="officeContact">Office Contact Number</Label>
-                        <Input id="officeContact" type="tel" value={officeContact} onChange={e => setOfficeContact(e.target.value)} placeholder="040-12345678" />
+                        <Input id="officeContact" type="tel" value={officeContact} onChange={e => setOfficeContact(e.target.value)} placeholder="040-12345678" disabled={isSubmitting}/>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="officialEmail">Official Email (Optional)</Label>
-                        <Input id="officialEmail" type="email" value={officialEmail} onChange={e => setOfficialEmail(e.target.value)} placeholder="admin.office@jntuh.ac.in" />
+                        <Input id="officialEmail" type="email" value={officialEmail} onChange={e => setOfficialEmail(e.target.value)} placeholder="admin.office@jntuh.ac.in" disabled={isSubmitting}/>
                     </div>
                 </div>
                 
