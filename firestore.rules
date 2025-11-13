@@ -50,8 +50,10 @@ service cloud.firestore {
     match /classSessions/{sessionId} {
       // Only faculty can create a new class session.
       allow create: if isFaculty();
-      // Allow authenticated users to read/list, and specifically allow the query for active sessions by class.
-      allow read, list: if request.auth != null;
+      // Allow authenticated users to read.
+      allow read: if request.auth != null;
+      // Allow listing sessions if filtering by classId (for active session check) or by facultyId (for history page).
+      allow list: if request.auth != null && (request.query.keys.hasAny(['classId']) || request.query.keys.hasAny(['facultyId']));
       // Only the faculty who created it or an admin can modify/delete it.
       allow update, delete: if isOwner(resource.data.facultyId) || isAdmin();
     }
