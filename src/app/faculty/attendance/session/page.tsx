@@ -6,7 +6,6 @@ import {
   useFirestore,
   useCollection,
   useDoc,
-  deleteDocumentNonBlocking
 } from '@/firebase';
 import {
   collection,
@@ -14,7 +13,7 @@ import {
   query,
   where,
   writeBatch,
-  getDocs,
+  onSnapshot,
 } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
@@ -45,6 +44,9 @@ interface User {
 interface AttendanceRecord {
     id: string;
     studentId: string;
+    classSession: {
+        subject: string;
+    }
 }
 
 interface ClassSession {
@@ -87,6 +89,28 @@ export default function LiveSessionPage() {
     return new Set(attendanceRecords?.map((rec) => rec.studentId));
   }, [attendanceRecords]);
   
+  // Real-time notifications for new attendees
+  useEffect(() => {
+      if (!firestore || !sessionId) return;
+      const q = query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId), where('status', '==', 'present'));
+
+      const studentMap = new Map(studentRoster?.map(s => [s.id, s.name]));
+
+      const unsubscribe = onSnapshot(q, (snapshot) => {
+          snapshot.docChanges().forEach((change) => {
+              if (change.type === "added") {
+                  const studentId = change.doc.data().studentId;
+                  const studentName = studentMap.get(studentId);
+                  if (studentName) {
+                      toast.success(`${studentName} has marked their attendance.`);
+                  }
+              }
+          });
+      });
+
+      return () => unsubscribe();
+  }, [firestore, sessionId, studentRoster]);
+
   const handleSubmitAttendance = useCallback(async () => {
     if (!firestore || !sessionId || !studentRoster || !session) return;
 
@@ -101,7 +125,13 @@ export default function LiveSessionPage() {
         batch.set(absentRecordRef, {
           studentId: student.id,
           sessionId: sessionId,
-          classSession: session, // denormalize session details
+          classSession: { // denormalize session details
+            subject: session.subject,
+            courseCode: session.courseCode,
+            facultyId: session.facultyId,
+            facultyName: session.facultyName,
+            createdAt: session.createdAt,
+          },
           markedAt: new Date(), // use client time for absent mark
           status: 'absent',
         });
@@ -195,7 +225,13 @@ export default function LiveSessionPage() {
     );
   }
   
-  const qrDataString = session ? JSON.stringify(session) : '';
+  const qrDataString = session ? JSON.stringify({
+      sessionId: session.sessionId,
+      subject: session.subject,
+      courseCode: session.courseCode,
+      facultyName: session.facultyName,
+      expiryTimestamp: session.expiryTimestamp,
+  }) : '';
 
   return (
     <div className="container mx-auto p-4 animate-fadeIn">
