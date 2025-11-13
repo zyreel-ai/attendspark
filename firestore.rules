@@ -67,17 +67,6 @@ service cloud.firestore {
       // Only admins can manage geofence locations.
       allow write: if isAdmin();
     }
-    
-    match /notifications/{notificationId} {
-      // Users can read and update (mark as read) their own notifications.
-      allow read, update: if isOwner(resource.data.userId);
-      // Trusted server-side logic or faculty actions create notifications.
-      allow create: if request.auth != null;
-      // Users can only list their own notifications. This is critical for query security.
-      allow list: if request.auth != null && request.query.where.userId == request.auth.uid;
-      // Notifications are not deletable by clients.
-      allow delete: if false;
-    }
 
     match /leaveRequests/{requestId} {
       // Students can create their own leave requests.

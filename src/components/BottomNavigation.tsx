@@ -2,24 +2,27 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Calendar, QrCode, ScanLine, User as UserIcon, ListChecks, FileText } from 'lucide-react';
+import { Home, Users, Calendar, ScanLine, User as UserIcon, ListChecks, FileText } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 
 
 const studentLinks = [
+  { href: '/student/dashboard', icon: Home, label: 'Home' },
   { href: '/student/timetable', icon: Calendar, label: 'Timetable' },
   { href: '/student/attendance', icon: ScanLine, label: 'Scanner' },
-  { href: '/student/leave', icon: FileText, label: 'Leave' },
+  { href: '/student/profile', icon: UserIcon, label: 'Profile' },
 ];
 
 const facultyLinks = [
+  { href: '/faculty/dashboard', icon: Home, label: 'Home' },
   { href: '/faculty/timetable', icon: Calendar, label: 'Timetable' },
   { href: '/faculty/requests', icon: ListChecks, label: 'Requests' },
   { href: '/faculty/profile', icon: UserIcon, label: 'Profile' },
 ];
 
 const adminLinks = [
+  { href: '/admin/dashboard', icon: Home, label: 'Home' },
   { href: '/admin/users', icon: Users, label: 'Users' },
   { href: '/admin/timetable', icon: Calendar, label: 'Timetable' },
   { href: '/admin/profile', icon: UserIcon, label: 'Profile' },
@@ -35,18 +38,9 @@ export default function BottomNavigation() {
   }
 
   const roleLinks = {
-    student: [
-        { href: `/${user.role}/dashboard`, icon: Home, label: 'Home' },
-        ...studentLinks
-    ],
-    faculty: [
-        { href: `/${user.role}/dashboard`, icon: Home, label: 'Home' },
-        ...facultyLinks
-    ],
-    admin: [
-        { href: `/${user.role}/dashboard`, icon: Home, label: 'Home' },
-        ...adminLinks
-    ],
+    student: studentLinks,
+    faculty: facultyLinks,
+    admin: adminLinks,
   };
 
   const links = roleLinks[user.role] || [];
