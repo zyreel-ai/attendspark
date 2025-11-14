@@ -19,12 +19,20 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { User } from '@/app/admin/users/page';
+import { toast } from 'sonner';
+
+export interface NewUserPayload extends Partial<User> {
+  password?: string;
+  studentID?: string;
+  facultyID?: string;
+  adminID?: string;
+}
 
 interface UserFormDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   user: User | null;
-  onSave: (userData: Partial<User>, password?: string) => void;
+  onSave: (payload: NewUserPayload) => void;
 }
 
 export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormDialogProps) {
@@ -32,6 +40,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'student' | 'faculty' | 'admin' | ''>('');
+  const [roleSpecificId, setRoleSpecificId] = useState('');
 
   const isEditing = !!user;
 
@@ -40,21 +49,57 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
       setName(user.name);
       setEmail(user.email);
       setRole(user.role);
+      setRoleSpecificId(''); // Editing doesn't require changing IDs.
     } else if (isOpen && !user) {
       // Reset for new user
       setName('');
       setEmail('');
       setPassword('');
       setRole('');
+      setRoleSpecificId('');
     }
   }, [isOpen, user]);
 
+  const getRoleSpecificIdLabel = () => {
+    switch (role) {
+      case 'student': return 'Student ID';
+      case 'faculty': return 'Faculty ID';
+      case 'admin': return 'Admin ID';
+      default: return '';
+    }
+  }
+
   const handleSaveClick = () => {
-    onSave({
-        name,
-        email,
-        role: role as User['role'], // Assume role is valid
-    }, password);
+     if (!name || !role) {
+        toast.error("Name and role are required.");
+        return;
+    }
+    
+    const payload: NewUserPayload = {
+      name,
+      role: role as User['role'],
+    };
+
+    if (isEditing) {
+        payload.id = user.id;
+        payload.email = user.email;
+    } else {
+        if (!email || !password) {
+            toast.error("Email and password are required for new users.");
+            return;
+        }
+        if (!roleSpecificId) {
+            toast.error(`${getRoleSpecificIdLabel()} is required for new users.`);
+            return;
+        }
+        payload.email = email;
+        payload.password = password;
+        if (role === 'student') payload.studentID = roleSpecificId;
+        if (role === 'faculty') payload.facultyID = roleSpecificId;
+        if (role === 'admin') payload.adminID = roleSpecificId;
+    }
+    
+    onSave(payload);
   };
   
   const handleCancel = () => {
@@ -80,10 +125,12 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
             <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} className="col-span-3" disabled={isEditing} />
           </div>
            {!isEditing && (
-            <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="password" className="text-right">Password</Label>
-                <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} className="col-span-3" />
-            </div>
+            <>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="password" className="text-right">Password</Label>
+                    <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} className="col-span-3" />
+                </div>
+            </>
            )}
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="role" className="text-right">Role</Label>
@@ -98,6 +145,12 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
               </SelectContent>
             </Select>
           </div>
+           {!isEditing && role && (
+                <div className="grid grid-cols-4 items-center gap-4 animate-fadeIn">
+                    <Label htmlFor="roleId" className="text-right">{getRoleSpecificIdLabel()}</Label>
+                    <Input id="roleId" value={roleSpecificId} onChange={e => setRoleSpecificId(e.target.value)} className="col-span-3" placeholder={`Enter ${getRoleSpecificIdLabel()}`} />
+                </div>
+            )}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={handleCancel}>Cancel</Button>

@@ -5,9 +5,8 @@ import {
   useFirestore,
   useCollection,
   updateDocumentNonBlocking,
-  deleteDocumentNonBlocking,
 } from '@/firebase';
-import { collection, doc, query, writeBatch } from 'firebase/firestore';
+import { collection, doc, query, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '@/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
@@ -22,9 +21,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, PlusCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { UserTable } from '@/components/admin/UserTable';
-import { UserFormDialog } from '@/components/admin/UserFormDialog';
+import { UserFormDialog, type NewUserPayload } from '@/components/admin/UserFormDialog';
 import { toast } from 'sonner';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export interface User {
   id: string;
@@ -87,33 +85,61 @@ export default function UserManagementPage() {
     }
   };
 
-  const handleSaveUser = async (userData: Partial<User>, password?: string) => {
+  const handleSaveUser = async (payload: NewUserPayload) => {
     if (!firestore || !auth) return;
 
     if (editingUser) { // Update existing user
       const userDocRef = doc(firestore, 'users', editingUser.id);
-      updateDocumentNonBlocking(userDocRef, { name: userData.name, role: userData.role });
-      toast.success("User updated successfully.");
+      updateDocumentNonBlocking(userDocRef, { name: payload.name, role: payload.role });
+      
+      if(editingUser.role !== payload.role) {
+        toast.warning(`User role changed. You may need to manually create their new role profile and delete the old one from the ${editingUser.role}s collection.`);
+      } else {
+        toast.success("User updated successfully.");
+      }
+
     } else { // Create new user
-      if (!userData.email || !password || !userData.role || !userData.name) {
+      const { email, password, role, name } = payload;
+      if (!email || !password || !role || !name) {
         toast.error("Please fill all fields for new user.");
         return;
       }
       try {
-        // We are creating a new user, so we don't know the UID yet.
-        // We will create the auth user first, then use the returned UID.
-        const userCredential = await createUserWithEmailAndPassword(auth, userData.email, password);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const newUser = userCredential.user;
+        
+        const batch = writeBatch(firestore);
+
+        // 1. Create the main user document
         const userDocRef = doc(firestore, 'users', newUser.uid);
         const newUserData = {
-            id: newUser.uid, // CRITICAL: Use the UID from the newly created auth user
-            name: userData.name,
-            email: userData.email,
-            role: userData.role,
+            id: newUser.uid,
+            name: name,
+            email: email,
+            role: role,
         };
-        // Now create the user document in Firestore with the correct UID.
-        setDocumentNonBlocking(userDocRef, newUserData, { merge: false });
-        toast.success("New user created successfully.");
+        batch.set(userDocRef, newUserData);
+
+        // 2. Create the role-specific document
+        const roleCollectionPath = `${role}s`;
+        const roleDocRef = doc(firestore, roleCollectionPath, newUser.uid);
+        const roleData: any = {
+            uid: newUser.uid,
+            email: email,
+            fullName: name,
+            role: role,
+            isPhoneVerified: false, // Phone not verified via this flow
+            createdAt: serverTimestamp()
+        };
+        if (role === 'student' && payload.studentID) roleData.studentID = payload.studentID;
+        if (role === 'faculty' && payload.facultyID) roleData.facultyID = payload.facultyID;
+        if (role === 'admin' && payload.adminID) roleData.adminID = payload.adminID;
+        
+        batch.set(roleDocRef, roleData);
+        
+        await batch.commit();
+
+        toast.success("New user created and fully provisioned.");
       } catch (error: any) {
         console.error("Error creating user:", error);
         toast.error(error.message || "Failed to create user.");
