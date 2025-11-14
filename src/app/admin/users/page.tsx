@@ -7,7 +7,7 @@ import {
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking,
 } from '@/firebase';
-import { collection, doc, query } from 'firebase/firestore';
+import { collection, doc, query, writeBatch } from 'firebase/firestore';
 import { useAuth } from '@/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
@@ -58,15 +58,32 @@ export default function UserManagementPage() {
     setIsDialogOpen(true);
   };
 
-  const handleDeleteUser = (userId: string) => {
+  const handleDeleteUser = async (userToDelete: User) => {
     if (!firestore) return;
-    if(confirm('Are you sure you want to delete this user profile? This action cannot be undone and only removes the database record, not the authentication credential.')) {
-        const userDocRef = doc(firestore, 'users', userId);
-        // Note: This only deletes the Firestore record. The Firebase Auth user remains (orphaned).
-        // For a full user deletion, a backend Cloud Function is required to interact with the Admin SDK
-        // which can delete the user from Firebase Authentication.
-        deleteDocumentNonBlocking(userDocRef);
-        toast.success("User profile deleted.");
+    if(confirm(`Are you sure you want to delete all database records for ${userToDelete.name}? This will remove their user profile and their role-specific data (student, faculty, etc.). This action cannot be undone.`)) {
+        try {
+            const batch = writeBatch(firestore);
+
+            // 1. Delete the main user document
+            const userDocRef = doc(firestore, 'users', userToDelete.id);
+            batch.delete(userDocRef);
+
+            // 2. Delete the role-specific document
+            if (userToDelete.role) {
+                const roleCollectionPath = `${userToDelete.role}s`; // e.g., 'students', 'facultys', 'admins'
+                const roleDocRef = doc(firestore, roleCollectionPath, userToDelete.id);
+                batch.delete(roleDocRef);
+            }
+
+            await batch.commit();
+
+            toast.success(`All database records for ${userToDelete.name} have been deleted.`);
+            toast.warning('Note: The user authentication credential still exists. A backend function is required for full deletion.');
+            
+        } catch (error) {
+            console.error("Error deleting user documents:", error);
+            toast.error("Failed to delete user data. Please try again.");
+        }
     }
   };
 
