@@ -218,9 +218,6 @@ export default function LoginPage() {
                             </p>
                         ) : null}
                     </div>
-                     <Button variant="link" size="sm" onClick={() => setConfirmationResult(null)}>
-                        Use a different number
-                    </Button>
                 </div>
              )}
           </CardContent>
