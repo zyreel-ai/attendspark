@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
@@ -22,18 +22,21 @@ export default function MobileVerificationPage() {
     const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
     const [timer, setTimer] = useState(60);
     const [canResend, setCanResend] = useState(false);
+    
+    const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
 
-    const setupRecaptcha = () => {
-        if (!auth) return;
-        if (!(window as any).recaptchaVerifier) {
-            (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+    useEffect(() => {
+        if (auth && !recaptchaVerifierRef.current) {
+            recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
                 'size': 'invisible',
             });
         }
-    }
-    
-    useEffect(() => {
-        setupRecaptcha();
+        return () => {
+            if (recaptchaVerifierRef.current) {
+                recaptchaVerifierRef.current.clear();
+                recaptchaVerifierRef.current = null;
+            }
+        };
     }, [auth]);
     
     useEffect(() => {
@@ -51,7 +54,7 @@ export default function MobileVerificationPage() {
 
 
     const handleSendOtp = async (isResend = false) => {
-        if (!auth) {
+        if (!auth || !recaptchaVerifierRef.current) {
             toast.error("Authentication service not available.");
             return;
         }
@@ -63,9 +66,7 @@ export default function MobileVerificationPage() {
         setIsSendingOtp(true);
         setCanResend(false);
         try {
-            // Ensure verifier is set up before sending
-            setupRecaptcha();
-            const verifier = (window as any).recaptchaVerifier;
+            const verifier = recaptchaVerifierRef.current;
             const fullPhoneNumber = `+91${phoneNumber}`;
             const result = await signInWithPhoneNumber(auth, fullPhoneNumber, verifier);
             setConfirmationResult(result);
@@ -75,11 +76,6 @@ export default function MobileVerificationPage() {
             console.error("Error sending OTP:", error);
             toast.error(error.message || "Failed to send OTP. Please try again.");
             setCanResend(true); // Allow retry on error
-            
-            // Force re-render of verifier on next attempt
-            if ((window as any).recaptchaVerifier) {
-              (window as any).recaptchaVerifier.clear();
-            }
         } finally {
             setIsSendingOtp(false);
         }

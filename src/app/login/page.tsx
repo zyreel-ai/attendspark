@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/firebase';
 import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useUser } from '@/firebase';
@@ -53,22 +53,25 @@ export default function LoginPage() {
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [timer, setTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
+
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   
   const isLoading = isUserLoading || isSendingOtp || isVerifyingOtp;
 
-  const setupRecaptcha = () => {
-    if (!auth) return;
-    if (!(window as any).recaptchaVerifier) {
-        (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-            'size': 'invisible',
-        });
-    }
-  };
-
   useEffect(() => {
-    if (auth) {
-        setupRecaptcha();
+    if (auth && !recaptchaVerifierRef.current) {
+      recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'invisible',
+      });
     }
+
+    // Cleanup function to clear the verifier when the component unmounts
+    return () => {
+      if (recaptchaVerifierRef.current) {
+        recaptchaVerifierRef.current.clear();
+        recaptchaVerifierRef.current = null;
+      }
+    };
   }, [auth]);
 
   useEffect(() => {
@@ -97,7 +100,7 @@ export default function LoginPage() {
 
 
   const handleSendOtp = async (isResend = false) => {
-    if (!auth) {
+    if (!auth || !recaptchaVerifierRef.current) {
         toast.error("Authentication service not available.");
         return;
     }
@@ -109,8 +112,7 @@ export default function LoginPage() {
     setIsSendingOtp(true);
     setCanResend(false);
     try {
-        setupRecaptcha();
-        const verifier = (window as any).recaptchaVerifier;
+        const verifier = recaptchaVerifierRef.current;
         const fullPhoneNumber = `+91${phoneNumber}`;
         const result = await signInWithPhoneNumber(auth, fullPhoneNumber, verifier);
         setConfirmationResult(result);
@@ -120,9 +122,6 @@ export default function LoginPage() {
         console.error("Error sending OTP:", error);
         toast.error(error.message || "Failed to send OTP. Please try again.");
         setCanResend(true);
-        if ((window as any).recaptchaVerifier) {
-          (window as any).recaptchaVerifier.clear();
-        }
     } finally {
         setIsSendingOtp(false);
     }
