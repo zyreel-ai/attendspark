@@ -23,13 +23,17 @@ export default function MobileVerificationPage() {
     const [timer, setTimer] = useState(60);
     const [canResend, setCanResend] = useState(false);
 
-    useEffect(() => {
+    const setupRecaptcha = () => {
         if (!auth) return;
         if (!(window as any).recaptchaVerifier) {
             (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
                 'size': 'invisible',
             });
         }
+    }
+    
+    useEffect(() => {
+        setupRecaptcha();
     }, [auth]);
     
     useEffect(() => {
@@ -59,6 +63,8 @@ export default function MobileVerificationPage() {
         setIsSendingOtp(true);
         setCanResend(false);
         try {
+            // Ensure verifier is set up before sending
+            setupRecaptcha();
             const verifier = (window as any).recaptchaVerifier;
             const fullPhoneNumber = `+91${phoneNumber}`;
             const result = await signInWithPhoneNumber(auth, fullPhoneNumber, verifier);
@@ -69,14 +75,9 @@ export default function MobileVerificationPage() {
             console.error("Error sending OTP:", error);
             toast.error(error.message || "Failed to send OTP. Please try again.");
             setCanResend(true); // Allow retry on error
-            try {
-                // @ts-ignore
-                const widgetId = await (window as any).recaptchaVerifier.render();
-                 // @ts-ignore
-                grecaptcha.reset(widgetId);
-            } catch (resetError) {
-                console.error("Recaptcha reset failed", resetError)
-            }
+            
+            // Force re-render of verifier on next attempt
+            (window as any).recaptchaVerifier = undefined;
         } finally {
             setIsSendingOtp(false);
         }
