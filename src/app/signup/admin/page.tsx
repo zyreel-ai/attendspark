@@ -42,7 +42,7 @@ export default function MobileVerificationPage() {
             interval = setInterval(() => {
                 setTimer(prevTimer => prevTimer - 1);
             }, 1000);
-        } else if (timer === 0) {
+        } else if (timer === 0 && confirmationResult) {
             setCanResend(true);
             setTimer(60);
         }
@@ -69,7 +69,7 @@ export default function MobileVerificationPage() {
             const fullPhoneNumber = `+91${phoneNumber}`;
             const result = await signInWithPhoneNumber(auth, fullPhoneNumber, verifier);
             setConfirmationResult(result);
-            setTimer(60); // Reset timer
+            setTimer(60); // Reset timer and trigger countdown effect
             toast.success(isResend ? "OTP resent successfully!" : "OTP sent successfully!");
         } catch (error: any) {
             console.error("Error sending OTP:", error);
@@ -77,7 +77,9 @@ export default function MobileVerificationPage() {
             setCanResend(true); // Allow retry on error
             
             // Force re-render of verifier on next attempt
-            (window as any).recaptchaVerifier = undefined;
+            if ((window as any).recaptchaVerifier) {
+              (window as any).recaptchaVerifier.clear();
+            }
         } finally {
             setIsSendingOtp(false);
         }
@@ -168,7 +170,7 @@ export default function MobileVerificationPage() {
                             {isVerifyingOtp ? 'Verifying...' : 'Verify & Continue'}
                         </Button>
                         <div className="text-center text-sm">
-                             {canResend && timer === 60 ? (
+                             {canResend ? (
                                 <Button variant="link" onClick={() => handleSendOtp(true)} disabled={isSendingOtp}>
                                     Resend OTP
                                 </Button>
