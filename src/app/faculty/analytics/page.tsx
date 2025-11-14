@@ -1,5 +1,5 @@
 'use client';
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -46,6 +46,11 @@ export default function AnalyticsPage() {
     const router = useRouter();
     const firestore = useFirestore();
     const { user } = useUser();
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
 
     // Query for attendance records specifically for the logged-in faculty
     const attendanceQuery = useMemo(() => {
@@ -204,7 +209,7 @@ export default function AnalyticsPage() {
                             <CardTitle>Attendance Breakdown</CardTitle>
                         </CardHeader>
                         <CardContent>
-                             {isLoading ? <Skeleton className="h-48 w-full" /> : (
+                             {isLoading || !isClient ? <Skeleton className="h-48 w-full" /> : (
                                  <div className="h-48 w-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <PieChart>

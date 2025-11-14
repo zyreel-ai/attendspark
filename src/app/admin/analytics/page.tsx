@@ -1,5 +1,5 @@
 'use client';
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -46,6 +46,11 @@ interface Class {
 export default function AnalyticsPage() {
     const router = useRouter();
     const firestore = useFirestore();
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
 
     const attendanceQuery = useMemo(() => firestore ? collection(firestore, 'attendance') : null, [firestore]);
     const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
@@ -209,7 +214,7 @@ export default function AnalyticsPage() {
                             <CardTitle>Campus-Wide Attendance</CardTitle>
                         </CardHeader>
                         <CardContent>
-                             {isLoading ? <Skeleton className="h-48 w-full" /> : (
+                             {isLoading || !isClient ? <Skeleton className="h-48 w-full" /> : (
                                  <div className="h-48 w-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <PieChart>

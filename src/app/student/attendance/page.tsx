@@ -189,6 +189,12 @@ function CodeEntryTab() {
 function StatsTab() {
   const firestore = useFirestore();
   const { user } = useUser();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+      setIsClient(true);
+  }, []);
+
   const attendanceQuery = useMemo(() => {
     if (!user || !firestore) return null;
     return query(
@@ -219,7 +225,7 @@ function StatsTab() {
         <CardDescription>A summary of your attendance (excused absences are not included in rate).</CardDescription>
       </CardHeader>
       <CardContent className="text-center">
-         {isLoading ? (
+         {isLoading || !isClient ? (
             <div className="flex flex-col items-center">
                 <Skeleton className="h-48 w-48 rounded-full" />
                 <Skeleton className="h-10 w-32 mt-4" />

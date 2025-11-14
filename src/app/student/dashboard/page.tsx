@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
@@ -39,6 +39,11 @@ export default function StudentDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const attendanceQuery = useMemo(() => {
     if (!user || !firestore) return null;
@@ -106,7 +111,7 @@ export default function StudentDashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex justify-center">
-              {isAttendanceLoading ? (
+              {isAttendanceLoading || !isClient ? (
                   <div className="flex flex-col items-center gap-4">
                       <Skeleton className="h-48 w-48 rounded-full" />
                       <Skeleton className="h-8 w-40" />
