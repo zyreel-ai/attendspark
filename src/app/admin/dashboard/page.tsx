@@ -47,6 +47,7 @@ export default function AdminDashboard() {
       router.push('/onboarding/resume');
       return;
     }
+    // Only check for role after we are sure the user object is loaded and complete
     if (user.role && user.role !== 'admin') {
       router.push(`/${user.role}/dashboard`);
     }

@@ -76,6 +76,7 @@ export default function StudentDashboard() {
         router.push('/onboarding/resume');
         return;
     }
+    // Only check for role after we are sure the user object is loaded and complete
     if (user.role && user.role !== 'student') {
       router.push(`/${user.role}/dashboard`);
     }
