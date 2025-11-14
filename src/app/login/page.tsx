@@ -156,7 +156,7 @@ export default function LoginPage() {
   
   return (
      <main className="flex min-h-screen w-full flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm animate-slideUpAndFade">
+        <Card className="w-full max-w-sm animate-fadeIn shadow-lg">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-bold pt-2">AttendSpark</CardTitle>
             <CardDescription>
@@ -165,7 +165,7 @@ export default function LoginPage() {
           </CardHeader>
           <CardContent className="grid gap-4">
              {!confirmationResult ? (
-                <div className="space-y-4">
+                <div className="space-y-4 animate-fadeIn">
                      <div className="space-y-2">
                         <Label htmlFor="phone">Phone Number</Label>
                         <div className="flex items-center gap-2">

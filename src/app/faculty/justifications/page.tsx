@@ -28,6 +28,11 @@ interface Justification {
     };
 }
 
+interface User {
+    id: string;
+    name: string;
+}
+
 function PageLoadingSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
@@ -60,6 +65,15 @@ export default function FacultyJustificationsPage() {
         );
     }, [user, firestore]);
     const { data: justifications, isLoading } = useCollection<Justification>(justificationsQuery);
+    
+    const { data: users, isLoading: areUsersLoading } = useCollection<User>(
+        useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore])
+    );
+
+    const studentNameMap = useMemo(() => {
+        if (!users) return new Map();
+        return new Map(users.map(u => [u.id, u.name]));
+    }, [users]);
 
     const handleReview = async (justification: Justification, newStatus: 'approved' | 'rejected') => {
         if (!firestore) return;
@@ -92,7 +106,7 @@ export default function FacultyJustificationsPage() {
     };
 
 
-    if (isLoading || !user) {
+    if (isLoading || areUsersLoading || !user) {
         return <PageLoadingSkeleton />;
     }
 
@@ -100,7 +114,7 @@ export default function FacultyJustificationsPage() {
         <div className="flex min-h-screen w-full flex-col">
             <Header />
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
-                 <Card>
+                 <Card className="shadow-md">
                     <CardHeader>
                         <CardTitle>Absence Justification Requests</CardTitle>
                         <CardDescription>Review and respond to student requests to excuse an absence.</CardDescription>
@@ -112,7 +126,7 @@ export default function FacultyJustificationsPage() {
                                     <div className="flex-grow">
                                         <p className="font-semibold">{just.classSession.subject}</p>
                                         <p className="text-sm text-muted-foreground">
-                                            Student: [Student Name] - Submitted on {new Date(just.submittedAt.seconds * 1000).toLocaleDateString()}
+                                            Student: {studentNameMap.get(just.studentId) || 'Loading...'} - Submitted on {new Date(just.submittedAt.seconds * 1000).toLocaleDateString()}
                                         </p>
                                          <p className="text-sm mt-2 p-2 bg-muted rounded-md italic">
                                             &ldquo;{just.reason}&rdquo;
