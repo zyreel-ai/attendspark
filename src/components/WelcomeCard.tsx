@@ -90,12 +90,12 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
             <CardContent>
                 <div className="flex flex-col items-end gap-2">
                      {dailyQuote && (
-                        <blockquote className="w-full text-right text-3xl font-bold tracking-tight text-foreground animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
+                        <blockquote className="w-full text-right text-lg italic text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                             &ldquo;{dailyQuote}&rdquo;
                         </blockquote>
                     )}
                      {currentTime ? (
-                        <p className="text-sm italic text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '200ms'}}>{formatTime(currentTime)}</p>
+                        <p className="text-sm text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '200ms'}}>{formatTime(currentTime)}</p>
                     ) : (
                         <Skeleton className="h-6 w-24" />
                     )}
