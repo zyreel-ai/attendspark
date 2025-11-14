@@ -72,27 +72,52 @@ export default function AnalyticsPage() {
     }, [attendanceRecords]);
 
     const statsByClass = useMemo(() => {
-        if (!attendanceRecords || !classes) return [];
-        return classes.map(c => {
-            const recordsForClass = attendanceRecords.filter(r => r.classSession?.classId === c.id);
-            const present = recordsForClass.filter(r => r.status === 'present').length;
-            const considered = recordsForClass.filter(r => r.status === 'present' || r.status === 'absent');
-            const percentage = considered.length > 0 ? Math.round((present / considered.length) * 100) : 0;
-            return { ...c, present, total: considered.length, percentage };
+        if (!attendanceRecords) return [];
+        const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string; facultyName: string }> = {};
+
+        attendanceRecords.forEach(record => {
+            if (!record.classSession || (record.status !== 'present' && record.status !== 'absent')) return;
+
+            const { classId, subject, courseCode, facultyName } = record.classSession;
+            if (!classStats[classId]) {
+                classStats[classId] = { present: 0, total: 0, subject, courseCode, facultyName };
+            }
+            classStats[classId].total++;
+            if (record.status === 'present') {
+                classStats[classId].present++;
+            }
         });
-    }, [attendanceRecords, classes]);
+
+        return Object.entries(classStats).map(([id, stats]) => ({
+            id,
+            ...stats,
+            percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
+        }));
+    }, [attendanceRecords]);
     
     const statsByFaculty = useMemo(() => {
-        if (!attendanceRecords || !users) return [];
-        const faculty = users.filter(u => u.role === 'faculty');
-        return faculty.map(f => {
-            const recordsForFaculty = attendanceRecords.filter(r => r.classSession && r.classSession.facultyId === f.id);
-            const present = recordsForFaculty.filter(r => r.status === 'present').length;
-            const considered = recordsForFaculty.filter(r => r.status === 'present' || r.status === 'absent');
-            const percentage = considered.length > 0 ? Math.round((present / considered.length) * 100) : 0;
-            return { ...f, present, total: considered.length, percentage };
+        if (!attendanceRecords) return [];
+        const facultyStats: Record<string, { present: number; total: number; name: string }> = {};
+
+        attendanceRecords.forEach(record => {
+            if (!record.classSession || (record.status !== 'present' && record.status !== 'absent')) return;
+            const { facultyId, facultyName } = record.classSession;
+            if (!facultyStats[facultyId]) {
+                facultyStats[facultyId] = { present: 0, total: 0, name: facultyName };
+            }
+
+            facultyStats[facultyId].total++;
+            if (record.status === 'present') {
+                facultyStats[facultyId].present++;
+            }
         });
-    }, [attendanceRecords, users]);
+
+        return Object.entries(facultyStats).map(([id, stats]) => ({
+            id,
+            ...stats,
+            percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
+        }));
+    }, [attendanceRecords]);
 
     const statsByStudent = useMemo(() => {
         if (!attendanceRecords || !users) return [];
