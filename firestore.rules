@@ -18,6 +18,10 @@ service cloud.firestore {
     function isFaculty() {
       return getUserRole(request.auth.uid) == 'faculty';
     }
+    
+    function isStudent() {
+      return getUserRole(request.auth.uid) == 'student';
+    }
 
     match /users/{userId} {
       // Any authenticated user can read profiles. Only owner/admin can update.
@@ -71,6 +75,21 @@ service cloud.firestore {
          request.query.keys.hasAny(['uniqueCode']));
       // Only the faculty who created it or an admin can modify/delete it.
       allow update, delete: if isOwner(resource.data.facultyId) || isAdmin();
+    }
+    
+    match /justifications/{justificationId} {
+      // A student can create a justification for their own absence.
+      allow create: if isStudent() && request.resource.data.studentId == request.auth.uid;
+      // Student can see their own submissions. Faculty can see submissions for their classes. Admin can see all.
+      allow read: if (isStudent() && resource.data.studentId == request.auth.uid) || 
+                   (isFaculty() && resource.data.facultyId == request.auth.uid) ||
+                   isAdmin();
+      // Faculty can review justifications for their classes. Admin can review any.
+      allow update: if (isFaculty() && resource.data.facultyId == request.auth.uid) || isAdmin();
+      // Only admin can delete.
+      allow delete: if isAdmin();
+      // Allow faculty to list justifications assigned to them.
+      allow list: if isFaculty() || isAdmin();
     }
   }
 }

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Calendar, ScanLine, User as UserIcon, BarChart3, Users, History } from 'lucide-react';
+import { Home, Calendar, ScanLine, User as UserIcon, BarChart3, Users, History, FileBadge } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 
@@ -11,12 +11,14 @@ const studentLinks = [
   { href: '/student/dashboard', icon: Home, label: 'Home' },
   { href: '/student/timetable', icon: Calendar, label: 'Timetable' },
   { href: '/student/attendance', icon: ScanLine, label: 'Attendance' },
+  { href: '/student/history', icon: History, label: 'History' },
   { href: '/student/profile', icon: UserIcon, label: 'Profile' },
 ];
 
 const facultyLinks = [
   { href: '/faculty/dashboard', icon: Home, label: 'Home' },
   { href: '/faculty/timetable', icon: Calendar, label: 'Timetable' },
+  { href: '/faculty/justifications', icon: FileBadge, label: 'Requests' },
   { href: '/faculty/analytics', icon: BarChart3, label: 'Analytics' },
   { href: '/faculty/profile', icon: UserIcon, label: 'Profile' },
 ];
@@ -51,7 +53,7 @@ export default function BottomNavigation() {
       const isAttendancePath = pathname.startsWith('/student/attendance');
       return (
          <nav className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background/80 backdrop-blur-md border-t">
-          <div className="grid h-full max-w-lg grid-cols-4 mx-auto font-medium">
+          <div className="grid h-full max-w-lg grid-cols-5 mx-auto font-medium">
             {studentLinks.map(({ href, icon: Icon, label }) => {
                 const isActive = (href === '/student/attendance' && isAttendancePath) || pathname === href;
                  return (

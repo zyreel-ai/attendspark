@@ -151,10 +151,30 @@
         "sessionId": { "type": "string" },
         "classSession": { "$ref": "#/entities/ClassSession" },
         "markedAt": { "type": "object", "properties": { "seconds": { "type": "number" }, "nanoseconds": { "type": "number" } } },
-        "status": { "type": "string", "enum": ["present", "absent"] },
-        "markedBy": { "type": "string", "description": "UID of user who marked attendance (for manual override)"}
+        "status": { "type": "string", "enum": ["present", "absent", "excused"] },
+        "markedBy": { "type": "string", "description": "UID of user who marked attendance (for manual override)"},
+        "justificationId": { "type": "string", "description": "ID of the linked absence justification, if any."}
       },
       "required": ["studentId", "sessionId", "markedAt", "status"]
+    },
+     "AbsenceJustification": {
+      "title": "Absence Justification",
+      "type": "object",
+      "description": "Represents a student's submission to justify an absence.",
+      "properties": {
+        "justificationId": { "type": "string" },
+        "attendanceRecordId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "facultyId": { "type": "string" },
+        "classSession": { "$ref": "#/entities/ClassSession" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "reviewedBy": { "type": "string" },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "facultyComments": { "type": "string" }
+      },
+      "required": ["justificationId", "attendanceRecordId", "studentId", "facultyId", "classSession", "reason", "status", "submittedAt"]
     }
   },
   "auth": {
@@ -192,6 +212,10 @@
     "/classSessions/{sessionId}": {
         "schema": { "$ref": "#/entities/ClassSession"},
         "description": "Stores details for each attendance session."
+    },
+    "/justifications/{justificationId}": {
+        "schema": { "$ref": "#/entities/AbsenceJustification"},
+        "description": "Stores student submissions for absence justifications."
     }
   }
 }
