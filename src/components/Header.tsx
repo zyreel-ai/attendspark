@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { User as UserIcon } from 'lucide-react';
 
 export default function Header() {
   const auth = useAuth();
@@ -22,6 +23,11 @@ export default function Header() {
   const getDashboardUrl = () => {
       if (!user || !user.role) return '/';
       return `/${user.role}/dashboard`;
+  }
+  
+  const getProfileUrl = () => {
+      if (!user || !user.role) return '/';
+      return `/${user.role}/profile`;
   }
   
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup') || pathname.startsWith('/forgot-password');
@@ -43,7 +49,12 @@ export default function Header() {
       {user && (
         <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
             <div className="ml-auto flex items-center">
-                <Button onClick={handleLogout} variant="outline">Logout</Button>
+                <Link href={getProfileUrl()} passHref>
+                    <Button variant="outline">
+                        <UserIcon className="h-4 w-4 mr-2" />
+                        My Profile
+                    </Button>
+                </Link>
             </div>
         </div>
       )}

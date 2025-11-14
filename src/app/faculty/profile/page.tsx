@@ -34,7 +34,7 @@ function ProfileSkeleton() {
         <div className="flex min-h-screen w-full flex-col">
             <Header />
             <main className="flex-1 p-4 md:p-8">
-                <Card className="w-full max-w-lg mx-auto">
+                <Card className="w-full max-w-lg mx-auto shadow-md">
                      <CardHeader>
                         <Skeleton className="h-8 w-32" />
                          <Skeleton className="h-4 w-48" />
@@ -87,6 +87,13 @@ export default function FacultyProfilePage() {
         }
     }, [user, isUserLoading, router]);
 
+    const handleLogout = async () => {
+        if (auth) {
+            await auth.signOut();
+            router.push('/login');
+        }
+    };
+
      const handleSave = async () => {
         if (!user || !firestore || !auth.currentUser) return;
         setIsSaving(true);
@@ -119,7 +126,7 @@ export default function FacultyProfilePage() {
         <div className="flex min-h-screen w-full flex-col">
             <Header />
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
-                 <Card className="w-full max-w-lg mx-auto">
+                 <Card className="w-full max-w-lg mx-auto shadow-md">
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
                             <CardTitle>My Profile</CardTitle>
@@ -175,12 +182,16 @@ export default function FacultyProfilePage() {
                             </div>
                         )}
                     </CardContent>
-                    {isEditing && (
+                    {isEditing ? (
                         <CardFooter className="flex justify-end gap-2">
                             <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>Cancel</Button>
                             <Button onClick={handleSave} disabled={isSaving}>
                                 {isSaving ? 'Saving...' : 'Save'}
                             </Button>
+                        </CardFooter>
+                    ) : (
+                         <CardFooter className="flex justify-end">
+                            <Button variant="destructive" onClick={handleLogout}>Logout</Button>
                         </CardFooter>
                     )}
                 </Card>
