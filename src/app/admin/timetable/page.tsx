@@ -4,10 +4,7 @@ import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Header from '@/components/Header';
 import { Trash2, PlusCircle, ArrowLeft, Edit } from 'lucide-react';
@@ -69,7 +66,7 @@ export default function TimetablePage() {
         if (!firestore) return;
         if(confirm('Are you sure you want to delete this class? This will hide it from all timetables.')) {
             updateDocumentNonBlocking(doc(firestore, 'classes', classId), { archived: true });
-            toast.success(`Class "${className}" has been deleted.`);
+            toast.success(`Class "${className}" has been archived.`);
         }
     };
 
@@ -96,6 +93,7 @@ export default function TimetablePage() {
             toast.success(`Class "${classData.subject}" has been added.`);
         }
         setIsDialogOpen(false);
+        setEditingClass(null);
     };
 
 
@@ -120,6 +118,7 @@ export default function TimetablePage() {
                         <CardDescription>View, create, edit, and manage all scheduled classes.</CardDescription>
                     </CardHeader>
                     <CardContent className="pt-2">
+                        <div className="border rounded-md overflow-x-auto">
                         <Table>
                             <TableHeader>
                                 <TableRow>
@@ -150,11 +149,11 @@ export default function TimetablePage() {
                                             <TableCell className="hidden sm:table-cell">{c.facultyName}</TableCell>
                                             <TableCell className="hidden md:table-cell">{c.dayOfWeek}, {c.startTime} - {c.endTime}</TableCell>
                                             <TableCell className="text-right">
-                                                <Button variant="ghost" size="icon" onClick={() => handleEditClass(c)}>
+                                                <Button variant="ghost" size="icon" onClick={() => handleEditClass(c)} title="Edit Class">
                                                     <Edit className="h-4 w-4" />
                                                 </Button>
-                                                <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id, c.subject)}>
-                                                    <Trash2 className="h-4 w-4 text-red-500" />
+                                                <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id, c.subject)} title="Delete Class">
+                                                    <Trash2 className="h-4 w-4 text-destructive" />
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
@@ -162,12 +161,18 @@ export default function TimetablePage() {
                                 )}
                             </TableBody>
                         </Table>
+                        </div>
                     </CardContent>
                 </Card>
             </main>
              <ClassFormDialog
                 isOpen={isDialogOpen}
-                onOpenChange={setIsDialogOpen}
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) {
+                        setEditingClass(null);
+                    }
+                    setIsDialogOpen(isOpen);
+                }}
                 classData={editingClass}
                 faculty={faculty || []}
                 onSave={handleSaveClass}

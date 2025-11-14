@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/select';
 import type { Class } from '@/app/admin/timetable/page';
 import { daysOfWeek } from '@/app/admin/timetable/page';
+import { toast } from 'sonner';
 
 interface User {
     id: string;
@@ -74,8 +75,7 @@ export function ClassFormDialog({
   const handleSaveClick = () => {
     // Basic validation
     if (!subject || !courseCode || !facultyId || !dayOfWeek || !startTime || !endTime) {
-        // You might want to use a toast notification here
-        alert("Please fill out all fields.");
+        toast.error("Please fill out all fields.");
         return;
     }
     onSave({
