@@ -78,18 +78,8 @@ service cloud.firestore {
     }
     
     match /justifications/{justificationId} {
-      // A student can create a justification for their own absence.
-      allow create: if isStudent() && request.resource.data.studentId == request.auth.uid;
-      // Student can see their own submissions. Faculty can see submissions for their classes. Admin can see all.
-      allow read: if (isStudent() && resource.data.studentId == request.auth.uid) || 
-                   (isFaculty() && resource.data.facultyId == request.auth.uid) ||
-                   isAdmin();
-      // Faculty can review justifications for their classes. Admin can review any.
-      allow update: if (isFaculty() && resource.data.facultyId == request.auth.uid) || isAdmin();
-      // Only admin can delete.
-      allow delete: if isAdmin();
-      // Allow faculty to list justifications assigned to them.
-      allow list: if isFaculty() || isAdmin();
+      // This collection is no longer in use, but we keep the rules locked down just in case.
+      allow read, write: if false;
     }
   }
 }
