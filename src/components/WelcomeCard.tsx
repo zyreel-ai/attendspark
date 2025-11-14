@@ -30,14 +30,16 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
     const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
     useEffect(() => {
+        // This code now runs only on the client, after the component has mounted.
         setCurrentTime(new Date());
         const timer = setInterval(() => setCurrentTime(new Date()), 1000);
         return () => clearInterval(timer);
-    }, []);
+    }, []); // Empty dependency array ensures this runs once on mount.
 
     const dailyQuote = useMemo(() => {
         if (!userRole || !currentTime) return "";
         
+        // The logic is safe here because it depends on currentTime, which is only set on the client.
         const now = new Date();
         const startOfYear = new Date(now.getFullYear(), 0, 0);
         const diff = now.getTime() - startOfYear.getTime();
@@ -88,9 +90,9 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
                 </div>
             </CardHeader>
             <CardContent>
-                <div className="flex flex-col items-end gap-2">
+                <div className="flex flex-col items-end gap-2 text-right">
                      {dailyQuote && (
-                        <blockquote className="w-full text-right text-base italic text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
+                        <blockquote className="w-full text-base italic text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                             &ldquo;{dailyQuote}&rdquo;
                         </blockquote>
                     )}
