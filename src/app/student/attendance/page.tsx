@@ -186,69 +186,6 @@ function CodeEntryTab() {
   )
 }
 
-function LogTab() {
-  const firestore = useFirestore();
-  const { user } = useUser();
-  const attendanceQuery = useMemo(() => {
-    if (!user || !firestore) return null;
-    return query(
-        collection(firestore, 'attendance'),
-        where('studentId', '==', user.uid),
-        orderBy('markedAt', 'desc')
-    );
-  }, [user, firestore]);
-
-  const { data: logs, isLoading } = useCollection(attendanceQuery);
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Attendance Log</CardTitle>
-        <CardDescription>Your past attendance records.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {isLoading && (
-            <div className="space-y-4">
-                <Skeleton className="h-16 w-full" />
-                <Skeleton className="h-16 w-full" />
-                <Skeleton className="h-16 w-full" />
-            </div>
-        )}
-        <div className="space-y-4 max-h-[50vh] overflow-y-auto">
-          {logs && logs.length > 0 ? (
-            logs.map((log) => (
-              <div
-                key={log.id}
-                className="flex justify-between items-center p-3 border rounded-md"
-              >
-                <div>
-                  <p className="font-semibold">{log.classSession?.subject || 'Class'} ({log.classSession?.courseCode || 'N/A'})</p>
-                  <p className="text-sm text-muted-foreground">
-                    {log.markedAt ? new Date(log.markedAt?.toDate()).toLocaleString() : 'Date unavailable'}
-                  </p>
-                </div>
-                <span
-                  className={`font-bold text-sm px-3 py-1 rounded-full ${
-                    log.status === 'present'
-                      ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
-                      : log.status === 'excused' 
-                      ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
-                      : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                  }`}
-                >
-                  {log.status.toUpperCase()}
-                </span>
-              </div>
-            ))
-          ) : (
-            !isLoading && <p className="text-muted-foreground text-center pt-8">No attendance records found.</p>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 function StatsTab() {
   const firestore = useFirestore();
   const { user } = useUser();
@@ -328,10 +265,9 @@ function AttendancePageContent() {
   
   return (
      <Tabs defaultValue={tab} className="w-full max-w-md mx-auto">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="scanner">Scanner</TabsTrigger>
             <TabsTrigger value="code">Code Entry</TabsTrigger>
-            <TabsTrigger value="log">Log</TabsTrigger>
             <TabsTrigger value="stats">Stats</TabsTrigger>
           </TabsList>
           <TabsContent value="scanner" className="mt-4 animate-slideUpAndFade">
@@ -339,9 +275,6 @@ function AttendancePageContent() {
           </TabsContent>
            <TabsContent value="code" className="mt-4 animate-slideUpAndFade">
             <CodeEntryTab />
-          </TabsContent>
-          <TabsContent value="log" className="mt-4 animate-slideUpAndFade">
-            <LogTab />
           </TabsContent>
           <TabsContent value="stats" className="mt-4 animate-slideUpAndFade">
             <StatsTab />
