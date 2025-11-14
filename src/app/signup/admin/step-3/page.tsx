@@ -46,10 +46,7 @@ export default function PersonalDetailsPage() {
             description="Provide your basic details for verification."
             step={3}
             totalSteps={4}
-            onBack={() => {
-                updateFormData({ fullName: undefined, email: undefined });
-                router.push('/signup/admin/step-2');
-            }}
+            onBack={() => router.push('/signup/admin/step-2')}
         >
             <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -54,6 +54,11 @@ export default function FacultyDashboard() {
     return <DashboardSkeleton />;
   }
 
+  // Final check to ensure only the correct role sees the page
+  if (user.role !== 'faculty') {
+    return <DashboardSkeleton />;
+  }
+
   return (
     <div className="flex min-h-screen w-full flex-col">
        <Header />

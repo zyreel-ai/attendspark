@@ -86,6 +86,11 @@ export default function StudentDashboard() {
     return <DashboardSkeleton />;
   }
 
+  // Final check to ensure only the correct role sees the page
+  if (user.role !== 'student') {
+      return <DashboardSkeleton />;
+  }
+
   return (
     <div className="flex min-h-screen w-full flex-col">
       <Header />

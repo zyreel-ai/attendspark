@@ -24,21 +24,23 @@ export default function Header() {
       return `/${user.role}/dashboard`;
   }
   
-  const isAuthPage = pathname === '/login' || pathname === '/signup';
+  const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup') || pathname.startsWith('/forgot-password');
   const isLandingPage = pathname === '/';
+
+  // Don't render the header on auth pages or the landing page
+  if (isAuthPage || isLandingPage) {
+      return null;
+  }
 
   return (
     <header className={cn(
-        "sticky top-0 z-50 flex h-16 items-center gap-4 backdrop-blur-md px-4 md:px-6",
-        isAuthPage ? "" : "border-b bg-background/80"
+        "sticky top-0 z-50 flex h-16 items-center gap-4 backdrop-blur-md px-4 md:px-6 border-b bg-background/80"
     )}>
-      {!isLandingPage && !isAuthPage && (
        <Link href={getDashboardUrl()} className="flex items-center gap-2 text-lg font-semibold md:text-base">
           AttendSpark
         </Link>
-      )}
       
-      {!isLandingPage && !isAuthPage && user && (
+      {user && (
         <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
             <div className="ml-auto flex items-center">
                 <Button onClick={handleLogout} variant="outline">Logout</Button>
