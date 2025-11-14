@@ -11,13 +11,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useUser } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Eye, EyeOff } from 'lucide-react';
 
 function AuthSkeleton() {
     return (
@@ -32,10 +31,6 @@ function AuthSkeleton() {
                         <Skeleton className="h-4 w-12" />
                         <Skeleton className="h-10 w-full" />
                     </div>
-                    <div className="grid gap-2">
-                        <Skeleton className="h-4 w-16" />
-                        <Skeleton className="h-10 w-full" />
-                    </div>
                     <Skeleton className="h-10 w-full" />
                 </CardContent>
                 <div className="mb-4 text-center text-sm">
@@ -46,21 +41,38 @@ function AuthSkeleton() {
     )
 }
 
-
 export default function LoginPage() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [otp, setOtp] = useState('');
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [timer, setTimer] = useState(60);
+  const [canResend, setCanResend] = useState(false);
   
-  const isLoading = isUserLoading || isProcessing;
+  const isLoading = isUserLoading || isSendingOtp || isVerifyingOtp;
+
+  const setupRecaptcha = () => {
+    if (!auth) return;
+    if (!(window as any).recaptchaVerifier) {
+        (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+            'size': 'invisible',
+        });
+    }
+  };
 
   useEffect(() => {
-    if (isUserLoading) return; // Wait for auth state to be confirmed
+    if (auth) {
+        setupRecaptcha();
+    }
+  }, [auth]);
+
+  useEffect(() => {
+    if (isUserLoading) return;
 
     if (user) {
       if (user.status === 'incomplete') {
@@ -68,31 +80,75 @@ export default function LoginPage() {
       } else if (user.role) {
         router.push(`/${user.role}/dashboard`);
       }
-      // If user has no role or status yet, the provider is still working.
-      // The skeleton will show.
     }
   }, [user, isUserLoading, router]);
 
-  const handleSignIn = () => {
-    if (!email || !password) {
-        toast.error("Please enter both email and password.");
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (confirmationResult && timer > 0) {
+        interval = setInterval(() => {
+            setTimer(prevTimer => prevTimer - 1);
+        }, 1000);
+    } else if (timer === 0 && confirmationResult) {
+        setCanResend(true);
+    }
+    return () => clearInterval(interval);
+  }, [confirmationResult, timer]);
+
+
+  const handleSendOtp = async (isResend = false) => {
+    if (!auth) {
+        toast.error("Authentication service not available.");
         return;
     }
-    if (!auth) return;
-    setIsProcessing(true);
-    signInWithEmailAndPassword(auth, email, password)
-      .then(() => {
-        // The useUser hook and useEffect above will handle the redirect.
-        // We keep isProcessing true to allow auth state to propagate.
-      })
-      .catch((error) => {
-        setIsProcessing(false);
-        if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
-          toast.error("Invalid email or password. Please try again.");
-        } else {
-          toast.error(error.message || "An unknown error occurred.");
+    if (phoneNumber.length < 10) {
+        toast.error("Please enter a valid 10-digit phone number.");
+        return;
+    }
+
+    setIsSendingOtp(true);
+    setCanResend(false);
+    try {
+        setupRecaptcha();
+        const verifier = (window as any).recaptchaVerifier;
+        const fullPhoneNumber = `+91${phoneNumber}`;
+        const result = await signInWithPhoneNumber(auth, fullPhoneNumber, verifier);
+        setConfirmationResult(result);
+        setTimer(60); 
+        toast.success(isResend ? "OTP resent successfully!" : "OTP sent successfully!");
+    } catch (error: any) {
+        console.error("Error sending OTP:", error);
+        toast.error(error.message || "Failed to send OTP. Please try again.");
+        setCanResend(true);
+        if ((window as any).recaptchaVerifier) {
+          (window as any).recaptchaVerifier.clear();
         }
-      });
+    } finally {
+        setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtpAndSignIn = async () => {
+    if (!confirmationResult) {
+        toast.error("Please send an OTP first.");
+        return;
+    }
+    if (otp.length !== 6) {
+        toast.error("Please enter a valid 6-digit OTP.");
+        return;
+    }
+
+    setIsVerifyingOtp(true);
+    try {
+        await confirmationResult.confirm(otp);
+        // On successful confirmation, onAuthStateChanged will trigger the redirect via the useEffect hook.
+        toast.success("Signed in successfully!");
+        // Let the useEffect handle the redirect
+    } catch (error: any) {
+        console.error("Error verifying OTP:", error);
+        toast.error(error.message || "Invalid OTP. Please try again.");
+        setIsVerifyingOtp(false);
+    }
   };
   
   if (isUserLoading || user) {
@@ -105,61 +161,68 @@ export default function LoginPage() {
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-bold pt-2">AttendSpark</CardTitle>
             <CardDescription>
-              Sign in to access your dashboard.
+              {confirmationResult ? "Enter the OTP sent to your phone." : "Sign in with your phone number."}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="m@example.com"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={isLoading}
-                onKeyDown={(e) => e.key === 'Enter' && handleSignIn()}
-              />
-            </div>
-            <div className="grid gap-2">
-                <div className="flex items-center">
-                    <Label htmlFor="password">Password</Label>
-                    <Link
-                        href="/forgot-password"
-                        className="ml-auto inline-block text-sm underline"
-                    >
-                        Forgot your password?
-                    </Link>
+             {!confirmationResult ? (
+                <div className="space-y-4">
+                     <div className="space-y-2">
+                        <Label htmlFor="phone">Phone Number</Label>
+                        <div className="flex items-center gap-2">
+                             <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-sm h-10">
+                                +91
+                            </span>
+                            <Input
+                                id="phone"
+                                type="tel"
+                                placeholder="98765 43210"
+                                value={phoneNumber}
+                                onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                                disabled={isLoading}
+                                className="rounded-l-none"
+                                onKeyDown={(e) => e.key === 'Enter' && handleSendOtp()}
+                            />
+                        </div>
+                    </div>
+                    <Button onClick={() => handleSendOtp()} disabled={isLoading} className="w-full">
+                        {isSendingOtp ? 'Sending OTP...' : 'Send OTP'}
+                    </Button>
                 </div>
-                 <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={isLoading}
-                    className="pr-10"
-                    onKeyDown={(e) => e.key === 'Enter' && handleSignIn()}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground transition-opacity"
-                    disabled={isLoading}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      <Eye className="h-5 w-5" />
-                    )}
-                  </button>
+             ) : (
+                <div className="space-y-4 animate-fadeIn">
+                    <div className="space-y-2">
+                        <Label htmlFor="otp">Enter OTP</Label>
+                        <Input
+                            id="otp"
+                            type="text"
+                            placeholder="_ _ _ _ _ _"
+                            value={otp}
+                            onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            disabled={isLoading}
+                            className="text-center tracking-[0.5em]"
+                            onKeyDown={(e) => e.key === 'Enter' && handleVerifyOtpAndSignIn()}
+                        />
+                    </div>
+                    <Button onClick={handleVerifyOtpAndSignIn} disabled={isLoading} className="w-full">
+                        {isVerifyingOtp ? 'Signing In...' : 'Sign In'}
+                    </Button>
+                    <div className="text-center text-sm">
+                         {canResend ? (
+                            <Button variant="link" onClick={() => handleSendOtp(true)} disabled={isLoading}>
+                                Resend OTP
+                            </Button>
+                        ) : timer > 0 ? (
+                            <p className="text-muted-foreground">
+                                Resend OTP in {timer}s
+                            </p>
+                        ) : null}
+                    </div>
+                     <Button variant="link" size="sm" onClick={() => setConfirmationResult(null)}>
+                        Use a different number
+                    </Button>
                 </div>
-            </div>
-            <Button className="w-full" onClick={handleSignIn} disabled={isLoading}>
-              {isLoading ? "Signing In..." : "Continue"}
-            </Button>
+             )}
           </CardContent>
           <div className="mb-4 text-center text-sm">
             Don&apos;t have an account?{' '}
