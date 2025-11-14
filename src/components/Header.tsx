@@ -42,22 +42,9 @@ export default function Header() {
     <header className={cn(
         "sticky top-0 z-50 flex h-16 items-center gap-4 backdrop-blur-md px-4 md:px-6 border-b bg-background/80"
     )}>
-       <Link href={getDashboardUrl()} className="flex items-center gap-2 text-lg font-semibold md:text-base">
+       <Link href={getDashboardUrl()} className="flex items-center gap-2 text-lg font-semibold md:text-base mr-auto">
           AttendSpark
         </Link>
-      
-      {user && (
-        <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
-            <div className="ml-auto flex items-center">
-                <Link href={getProfileUrl()} passHref>
-                    <Button variant="outline">
-                        <UserIcon className="h-4 w-4 mr-2" />
-                        My Profile
-                    </Button>
-                </Link>
-            </div>
-        </div>
-      )}
     </header>
   );
 }
