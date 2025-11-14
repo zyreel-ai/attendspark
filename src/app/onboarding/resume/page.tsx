@@ -6,6 +6,19 @@ import { useUser } from '@/firebase';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { toast } from 'sonner';
 
+// Helper function to check for onboarding data
+const getOnboardingData = (key: string) => {
+    if (typeof window === 'undefined') return null;
+    const data = localStorage.getItem(key);
+    if (!data) return null;
+    try {
+        return JSON.parse(data);
+    } catch {
+        return null;
+    }
+};
+
+
 export default function ResumeOnboardingPage() {
     const router = useRouter();
     const { user, isUserLoading } = useUser();
@@ -27,63 +40,55 @@ export default function ResumeOnboardingPage() {
             return;
         }
 
-        // Check local storage for incomplete onboarding data
-        const studentData = localStorage.getItem('student-onboarding-form');
-        const facultyData = localStorage.getItem('faculty-onboarding-form');
-        const adminData = localStorage.getItem('admin-onboarding-form');
-        
-        let found = false;
+        // Check local storage for incomplete onboarding data for each role
+        const studentData = getOnboardingData('student-onboarding-form');
+        const facultyData = getOnboardingData('faculty-onboarding-form');
+        const adminData = getOnboardingData('admin-onboarding-form');
 
-        // The logic checks for the most "complete" form first.
-        // It's unlikely a user is in multiple flows, but this handles it.
-        if (studentData) {
-            const data = JSON.parse(studentData);
-            if (data.uid === user.uid) {
-                found = true;
-                if (!data.dateOfBirth) router.push('/signup/student/step-3');
-                else router.push('/signup/student/step-4');
-                return;
-            } else if (data.isPhoneVerified) {
-                found = true;
-                router.push('/signup/student/step-2');
-                return;
+        // Check student flow
+        if (studentData && studentData.uid === user.uid) {
+            if (studentData.dateOfBirth) { // Step 3 is complete
+                router.push('/signup/student/step-4');
+            } else if (studentData.email) { // Step 2 is complete
+                router.push('/signup/student/step-3');
+            } else { // Only step 1 is complete
+                 router.push('/signup/student/step-2');
             }
+            return;
         }
         
-        if (facultyData) {
-            const data = JSON.parse(facultyData);
-            if (data.uid === user.uid) {
-                found = true;
-                if (!data.dateOfBirth) router.push('/signup/faculty/step-3');
-                else router.push('/signup/faculty/step-4');
-                return;
-            } else if (data.isPhoneVerified) {
-                found = true;
+        // Check faculty flow
+        if (facultyData && facultyData.uid === user.uid) {
+            if (facultyData.dateOfBirth) { // Step 3 is complete
+                router.push('/signup/faculty/step-4');
+            } else if (facultyData.email) { // Step 2 is complete
+                router.push('/signup/faculty/step-3');
+            } else { // Only step 1 is complete
                 router.push('/signup/faculty/step-2');
-                return;
             }
+            return;
         }
 
-        if (adminData) {
-             const data = JSON.parse(adminData);
-             if (data.uid === user.uid) {
-                found = true;
-                if (!data.dateOfBirth) router.push('/signup/admin/step-3');
-                else router.push('/signup/admin/step-4');
-                return;
-            } else if (data.isPhoneVerified) {
-                found = true;
+        // Check admin flow
+        if (adminData && adminData.uid === user.uid) {
+             if (adminData.dateOfBirth) { // Step 3 is complete
+                router.push('/signup/admin/step-4');
+            } else if (adminData.email) { // Step 2 is complete
+                router.push('/signup/admin/step-3');
+            } else { // Only step 1 is complete
                 router.push('/signup/admin/step-2');
-                return;
             }
+            return;
         }
 
-        if (!found) {
-            // This is a fallback. The user is authenticated but has no role and no
-            // local storage data. They need to start the role selection again.
-            toast.error("Your previous session was incomplete. Please select your role to continue.");
-            router.push('/signup');
-        }
+        // Fallback: User is authenticated but has no role and no valid local storage data.
+        // This could happen if they cleared their cache or something went wrong.
+        // Guide them back to the start to ensure a clean onboarding flow.
+        toast.error("Your previous session was incomplete. Please select your role to continue.");
+        localStorage.removeItem('student-onboarding-form');
+        localStorage.removeItem('faculty-onboarding-form');
+        localStorage.removeItem('admin-onboarding-form');
+        router.push('/signup');
 
     }, [user, isUserLoading, router]);
 
