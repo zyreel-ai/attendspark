@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
+import { Skeleton } from './ui/skeleton';
 
 interface WelcomeCardProps {
     userName?: string | null;
@@ -25,9 +26,12 @@ const RoleBadge = ({ role }: { role: WelcomeCardProps['userRole'] }) => {
 
 
 export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
-    const [currentTime, setCurrentTime] = useState(new Date());
+    const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
     useEffect(() => {
+        // Set the initial time once the component has mounted on the client
+        setCurrentTime(new Date());
+
         const timer = setInterval(() => {
             setCurrentTime(new Date());
         }, 1000);
@@ -35,7 +39,7 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
         return () => {
             clearInterval(timer);
         };
-    }, []);
+    }, []); // Empty dependency array ensures this runs only on the client
 
     const formatDate = (date: Date) => {
         return date.toLocaleDateString(undefined, {
@@ -56,15 +60,23 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
                 <div className="flex justify-between items-start">
                     <div>
                         <CardTitle className="text-2xl">Welcome back, {userName || 'User'}!</CardTitle>
-                        <CardDescription>
-                            {formatDate(currentTime)}
-                        </CardDescription>
+                        {currentTime ? (
+                             <CardDescription>
+                                {formatDate(currentTime)}
+                            </CardDescription>
+                        ) : (
+                            <Skeleton className="h-5 w-48 mt-1" />
+                        )}
                     </div>
                     <RoleBadge role={userRole} />
                 </div>
             </CardHeader>
             <CardContent>
-                <p className="text-4xl font-bold tracking-tight">{formatTime(currentTime)}</p>
+                {currentTime ? (
+                    <p className="text-4xl font-bold tracking-tight">{formatTime(currentTime)}</p>
+                ) : (
+                    <Skeleton className="h-10 w-40" />
+                )}
             </CardContent>
         </Card>
     );
