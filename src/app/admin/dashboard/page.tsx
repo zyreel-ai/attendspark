@@ -36,13 +36,16 @@ export default function AdminDashboard() {
   const { user, isUserLoading } = useUser();
 
   useEffect(() => {
+    // Wait until user loading is complete before making any decisions
     if (!isUserLoading) {
       if (!user) {
+        // If no user, redirect to login
         router.push('/login');
-      } else if (user.role !== 'admin') {
-        // Redirect if role is defined and not admin
-        if (user.role) router.push(`/${user.role}/dashboard`);
+      } else if (user.role && user.role !== 'admin') {
+        // If user has a role and it's not admin, redirect to their correct dashboard
+        router.push(`/${user.role}/dashboard`);
       }
+      // If user.role is not yet defined, we wait for the next render.
     }
   }, [user, isUserLoading, router]);
 

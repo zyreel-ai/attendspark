@@ -22,15 +22,19 @@ export default function LandingPage() {
   const { user, isUserLoading } = useUser();
 
   useEffect(() => {
+    // Only redirect when loading is done and we have a user with a role
     if (!isUserLoading && user && user.role) {
       router.push(`/${user.role}/dashboard`);
     }
   }, [user, isUserLoading, router]);
 
+  // Show skeleton if we are loading, or if we have a user but are waiting for the redirect to happen.
+  // This prevents the landing page from "flashing" for logged-in users.
   if (isUserLoading || user) {
     return <LandingSkeleton />;
   }
 
+  // If loading is done and there's no user, show the actual landing page.
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4 overflow-x-hidden">
       <div className="flex flex-col items-center justify-center gap-6 text-center animate-fadeIn">

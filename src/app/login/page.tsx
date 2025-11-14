@@ -10,11 +10,12 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth, useUser } from '@/firebase';
-import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
+import { useAuth } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { useUser } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Eye, EyeOff } from 'lucide-react';
 
@@ -45,6 +46,7 @@ function AuthSkeleton() {
     )
 }
 
+
 export default function LoginPage() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
@@ -55,7 +57,6 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   
-  // This derived state is true if we are in any loading state.
   const isLoading = isUserLoading || isProcessing;
 
   useEffect(() => {
@@ -72,23 +73,21 @@ export default function LoginPage() {
     }
     if (!auth) return;
     setIsProcessing(true);
-    initiateEmailSignIn(auth, email, password, {
-      onSuccess: () => {
+    signInWithEmailAndPassword(auth, email, password)
+      .then(() => {
         // The useUser hook will handle the redirect. We don't need to do anything here.
         // We keep isProcessing true to allow the auth state to propagate.
-      },
-      onError: (error) => {
+      })
+      .catch((error) => {
         setIsProcessing(false);
         if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
           toast.error("Invalid email or password. Please try again.");
         } else {
           toast.error(error.message || "An unknown error occurred.");
         }
-      }
-    });
+      });
   };
   
-  // Show skeleton if user is loading OR if user exists but their role isn't loaded yet.
   if (isUserLoading || (user && !user.role)) {
     return <AuthSkeleton />;
   }
