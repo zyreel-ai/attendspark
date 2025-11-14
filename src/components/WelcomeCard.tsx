@@ -88,16 +88,16 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
                 </div>
             </CardHeader>
             <CardContent>
-                <div className="flex justify-between items-end">
-                     {currentTime ? (
-                        <p className="text-3xl font-bold tracking-tight animate-slideUpAndFade" style={{animationDelay: '200ms'}}>{formatTime(currentTime)}</p>
-                    ) : (
-                        <Skeleton className="h-10 w-40" />
-                    )}
+                <div className="flex flex-col items-end gap-2">
                      {dailyQuote && (
-                        <blockquote className="max-w-xs text-right text-sm italic text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
+                        <blockquote className="w-full text-right text-3xl font-bold tracking-tight text-foreground animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                             &ldquo;{dailyQuote}&rdquo;
                         </blockquote>
+                    )}
+                     {currentTime ? (
+                        <p className="text-sm italic text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '200ms'}}>{formatTime(currentTime)}</p>
+                    ) : (
+                        <Skeleton className="h-6 w-24" />
                     )}
                 </div>
             </CardContent>
