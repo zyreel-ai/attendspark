@@ -22,9 +22,14 @@ export default function LandingPage() {
   const { user, isUserLoading } = useUser();
 
   useEffect(() => {
-    // Only redirect when loading is done and we have a user with a role
-    if (!isUserLoading && user && user.role) {
-      router.push(`/${user.role}/dashboard`);
+    // Only redirect when loading is done and we have a user
+    if (!isUserLoading && user) {
+      if (user.status === 'incomplete') {
+        router.push('/onboarding/resume');
+      } else if (user.role) {
+        router.push(`/${user.role}/dashboard`);
+      }
+      // If user exists but role/status is being determined, the skeleton will show.
     }
   }, [user, isUserLoading, router]);
 
