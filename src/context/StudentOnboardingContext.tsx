@@ -1,5 +1,5 @@
 'use client';
-import React, { createContext, useState, useContext, ReactNode } from 'react';
+import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
 
 // Define the shape of the form data
 interface StudentFormData {
@@ -31,6 +31,9 @@ interface StudentOnboardingContextType {
     resetFormData: () => void;
 }
 
+// Local storage key
+const LOCAL_STORAGE_KEY = 'student-onboarding-form';
+
 // Initial state for the form data
 const initialState: StudentFormData = {
     role: 'student',
@@ -42,14 +45,36 @@ const StudentOnboardingContext = createContext<StudentOnboardingContextType | un
 
 // Create the provider component
 export const StudentOnboardingProvider = ({ children }: { children: ReactNode }) => {
-    const [formData, setFormData] = useState<StudentFormData>(initialState);
+    const [formData, setFormData] = useState<StudentFormData>(() => {
+        // Load initial state from local storage if available
+        if (typeof window !== 'undefined') {
+            const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+            if (savedData) {
+                try {
+                    return JSON.parse(savedData);
+                } catch (e) {
+                    console.error("Failed to parse student onboarding data from localStorage", e);
+                }
+            }
+        }
+        return initialState;
+    });
 
     const updateFormData = (newData: Partial<StudentFormData>) => {
-        setFormData(prevData => ({...prevData, ...newData}));
+        setFormData(prevData => {
+            const updatedData = { ...prevData, ...newData };
+            if (typeof window !== 'undefined') {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedData));
+            }
+            return updatedData;
+        });
     };
     
     const resetFormData = () => {
         setFormData(initialState);
+         if (typeof window !== 'undefined') {
+            localStorage.removeItem(LOCAL_STORAGE_KEY);
+        }
     };
 
     return (

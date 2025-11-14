@@ -29,6 +29,9 @@ interface AdminOnboardingContextType {
     resetFormData: () => void;
 }
 
+const LOCAL_STORAGE_KEY = 'admin-onboarding-form';
+
+
 // Initial state for the form data
 const initialState: AdminFormData = {
     role: 'admin',
@@ -39,14 +42,35 @@ const AdminOnboardingContext = createContext<AdminOnboardingContextType | undefi
 
 // Create the provider component
 export const AdminOnboardingProvider = ({ children }: { children: ReactNode }) => {
-    const [formData, setFormData] = useState<AdminFormData>(initialState);
+    const [formData, setFormData] = useState<AdminFormData>(() => {
+        if (typeof window !== 'undefined') {
+            const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+            if (savedData) {
+                try {
+                    return JSON.parse(savedData);
+                } catch (e) {
+                    console.error("Failed to parse admin onboarding data from localStorage", e);
+                }
+            }
+        }
+        return initialState;
+    });
 
     const updateFormData = (newData: Partial<AdminFormData>) => {
-        setFormData(prevData => ({ ...prevData, ...newData }));
+        setFormData(prevData => {
+            const updatedData = { ...prevData, ...newData };
+            if (typeof window !== 'undefined') {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedData));
+            }
+            return updatedData;
+        });
     };
     
     const resetFormData = () => {
         setFormData(initialState);
+        if (typeof window !== 'undefined') {
+            localStorage.removeItem(LOCAL_STORAGE_KEY);
+        }
     };
 
     return (

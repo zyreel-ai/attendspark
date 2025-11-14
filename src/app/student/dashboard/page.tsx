@@ -65,16 +65,19 @@ export default function StudentDashboard() {
   ].filter(d => d.value > 0);
 
   useEffect(() => {
-    // Wait until user loading is complete before making any decisions
-    if (!isUserLoading) {
-      if (!user) {
-        // If no user, redirect to login
-        router.push('/login');
-      } else if (user.role && user.role !== 'student') {
-        // If user has a role and it's not student, redirect to their correct dashboard
-        router.push(`/${user.role}/dashboard`);
-      }
-      // If user.role is not yet defined, we wait for the next render.
+    if (isUserLoading) {
+      return; // Wait until user is loaded
+    }
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    if (user.status === 'incomplete') {
+        router.push('/onboarding/resume');
+        return;
+    }
+    if (user.role && user.role !== 'student') {
+      router.push(`/${user.role}/dashboard`);
     }
   }, [user, isUserLoading, router]);
 

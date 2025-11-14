@@ -10,6 +10,7 @@ import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 export type AppUser = User & {
   displayName: string; // Ensure displayName is always a string
   role?: 'student' | 'faculty' | 'admin';
+  status?: 'complete' | 'incomplete';
 };
 
 
@@ -75,11 +76,18 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
           ...firebaseUser,
           displayName: userData.name || firebaseUser.displayName || 'User', // Prioritize Firestore name
           role: userData.role,
+          status: 'complete',
         };
         setUserAuthState({ user: updatedUser, isUserLoading: false, userError: null });
       } else {
-        // User document doesn't exist yet (e.g., during sign-up race condition).
-        setUserAuthState({ user: { ...firebaseUser, displayName: firebaseUser.displayName || 'User' } as AppUser, isUserLoading: false, userError: null });
+        // User document doesn't exist. This means onboarding is incomplete.
+        const incompleteUser: AppUser = {
+            ...firebaseUser,
+            displayName: firebaseUser.displayName || 'User',
+            role: undefined,
+            status: 'incomplete',
+        };
+        setUserAuthState({ user: incompleteUser, isUserLoading: false, userError: null });
       }
     } catch (error: any) {
         console.error("FirebaseProvider: User document fetch error:", error);

@@ -60,9 +60,16 @@ export default function LoginPage() {
   const isLoading = isUserLoading || isProcessing;
 
   useEffect(() => {
-    // Redirect only when loading is complete and user data is available
-    if (!isUserLoading && user && user.role) {
-      router.push(`/${user.role}/dashboard`);
+    if (isUserLoading) return; // Wait for auth state to be confirmed
+
+    if (user) {
+      if (user.status === 'incomplete') {
+        router.push('/onboarding/resume');
+      } else if (user.role) {
+        router.push(`/${user.role}/dashboard`);
+      }
+      // If user has no role or status yet, the provider is still working.
+      // The skeleton will show.
     }
   }, [user, isUserLoading, router]);
 
@@ -75,8 +82,8 @@ export default function LoginPage() {
     setIsProcessing(true);
     signInWithEmailAndPassword(auth, email, password)
       .then(() => {
-        // The useUser hook will handle the redirect. We don't need to do anything here.
-        // We keep isProcessing true to allow the auth state to propagate.
+        // The useUser hook and useEffect above will handle the redirect.
+        // We keep isProcessing true to allow auth state to propagate.
       })
       .catch((error) => {
         setIsProcessing(false);
@@ -88,7 +95,7 @@ export default function LoginPage() {
       });
   };
   
-  if (isUserLoading || (user && !user.role)) {
+  if (isUserLoading || user) {
     return <AuthSkeleton />;
   }
   

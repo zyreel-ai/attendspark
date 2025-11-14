@@ -30,6 +30,9 @@ interface FacultyOnboardingContextType {
     resetFormData: () => void;
 }
 
+const LOCAL_STORAGE_KEY = 'faculty-onboarding-form';
+
+
 // Initial state for the form data
 const initialState: FacultyFormData = {
     role: 'faculty',
@@ -40,14 +43,35 @@ const FacultyOnboardingContext = createContext<FacultyOnboardingContextType | un
 
 // Create the provider component
 export const FacultyOnboardingProvider = ({ children }: { children: ReactNode }) => {
-    const [formData, setFormData] = useState<FacultyFormData>(initialState);
+    const [formData, setFormData] = useState<FacultyFormData>(() => {
+        if (typeof window !== 'undefined') {
+            const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+            if (savedData) {
+                try {
+                    return JSON.parse(savedData);
+                } catch (e) {
+                    console.error("Failed to parse faculty onboarding data from localStorage", e);
+                }
+            }
+        }
+        return initialState;
+    });
 
     const updateFormData = (newData: Partial<FacultyFormData>) => {
-        setFormData(prevData => ({ ...prevData, ...newData }));
+        setFormData(prevData => {
+            const updatedData = { ...prevData, ...newData };
+            if (typeof window !== 'undefined') {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedData));
+            }
+            return updatedData;
+        });
     };
     
     const resetFormData = () => {
         setFormData(initialState);
+        if (typeof window !== 'undefined') {
+            localStorage.removeItem(LOCAL_STORAGE_KEY);
+        }
     };
 
     return (
