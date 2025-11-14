@@ -45,12 +45,11 @@ export default function MobileVerificationPage() {
             interval = setInterval(() => {
                 setTimer(prevTimer => prevTimer - 1);
             }, 1000);
-        } else if (timer === 0 && confirmationResult) {
+        } else if (timer === 0 && confirmationResult && !canResend) {
             setCanResend(true);
-            setTimer(60);
         }
         return () => clearInterval(interval);
-    }, [confirmationResult, timer]);
+    }, [confirmationResult, timer, canResend]);
 
 
     const handleSendOtp = async (isResend = false) => {
