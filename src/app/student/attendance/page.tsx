@@ -222,7 +222,7 @@ function StatsTab() {
     <Card>
       <CardHeader>
         <CardTitle>Attendance Statistics</CardTitle>
-        <CardDescription>A summary of your attendance (excused absences are not included in rate).</CardDescription>
+        <CardDescription>A summary of your attendance.</CardDescription>
       </CardHeader>
       <CardContent className="text-center">
          {isLoading || !isClient ? (

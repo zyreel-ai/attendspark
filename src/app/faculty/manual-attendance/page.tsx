@@ -19,7 +19,7 @@ interface User {
   role: 'student' | 'faculty' | 'admin';
 }
 
-type AttendanceStatus = 'present' | 'absent' | 'excused';
+type AttendanceStatus = 'present' | 'absent';
 
 function ManualAttendance() {
     const router = useRouter();
@@ -162,7 +162,6 @@ function ManualAttendance() {
                                             <SelectContent>
                                                 <SelectItem value="present">Present</SelectItem>
                                                 <SelectItem value="absent">Absent</SelectItem>
-                                                <SelectItem value="excused">Excused</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </TableCell>

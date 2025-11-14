@@ -12,13 +12,13 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recha
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 
-const COLORS = ['#4CAF50', '#F44336', '#FFC107']; // Green for present, Red for absent, Yellow for excused
+const COLORS = ['#4CAF50', '#F44336']; // Green for present, Red for absent
 
 interface AttendanceRecord {
     id: string;
     studentId: string;
     sessionId: string;
-    status: 'present' | 'absent' | 'excused';
+    status: 'present' | 'absent';
     classSession?: {
         classId: string;
         subject: string;
@@ -63,14 +63,12 @@ export default function AnalyticsPage() {
     const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading;
 
     const overallStats = useMemo(() => {
-        if (!attendanceRecords) return { present: 0, absent: 0, excused: 0, percentage: 0, total: 0 };
+        if (!attendanceRecords) return { present: 0, absent: 0, percentage: 0, total: 0 };
         const present = attendanceRecords.filter(r => r.status === 'present').length;
         const absent = attendanceRecords.filter(r => r.status === 'absent').length;
-        const excused = attendanceRecords.filter(r => r.status === 'excused').length;
-        const totalRecords = attendanceRecords.length;
-        const totalConsidered = present + absent; // Excused doesn't count towards percentage
-        const percentage = totalConsidered > 0 ? Math.round((present / totalConsidered) * 100) : 0;
-        return { present, absent, excused, percentage, total: totalRecords };
+        const totalRecords = present + absent;
+        const percentage = totalRecords > 0 ? Math.round((present / totalRecords) * 100) : 0;
+        return { present, absent, percentage, total: totalRecords };
     }, [attendanceRecords]);
 
     const statsByClass = useMemo(() => {
@@ -111,7 +109,6 @@ export default function AnalyticsPage() {
     const chartData = [
         { name: 'Present', value: overallStats.present },
         { name: 'Absent', value: overallStats.absent },
-        { name: 'Excused', value: overallStats.excused },
     ].filter(d => d.value > 0);
 
     const escapeCsvCell = (cell: any) => {
