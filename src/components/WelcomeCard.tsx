@@ -1,7 +1,8 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Skeleton } from './ui/skeleton';
+import { studentQuotes, facultyQuotes, adminQuotes } from '@/lib/quotes';
 
 interface WelcomeCardProps {
     userName?: string | null;
@@ -29,17 +30,32 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
     const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
     useEffect(() => {
-        // Set the initial time once the component has mounted on the client
         setCurrentTime(new Date());
+        const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+        return () => clearInterval(timer);
+    }, []);
 
-        const timer = setInterval(() => {
-            setCurrentTime(new Date());
-        }, 1000);
+    const dailyQuote = useMemo(() => {
+        if (!userRole || !currentTime) return "";
+        
+        const now = new Date();
+        const startOfYear = new Date(now.getFullYear(), 0, 0);
+        const diff = now.getTime() - startOfYear.getTime();
+        const oneDay = 1000 * 60 * 60 * 24;
+        const dayOfYear = Math.floor(diff / oneDay);
 
-        return () => {
-            clearInterval(timer);
-        };
-    }, []); // Empty dependency array ensures this runs only on the client
+        let quoteList: string[] = [];
+        if (userRole === 'student') quoteList = studentQuotes;
+        else if (userRole === 'faculty') quoteList = facultyQuotes;
+        else if (userRole === 'admin') quoteList = adminQuotes;
+
+        if (quoteList.length > 0) {
+            const quoteIndex = dayOfYear % quoteList.length;
+            return quoteList[quoteIndex];
+        }
+        return "";
+
+    }, [userRole, currentTime]);
 
     const formatDate = (date: Date) => {
         return date.toLocaleDateString(undefined, {
@@ -57,7 +73,7 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
     return (
         <Card className="animate-slideUpAndFade bg-card/60 backdrop-blur-xl">
             <CardHeader>
-                <div className="flex justify-between items-start">
+                <div className="flex justify-between items-start animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                     <div>
                         <CardTitle className="text-2xl">Welcome back, {userName || 'User'}!</CardTitle>
                         {currentTime ? (
@@ -72,11 +88,18 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
                 </div>
             </CardHeader>
             <CardContent>
-                {currentTime ? (
-                    <p className="text-4xl font-bold tracking-tight">{formatTime(currentTime)}</p>
-                ) : (
-                    <Skeleton className="h-10 w-40" />
-                )}
+                <div className="flex justify-between items-end">
+                     {currentTime ? (
+                        <p className="text-3xl font-bold tracking-tight animate-slideUpAndFade" style={{animationDelay: '200ms'}}>{formatTime(currentTime)}</p>
+                    ) : (
+                        <Skeleton className="h-10 w-40" />
+                    )}
+                     {dailyQuote && (
+                        <blockquote className="max-w-xs text-right text-sm italic text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
+                            &ldquo;{dailyQuote}&rdquo;
+                        </blockquote>
+                    )}
+                </div>
             </CardContent>
         </Card>
     );
