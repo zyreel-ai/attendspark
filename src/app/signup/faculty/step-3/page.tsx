@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { useFacultyOnboarding } from '@/context/FacultyOnboardingContext';
@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -62,7 +61,7 @@ export default function FinalDetailsPage() {
             toast.error("Please fill in all personal and professional details.");
             return;
         }
-        if (!firestore || !formData.uid) {
+        if (!firestore || !formData.uid || !authUser) {
              toast.error("Session expired. Please start the sign-up process again.");
              router.push('/signup/faculty');
              return;
@@ -71,50 +70,44 @@ export default function FinalDetailsPage() {
         setIsSubmitting(true);
         toast.info("Finalizing your setup...");
 
-        const finalFacultyData = {
-            ...formData,
-            dateOfBirth,
-            gender,
-            address,
-            collegeName,
-            facultyID,
-            department,
-            designation,
-            qualification,
-            experienceYears: Number(experienceYears),
-            subjectsHandled,
-            role: 'faculty',
-            createdAt: serverTimestamp()
-        };
-        
-        const finalUserData = {
-             id: formData.uid,
-             name: formData.fullName,
-             email: formData.email,
-             role: 'faculty'
-        };
-        
         try {
-            if (!authUser) {
-                throw new Error("Authentication session expired. Please log in.");
-            }
+            const finalFacultyData = {
+                ...formData,
+                dateOfBirth,
+                gender,
+                address,
+                collegeName,
+                facultyID,
+                department,
+                designation,
+                qualification,
+                experienceYears: Number(experienceYears),
+                subjectsHandled,
+                role: 'faculty',
+                createdAt: serverTimestamp()
+            };
+            
+            const finalUserData = {
+                 id: formData.uid,
+                 name: formData.fullName,
+                 email: formData.email,
+                 role: 'faculty'
+            };
+            
 
             await updateProfile(authUser, {
                 displayName: formData.fullName,
                 email: formData.email
             });
 
-            // 1. Create the generic user document first for role management.
             const userDocRef = doc(firestore, 'users', formData.uid);
             setDocumentNonBlocking(userDocRef, finalUserData, { merge: true });
 
-            // 2. Create the detailed faculty document.
             const facultyDocRef = doc(firestore, 'faculty', formData.uid);
             setDocumentNonBlocking(facultyDocRef, finalFacultyData, { merge: false });
             
             toast.success("Setup complete! Welcome to AttendSpark.");
             resetFormData();
-            // The useUser hook will automatically handle redirecting to the dashboard
 
         } catch (error: any) {
             console.error("Error finalizing setup:", error);

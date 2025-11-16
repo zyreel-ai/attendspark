@@ -1,8 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useUser } from '@/firebase';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
+import { doc, serverTimestamp } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { useAdminOnboarding } from '@/context/AdminOnboardingContext';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
@@ -88,14 +88,13 @@ export default function FinalDetailsPage() {
             });
             
             const userDocRef = doc(firestore, 'users', formData.uid);
-            await setDoc(userDocRef, finalUserData, { merge: true });
+            setDocumentNonBlocking(userDocRef, finalUserData, { merge: true });
 
             const adminDocRef = doc(firestore, 'admins', formData.uid);
-            await setDoc(adminDocRef, finalAdminData, { merge: false });
+            setDocumentNonBlocking(adminDocRef, finalAdminData, { merge: false });
             
             toast.success("Setup complete! Welcome to AttendSpark.");
             resetFormData();
-            // The useUser hook will automatically handle redirecting to the dashboard
 
         } catch (error: any) {
             console.error("Error finalizing setup:", error);

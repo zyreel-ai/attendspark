@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { useStudentOnboarding } from '@/context/StudentOnboardingContext';
@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Textarea } from '@/components/ui/textarea';
 
 const departments = ["Computer Science (CSE)", "Electronics & Communication (ECE)", "Artificial Intelligence & ML (AI & ML)", "Electrical Engineering (EEE)", "Mechanical Engineering (ME)", "Civil Engineering (CE)"];
@@ -55,7 +54,7 @@ export default function FinalDetailsPage() {
             toast.error("Please fill in all personal and academic details.");
             return;
         }
-        if (!firestore || !formData.uid) {
+        if (!firestore || !formData.uid || !authUser) {
              toast.error("Session expired. Please start the sign-up process again.");
              router.push('/signup/student');
              return;
@@ -64,45 +63,38 @@ export default function FinalDetailsPage() {
         setIsSubmitting(true);
         toast.info("Finalizing your setup...");
 
-        const finalStudentData = {
-            ...formData,
-            dateOfBirth,
-            gender,
-            address,
-            collegeName,
-            studentID,
-            department,
-            year: Number(year),
-            semester: Number(semester),
-            section,
-            admissionYear: Number(admissionYear),
-            role: 'student',
-            createdAt: serverTimestamp()
-        };
-        
-        const finalUserData = {
-            id: formData.uid,
-            name: formData.fullName,
-            email: formData.email,
-            role: 'student'
-        };
-        
         try {
-            if (!authUser) {
-                throw new Error("Authentication session expired. Please log in.");
-            }
+            const finalStudentData = {
+                ...formData,
+                dateOfBirth,
+                gender,
+                address,
+                collegeName,
+                studentID,
+                department,
+                year: Number(year),
+                semester: Number(semester),
+                section,
+                admissionYear: Number(admissionYear),
+                role: 'student',
+                createdAt: serverTimestamp()
+            };
+            
+            const finalUserData = {
+                id: formData.uid,
+                name: formData.fullName,
+                email: formData.email,
+                role: 'student'
+            };
 
-            // Update user profile with name and email
-            await updateProfile(authUser, { 
+            await updateProfile(authUser, {
                 displayName: formData.fullName,
                 email: formData.email
             });
             
-            // 1. Create the generic user document first for role management.
             const userDocRef = doc(firestore, 'users', formData.uid);
             setDocumentNonBlocking(userDocRef, finalUserData, { merge: true });
 
-            // 2. Create the detailed student document.
             const studentDocRef = doc(firestore, 'students', formData.uid);
             setDocumentNonBlocking(studentDocRef, finalStudentData, { merge: false });
             
