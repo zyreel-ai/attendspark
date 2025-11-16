@@ -98,6 +98,15 @@ export default function ResumeOnboardingPage() {
         router.push('/signup');
     };
     
+    const handleGoBack = async () => {
+        if (!auth) {
+            toast.error("An unexpected error occurred. Please refresh the page.");
+            return;
+        }
+        await auth.signOut();
+        router.push('/login');
+    };
+    
     // While waiting for user data or redirection logic to complete
     if (!lookupComplete) {
         return (
@@ -119,9 +128,12 @@ export default function ResumeOnboardingPage() {
                        Your previous sign-up session was not completed. To continue, please select your role again.
                     </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="flex flex-col gap-2">
                     <Button onClick={handleRestart} className="w-full">
                         Select Role & Continue
+                    </Button>
+                    <Button variant="outline" onClick={handleGoBack} className="w-full">
+                        Go Back to Sign In
                     </Button>
                 </CardContent>
             </Card>
