@@ -1,10 +1,10 @@
 'use client';
 
 import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, useCallback } from 'react';
-import { FirebaseApp } from 'firebase/app';
-import { Firestore, doc, getDoc } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged, RecaptchaVerifier } from 'firebase/auth';
-import { initializeFirebase } from '@/firebase';
+import { FirebaseApp, initializeApp, getApp, getApps } from 'firebase/app';
+import { Firestore, getFirestore, doc, getDoc } from 'firebase/firestore';
+import { Auth, User, onAuthStateChanged, RecaptchaVerifier, getAuth } from 'firebase/auth';
+import { firebaseConfig } from './config';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 
@@ -58,7 +58,12 @@ export const FirebaseContext = createContext<FirebaseContextState | undefined>(u
  * Firebase services and user authentication state.
  */
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {
-  const { firebaseApp, auth, firestore } = useMemo(() => initializeFirebase(), []);
+  const { firebaseApp, auth, firestore } = useMemo(() => {
+    const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+    const auth = getAuth(app);
+    const firestore = getFirestore(app);
+    return { firebaseApp: app, auth, firestore };
+  }, []);
 
   const [userAuthState, setUserAuthState] = useState<UserAuthState>({
     user: null,
