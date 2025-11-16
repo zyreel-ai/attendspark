@@ -36,7 +36,7 @@ export default function OnboardingStepLayout({
                             Back
                         </Button>
                         <span className="text-sm font-medium text-muted-foreground">
-                            Step {step}/{totalSteps}
+                            Step {step} of {totalSteps}
                         </span>
                     </div>
                     <CardTitle className="text-xl pt-2">{title}</CardTitle>

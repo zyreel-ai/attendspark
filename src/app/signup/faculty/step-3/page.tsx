@@ -42,11 +42,11 @@ export default function FinalDetailsPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
-        if (!formData.uid || !formData.email) {
+        if (!formData.uid || !formData.email || !formData.fullName) {
             toast.error("Account details are missing. Please start over.");
             router.push('/signup/faculty');
         }
-    }, [formData.uid, formData.email, router]);
+    }, [formData, router]);
     
     const handleSubjectChange = (subject: string) => {
         setSubjectsHandled(prev => 
@@ -71,6 +71,13 @@ export default function FinalDetailsPage() {
         toast.info("Finalizing your setup...");
 
         try {
+            // Update the user's profile in Firebase Auth first
+            await updateProfile(authUser, {
+                displayName: formData.fullName,
+                email: formData.email
+            });
+
+            // Prepare the data for Firestore
             const finalFacultyData = {
                 ...formData,
                 dateOfBirth,
@@ -91,14 +98,11 @@ export default function FinalDetailsPage() {
                  id: formData.uid,
                  name: formData.fullName,
                  email: formData.email,
-                 role: 'faculty'
+                 role: 'faculty',
+                 phoneNumber: formData.phoneNumber
             };
             
-            await updateProfile(authUser, {
-                displayName: formData.fullName,
-                email: formData.email
-            });
-
+            // Save data to Firestore non-blockingly
             const userDocRef = doc(firestore, 'users', formData.uid);
             setDocumentNonBlocking(userDocRef, finalUserData);
 
@@ -111,14 +115,13 @@ export default function FinalDetailsPage() {
         } catch (error: any) {
             console.error("Error finalizing setup:", error);
             toast.error(error.message || "Failed to save your profile. Please try again.");
-        } finally {
             setIsSubmitting(false);
         }
     };
 
     return (
         <OnboardingStepLayout
-            title="Final Details"
+            title="Faculty Sign-Up: Step 3 of 3"
             description="Provide your personal and academic information."
             step={3}
             totalSteps={3}

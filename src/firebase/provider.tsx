@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, useCallback } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore, doc, getDoc } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged, RecaptchaVerifier } from 'firebase/auth';
@@ -16,8 +16,7 @@ export type AppUser = {
   providerId: string;
   role?: 'student' | 'faculty' | 'admin';
   status?: 'complete' | 'incomplete';
-  // We explicitly avoid including the full Firebase User object to prevent issues.
-  // Add other methods like getIdToken if you need them, wrapping the original user object's method.
+  // This wraps the original Firebase user's method to ensure it's available.
   getIdToken: (forceRefresh?: boolean) => Promise<string>;
 };
 
@@ -90,7 +89,8 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       return;
     }
     
-    // This function creates a safe, serializable user object for our app's state
+    // This function creates a safe, serializable user object for our app's state.
+    // It correctly wraps the getIdToken method.
     const createSafeUser = (role?: AppUser['role'], status?: AppUser['status'], firestoreData: any = {}): AppUser => {
         return {
           uid: firebaseUser.uid,

@@ -13,7 +13,7 @@ export default function MobileVerificationPage() {
     const handleVerificationSuccess = (user: User) => {
         updateFormData({ 
             uid: user.uid,
-            phoneNumber: user.phoneNumber, // It will be in +91 format from Firebase
+            phoneNumber: user.phoneNumber || undefined,
             isPhoneVerified: true,
         });
         toast.success("Phone number verified!");
@@ -24,7 +24,7 @@ export default function MobileVerificationPage() {
 
     return (
         <OnboardingStepLayout
-            title="Admin Sign-Up: Step 1"
+            title="Admin Sign-Up: Step 1 of 3"
             description="Verify your mobile number to get started."
             step={1}
             totalSteps={3}

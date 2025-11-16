@@ -35,14 +35,12 @@ export default function AccountDetailsPage() {
             email,
         });
         
-        toast.success("Account details saved!");
         router.push('/signup/faculty/step-3');
-        setIsProcessing(false);
     };
 
     return (
         <OnboardingStepLayout
-            title="Your Basic Information"
+            title="Faculty Sign-Up: Step 2 of 3"
             description="Let's get your name and email."
             step={2}
             totalSteps={3}

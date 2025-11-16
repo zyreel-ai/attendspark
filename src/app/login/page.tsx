@@ -129,7 +129,9 @@ export default function LoginPage() {
     } catch (error: any) {
         console.error("Error verifying OTP:", error);
         toast.error(error.message || "Invalid OTP. Please try again.");
-        setIsVerifyingOtp(false);
+    } finally {
+        // We don't set isVerifyingOtp to false here because the onAuthStateChanged
+        // listener will trigger a redirect, and we don't want a flicker of the UI.
     }
   };
   

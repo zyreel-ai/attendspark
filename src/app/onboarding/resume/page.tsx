@@ -39,6 +39,10 @@ export default function ResumeOnboardingPage() {
             router.push(`/${user.role}/dashboard`);
             return;
         }
+        
+        // This logic handles the case where a user has authenticated via phone,
+        // but hasn't completed the multi-step sign-up form. We check localStorage
+        // for their partial data and redirect them to the correct step.
 
         const studentData = getOnboardingData('student-onboarding-form');
         const facultyData = getOnboardingData('faculty-onboarding-form');
@@ -46,7 +50,7 @@ export default function ResumeOnboardingPage() {
 
         // Check student flow
         if (studentData && studentData.uid === user.uid) {
-            if (studentData.email) { // Step 2 completed
+            if (studentData.fullName && studentData.email) { // Step 2 completed
                 router.push('/signup/student/step-3');
             } else { // Only step 1 completed (phone verified)
                  router.push('/signup/student/step-2');
@@ -56,7 +60,7 @@ export default function ResumeOnboardingPage() {
         
         // Check faculty flow
         if (facultyData && facultyData.uid === user.uid) {
-            if (facultyData.email) { // Step 2 completed
+            if (facultyData.fullName && facultyData.email) { // Step 2 completed
                 router.push('/signup/faculty/step-3');
             } else { // Only step 1 completed
                 router.push('/signup/faculty/step-2');
@@ -66,7 +70,7 @@ export default function ResumeOnboardingPage() {
 
         // Check admin flow
         if (adminData && adminData.uid === user.uid) {
-             if (adminData.email) { // Step 2 completed
+             if (adminData.fullName && adminData.email) { // Step 2 completed
                 router.push('/signup/admin/step-3');
             } else { // Only step 1 completed
                 router.push('/signup/admin/step-2');
@@ -75,7 +79,9 @@ export default function ResumeOnboardingPage() {
         }
 
         // Fallback: User is authenticated but has no role and no VALID local storage data.
-        toast.error("Your previous session was incomplete. Please select your role to continue.");
+        // This can happen if they close the browser mid-signup.
+        toast.error("Your previous session was incomplete. Please select your role to continue your sign up.");
+        // Clear any potentially corrupted local storage
         localStorage.removeItem('student-onboarding-form');
         localStorage.removeItem('faculty-onboarding-form');
         localStorage.removeItem('admin-onboarding-form');

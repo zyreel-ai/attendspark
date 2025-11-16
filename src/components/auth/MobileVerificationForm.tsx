@@ -63,7 +63,7 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
         setIsSendingOtp(true);
         setCanResend(false);
 
-        // Check if phone number is already registered
+        // Check if phone number is already registered before sending OTP
         const isAvailable = await isPhoneNumberAvailable(phoneNumber);
         if (!isAvailable) {
             toast.error(
