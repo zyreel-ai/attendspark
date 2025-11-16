@@ -90,11 +90,8 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       return;
     }
     
-    try {
-      const userDocRef = doc(firestore, "users", firebaseUser.uid);
-      const docSnap = await getDoc(userDocRef);
-
-      const createSafeUser = (role?: AppUser['role'], status?: AppUser['status'], firestoreData: any = {}): AppUser => {
+    // This function creates a safe, serializable user object for our app's state
+    const createSafeUser = (role?: AppUser['role'], status?: AppUser['status'], firestoreData: any = {}): AppUser => {
         return {
           uid: firebaseUser.uid,
           email: firebaseUser.email,
@@ -106,7 +103,11 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
           status: status,
           getIdToken: (forceRefresh?: boolean) => firebaseUser.getIdToken(forceRefresh),
         };
-      }
+    };
+
+    try {
+      const userDocRef = doc(firestore, "users", firebaseUser.uid);
+      const docSnap = await getDoc(userDocRef);
       
       if (docSnap.exists()) {
         const userData = docSnap.data();
@@ -119,19 +120,11 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       }
     } catch (error: any) {
         console.error("FirebaseProvider: User document fetch error:", error);
-        // Fallback to a safe user object even if firestore fails
-        const safeUserOnError: AppUser = {
-            uid: firebaseUser.uid,
-            email: firebaseUser.email,
-            displayName: firebaseUser.displayName || 'User',
-            phoneNumber: firebaseUser.phoneNumber,
-            photoURL: firebaseUser.photoURL,
-            providerId: firebaseUser.providerId,
-            role: undefined,
-            status: 'incomplete', // Assume incomplete if we can't verify role
-            getIdToken: (forceRefresh?: boolean) => firebaseUser.getIdToken(forceRefresh),
-        };
-        setUserAuthState({ user: safeUserOnError, isUserLoading: false, userError: error });
+        // If fetching the user document fails (e.g., due to permissions),
+        // we still create a user object but flag it as incomplete.
+        // This prevents the app from crashing and allows us to handle the state gracefully.
+        const fallbackUser = createSafeUser(undefined, 'incomplete');
+        setUserAuthState({ user: fallbackUser, isUserLoading: false, userError: error });
     }
   }, [firestore]);
 

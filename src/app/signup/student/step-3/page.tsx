@@ -93,10 +93,10 @@ export default function FinalDetailsPage() {
             });
             
             const userDocRef = doc(firestore, 'users', formData.uid);
-            setDocumentNonBlocking(userDocRef, finalUserData, { merge: true });
+            setDocumentNonBlocking(userDocRef, finalUserData);
 
             const studentDocRef = doc(firestore, 'students', formData.uid);
-            setDocumentNonBlocking(studentDocRef, finalStudentData, { merge: false });
+            setDocumentNonBlocking(studentDocRef, finalStudentData);
             
             toast.success("Setup complete! Welcome to AttendSpark.");
             resetFormData();
@@ -105,6 +105,7 @@ export default function FinalDetailsPage() {
         } catch (error: any) {
             console.error("Error finalizing setup:", error);
             toast.error(error.message || "Failed to save your profile. Please try again.");
+        } finally {
             setIsSubmitting(false);
         }
     };
