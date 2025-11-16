@@ -104,19 +104,19 @@ export default function LandingPage() {
                 icon={<GraduationCap className="h-6 w-6 text-primary" />}
                 title="For Students"
                 points={studentFeatures}
-                delay="400ms"
+                delay="500ms"
               />
               <FeatureCard 
                 icon={<Briefcase className="h-6 w-6 text-primary" />}
                 title="For Faculty"
                 points={facultyFeatures}
-                delay="500ms"
+                delay="700ms"
               />
               <FeatureCard 
                 icon={<Shield className="h-6 w-6 text-primary" />}
                 title="For Admins"
                 points={adminFeatures}
-                delay="600ms"
+                delay="900ms"
               />
           </div>
       </div>

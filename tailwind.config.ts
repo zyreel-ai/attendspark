@@ -84,7 +84,7 @@ const config = {
         'accordion-up': 'accordion-up 0.2s ease-out',
         shimmer: 'shimmer 1.5s infinite linear',
         fadeIn: 'fadeIn 0.5s ease-in-out',
-        slideUpAndFade: 'slideUpAndFade 0.5s cubic-bezier(0.215, 0.61, 0.355, 1)',
+        slideUpAndFade: 'slideUpAndFade 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
       },
     },
   },
