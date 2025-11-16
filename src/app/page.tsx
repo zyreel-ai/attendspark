@@ -33,7 +33,7 @@ const FeatureCard = ({ icon, title, points, delay, iconBgClass, iconClass }: { i
             <ul className="space-y-2 text-sm text-muted-foreground">
                 {points.map((point, index) => (
                     <li key={index} className="flex items-start">
-                        <CheckCircle className="h-4 w-4 mr-2 mt-1 text-green-500 shrink-0" />
+                        <CheckCircle className="h-4 w-4 mr-2 mt-1 text-primary shrink-0" />
                         <span>{point}</span>
                     </li>
                 ))}
@@ -87,7 +87,7 @@ export default function LandingPage() {
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 overflow-hidden relative">
       <div className="absolute inset-0 aurora-background"></div>
       <div className="z-10 w-full max-w-5xl mx-auto">
-          <div className="flex flex-col items-center justify-center gap-6 text-center animate-fadeIn p-6 rounded-lg bg-card/80 backdrop-blur-sm">
+          <div className="flex flex-col items-center justify-center gap-6 text-center animate-fadeIn p-6 rounded-lg bg-card/60 backdrop-blur-xl">
             <h1 className="text-5xl md:text-7xl font-bold tracking-tight animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
               AttendSpark
             </h1>
@@ -110,24 +110,24 @@ export default function LandingPage() {
                 title="For Students"
                 points={studentFeatures}
                 delay="500ms"
-                iconBgClass="bg-blue-100 dark:bg-blue-900/50"
-                iconClass="text-blue-500 dark:text-blue-400"
+                iconBgClass="bg-primary/10"
+                iconClass="text-primary"
               />
               <FeatureCard 
                 icon={<Briefcase />}
                 title="For Faculty"
                 points={facultyFeatures}
                 delay="700ms"
-                iconBgClass="bg-green-100 dark:bg-green-900/50"
-                iconClass="text-green-500 dark:text-green-400"
+                iconBgClass="bg-green-500/10"
+                iconClass="text-green-600"
               />
               <FeatureCard 
                 icon={<Shield />}
                 title="For Admins"
                 points={adminFeatures}
                 delay="900ms"
-                iconBgClass="bg-purple-100 dark:bg-purple-900/50"
-                iconClass="text-purple-500 dark:text-purple-400"
+                iconBgClass="bg-purple-500/10"
+                iconClass="text-purple-600"
               />
           </div>
       </div>
