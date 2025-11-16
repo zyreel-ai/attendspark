@@ -44,12 +44,12 @@ export default function ForgotPasswordPage() {
   };
   
   return (
-     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-gray-900 text-white p-4 relative overflow-hidden">
+     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
         <div className="absolute inset-0 aurora-background"></div>
-        <Card className="w-full max-w-sm animate-slideUpAndFade bg-gray-900/40 border-gray-700 backdrop-blur-lg z-10">
+        <Card className="w-full max-w-sm animate-slideUpAndFade z-10 shadow-lg">
           <CardHeader className="text-center">
             <CardTitle className="text-xl pt-2">Forgot Password</CardTitle>
-            <CardDescription className="text-gray-300">
+            <CardDescription>
                 {emailSent 
                     ? "Check your inbox for a password reset link." 
                     : "Enter your email to receive a password reset link."
@@ -69,7 +69,6 @@ export default function ForgotPasswordPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     disabled={isProcessing}
-                    className="bg-gray-900/80 border-gray-600 focus:ring-primary"
                 />
                 </div>
                 <Button className="w-full" onClick={handleResetPassword} disabled={isProcessing}>
@@ -82,7 +81,7 @@ export default function ForgotPasswordPage() {
                 </div>
             )}
           </CardContent>
-          <div className="mb-4 text-center text-sm text-gray-400">
+          <div className="mb-4 text-center text-sm text-muted-foreground">
             Remembered your password?{' '}
             <Link href="/login" className="underline text-primary/90 hover:text-primary">
               Sign in

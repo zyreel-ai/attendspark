@@ -13,12 +13,12 @@ export default function RoleSelectionPage() {
     };
 
     return (
-        <main className="flex min-h-screen w-full flex-col items-center justify-center bg-gray-900 text-white p-4 relative overflow-hidden">
+        <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
              <div className="absolute inset-0 aurora-background"></div>
-            <Card className="w-full max-w-md animate-slideUpAndFade bg-gray-900/40 border-gray-700 backdrop-blur-lg z-10">
+            <Card className="w-full max-w-md animate-slideUpAndFade z-10 shadow-lg">
                 <CardHeader className="text-center">
                     <CardTitle className="text-xl pt-2">Join AttendSpark</CardTitle>
-                    <CardDescription className="text-gray-300">
+                    <CardDescription>
                         First, tell us who you are. Choose your role to get started.
                     </CardDescription>
                 </CardHeader>
@@ -26,41 +26,41 @@ export default function RoleSelectionPage() {
                     <Button
                         variant="outline"
                         size="lg"
-                        className="w-full justify-start h-14 text-left bg-white/5 hover:bg-white/10 border-gray-700"
+                        className="w-full justify-start h-14 text-left"
                         onClick={() => handleRoleSelection('student')}
                     >
                         <User className="mr-4 h-6 w-6" />
                         <div>
                             <p className="font-semibold">I am a Student</p>
-                            <p className="text-xs text-gray-400">Join classes and track your attendance.</p>
+                            <p className="text-xs text-muted-foreground">Join classes and track your attendance.</p>
                         </div>
                     </Button>
                     <Button
                         variant="outline"
                         size="lg"
-                        className="w-full justify-start h-14 text-left bg-white/5 hover:bg-white/10 border-gray-700"
+                        className="w-full justify-start h-14 text-left"
                         onClick={() => handleRoleSelection('faculty')}
                     >
                         <Briefcase className="mr-4 h-6 w-6" />
                         <div>
                             <p className="font-semibold">I am a Faculty Member</p>
-                            <p className="text-xs text-gray-400">Manage classes and take attendance.</p>
+                            <p className="text-xs text-muted-foreground">Manage classes and take attendance.</p>
                         </div>
                     </Button>
                     <Button
                         variant="outline"
                         size="lg"
-                        className="w-full justify-start h-14 text-left bg-white/5 hover:bg-white/10 border-gray-700"
+                        className="w-full justify-start h-14 text-left"
                         onClick={() => handleRoleSelection('admin')}
                     >
                         <Shield className="mr-4 h-6 w-6" />
                         <div>
                             <p className="font-semibold">I am an Administrator</p>
-                            <p className="text-xs text-gray-400">Oversee the entire campus system.</p>
+                            <p className="text-xs text-muted-foreground">Oversee the entire campus system.</p>
                         </div>
                     </Button>
                 </CardContent>
-                <div className="mb-4 mt-2 text-center text-sm text-gray-400">
+                <div className="mb-4 mt-2 text-center text-sm text-muted-foreground">
                     Already have an account?{' '}
                     <Link href="/login" className="underline text-primary/90 hover:text-primary">
                         Sign in

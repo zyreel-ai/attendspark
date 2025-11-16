@@ -74,7 +74,7 @@ function ResetPasswordForm() {
 
   if (isLoading || !oobCode) {
     return (
-        <main className="flex min-h-screen items-center justify-center bg-gray-900 text-white">
+        <main className="flex min-h-screen items-center justify-center bg-background">
             <div className="flex flex-col items-center gap-4">
                 <LoadingSpinner />
                 <p>Verifying Link...</p>
@@ -84,12 +84,12 @@ function ResetPasswordForm() {
   }
 
   return (
-    <main className="flex min-h-screen w-full flex-col items-center justify-center bg-gray-900 text-white p-4 relative overflow-hidden">
+    <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
       <div className="absolute inset-0 aurora-background"></div>
-      <Card className="w-full max-w-sm animate-slideUpAndFade bg-gray-900/40 border-gray-700 backdrop-blur-lg z-10">
+      <Card className="w-full max-w-sm animate-slideUpAndFade z-10 shadow-lg">
         <CardHeader className="text-center">
           <CardTitle className="text-xl pt-2">Reset Your Password</CardTitle>
-          <CardDescription className="text-gray-300">
+          <CardDescription>
             Enter a new password for your account.
           </CardDescription>
         </CardHeader>
@@ -104,7 +104,7 @@ function ResetPasswordForm() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={isProcessing}
-                    className="pr-10 bg-gray-900/80 border-gray-600 focus:ring-primary"
+                    className="pr-10"
                 />
                 <button
                   type="button"
@@ -125,7 +125,7 @@ function ResetPasswordForm() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     disabled={isProcessing}
-                    className="pr-10 bg-gray-900/80 border-gray-600 focus:ring-primary"
+                    className="pr-10"
                 />
                 <button
                   type="button"
@@ -150,7 +150,7 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
     return (
         <Suspense fallback={
-            <main className="flex min-h-screen items-center justify-center bg-gray-900 text-white">
+            <main className="flex min-h-screen items-center justify-center bg-background">
                 <div className="flex flex-col items-center gap-4">
                     <LoadingSpinner />
                     <p>Loading...</p>

@@ -115,7 +115,7 @@ export default function AccountDetailsPage() {
             toast.success("Account details saved!");
             router.push('/signup/admin/step-3');
 
-        } catch (error: any) {
+        } catch (error: any) => {
             console.error("Error creating account:", error);
             if (error.code === 'auth/email-already-in-use') {
                 toast.error("This email is already in use by another account.");

@@ -92,7 +92,7 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
                 <div className="space-y-2">
                     <Label htmlFor="phone">Phone Number</Label>
                     <div className="flex items-center gap-2">
-                         <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-600 bg-gray-800 text-gray-300 text-sm h-10">
+                         <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-secondary text-sm h-10">
                             +91
                         </span>
                         <Input
@@ -102,7 +102,7 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
                             value={phoneNumber}
                             onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                             disabled={!!confirmationResult || isSendingOtp}
-                            className="rounded-l-none bg-gray-900/80 border-gray-600 focus:ring-primary"
+                            className="rounded-l-none"
                         />
                     </div>
                 </div>
@@ -122,7 +122,7 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
                                 value={otp}
                                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                                 disabled={isVerifyingOtp}
-                                className="text-center tracking-[0.5em] bg-gray-900/80 border-gray-600 focus:ring-primary"
+                                className="text-center tracking-[0.5em]"
                                 onKeyDown={(e) => e.key === 'Enter' && handleVerifyOtp()}
                             />
                         </div>
@@ -135,7 +135,7 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
                                     Resend OTP
                                 </Button>
                             ) : (
-                                <p className="text-gray-400">
+                                <p className="text-muted-foreground">
                                     Resend OTP in {timer}s
                                 </p>
                             )}

@@ -20,21 +20,21 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 function AuthSkeleton() {
     return (
-       <main className="flex min-h-screen w-full flex-col items-center justify-center bg-gray-900 p-4">
-            <Card className="w-full max-w-sm bg-gray-800/20 border-gray-700">
+       <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4">
+            <Card className="w-full max-w-sm">
                 <CardHeader className="text-center">
-                    <Skeleton className="h-8 w-48 mx-auto mb-2 pt-2 bg-gray-700" />
-                    <Skeleton className="h-4 w-64 mx-auto bg-gray-700" />
+                    <Skeleton className="h-8 w-48 mx-auto mb-2 pt-2" />
+                    <Skeleton className="h-4 w-64 mx-auto" />
                 </CardHeader>
                 <CardContent className="grid gap-4">
                     <div className="grid gap-2">
-                        <Skeleton className="h-4 w-12 bg-gray-700" />
-                        <Skeleton className="h-10 w-full bg-gray-700" />
+                        <Skeleton className="h-4 w-12" />
+                        <Skeleton className="h-10 w-full" />
                     </div>
-                    <Skeleton className="h-10 w-full bg-gray-700" />
+                    <Skeleton className="h-10 w-full" />
                 </CardContent>
                 <div className="mb-4 text-center text-sm">
-                   <Skeleton className="h-4 w-48 mx-auto bg-gray-700" />
+                   <Skeleton className="h-4 w-48 mx-auto" />
                 </div>
             </Card>
         </main>
@@ -138,12 +138,12 @@ export default function LoginPage() {
   }
   
   return (
-     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-gray-900 text-white p-4 relative overflow-hidden">
+     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
         <div className="absolute inset-0 aurora-background"></div>
-        <Card className="w-full max-w-sm animate-fadeIn bg-gray-900/40 border-gray-700 backdrop-blur-lg z-10">
+        <Card className="w-full max-w-sm animate-fadeIn z-10 shadow-lg">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-bold pt-2">AttendSpark</CardTitle>
-            <CardDescription className="text-gray-300">
+            <CardDescription>
               {confirmationResult ? "Enter the OTP sent to your phone." : "Sign in with your phone number."}
             </CardDescription>
           </CardHeader>
@@ -153,7 +153,7 @@ export default function LoginPage() {
                      <div className="space-y-2">
                         <Label htmlFor="phone">Phone Number</Label>
                         <div className="flex items-center gap-2">
-                             <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-600 bg-gray-800 text-gray-300 text-sm h-10">
+                             <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-secondary text-sm h-10">
                                 +91
                             </span>
                             <Input
@@ -163,7 +163,7 @@ export default function LoginPage() {
                                 value={phoneNumber}
                                 onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                                 disabled={isLoading}
-                                className="rounded-l-none bg-gray-900/80 border-gray-600 focus:ring-primary"
+                                className="rounded-l-none"
                                 onKeyDown={(e) => e.key === 'Enter' && handleSendOtp()}
                             />
                         </div>
@@ -183,7 +183,7 @@ export default function LoginPage() {
                             value={otp}
                             onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                             disabled={isLoading}
-                            className="text-center tracking-[0.5em] bg-gray-900/80 border-gray-600 focus:ring-primary"
+                            className="text-center tracking-[0.5em]"
                             onKeyDown={(e) => e.key === 'Enter' && handleVerifyOtpAndSignIn()}
                         />
                     </div>
@@ -196,7 +196,7 @@ export default function LoginPage() {
                                 Resend OTP
                             </Button>
                         ) : timer > 0 ? (
-                            <p className="text-gray-400">
+                            <p className="text-muted-foreground">
                                 Resend OTP in {timer}s
                             </p>
                         ) : null}
@@ -204,7 +204,7 @@ export default function LoginPage() {
                 </div>
              )}
           </CardContent>
-          <div className="mb-4 text-center text-sm text-gray-400">
+          <div className="mb-4 text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{' '}
             <Link href="/signup" className="underline text-primary/90 hover:text-primary">
               Sign up
