@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useUser } from '@/firebase';
 import { useEffect } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { GraduationCap, Briefcase, Shield, ArrowRight } from 'lucide-react';
+import { GraduationCap, Briefcase, Shield, ArrowRight, CheckCircle } from 'lucide-react';
 import { Card, CardDescription, CardTitle, CardHeader, CardContent } from '@/components/ui/card';
 
 function LandingSkeleton() {
@@ -19,16 +19,23 @@ function LandingSkeleton() {
   );
 }
 
-const FeatureCard = ({ icon, title, description, delay }: { icon: React.ReactNode, title: string, description: string, delay: string }) => (
-    <Card className="animate-slideUpAndFade" style={{ animationDelay: delay }}>
+const FeatureCard = ({ icon, title, points, delay }: { icon: React.ReactNode, title: string, points: string[], delay: string }) => (
+    <Card className="animate-slideUpAndFade flex flex-col" style={{ animationDelay: delay }}>
         <CardHeader className="flex flex-row items-center gap-4">
             <div className="bg-primary/10 p-3 rounded-full">
                 {icon}
             </div>
             <CardTitle className="text-lg">{title}</CardTitle>
         </CardHeader>
-        <CardContent>
-            <CardDescription>{description}</CardDescription>
+        <CardContent className="flex-grow">
+            <ul className="space-y-2 text-sm text-muted-foreground">
+                {points.map((point, index) => (
+                    <li key={index} className="flex items-start">
+                        <CheckCircle className="h-4 w-4 mr-2 mt-1 text-green-500 shrink-0" />
+                        <span>{point}</span>
+                    </li>
+                ))}
+            </ul>
         </CardContent>
     </Card>
 )
@@ -53,16 +60,34 @@ export default function LandingPage() {
     return <LandingSkeleton />;
   }
 
+  const studentFeatures = [
+    "Mark attendance instantly via secure QR codes.",
+    "Access your complete, up-to-date weekly timetable.",
+    "Monitor your attendance percentage and history in real-time."
+  ];
+
+  const facultyFeatures = [
+    "Generate unique, time-sensitive QR codes for each class session.",
+    "Perform manual attendance entry for exceptions and records.",
+    "Access detailed analytics and reports for your courses."
+  ];
+
+  const adminFeatures = [
+    "Manage all user profiles, roles, and permissions centrally.",
+    "Oversee and administer the entire campus-wide class schedule.",
+    "Gain institutional insights with comprehensive attendance analytics."
+  ];
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 overflow-hidden relative">
       <div className="absolute inset-0 aurora-background"></div>
-      <div className="z-10 w-full max-w-4xl mx-auto">
+      <div className="z-10 w-full max-w-5xl mx-auto">
           <div className="flex flex-col items-center justify-center gap-6 text-center animate-fadeIn p-6 rounded-lg bg-card/80 backdrop-blur-sm">
             <h1 className="text-5xl md:text-7xl font-bold tracking-tight animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
               AttendSpark
             </h1>
-            <p className="max-w-xl text-lg text-foreground/80 animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>
-              Effortless Attendance Tracking for the Modern Campus. Smart, simple, and secure.
+            <p className="max-w-2xl text-lg text-foreground/80 animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>
+              The definitive platform for effortless attendance automation. Smart, simple, and secure tracking for the modern campus.
             </p>
             <Button
               size="lg"
@@ -78,19 +103,19 @@ export default function LandingPage() {
               <FeatureCard 
                 icon={<GraduationCap className="h-6 w-6 text-primary" />}
                 title="For Students"
-                description="Easily mark your attendance with a QR scan, view your weekly timetable, and track your attendance record in real-time."
+                points={studentFeatures}
                 delay="400ms"
               />
               <FeatureCard 
                 icon={<Briefcase className="h-6 w-6 text-primary" />}
                 title="For Faculty"
-                description="Generate secure, time-sensitive QR codes for each class, take manual attendance, and analyze statistics for your courses."
+                points={facultyFeatures}
                 delay="500ms"
               />
               <FeatureCard 
                 icon={<Shield className="h-6 w-6 text-primary" />}
                 title="For Admins"
-                description="Manage users and roles, oversee the entire campus timetable, and access comprehensive analytics for institutional insights."
+                points={adminFeatures}
                 delay="600ms"
               />
           </div>
