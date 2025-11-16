@@ -11,7 +11,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useRecaptchaVerifier, useUser } from '@/firebase';
-import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { signInWithPhoneNumber, ConfirmationResult, signInAnonymously } from 'firebase/auth';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -42,7 +42,7 @@ function AuthSkeleton() {
 
 export default function LoginPage() {
   const auth = useAuth();
-  const { verifier: recaptchaVerifier, isLoading: isRecaptchaLoading } = useRecaptchaVerifier();
+  const { verifier: recaptchaVerifier, isRecaptchaLoading } = useRecaptchaVerifier();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
@@ -51,10 +51,11 @@ export default function LoginPage() {
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [isSigningInAnonymously, setIsSigningInAnonymously] = useState(false);
   const [timer, setTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
 
-  const isUiLoading = isUserLoading || isSendingOtp || isVerifyingOtp;
+  const isUiLoading = isUserLoading || isSendingOtp || isVerifyingOtp || isSigningInAnonymously;
   
   useEffect(() => {
     if (isUserLoading) return;
@@ -65,6 +66,7 @@ export default function LoginPage() {
       } else if (user.role) {
         router.push(`/${user.role}/dashboard`);
       }
+      // If user is authenticated but has no role (anonymous), stay on page to be redirected by other logic.
     }
   }, [user, isUserLoading, router]);
 
@@ -131,8 +133,26 @@ export default function LoginPage() {
         setIsVerifyingOtp(false);
     }
   };
+
+  const handleAnonymousSignIn = async () => {
+    if (!auth) {
+      toast.error("Authentication service not ready.");
+      return;
+    }
+    setIsSigningInAnonymously(true);
+    try {
+      await signInAnonymously(auth);
+      toast.success("Signed in as guest!");
+      router.push('/student/dashboard'); // Redirect immediately after guest sign-in
+    } catch (error: any) {
+      console.error("Anonymous sign-in error:", error);
+      toast.error(error.message || "Could not sign in as guest.");
+    } finally {
+      setIsSigningInAnonymously(false);
+    }
+  };
   
-  if (isUserLoading || user) {
+  if (isUserLoading || (user && user.role)) {
     return <AuthSkeleton />;
   }
   
@@ -207,6 +227,17 @@ export default function LoginPage() {
                     </div>
                 </div>
              )}
+            <div className="relative my-2">
+                <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">Or</span>
+                </div>
+            </div>
+             <Button variant="secondary" onClick={handleAnonymousSignIn} disabled={isUiLoading}>
+                {isSigningInAnonymously ? 'Entering...' : 'Skip for now & Continue as Guest'}
+             </Button>
           </CardContent>
           <div className="mb-4 text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{' '}

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth, useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
+import { Button } from './ui/button';
 
 export default function Header() {
   const auth = useAuth();
@@ -19,7 +20,7 @@ export default function Header() {
   };
 
   const getDashboardUrl = () => {
-      if (!user || !user.role) return '/';
+      if (!user || !user.role) return '/student/dashboard'; // Default for guests
       return `/${user.role}/dashboard`;
   }
   
@@ -34,11 +35,16 @@ export default function Header() {
 
   return (
     <header className={cn(
-        "sticky top-0 z-40 flex h-16 items-center justify-center px-4 md:px-6 border-b bg-background/80 backdrop-blur-md"
+        "sticky top-0 z-40 flex h-16 items-center justify-between px-4 md:px-6 border-b bg-background/80 backdrop-blur-md"
     )}>
        <Link href={getDashboardUrl()} className="text-lg font-semibold">
           AttendSpark
         </Link>
+        {user && !user.role && (
+             <Button size="sm" onClick={() => router.push('/signup')}>
+                Sign Up
+            </Button>
+        )}
     </header>
   );
 }

@@ -86,18 +86,19 @@ export default function StudentDashboard() {
         router.push('/onboarding/resume');
         return;
     }
-    // Only check for role after we are sure the user object is loaded and complete
+    // If user has a role and it's NOT student, redirect.
+    // Anonymous users have no role, so they will be allowed to stay.
     if (user.role && user.role !== 'student') {
       router.push(`/${user.role}/dashboard`);
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user || !user.role) {
+  if (isUserLoading || !user) {
     return <DashboardSkeleton />;
   }
 
-  // Final check to ensure only the correct role sees the page
-  if (user.role !== 'student') {
+  // Final check to ensure only the correct role sees the page, allowing guests (no role)
+  if (user.role && user.role !== 'student') {
       return <DashboardSkeleton />;
   }
 
