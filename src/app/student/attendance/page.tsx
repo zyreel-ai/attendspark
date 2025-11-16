@@ -110,7 +110,7 @@ function ScannerTab() {
   }, [handleScan]);
 
   return (
-    <Card>
+    <Card className="shadow-xl">
       <CardHeader>
         <CardTitle>QR Code Scanner</CardTitle>
         <CardDescription>
@@ -160,7 +160,7 @@ function CodeEntryTab() {
   }
 
   return (
-     <Card>
+     <Card className="shadow-xl">
       <CardHeader>
         <CardTitle>Manual Code Entry</CardTitle>
         <CardDescription>
@@ -219,7 +219,7 @@ function StatsTab() {
   ].filter(d => d.value > 0);
 
   return (
-    <Card>
+    <Card className="shadow-xl">
       <CardHeader>
         <CardTitle>Attendance Statistics</CardTitle>
         <CardDescription>A summary of your attendance.</CardDescription>

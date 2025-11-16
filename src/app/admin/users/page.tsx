@@ -76,7 +76,7 @@ export default function UserManagementPage() {
             await batch.commit();
 
             toast.success(`All database records for ${userToDelete.name} have been deleted.`);
-            toast.warning('Note: The user authentication credential still exists. A backend function is required for full deletion.');
+            toast.warning('Note: The user authentication credential still exists. For full deletion, you must remove the user from the Firebase Console Authentication tab.');
             
         } catch (error) {
             console.error("Error deleting user documents:", error);
@@ -161,7 +161,7 @@ export default function UserManagementPage() {
                 Add New User
            </Button>
         </div>
-        <Card>
+        <Card className="shadow-xl">
           <CardHeader>
             <CardTitle>User Management</CardTitle>
             <CardDescription>

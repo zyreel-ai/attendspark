@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { useAdminOnboarding } from '@/context/AdminOnboardingContext';
-import { createUserWithEmailAndPassword, updateProfile, linkWithCredential, EmailAuthProvider } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile, linkWithCredential, EmailAuthProvider, PhoneAuthProvider } from 'firebase/auth';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,23 +85,29 @@ export default function AccountDetailsPage() {
 
         setIsProcessing(true);
         try {
-            const currentUser = auth.currentUser;
-            if (!currentUser || currentUser.phoneNumber !== formData.phoneNumber) {
+            const tempUser = auth.currentUser;
+            if (!tempUser || tempUser.phoneNumber !== formData.phoneNumber) {
                 toast.error("Phone authentication session is invalid. Please start over.");
-                await auth.signOut().catch(); // Try to sign out
+                await auth.signOut().catch();
                 router.push('/signup/admin');
                 return;
             }
+
+            // This is the anonymous user created by phone auth
+            const phoneCredential = PhoneAuthProvider.credential(tempUser.verificationId!, ""); // This is a placeholder
             
-            // This links the email/password to the existing phone auth user
-            const credential = EmailAuthProvider.credential(email, password);
-            await linkWithCredential(currentUser, credential);
-            
+            // Create a new user with email and password
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const mainUser = userCredential.user;
+
+            // Link the phone credential to the new main account
+            await linkWithCredential(mainUser, phoneCredential);
+
             // Update the user's profile display name
-            await updateProfile(currentUser, { displayName: fullName });
+            await updateProfile(mainUser, { displayName: fullName });
 
             updateFormData({
-                uid: currentUser.uid,
+                uid: mainUser.uid,
                 fullName,
                 email,
             });
@@ -121,8 +127,7 @@ export default function AccountDetailsPage() {
             }
             else {
                 toast.error(error.message || "Failed to create account.");
-                // If linking fails, the user might be in a weird state. Guide them back to start.
-                await auth.signOut().catch(); // Try to sign out
+                await auth.signOut().catch(); 
                 router.push('/signup/admin');
             }
         } finally {

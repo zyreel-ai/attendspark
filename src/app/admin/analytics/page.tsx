@@ -196,7 +196,7 @@ export default function AnalyticsPage() {
                 </div>
                 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Card>
+                    <Card className="shadow-xl">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Total Attendance Records</CardTitle>
                         </CardHeader>
@@ -204,7 +204,7 @@ export default function AnalyticsPage() {
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.total}</div>}
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card className="shadow-xl">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Overall Present Rate</CardTitle>
                         </CardHeader>
@@ -212,7 +212,7 @@ export default function AnalyticsPage() {
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.percentage}%</div>}
                         </CardContent>
                     </Card>
-                     <Card>
+                     <Card className="shadow-xl">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Total Classes</CardTitle>
                         </CardHeader>
@@ -220,7 +220,7 @@ export default function AnalyticsPage() {
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{classes?.length || 0}</div>}
                         </CardContent>
                     </Card>
-                     <Card>
+                     <Card className="shadow-xl">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Total Students</CardTitle>
                         </CardHeader>
@@ -231,7 +231,7 @@ export default function AnalyticsPage() {
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                    <Card className="lg:col-span-2">
+                    <Card className="lg:col-span-2 shadow-xl">
                         <CardHeader>
                             <CardTitle>Campus-Wide Attendance</CardTitle>
                         </CardHeader>
@@ -251,7 +251,7 @@ export default function AnalyticsPage() {
                              )}
                         </CardContent>
                     </Card>
-                     <Card className="lg:col-span-5">
+                     <Card className="lg:col-span-5 shadow-xl">
                         <CardHeader>
                             <CardTitle>Detailed Breakdown</CardTitle>
                              <CardDescription>View attendance data by different categories.</CardDescription>

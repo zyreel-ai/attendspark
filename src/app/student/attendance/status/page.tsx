@@ -46,7 +46,7 @@ export default function AttendanceStatusPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background/80 p-4 animate-fadeIn">
-      <Card className="w-full max-w-md text-center">
+      <Card className="w-full max-w-md text-center shadow-xl">
         <CardHeader>
           <CardTitle className="text-2xl">Attendance Status</CardTitle>
         </CardHeader>

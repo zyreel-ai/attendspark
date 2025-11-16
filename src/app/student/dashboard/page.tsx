@@ -103,7 +103,7 @@ export default function StudentDashboard() {
         <div className="flex flex-col gap-4">
           <WelcomeCard userName={user.displayName} userRole={user.role} />
            <Link href="/student/attendance?tab=stats" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade" style={{animationDelay: '150ms'}}>
+            <Card className="animate-slideUpAndFade shadow-xl" style={{animationDelay: '150ms'}}>
               <CardHeader className="text-center">
                 <CardTitle>Attendance Overview</CardTitle>
                 <CardDescription>

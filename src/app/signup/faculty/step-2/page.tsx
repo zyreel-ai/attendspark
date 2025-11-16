@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { useFacultyOnboarding } from '@/context/FacultyOnboardingContext';
-import { updateProfile, linkWithCredential, EmailAuthProvider } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile, linkWithCredential, EmailAuthProvider, PhoneAuthProvider } from 'firebase/auth';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,21 +85,25 @@ export default function AccountDetailsPage() {
 
         setIsProcessing(true);
         try {
-            const currentUser = auth.currentUser;
-            if (!currentUser || currentUser.phoneNumber !== formData.phoneNumber) {
+            const tempUser = auth.currentUser;
+            if (!tempUser || tempUser.phoneNumber !== formData.phoneNumber) {
                 toast.error("Phone authentication session is invalid. Please start over.");
                 await auth.signOut().catch();
                 router.push('/signup/faculty');
                 return;
             }
 
-            const credential = EmailAuthProvider.credential(email, password);
-            await linkWithCredential(currentUser, credential);
+            const phoneCredential = PhoneAuthProvider.credential(tempUser.verificationId!, ""); 
             
-            await updateProfile(currentUser, { displayName: fullName });
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const mainUser = userCredential.user;
+
+            await linkWithCredential(mainUser, phoneCredential);
+            
+            await updateProfile(mainUser, { displayName: fullName });
 
             updateFormData({
-                uid: currentUser.uid,
+                uid: mainUser.uid,
                 fullName,
                 email,
             });

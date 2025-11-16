@@ -31,7 +31,7 @@ function PageLoadingSkeleton() {
             <Header />
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
                  <div className="flex flex-col gap-4">
-                    <Card>
+                    <Card className="shadow-xl">
                         <CardHeader>
                             <Skeleton className="h-8 w-48" />
                         </CardHeader>
@@ -79,7 +79,7 @@ export default function StudentTimetablePage() {
             <Header />
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
                  <div className="flex flex-col gap-4">
-                    <Card>
+                    <Card className="shadow-xl">
                         <CardHeader>
                             <CardTitle>Weekly Timetable</CardTitle>
                         </CardHeader>

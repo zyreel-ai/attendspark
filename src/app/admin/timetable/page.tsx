@@ -112,7 +112,7 @@ export default function TimetablePage() {
                     </Button>
                 </div>
                 
-                <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+                <Card className="animate-slideUpAndFade shadow-xl" style={{animationDelay: '100ms'}}>
                     <CardHeader>
                         <CardTitle>Weekly Timetable</CardTitle>
                         <CardDescription>View, create, edit, and manage all scheduled classes.</CardDescription>
