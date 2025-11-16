@@ -35,13 +35,18 @@ interface UserAuthState {
   userError: Error | null;
 }
 
+interface RecaptchaState {
+    verifier: RecaptchaVerifier | null;
+    isLoading: boolean;
+}
+
 // Combined state for the Firebase context
 export interface FirebaseContextState extends UserAuthState {
   areServicesAvailable: boolean; // True if core services (app, firestore, auth instance) are provided
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
   auth: Auth | null; // The Auth service instance
-  recaptchaVerifier: RecaptchaVerifier | null;
+  recaptcha: RecaptchaState;
   refreshUser: () => Promise<void>; // Function to manually refresh user data
 }
 
@@ -68,19 +73,28 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     userError: null,
   });
 
-  const [recaptchaVerifier, setRecaptchaVerifier] = useState<RecaptchaVerifier | null>(null);
+  const [recaptcha, setRecaptcha] = useState<RecaptchaState>({
+      verifier: null,
+      isLoading: true,
+  });
 
   // Effect to initialize RecaptchaVerifier once
   useEffect(() => {
-    if (auth && !recaptchaVerifier) {
+    if (auth && !recaptcha.verifier) {
       const verifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
         'size': 'invisible',
       });
       // Render it once, as it can't be rendered again
-      verifier.render().catch(console.error);
-      setRecaptchaVerifier(verifier);
+      verifier.render()
+        .then(() => setRecaptcha({ verifier, isLoading: false }))
+        .catch(err => {
+            console.error("reCAPTCHA render error:", err);
+            setRecaptcha({ verifier: null, isLoading: false });
+        });
+    } else if (!auth) {
+        setRecaptcha({ verifier: null, isLoading: false });
     }
-  }, [auth, recaptchaVerifier]);
+  }, [auth, recaptcha.verifier]);
 
 
   const fetchAndSetUser = useCallback(async (firebaseUser: User | null) => {
@@ -120,9 +134,6 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       }
     } catch (error: any) {
         console.error("FirebaseProvider: User document fetch error:", error);
-        // If fetching the user document fails (e.g., due to permissions),
-        // we still create a user object but flag it as incomplete.
-        // This prevents the app from crashing and allows us to handle the state gracefully.
         const fallbackUser = createSafeUser(undefined, 'incomplete');
         setUserAuthState({ user: fallbackUser, isUserLoading: false, userError: error });
     }
@@ -151,7 +162,6 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
 
   const refreshUser = useCallback(async () => {
     if (auth.currentUser) {
-        // This will force a re-fetch of the user document and auth state
         await auth.currentUser.reload();
         await fetchAndSetUser(auth.currentUser);
     }
@@ -165,13 +175,13 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       firebaseApp: servicesAvailable ? firebaseApp : null,
       firestore: servicesAvailable ? firestore : null,
       auth: servicesAvailable ? auth : null,
-      recaptchaVerifier,
+      recaptcha: recaptcha,
       user: userAuthState.user,
       isUserLoading: userAuthState.isUserLoading,
       userError: userAuthState.userError,
       refreshUser,
     };
-  }, [firebaseApp, firestore, auth, userAuthState, recaptchaVerifier, refreshUser]);
+  }, [firebaseApp, firestore, auth, userAuthState, recaptcha, refreshUser]);
 
   return (
     <FirebaseContext.Provider value={contextValue}>
@@ -218,10 +228,10 @@ export const useFirebaseApp = (): FirebaseApp => {
   return firebaseApp;
 };
 
-/** Hook to get the global RecaptchaVerifier instance. */
-export const useRecaptchaVerifier = (): RecaptchaVerifier | null => {
-    const { recaptchaVerifier } = useFirebaseContext();
-    return recaptchaVerifier;
+/** Hook to get the global RecaptchaVerifier instance and its loading state. */
+export const useRecaptchaVerifier = (): RecaptchaState => {
+    const { recaptcha } = useFirebaseContext();
+    return recaptcha;
 }
 
 

@@ -10,12 +10,11 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth, useRecaptchaVerifier } from '@/firebase';
+import { useAuth, useRecaptchaVerifier, useUser } from '@/firebase';
 import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { useUser } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function AuthSkeleton() {
@@ -43,7 +42,7 @@ function AuthSkeleton() {
 
 export default function LoginPage() {
   const auth = useAuth();
-  const recaptchaVerifier = useRecaptchaVerifier();
+  const { verifier: recaptchaVerifier, isLoading: isRecaptchaLoading } = useRecaptchaVerifier();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
@@ -55,7 +54,7 @@ export default function LoginPage() {
   const [timer, setTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
 
-  const isLoading = isUserLoading || isSendingOtp || isVerifyingOtp;
+  const isUiLoading = isUserLoading || isSendingOtp || isVerifyingOtp;
   
   useEffect(() => {
     if (isUserLoading) return;
@@ -75,12 +74,13 @@ export default function LoginPage() {
         interval = setInterval(() => {
             setTimer(prevTimer => prevTimer - 1);
         }, 1000);
-    } else if (timer <= 0 && confirmationResult && !canResend) {
+    } else if (timer <= 0 && confirmationResult) {
         setCanResend(true);
         setTimer(0);
+        clearInterval(interval);
     }
     return () => clearInterval(interval);
-  }, [confirmationResult, timer, canResend]);
+  }, [confirmationResult, timer]);
 
 
   const handleSendOtp = async (isResend = false) => {
@@ -104,8 +104,6 @@ export default function LoginPage() {
     } catch (error: any) {
         console.error("Error sending OTP:", error);
         toast.error(error.message || "Failed to send OTP. Please try again.");
-        // In case of error, reset the verifier.
-        recaptchaVerifier.render().catch(console.error);
         setCanResend(true);
     } finally {
         setIsSendingOtp(false);
@@ -126,12 +124,11 @@ export default function LoginPage() {
     try {
         await confirmationResult.confirm(otp);
         toast.success("Signed in successfully!");
+        // Let the useEffect hook handle redirection on user state change.
     } catch (error: any) {
         console.error("Error verifying OTP:", error);
         toast.error(error.message || "Invalid OTP. Please try again.");
-    } finally {
-        // We don't set isVerifyingOtp to false here because the onAuthStateChanged
-        // listener will trigger a redirect, and we don't want a flicker of the UI.
+        setIsVerifyingOtp(false);
     }
   };
   
@@ -164,14 +161,14 @@ export default function LoginPage() {
                                 placeholder="98765 43210"
                                 value={phoneNumber}
                                 onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                                disabled={isLoading}
+                                disabled={isUiLoading || isRecaptchaLoading}
                                 className="rounded-l-none"
                                 onKeyDown={(e) => e.key === 'Enter' && handleSendOtp()}
                             />
                         </div>
                     </div>
-                    <Button onClick={() => handleSendOtp(false)} disabled={isLoading} className="w-full">
-                        {isSendingOtp ? 'Sending OTP...' : 'Send OTP'}
+                    <Button onClick={() => handleSendOtp(false)} disabled={isUiLoading || isRecaptchaLoading} className="w-full">
+                        {isRecaptchaLoading ? 'Initializing...' : isSendingOtp ? 'Sending OTP...' : 'Send OTP'}
                     </Button>
                 </div>
              ) : (
@@ -184,25 +181,29 @@ export default function LoginPage() {
                             placeholder="_ _ _ _ _ _"
                             value={otp}
                             onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                            disabled={isLoading}
+                            disabled={isUiLoading}
                             className="text-center tracking-[0.5em]"
                             onKeyDown={(e) => e.key === 'Enter' && handleVerifyOtpAndSignIn()}
                             autoComplete="one-time-code"
                         />
                     </div>
-                    <Button onClick={handleVerifyOtpAndSignIn} disabled={isLoading} className="w-full">
+                    <Button onClick={handleVerifyOtpAndSignIn} disabled={isUiLoading} className="w-full">
                         {isVerifyingOtp ? 'Signing In...' : 'Sign In'}
                     </Button>
                     <div className="text-center text-sm">
                          {canResend ? (
-                            <Button variant="link" onClick={() => handleSendOtp(true)} disabled={isLoading}>
+                            <Button variant="link" onClick={() => handleSendOtp(true)} disabled={isUiLoading || isRecaptchaLoading}>
                                 Resend OTP
                             </Button>
                         ) : timer > 0 ? (
                             <p className="text-muted-foreground">
                                 Resend OTP in {timer}s
                             </p>
-                        ) : null}
+                        ) : (
+                           <p className="text-muted-foreground">
+                                You can now resend the OTP.
+                            </p>
+                        )}
                     </div>
                 </div>
              )}

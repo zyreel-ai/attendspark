@@ -17,7 +17,7 @@ interface MobileVerificationFormProps {
 export default function MobileVerificationForm({ onVerificationSuccess, initialPhoneNumber = '' }: MobileVerificationFormProps) {
     const auth = useAuth();
     const firestore = useFirestore();
-    const recaptchaVerifier = useRecaptchaVerifier();
+    const { verifier: recaptchaVerifier, isLoading: isRecaptchaLoading } = useRecaptchaVerifier();
     
     const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
     const [otp, setOtp] = useState('');
@@ -26,6 +26,8 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
     const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
     const [timer, setTimer] = useState(60);
     const [canResend, setCanResend] = useState(false);
+
+    const isUiLoading = isSendingOtp || isVerifyingOtp;
     
     useEffect(() => {
         let interval: NodeJS.Timeout;
@@ -33,17 +35,17 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
             interval = setInterval(() => {
                 setTimer(prevTimer => prevTimer - 1);
             }, 1000);
-        } else if (timer <= 0 && confirmationResult && !canResend) {
+        } else if (timer <= 0 && confirmationResult) {
             setCanResend(true);
             setTimer(0);
+            clearInterval(interval);
         }
         return () => clearInterval(interval);
-    }, [confirmationResult, timer, canResend]);
+    }, [confirmationResult, timer]);
 
     const isPhoneNumberAvailable = async (number: string): Promise<boolean> => {
         if (!firestore) return false;
         const usersRef = collection(firestore, 'users');
-        // We query by the full phone number format stored in Firebase Auth (+91)
         const q = query(usersRef, where('phoneNumber', '==', `+91${number}`));
         const querySnapshot = await getDocs(q);
         return querySnapshot.empty;
@@ -63,7 +65,6 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
         setIsSendingOtp(true);
         setCanResend(false);
 
-        // Check if phone number is already registered before sending OTP
         const isAvailable = await isPhoneNumberAvailable(phoneNumber);
         if (!isAvailable) {
             toast.error(
@@ -88,7 +89,6 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
         } catch (error: any) {
             console.error("Error sending OTP:", error);
             toast.error(error.message || "Failed to send OTP. Please try again.");
-            recaptchaVerifier.render().catch(console.error);
             setCanResend(true); 
         } finally {
             setIsSendingOtp(false);
@@ -133,15 +133,15 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
                             placeholder="98765 43210"
                             value={phoneNumber}
                             onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                            disabled={!!confirmationResult || isSendingOtp}
+                            disabled={!!confirmationResult || isUiLoading || isRecaptchaLoading}
                             className="rounded-l-none"
                         />
                     </div>
                 </div>
 
                 {!confirmationResult ? (
-                    <Button onClick={() => handleSendOtp(false)} disabled={isSendingOtp} className="w-full">
-                        {isSendingOtp ? 'Sending OTP...' : 'Send OTP'}
+                    <Button onClick={() => handleSendOtp(false)} disabled={isUiLoading || isRecaptchaLoading} className="w-full">
+                        {isRecaptchaLoading ? 'Initializing...' : isSendingOtp ? 'Sending OTP...' : 'Send OTP'}
                     </Button>
                 ) : (
                     <div className="space-y-4 animate-fadeIn">
@@ -153,23 +153,27 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
                                 placeholder="_ _ _ _ _ _"
                                 value={otp}
                                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                                disabled={isVerifyingOtp}
+                                disabled={isUiLoading}
                                 className="text-center tracking-[0.5em]"
                                 onKeyDown={(e) => e.key === 'Enter' && handleVerifyOtp()}
                                 autoComplete="one-time-code"
                             />
                         </div>
-                        <Button onClick={handleVerifyOtp} disabled={isVerifyingOtp} className="w-full">
+                        <Button onClick={handleVerifyOtp} disabled={isUiLoading} className="w-full">
                             {isVerifyingOtp ? 'Verifying...' : 'Verify & Continue'}
                         </Button>
                          <div className="text-center text-sm">
                            {canResend ? (
-                                <Button variant="link" onClick={() => handleSendOtp(true)} disabled={isSendingOtp}>
+                                <Button variant="link" onClick={() => handleSendOtp(true)} disabled={isUiLoading || isRecaptchaLoading}>
                                     Resend OTP
                                 </Button>
-                            ) : (
+                            ) : timer > 0 ? (
                                 <p className="text-muted-foreground">
                                     Resend OTP in {timer}s
+                                </p>
+                            ) : (
+                               <p className="text-muted-foreground">
+                                    You can now resend the OTP.
                                 </p>
                             )}
                         </div>
