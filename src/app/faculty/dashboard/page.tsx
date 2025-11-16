@@ -109,26 +109,26 @@ export default function FacultyDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
        <Header />
-      <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
+      <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-6 animate-fadeIn">
         <div className="flex flex-col gap-4">
           <WelcomeCard userName={user.displayName} userRole={user.role || 'faculty'} />
           
            <div className="grid gap-4 sm:grid-cols-2">
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                         <CardTitle className="text-sm font-medium">My Total Classes</CardTitle>
                         <BookOpen className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-4 pt-0">
                         <div className="text-2xl font-bold">{allMyClasses?.length || 0}</div>
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                         <CardTitle className="text-sm font-medium">Total Students</CardTitle>
                         <GraduationCap className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-4 pt-0">
                         <div className="text-2xl font-bold">{allStudents?.length || 0}</div>
                          <p className="text-xs text-muted-foreground">(Campus-wide)</p>
                     </CardContent>
@@ -137,7 +137,7 @@ export default function FacultyDashboard() {
 
 
            <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
-            <CardHeader>
+            <CardHeader className="p-4 md:p-6">
                 <div className="flex justify-between items-center">
                     <div>
                         <CardTitle>Today's Schedule ({today})</CardTitle>
@@ -153,7 +153,7 @@ export default function FacultyDashboard() {
                     </Link>
                 </div>
             </CardHeader>
-             <CardContent className="space-y-3">
+             <CardContent className="space-y-3 p-4 pt-0 md:p-6 md:pt-0">
                 {areTodaysClassesLoading && <Skeleton className="h-24 w-full" />}
                 {!areTodaysClassesLoading && todaysClasses && todaysClasses.length > 0 ? (
                     todaysClasses.sort((a,b) => a.startTime.localeCompare(b.startTime)).map(c => (
@@ -193,11 +193,11 @@ export default function FacultyDashboard() {
 
           <Link href="/faculty/analytics" className="block hover:bg-muted/50 rounded-lg transition-colors">
             <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '200ms'}}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                 <CardTitle className="text-sm font-medium">Attendance Overview</CardTitle>
                 <BarChart3 className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-4 pt-0">
                 <CardDescription>
                   View and analyze attendance data for your classes.
                 </CardDescription>

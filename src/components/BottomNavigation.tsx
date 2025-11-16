@@ -60,7 +60,7 @@ export default function BottomNavigation() {
   };
   
   return (
-    <nav className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background/80 backdrop-blur-md border-t">
+    <nav className="fixed bottom-0 left-0 z-50 w-full h-14 bg-background/80 backdrop-blur-md border-t">
       <div 
         className="grid h-full max-w-lg mx-auto font-medium" 
         style={{ gridTemplateColumns: `repeat(${links.length}, 1fr)` }}
@@ -69,8 +69,8 @@ export default function BottomNavigation() {
            const isActive = getIsActive(href);
 
           return (
-            <Link key={href} href={href} className="inline-flex flex-col items-center justify-center px-5 hover:bg-muted/50 group">
-              <Icon className={cn("w-6 h-6 mb-1 text-muted-foreground group-hover:text-primary", { "text-primary": isActive })} />
+            <Link key={href} href={href} className="inline-flex flex-col items-center justify-center px-2 hover:bg-muted/50 group">
+              <Icon className={cn("w-5 h-5 mb-1 text-muted-foreground group-hover:text-primary", { "text-primary": isActive })} />
               <span className={cn("text-xs text-muted-foreground group-hover:text-primary", { "text-primary": isActive })}>
                 {label}
               </span>

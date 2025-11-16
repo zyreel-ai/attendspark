@@ -87,17 +87,17 @@ export default function LandingPage() {
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 overflow-hidden relative">
       <div className="absolute inset-0 aurora-background"></div>
       <div className="z-10 w-full max-w-5xl mx-auto">
-          <div className="flex flex-col items-center justify-center gap-6 text-center animate-fadeIn p-6 rounded-lg bg-card/60 backdrop-blur-xl">
-            <h1 className="text-5xl md:text-7xl font-bold tracking-tight animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
+          <div className="flex flex-col items-center justify-center gap-6 text-center animate-fadeIn p-4 md:p-6 rounded-lg bg-card/60 backdrop-blur-xl">
+            <h1 className="text-4xl md:text-7xl font-bold tracking-tight animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
               AttendSpark
             </h1>
-            <p className="max-w-2xl text-lg text-foreground/80 animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>
+            <p className="max-w-2xl text-md md:text-lg text-foreground/80 animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
               The definitive platform for effortless attendance automation. Smart, simple, and secure tracking for the modern campus.
             </p>
             <Button
               size="lg"
               className="mt-4 animate-slideUpAndFade shadow-lg"
-              style={{ animationDelay: '300ms' }}
+              style={{ animationDelay: '500ms' }}
               onClick={() => router.push('/signup')}
             >
               Get Started <ArrowRight className="ml-2 h-5 w-5" />
@@ -109,7 +109,7 @@ export default function LandingPage() {
                 icon={<GraduationCap />}
                 title="For Students"
                 points={studentFeatures}
-                delay="500ms"
+                delay="700ms"
                 iconBgClass="bg-primary/10"
                 iconClass="text-primary"
               />
@@ -117,7 +117,7 @@ export default function LandingPage() {
                 icon={<Briefcase />}
                 title="For Faculty"
                 points={facultyFeatures}
-                delay="700ms"
+                delay="900ms"
                 iconBgClass="bg-green-500/10"
                 iconClass="text-green-600"
               />
@@ -125,7 +125,7 @@ export default function LandingPage() {
                 icon={<Shield />}
                 title="For Admins"
                 points={adminFeatures}
-                delay="900ms"
+                delay="1100ms"
                 iconBgClass="bg-purple-500/10"
                 iconClass="text-purple-600"
               />

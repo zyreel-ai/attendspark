@@ -71,10 +71,10 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
 
     return (
         <Card className="animate-slideUpAndFade">
-            <CardHeader>
+            <CardHeader className="p-4 md:p-6">
                 <div className="flex justify-between items-start animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                     <div>
-                        <CardTitle className="text-2xl">Welcome back, {userName || 'User'}!</CardTitle>
+                        <CardTitle className="text-xl md:text-2xl">Welcome back, {userName || 'User'}!</CardTitle>
                         {currentTime ? (
                              <CardDescription>
                                 {formatDate(currentTime)}
@@ -86,15 +86,15 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
                     <RoleBadge role={userRole} />
                 </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-4 md:p-6 pt-0 md:pt-0">
                 <div className="flex flex-col items-end gap-2 text-right">
                      {dailyQuote && (
-                        <blockquote className="w-full text-base italic text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
+                        <blockquote className="w-full text-sm md:text-base italic text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                             &ldquo;{dailyQuote}&rdquo;
                         </blockquote>
                     )}
                      {currentTime ? (
-                        <p className="text-sm text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '200ms'}}>{formatTime(currentTime)}</p>
+                        <p className="text-xs md:text-sm text-muted-foreground animate-slideUpAndFade" style={{animationDelay: '200ms'}}>{formatTime(currentTime)}</p>
                     ) : (
                         <Skeleton className="h-6 w-24" />
                     )}
