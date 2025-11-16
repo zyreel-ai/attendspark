@@ -26,7 +26,7 @@ export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
   };
 
   if (users.length === 0) {
-    return <p className="text-center text-muted-foreground pt-4">No users found.</p>
+    return <p className="text-center text-muted-foreground py-8">No users found.</p>
   }
 
   return (

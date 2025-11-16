@@ -36,7 +36,6 @@ export default function AccountDetailsPage() {
         uppercase: false,
         lowercase: false,
         number: false,
-        special: false,
     });
 
     useEffect(() => {
@@ -53,7 +52,6 @@ export default function AccountDetailsPage() {
             uppercase: /[A-Z]/.test(pass),
             lowercase: /[a-z]/.test(pass),
             number: /[0-9]/.test(pass),
-            special: /[!@#$%^&*]/.test(pass),
         });
     };
 
@@ -161,7 +159,6 @@ export default function AccountDetailsPage() {
                     <PasswordRequirement label="One uppercase letter" met={passwordRequirements.uppercase} />
                     <PasswordRequirement label="One lowercase letter" met={passwordRequirements.lowercase} />
                     <PasswordRequirement label="One number" met={passwordRequirements.number} />
-                    <PasswordRequirement label="One special character" met={passwordRequirements.special} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="confirmPassword">Re-enter Password</Label>

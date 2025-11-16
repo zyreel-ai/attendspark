@@ -174,7 +174,7 @@ export default function AnalyticsPage() {
                 </div>
                 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <Card className="shadow-xl">
+                    <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Total Records</CardTitle>
                         </CardHeader>
@@ -182,7 +182,7 @@ export default function AnalyticsPage() {
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.total}</div>}
                         </CardContent>
                     </Card>
-                    <Card className="shadow-xl">
+                    <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Overall Present Rate</CardTitle>
                         </CardHeader>
@@ -190,7 +190,7 @@ export default function AnalyticsPage() {
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.percentage}%</div>}
                         </CardContent>
                     </Card>
-                     <Card className="shadow-xl">
+                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">My Classes</CardTitle>
                         </CardHeader>
@@ -201,7 +201,7 @@ export default function AnalyticsPage() {
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                    <Card className="lg:col-span-2 shadow-xl">
+                    <Card className="lg:col-span-2">
                         <CardHeader>
                             <CardTitle>Attendance Breakdown</CardTitle>
                         </CardHeader>
@@ -221,7 +221,7 @@ export default function AnalyticsPage() {
                              )}
                         </CardContent>
                     </Card>
-                     <Card className="lg:col-span-5 shadow-xl">
+                     <Card className="lg:col-span-5">
                         <CardHeader>
                             <CardTitle>Detailed Breakdown</CardTitle>
                              <CardDescription>View attendance data for your classes.</CardDescription>

@@ -161,7 +161,7 @@ export default function UserManagementPage() {
                 Add New User
            </Button>
         </div>
-        <Card className="shadow-xl">
+        <Card>
           <CardHeader>
             <CardTitle>User Management</CardTitle>
             <CardDescription>

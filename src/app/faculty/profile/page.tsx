@@ -34,7 +34,7 @@ function ProfileSkeleton() {
         <div className="flex min-h-screen w-full flex-col">
             <Header />
             <main className="flex-1 p-4 md:p-8">
-                <Card className="w-full max-w-lg mx-auto shadow-xl">
+                <Card className="w-full max-w-lg mx-auto">
                      <CardHeader>
                         <Skeleton className="h-8 w-32" />
                          <Skeleton className="h-4 w-48" />
@@ -126,7 +126,7 @@ export default function FacultyProfilePage() {
         <div className="flex min-h-screen w-full flex-col">
             <Header />
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
-                 <Card className="w-full max-w-lg mx-auto shadow-xl">
+                 <Card className="w-full max-w-lg mx-auto">
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
                             <CardTitle>My Profile</CardTitle>
