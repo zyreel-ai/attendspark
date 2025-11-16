@@ -19,8 +19,8 @@ function LandingSkeleton() {
   );
 }
 
-const FeatureCard = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
-    <Card>
+const FeatureCard = ({ icon, title, description, delay }: { icon: React.ReactNode, title: string, description: string, delay: string }) => (
+    <Card className="animate-slideUpAndFade" style={{ animationDelay: delay }}>
         <CardHeader className="flex flex-row items-center gap-4">
             <div className="bg-primary/10 p-3 rounded-full">
                 {icon}
@@ -43,6 +43,8 @@ export default function LandingPage() {
         router.push('/onboarding/resume');
       } else if (user.role) {
         router.push(`/${user.role}/dashboard`);
+      } else {
+        router.push('/guest/role-selection');
       }
     }
   }, [user, isUserLoading, router]);
@@ -72,21 +74,24 @@ export default function LandingPage() {
             </Button>
           </div>
           
-          <div className="grid md:grid-cols-3 gap-6 mt-12 animate-fadeIn" style={{ animationDelay: '400ms' }}>
+          <div className="grid md:grid-cols-3 gap-6 mt-12">
               <FeatureCard 
                 icon={<GraduationCap className="h-6 w-6 text-primary" />}
                 title="For Students"
                 description="Easily mark your attendance with a QR scan, view your weekly timetable, and track your attendance record in real-time."
+                delay="400ms"
               />
               <FeatureCard 
                 icon={<Briefcase className="h-6 w-6 text-primary" />}
                 title="For Faculty"
                 description="Generate secure, time-sensitive QR codes for each class, take manual attendance, and analyze statistics for your courses."
+                delay="500ms"
               />
               <FeatureCard 
                 icon={<Shield className="h-6 w-6 text-primary" />}
                 title="For Admins"
                 description="Manage users and roles, oversee the entire campus timetable, and access comprehensive analytics for institutional insights."
+                delay="600ms"
               />
           </div>
       </div>

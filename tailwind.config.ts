@@ -66,6 +66,10 @@ const config = {
           from: { height: 'var(--radix-accordion-content-height)' },
           to: { height: '0' },
         },
+        shimmer: {
+          '0%, 100%': { backgroundPosition: '-100% 0' },
+          '50%': { backgroundPosition: '100% 0' },
+        },
         fadeIn: {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' },
@@ -78,6 +82,7 @@ const config = {
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        shimmer: 'shimmer 1.5s infinite linear',
         fadeIn: 'fadeIn 0.5s ease-in-out',
         slideUpAndFade: 'slideUpAndFade 0.5s cubic-bezier(0.215, 0.61, 0.355, 1)',
       },
