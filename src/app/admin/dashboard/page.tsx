@@ -1,15 +1,16 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, useCollection } from '@/firebase';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, BarChart3, CalendarDays, User as UserIcon } from 'lucide-react';
+import { Users, BarChart3, CalendarDays, User as UserIcon, GraduationCap } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import { Skeleton } from '@/components/ui/skeleton';
+import { collection } from 'firebase/firestore';
 
 function DashboardSkeleton() {
   return (
@@ -18,6 +19,11 @@ function DashboardSkeleton() {
       <main className="flex-1 p-4 md:p-8">
         <div className="flex flex-col gap-4">
           <Skeleton className="h-36 w-full" />
+           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
@@ -33,7 +39,16 @@ function DashboardSkeleton() {
 
 export default function AdminDashboard() {
   const router = useRouter();
+  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
+  
+  const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+  const classesQuery = useMemo(() => firestore ? collection(firestore, 'classes') : null, [firestore]);
+  
+  const { data: users, isLoading: isUsersLoading } = useCollection(usersQuery);
+  const { data: classes, isLoading: isClassesLoading } = useCollection(classesQuery);
+
+  const studentCount = useMemo(() => users?.filter(u => u.role === 'student').length || 0, [users]);
 
   useEffect(() => {
     if (isUserLoading) {
@@ -54,7 +69,7 @@ export default function AdminDashboard() {
   }, [user, isUserLoading, router]);
 
 
-  if (isUserLoading || !user || !user.role) {
+  if (isUserLoading || !user || !user.role || isUsersLoading || isClassesLoading) {
     return <DashboardSkeleton />;
   }
 
@@ -70,7 +85,38 @@ export default function AdminDashboard() {
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
         <div className="flex flex-col gap-4">
         <WelcomeCard userName={user.displayName} userRole={user.role} />
-         <div className="text-center mb-4">
+        
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                  <div className="text-2xl font-bold">{users?.length || 0}</div>
+              </CardContent>
+          </Card>
+           <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+                  <GraduationCap className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                  <div className="text-2xl font-bold">{studentCount}</div>
+              </CardContent>
+          </Card>
+          <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Active Classes</CardTitle>
+                  <CalendarDays className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                  <div className="text-2xl font-bold">{classes?.length || 0}</div>
+              </CardContent>
+          </Card>
+        </div>
+
+         <div className="text-center my-4">
             <CardDescription>
                 Manage user roles, class schedules, and view overall attendance data.
             </CardDescription>

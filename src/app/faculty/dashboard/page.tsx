@@ -7,7 +7,7 @@ import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { QrCode, CalendarDays, BarChart3, Edit } from 'lucide-react';
+import { QrCode, CalendarDays, BarChart3, Edit, GraduationCap, BookOpen } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
@@ -30,6 +30,10 @@ function DashboardSkeleton() {
       <main className="flex-1 p-4 md:p-8">
         <div className="flex flex-col gap-4">
           <Skeleton className="h-36 w-full" />
+           <div className="grid gap-4 sm:grid-cols-2">
+               <Skeleton className="h-24 w-full" />
+               <Skeleton className="h-24 w-full" />
+           </div>
           <Skeleton className="h-40 w-full" />
           <Skeleton className="h-24 w-full" />
         </div>
@@ -49,6 +53,15 @@ export default function FacultyDashboard() {
     return days[new Date().getDay()];
   }, []);
 
+  const allMyClassesQuery = useMemo(() => {
+      if (!firestore || !user) return null;
+      return query(
+          collection(firestore, 'classes'),
+          where('facultyId', '==', user.uid),
+          where('archived', '!=', true)
+      );
+  }, [firestore, user]);
+
   const todaysClassesQuery = useMemo(() => {
     if (!firestore || !user) return null;
     return query(
@@ -58,8 +71,14 @@ export default function FacultyDashboard() {
         where('archived', '!=', true)
     );
   }, [firestore, user, today]);
+  
+  // This is a simplification. A real app would need a more complex query to count unique students.
+  const usersQuery = useMemo(() => firestore ? query(collection(firestore, 'users'), where('role', '==', 'student')) : null, [firestore]);
 
-  const { data: todaysClasses, isLoading: areClassesLoading } = useCollection<Class>(todaysClassesQuery);
+  const { data: allMyClasses, isLoading: areAllClassesLoading } = useCollection<Class>(allMyClassesQuery);
+  const { data: todaysClasses, isLoading: areTodaysClassesLoading } = useCollection<Class>(todaysClassesQuery);
+  const { data: allStudents, isLoading: areStudentsLoading } = useCollection(usersQuery);
+
 
   useEffect(() => {
     if (isUserLoading) {
@@ -79,7 +98,7 @@ export default function FacultyDashboard() {
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user || !user.role) {
+  if (isUserLoading || !user || !user.role || areAllClassesLoading || areStudentsLoading) {
     return <DashboardSkeleton />;
   }
 
@@ -94,6 +113,29 @@ export default function FacultyDashboard() {
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
         <div className="flex flex-col gap-4">
           <WelcomeCard userName={user.displayName} userRole={user.role} />
+          
+           <div className="grid gap-4 sm:grid-cols-2">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">My Total Classes</CardTitle>
+                        <BookOpen className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{allMyClasses?.length || 0}</div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+                        <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{allStudents?.length || 0}</div>
+                         <p className="text-xs text-muted-foreground">(Campus-wide)</p>
+                    </CardContent>
+                </Card>
+           </div>
+
 
            <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
             <CardHeader>
@@ -113,8 +155,8 @@ export default function FacultyDashboard() {
                 </div>
             </CardHeader>
              <CardContent className="space-y-3">
-                {areClassesLoading && <Skeleton className="h-24 w-full" />}
-                {!areClassesLoading && todaysClasses && todaysClasses.length > 0 ? (
+                {areTodaysClassesLoading && <Skeleton className="h-24 w-full" />}
+                {!areTodaysClassesLoading && todaysClasses && todaysClasses.length > 0 ? (
                     todaysClasses.sort((a,b) => a.startTime.localeCompare(b.startTime)).map(c => (
                          <div key={c.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border p-4 bg-background hover:bg-muted/50 transition-colors">
                             <div>

@@ -11,12 +11,13 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import Header from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
+import { Check, X } from 'lucide-react';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -27,6 +28,10 @@ function DashboardSkeleton() {
       <main className="flex-1 p-4 md:p-8">
         <div className="flex flex-col gap-4">
           <Skeleton className="h-36 w-full" />
+           <div className="grid gap-4 sm:grid-cols-2">
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-24 w-full" />
+            </div>
           <Skeleton className="h-64 w-full" />
         </div>
       </main>
@@ -102,6 +107,28 @@ export default function StudentDashboard() {
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
         <div className="flex flex-col gap-4">
           <WelcomeCard userName={user.displayName} userRole={user.role} />
+          
+          <div className="grid gap-4 sm:grid-cols-2">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Classes Attended</CardTitle>
+                        <Check className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{stats.present}</div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Classes Missed</CardTitle>
+                        <X className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{stats.absent}</div>
+                    </CardContent>
+                </Card>
+           </div>
+          
            <Link href="/student/attendance?tab=stats" className="block hover:bg-muted/50 rounded-lg transition-colors">
             <Card className="animate-slideUpAndFade" style={{animationDelay: '150ms'}}>
               <CardHeader className="text-center">
@@ -138,6 +165,7 @@ export default function StudentDashboard() {
                               ))}
                               </Pie>
                               <Tooltip />
+                              <Legend />
                           </PieChart>
                           </ResponsiveContainer>
                       </div>
