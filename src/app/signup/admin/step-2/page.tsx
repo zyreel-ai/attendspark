@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { useAdminOnboarding } from '@/context/AdminOnboardingContext';
-import { createUserWithEmailAndPassword, updateProfile, linkWithCredential, EmailAuthProvider, PhoneAuthProvider } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile, linkWithCredential, PhoneAuthProvider } from 'firebase/auth';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,12 +39,12 @@ export default function AccountDetailsPage() {
     });
 
     useEffect(() => {
-        // Redirect if phone isn't verified
-        if (!formData.isPhoneVerified) {
+        // Redirect if phone isn't verified or linking data is missing
+        if (!formData.isPhoneVerified || !formData.verificationId || !formData.otp) {
             toast.error("Please verify your phone number first.");
             router.push('/signup/admin');
         }
-    }, [formData.isPhoneVerified, router]);
+    }, [formData.isPhoneVerified, formData.verificationId, formData.otp, router]);
     
     const validatePassword = (pass: string) => {
         setPasswordRequirements({
@@ -76,33 +76,35 @@ export default function AccountDetailsPage() {
             toast.error("Passwords do not match.");
             return;
         }
-        if (!auth) {
-            toast.error("Authentication service not available.");
+        if (!auth || !formData.verificationId || !formData.otp) {
+            toast.error("Authentication session is invalid. Please start over.");
+            router.push('/signup/admin');
             return;
         }
 
         setIsProcessing(true);
+        const tempUser = auth.currentUser; // The anonymous user
+
         try {
-            const tempUser = auth.currentUser;
-            if (!tempUser || tempUser.phoneNumber !== formData.phoneNumber) {
-                toast.error("Phone authentication session is invalid. Please start over.");
-                await auth.signOut().catch();
-                router.push('/signup/admin');
-                return;
+             if (!tempUser) {
+                throw new Error("Temporary authentication session lost. Please start over.");
             }
 
-            // This is the anonymous user created by phone auth
-            const phoneCredential = PhoneAuthProvider.credential(tempUser.verificationId!, ""); // This is a placeholder
-            
-            // Create a new user with email and password
+            // 1. Construct the phone credential from the verification process
+            const phoneCredential = PhoneAuthProvider.credential(formData.verificationId, formData.otp);
+
+            // 2. Create the new user with email and password
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const mainUser = userCredential.user;
 
-            // Link the phone credential to the new main account
+            // 3. Link the phone credential to the new main account
             await linkWithCredential(mainUser, phoneCredential);
 
-            // Update the user's profile display name
+            // 4. Update the user's profile display name
             await updateProfile(mainUser, { displayName: fullName });
+            
+            // 5. Delete the temporary anonymous user
+            await tempUser.delete();
 
             updateFormData({
                 uid: mainUser.uid,
@@ -122,9 +124,9 @@ export default function AccountDetailsPage() {
             } else if(error.code === 'auth/credential-already-in-use') {
                 toast.error("This phone number is already linked to another account.");
                  setTimeout(() => router.push('/login'), 2000);
-            }
-            else {
+            } else {
                 toast.error(error.message || "Failed to create account.");
+                // If something fails, sign out the user to clear state
                 await auth.signOut().catch(); 
                 router.push('/signup/admin');
             }

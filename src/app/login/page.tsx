@@ -10,12 +10,12 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth } from '@/firebase';
+import { useAuth, useRecaptchaVerifier } from '@/firebase';
 import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { useUser, useRecaptchaVerifier } from '@/firebase';
+import { useUser } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function AuthSkeleton() {
@@ -43,7 +43,7 @@ function AuthSkeleton() {
 
 export default function LoginPage() {
   const auth = useAuth();
-  const getRecaptchaVerifier = useRecaptchaVerifier();
+  const recaptchaVerifier = useRecaptchaVerifier();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
@@ -75,16 +75,16 @@ export default function LoginPage() {
         interval = setInterval(() => {
             setTimer(prevTimer => prevTimer - 1);
         }, 1000);
-    } else if (timer === 0 && confirmationResult) {
+    } else if (timer <= 0 && confirmationResult && !canResend) {
         setCanResend(true);
+        setTimer(0);
     }
     return () => clearInterval(interval);
-  }, [confirmationResult, timer]);
+  }, [confirmationResult, timer, canResend]);
 
 
   const handleSendOtp = async (isResend = false) => {
-    const verifier = getRecaptchaVerifier();
-    if (!auth || !verifier) {
+    if (!auth || !recaptchaVerifier) {
         toast.error("Authentication service not ready. Please wait a moment and try again.");
         return;
     }
@@ -97,7 +97,7 @@ export default function LoginPage() {
     setCanResend(false);
     try {
         const fullPhoneNumber = `+91${phoneNumber}`;
-        const result = await signInWithPhoneNumber(auth, fullPhoneNumber, verifier);
+        const result = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
         setConfirmationResult(result);
         setTimer(60); 
         toast.success(isResend ? "OTP resent successfully!" : "OTP sent successfully!");
@@ -105,7 +105,7 @@ export default function LoginPage() {
         console.error("Error sending OTP:", error);
         toast.error(error.message || "Failed to send OTP. Please try again.");
         // In case of error, reset the verifier.
-        verifier.render().catch(console.error);
+        recaptchaVerifier.render().catch(console.error);
         setCanResend(true);
     } finally {
         setIsSendingOtp(false);
@@ -140,7 +140,7 @@ export default function LoginPage() {
   return (
      <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
         <div className="absolute inset-0 aurora-background"></div>
-        <Card className="w-full max-w-sm animate-fadeIn z-10 shadow-lg">
+        <Card className="w-full max-w-sm animate-fadeIn z-10 shadow-xl">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-bold pt-2">AttendSpark</CardTitle>
             <CardDescription>
@@ -168,7 +168,7 @@ export default function LoginPage() {
                             />
                         </div>
                     </div>
-                    <Button onClick={() => handleSendOtp()} disabled={isLoading} className="w-full">
+                    <Button onClick={() => handleSendOtp(false)} disabled={isLoading} className="w-full">
                         {isSendingOtp ? 'Sending OTP...' : 'Send OTP'}
                     </Button>
                 </div>

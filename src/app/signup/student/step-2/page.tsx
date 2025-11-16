@@ -40,12 +40,12 @@ export default function AccountDetailsPage() {
     });
     
     useEffect(() => {
-        // Redirect if phone isn't verified
-        if (!formData.isPhoneVerified) {
+        // Redirect if phone isn't verified or linking data is missing
+        if (!formData.isPhoneVerified || !formData.verificationId || !formData.otp) {
             toast.error("Please verify your phone number first.");
             router.push('/signup/student');
         }
-    }, [formData.isPhoneVerified, router]);
+    }, [formData.isPhoneVerified, formData.verificationId, formData.otp, router]);
     
     const validatePassword = (pass: string) => {
         setPasswordRequirements({
@@ -77,31 +77,37 @@ export default function AccountDetailsPage() {
             toast.error("Passwords do not match.");
             return;
         }
-        if (!auth) {
-            toast.error("Authentication service not available.");
+        if (!auth || !formData.verificationId || !formData.otp) {
+            toast.error("Authentication session is invalid. Please start over.");
+            router.push('/signup/student');
             return;
         }
 
         setIsProcessing(true);
+        const tempUser = auth.currentUser; // The anonymous user from phone auth
+
         try {
-            const tempUser = auth.currentUser;
-            if (!tempUser || tempUser.phoneNumber !== formData.phoneNumber) {
-                toast.error("Phone authentication session is invalid. Please start over.");
-                await auth.signOut().catch();
-                router.push('/signup/student');
-                return;
+            if (!tempUser) {
+                throw new Error("Temporary authentication session lost. Please start over.");
             }
+            
+            // 1. Construct the phone credential from the verification process
+            const phoneCredential = PhoneAuthProvider.credential(formData.verificationId, formData.otp);
 
-            const phoneCredential = PhoneAuthProvider.credential(tempUser.verificationId!, ""); 
-
+            // 2. Create the new user with email and password
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const mainUser = userCredential.user;
 
+            // 3. Link the phone credential to the new main account
             await linkWithCredential(mainUser, phoneCredential);
             
+            // 4. Update the user's profile display name
             await updateProfile(mainUser, { displayName: fullName });
 
-            // Save details to context
+            // 5. Delete the temporary anonymous user that was created during phone auth
+            await tempUser.delete();
+
+            // 6. Save details to context
             updateFormData({
                 uid: mainUser.uid,
                 fullName,
@@ -123,6 +129,7 @@ export default function AccountDetailsPage() {
             }
              else {
                 toast.error(error.message || "Failed to create account.");
+                // If something fails, sign out the user to clear state
                 await auth.signOut().catch();
                 router.push('/signup/student');
             }

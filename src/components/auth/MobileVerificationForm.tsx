@@ -1,20 +1,20 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useAuth, useRecaptchaVerifier } from '@/firebase';
-import { signInWithPhoneNumber, ConfirmationResult, UserCredential } from 'firebase/auth';
+import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
 interface MobileVerificationFormProps {
-    onVerificationSuccess: (userCredential: UserCredential) => void;
+    onVerificationSuccess: (confirmationResult: ConfirmationResult, otp: string) => void;
     initialPhoneNumber?: string;
 }
 
 export default function MobileVerificationForm({ onVerificationSuccess, initialPhoneNumber = '' }: MobileVerificationFormProps) {
     const auth = useAuth();
-    const getRecaptchaVerifier = useRecaptchaVerifier();
+    const recaptchaVerifier = useRecaptchaVerifier();
     
     const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
     const [otp, setOtp] = useState('');
@@ -39,8 +39,7 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
 
 
     const handleSendOtp = async (isResend = false) => {
-        const verifier = getRecaptchaVerifier();
-        if (!auth || !verifier) {
+        if (!auth || !recaptchaVerifier) {
             toast.error("Authentication service not ready. Please wait a moment and try again.");
             return;
         }
@@ -53,7 +52,8 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
         setCanResend(false);
         try {
             const fullPhoneNumber = `+91${phoneNumber}`;
-            const result = await signInWithPhoneNumber(auth, fullPhoneNumber, verifier);
+            // Sign in anonymously with phone number
+            const result = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
             setConfirmationResult(result);
             setTimer(60); 
             toast.success(isResend ? "OTP resent successfully!" : "OTP sent successfully!");
@@ -61,7 +61,7 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
             console.error("Error sending OTP:", error);
             toast.error(error.message || "Failed to send OTP. Please try again.");
             // In case of error, you might need to re-render the verifier
-            verifier.render().catch(console.error);
+            recaptchaVerifier.render().catch(console.error);
             setCanResend(true); 
         } finally {
             setIsSendingOtp(false);
@@ -80,12 +80,19 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
 
         setIsVerifyingOtp(true);
         try {
+            // Here we just confirm the OTP. This signs in the user anonymously.
             const userCredential = await confirmationResult.confirm(otp);
-            onVerificationSuccess(userCredential);
+            if (userCredential.user) {
+                 // Instead of calling the old onVerificationSuccess, we now pass back the raw data needed for linking
+                onVerificationSuccess(confirmationResult, otp);
+            } else {
+                 throw new Error("Could not retrieve user details after verification.");
+            }
         } catch (error: any) {
              toast.error(error.message || "Invalid OTP. Please try again.");
              setIsVerifyingOtp(false);
         }
+        // Don't set isVerifying to false here, as the parent component will navigate away
     };
 
      return (
