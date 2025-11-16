@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { StudentOnboardingProvider } from '@/context/StudentOnboardingContext';
 import { FacultyOnboardingProvider } from '@/context/FacultyOnboardingContext';
 import { AdminOnboardingProvider } from '@/context/AdminOnboardingContext';
+import RecaptchaContainer from '@/components/RecaptchaContainer';
 
 export const metadata: Metadata = {
   title: 'AttendSpark',
@@ -29,7 +30,7 @@ export default function RootLayout({
           <StudentOnboardingProvider>
             <FacultyOnboardingProvider>
               <AdminOnboardingProvider>
-                <div id="recaptcha-container"></div>
+                <RecaptchaContainer />
                 {children}
               </AdminOnboardingProvider>
             </FacultyOnboardingProvider>
