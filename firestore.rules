@@ -76,10 +76,5 @@ service cloud.firestore {
       // Only the faculty who created it or an admin can modify/delete it.
       allow update, delete: if isOwner(resource.data.facultyId) || isAdmin();
     }
-    
-    match /justifications/{justificationId} {
-      // This collection is no longer in use, but we keep the rules locked down just in case.
-      allow read, write: if false;
-    }
   }
 }
