@@ -7,10 +7,18 @@ import { Auth, User, onAuthStateChanged, RecaptchaVerifier } from 'firebase/auth
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 
 // Define a user type that includes the custom 'role' field
-export type AppUser = User & {
-  displayName: string; // Ensure displayName is always a string
+export type AppUser = {
+  uid: string;
+  email: string | null;
+  displayName: string;
+  phoneNumber: string | null;
+  photoURL: string | null;
+  providerId: string;
   role?: 'student' | 'faculty' | 'admin';
   status?: 'complete' | 'incomplete';
+  // We explicitly avoid including the full Firebase User object to prevent issues.
+  // Add other methods like getIdToken if you need them, wrapping the original user object's method.
+  getIdToken: (forceRefresh?: boolean) => Promise<string>;
 };
 
 
@@ -86,29 +94,44 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       const userDocRef = doc(firestore, "users", firebaseUser.uid);
       const docSnap = await getDoc(userDocRef);
 
+      const createSafeUser = (role?: AppUser['role'], status?: AppUser['status'], firestoreData: any = {}): AppUser => {
+        return {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email,
+          displayName: firestoreData.name || firebaseUser.displayName || 'User',
+          phoneNumber: firebaseUser.phoneNumber,
+          photoURL: firebaseUser.photoURL,
+          providerId: firebaseUser.providerId,
+          role: role,
+          status: status,
+          getIdToken: (forceRefresh?: boolean) => firebaseUser.getIdToken(forceRefresh),
+        };
+      }
+      
       if (docSnap.exists()) {
         const userData = docSnap.data();
-        const updatedUser: AppUser = {
-          ...firebaseUser,
-          displayName: userData.name || firebaseUser.displayName || 'User', // Prioritize Firestore name
-          role: userData.role,
-          status: 'complete',
-        };
+        const updatedUser = createSafeUser(userData.role, 'complete', userData);
         setUserAuthState({ user: updatedUser, isUserLoading: false, userError: null });
       } else {
         // User document doesn't exist. This means onboarding is incomplete.
-        const incompleteUser: AppUser = {
-            ...firebaseUser,
-            displayName: firebaseUser.displayName || 'User',
-            role: undefined,
-            status: 'incomplete',
-        };
+        const incompleteUser = createSafeUser(undefined, 'incomplete');
         setUserAuthState({ user: incompleteUser, isUserLoading: false, userError: null });
       }
     } catch (error: any) {
         console.error("FirebaseProvider: User document fetch error:", error);
-        // Set user with auth data even if firestore fails
-        setUserAuthState({ user: { ...firebaseUser, displayName: firebaseUser.displayName || 'User' } as AppUser, isUserLoading: false, userError: error });
+        // Fallback to a safe user object even if firestore fails
+        const safeUserOnError: AppUser = {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            displayName: firebaseUser.displayName || 'User',
+            phoneNumber: firebaseUser.phoneNumber,
+            photoURL: firebaseUser.photoURL,
+            providerId: firebaseUser.providerId,
+            role: undefined,
+            status: 'incomplete', // Assume incomplete if we can't verify role
+            getIdToken: (forceRefresh?: boolean) => firebaseUser.getIdToken(forceRefresh),
+        };
+        setUserAuthState({ user: safeUserOnError, isUserLoading: false, userError: error });
     }
   }, [firestore]);
 

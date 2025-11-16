@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser } from '@/firebase';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { useAdminOnboarding } from '@/context/AdminOnboardingContext';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Textarea } from '@/components/ui/textarea';
 
 const departments = ["Computer Science (CSE)", "Electronics & Communication (ECE)", "Artificial Intelligence & ML (AI & ML)", "Electrical Engineering (EEE)", "Mechanical Engineering (ME)", "Civil Engineering (CE)", "General Administration"];
@@ -51,7 +50,7 @@ export default function FinalDetailsPage() {
             toast.error("Please fill in all required fields.");
             return;
         }
-        if (!firestore || !formData.uid) {
+        if (!firestore || !formData.uid || !authUser) {
              toast.error("Session expired. Please start the sign-up process again.");
              router.push('/signup/admin');
              return;
@@ -60,45 +59,39 @@ export default function FinalDetailsPage() {
         setIsSubmitting(true);
         toast.info("Finalizing your setup...");
 
-        const finalAdminData = {
-            ...formData,
-            dateOfBirth,
-            gender,
-            address,
-            collegeName,
-            adminID,
-            department,
-            designation,
-            officeContact,
-            officialEmail,
-            role: 'admin',
-            createdAt: serverTimestamp()
-        };
-        
-        const finalUserData = {
-            id: formData.uid,
-            name: formData.fullName,
-            email: formData.email,
-            role: 'admin'
-        };
-
         try {
-            if (!authUser) {
-                throw new Error("Authentication session expired. Please log in.");
-            }
+            const finalAdminData = {
+                ...formData,
+                dateOfBirth,
+                gender,
+                address,
+                collegeName,
+                adminID,
+                department,
+                designation,
+                officeContact,
+                officialEmail,
+                role: 'admin',
+                createdAt: serverTimestamp()
+            };
             
+            const finalUserData = {
+                id: formData.uid,
+                name: formData.fullName,
+                email: formData.email,
+                role: 'admin'
+            };
+
             await updateProfile(authUser, {
                 displayName: formData.fullName,
                 email: formData.email
             });
             
-            // 1. Create the generic user document first for role management.
             const userDocRef = doc(firestore, 'users', formData.uid);
-            setDocumentNonBlocking(userDocRef, finalUserData, { merge: true });
+            await setDoc(userDocRef, finalUserData, { merge: true });
 
-            // 2. Create the detailed admin document.
             const adminDocRef = doc(firestore, 'admins', formData.uid);
-            setDocumentNonBlocking(adminDocRef, finalAdminData, { merge: false });
+            await setDoc(adminDocRef, finalAdminData, { merge: false });
             
             toast.success("Setup complete! Welcome to AttendSpark.");
             resetFormData();
