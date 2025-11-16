@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -19,7 +19,7 @@ interface AttendanceRecord {
     studentId: string;
     sessionId: string;
     status: 'present' | 'absent';
-    classSession: {
+    classSession?: {
         classId: string;
         subject: string;
         courseCode: string;
@@ -43,71 +43,39 @@ interface Class {
     facultyName: string;
 }
 
-interface ClassSession {
-    id: string;
-    sessionId: string;
-    classId: string;
-    subject: string;
-    courseCode: string;
-    facultyId: string;
-    facultyName: string;
-    generationTimestamp: string;
-}
-
-
 export default function AnalyticsPage() {
     const router = useRouter();
     const firestore = useFirestore();
     const [isClient, setIsClient] = useState(false);
-    const [classSessions, setClassSessions] = useState<Map<string, ClassSession>>(new Map());
 
     useEffect(() => {
         setIsClient(true);
-        const fetchSessions = async () => {
-            if (!firestore) return;
-            const sessionsSnapshot = await getDocs(collection(firestore, 'classSessions'));
-            const sessionsMap = new Map<string, ClassSession>();
-            sessionsSnapshot.forEach(doc => {
-                sessionsMap.set(doc.id, { id: doc.id, ...doc.data() } as ClassSession);
-            });
-            setClassSessions(sessionsMap);
-        };
-        fetchSessions();
-    }, [firestore]);
+    }, []);
 
     const attendanceQuery = useMemo(() => firestore ? collection(firestore, 'attendance') : null, [firestore]);
     const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
     const classesQuery = useMemo(() => firestore ? collection(firestore, 'classes') : null, [firestore]);
 
-    const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<Omit<AttendanceRecord, 'classSession'>>(attendanceQuery);
+    const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     const { data: users, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
 
-    const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading || classSessions.size === 0;
+    const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading;
     
-    const enrichedAttendanceRecords: AttendanceRecord[] | null = useMemo(() => {
-        if (!attendanceRecords || classSessions.size === 0) return null;
-        return attendanceRecords.map(record => ({
-            ...record,
-            classSession: classSessions.get(record.sessionId) as ClassSession,
-        }));
-    }, [attendanceRecords, classSessions]);
-
-
     const overallStats = useMemo(() => {
-        if (!enrichedAttendanceRecords) return { present: 0, absent: 0, percentage: 0, total: 0 };
-        const present = enrichedAttendanceRecords.filter(r => r.status === 'present').length;
-        const absent = enrichedAttendanceRecords.filter(r => r.status === 'absent').length;
+        if (!attendanceRecords) return { present: 0, absent: 0, percentage: 0, total: 0 };
+        const present = attendanceRecords.filter(r => r.status === 'present').length;
+        const absent = attendanceRecords.filter(r => r.status === 'absent').length;
         const totalRecords = present + absent;
         const percentage = totalRecords > 0 ? Math.round((present / totalRecords) * 100) : 0;
         return { present, absent, percentage, total: totalRecords };
-    }, [enrichedAttendanceRecords]);
+    }, [attendanceRecords]);
 
     const statsByClass = useMemo(() => {
-        if (!enrichedAttendanceRecords) return [];
+        if (!attendanceRecords) return [];
         const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string; facultyName: string }> = {};
 
-        enrichedAttendanceRecords.forEach(record => {
+        attendanceRecords.forEach(record => {
             if (!record.classSession || (record.status !== 'present' && record.status !== 'absent')) return;
 
             const { classId, subject, courseCode, facultyName } = record.classSession;
@@ -125,13 +93,13 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         }));
-    }, [enrichedAttendanceRecords]);
+    }, [attendanceRecords]);
     
     const statsByFaculty = useMemo(() => {
-        if (!enrichedAttendanceRecords) return [];
+        if (!attendanceRecords) return [];
         const facultyStats: Record<string, { present: number; total: number; name: string }> = {};
 
-        enrichedAttendanceRecords.forEach(record => {
+        attendanceRecords.forEach(record => {
             if (!record.classSession || (record.status !== 'present' && record.status !== 'absent')) return;
             const { facultyId, facultyName } = record.classSession;
             if (!facultyStats[facultyId]) {
@@ -149,19 +117,19 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         }));
-    }, [enrichedAttendanceRecords]);
+    }, [attendanceRecords]);
 
     const statsByStudent = useMemo(() => {
-        if (!enrichedAttendanceRecords || !users) return [];
+        if (!attendanceRecords || !users) return [];
         const students = users.filter(u => u.role === 'student');
         return students.map(s => {
-            const recordsForStudent = enrichedAttendanceRecords.filter(r => r.studentId === s.id);
+            const recordsForStudent = attendanceRecords.filter(r => r.studentId === s.id);
             const present = recordsForStudent.filter(r => r.status === 'present').length;
             const considered = recordsForStudent.filter(r => r.status === 'present' || r.status === 'absent');
             const percentage = considered.length > 0 ? Math.round((present / considered.length) * 100) : 0;
             return { ...s, present, total: considered.length, percentage };
         });
-    }, [enrichedAttendanceRecords, users]);
+    }, [attendanceRecords, users]);
 
     const chartData = [
         { name: 'Present', value: overallStats.present },
@@ -177,7 +145,7 @@ export default function AnalyticsPage() {
     };
     
     const exportToCsv = () => {
-        if (!enrichedAttendanceRecords || !users) {
+        if (!attendanceRecords || !users) {
             toast.error("Data not loaded yet.");
             return;
         }
@@ -187,7 +155,7 @@ export default function AnalyticsPage() {
         const headers = ["Date", "Student Name", "Class", "Course Code", "Status", "Faculty"];
         let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
 
-        enrichedAttendanceRecords.forEach(record => {
+        attendanceRecords.forEach(record => {
             const studentName = studentMap.get(record.studentId) || 'Unknown Student';
             
             const recordDateStr = record.classSession?.generationTimestamp
@@ -354,3 +322,5 @@ export default function AnalyticsPage() {
         </div>
     );
 }
+
+    

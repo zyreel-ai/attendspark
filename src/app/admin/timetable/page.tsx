@@ -64,7 +64,8 @@ export default function TimetablePage() {
 
     const handleDeleteClass = (classId: string, className: string) => {
         if (!firestore) return;
-        if(confirm('Are you sure you want to delete this class? This will hide it from all timetables.')) {
+        // Using confirm for simplicity, a custom modal would be better for UX
+        if(window.confirm('Are you sure you want to delete this class? This will hide it from all timetables.')) {
             updateDocumentNonBlocking(doc(firestore, 'classes', classId), { archived: true });
             toast.success(`Class "${className}" has been archived.`);
         }
@@ -181,3 +182,5 @@ export default function TimetablePage() {
         </div>
     );
 }
+
+    
