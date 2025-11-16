@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useAuth } from '@/firebase';
+import { useUser } from '@/firebase';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { User as UserIcon, Briefcase, Shield, ArrowRight } from 'lucide-react';
+import { useStudentOnboarding } from '@/context/StudentOnboardingContext';
+import { useFacultyOnboarding } from '@/context/FacultyOnboardingContext';
+import { useAdminOnboarding } from '@/context/AdminOnboardingContext';
 
 // Helper function to check for onboarding data
 const getOnboardingData = (key: string) => {
@@ -22,8 +25,10 @@ const getOnboardingData = (key: string) => {
 
 export default function ResumeOnboardingPage() {
     const router = useRouter();
-    const auth = useAuth();
     const { user, isUserLoading } = useUser();
+    const { updateFormData: updateStudentData } = useStudentOnboarding();
+    const { updateFormData: updateFacultyData } = useFacultyOnboarding();
+    const { updateFormData: updateAdminData } = useAdminOnboarding();
     const [lookupComplete, setLookupComplete] = useState(false);
 
     useEffect(() => {
@@ -32,26 +37,20 @@ export default function ResumeOnboardingPage() {
         }
 
         if (!user) {
-            // No user is logged in, should not be here
             router.push('/login');
             return;
         }
 
         if (user.role) {
-            // User has a role, they are fully onboarded
             router.push(`/${user.role}/dashboard`);
             return;
         }
         
-        // This logic handles the case where a user has authenticated via phone,
-        // but hasn't completed the multi-step sign-up form. We check localStorage
-        // for their partial data and redirect them to the correct step.
-
         const studentData = getOnboardingData('student-onboarding-form');
         if (studentData && studentData.uid === user.uid) {
-            if (studentData.fullName && studentData.email) { // Step 2 completed
+            if (studentData.fullName && studentData.email) {
                 router.push('/signup/student/step-3');
-            } else { // Only step 1 completed (phone verified)
+            } else {
                  router.push('/signup/student/step-2');
             }
             return;
@@ -59,9 +58,9 @@ export default function ResumeOnboardingPage() {
         
         const facultyData = getOnboardingData('faculty-onboarding-form');
         if (facultyData && facultyData.uid === user.uid) {
-            if (facultyData.fullName && facultyData.email) { // Step 2 completed
+            if (facultyData.fullName && facultyData.email) {
                 router.push('/signup/faculty/step-3');
-            } else { // Only step 1 completed
+            } else {
                 router.push('/signup/faculty/step-2');
             }
             return;
@@ -69,46 +68,67 @@ export default function ResumeOnboardingPage() {
 
         const adminData = getOnboardingData('admin-onboarding-form');
         if (adminData && adminData.uid === user.uid) {
-             if (adminData.fullName && adminData.email) { // Step 2 completed
+             if (adminData.fullName && adminData.email) {
                 router.push('/signup/admin/step-3');
-            } else { // Only step 1 completed
+            } else {
                 router.push('/signup/admin/step-2');
             }
             return;
         }
-
-        // Fallback: User is authenticated but has no valid local storage data.
-        // This indicates the user has an incomplete session but we don't know the role.
+        
         setLookupComplete(true);
 
     }, [user, isUserLoading, router]);
     
-    const handleRestart = async () => {
-        if (!auth) {
-            toast.error("An unexpected error occurred. Please refresh the page.");
+    const handleRoleSelection = (role: 'student' | 'faculty' | 'admin') => {
+        if (!user) {
+            toast.error("Session not found. Please log in again.");
+            router.push('/login');
             return;
         }
-        // Log out the user to clear the 'incomplete' state
-        await auth.signOut();
-        // Clear any potentially corrupted local storage
-        localStorage.removeItem('student-onboarding-form');
-        localStorage.removeItem('faculty-onboarding-form');
-        localStorage.removeItem('admin-onboarding-form');
-        // Redirect to the start of the signup flow
-        router.push('/signup');
-    };
-    
-    const handleGoBack = async () => {
-        if (!auth) {
-            toast.error("An unexpected error occurred. Please refresh the page.");
-            return;
+        const commonData = {
+            uid: user.uid,
+            phoneNumber: user.phoneNumber || undefined,
+            isPhoneVerified: true,
+        };
+
+        if (role === 'student') {
+            updateStudentData(commonData);
+            router.push('/signup/student/step-2');
+        } else if (role === 'faculty') {
+            updateFacultyData(commonData);
+            router.push('/signup/faculty/step-2');
+        } else if (role === 'admin') {
+            updateAdminData(commonData);
+            router.push('/signup/admin/step-2');
         }
-        await auth.signOut();
-        router.push('/login');
     };
+
+    const roles = [
+        {
+            role: 'student',
+            icon: <UserIcon className="h-8 w-8 text-white" />,
+            title: 'I am a Student',
+            description: 'Join classes and track your attendance.',
+            gradient: 'from-blue-500 to-cyan-400'
+        },
+        {
+            role: 'faculty',
+            icon: <Briefcase className="h-8 w-8 text-white" />,
+            title: 'I am a Faculty Member',
+            description: 'Manage classes and take attendance.',
+            gradient: 'from-green-500 to-emerald-400'
+        },
+        {
+            role: 'admin',
+            icon: <Shield className="h-8 w-8 text-white" />,
+            title: 'I am an Administrator',
+            description: 'Oversee the entire campus system.',
+            gradient: 'from-purple-500 to-indigo-400'
+        }
+    ];
     
-    // While waiting for user data or redirection logic to complete
-    if (!lookupComplete) {
+    if (!lookupComplete || !user) {
         return (
             <div className="flex min-h-screen flex-col items-center justify-center">
                 <LoadingSpinner />
@@ -117,7 +137,6 @@ export default function ResumeOnboardingPage() {
         );
     }
     
-    // Render the fallback UI if lookup is complete but no redirect has happened
     return (
          <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
             <div className="absolute inset-0 aurora-background"></div>
@@ -125,16 +144,28 @@ export default function ResumeOnboardingPage() {
                 <CardHeader className="text-center">
                     <CardTitle className="text-xl pt-2">Incomplete Sign-Up</CardTitle>
                     <CardDescription>
-                       Your previous sign-up session was not completed. To continue, please select your role again.
+                       Your previous session was not completed. Please select your role to continue your sign up.
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-2">
-                    <Button onClick={handleRestart} className="w-full">
-                        Select Role & Continue
-                    </Button>
-                    <Button variant="outline" onClick={handleGoBack} className="w-full">
-                        Go Back to Sign In
-                    </Button>
+                <CardContent className="grid gap-4">
+                     {roles.map((roleInfo) => (
+                        <div
+                            key={roleInfo.role}
+                            onClick={() => handleRoleSelection(roleInfo.role as 'student'|'faculty'|'admin')}
+                            className={`group relative rounded-lg p-5 flex items-center space-x-4 cursor-pointer transition-all duration-300 ease-in-out overflow-hidden bg-gradient-to-br ${roleInfo.gradient} shadow-lg hover:shadow-2xl hover:-translate-y-1`}
+                        >
+                            <div className="flex-shrink-0">
+                                {roleInfo.icon}
+                            </div>
+                            <div className="flex-1">
+                                <p className="font-semibold text-white text-base">{roleInfo.title}</p>
+                                <p className="text-xs text-white/80">{roleInfo.description}</p>
+                            </div>
+                             <div className="absolute right-5 opacity-0 group-hover:opacity-100 transition-opacity transform group-hover:translate-x-0 translate-x-2 duration-300">
+                                <ArrowRight className="h-6 w-6 text-white"/>
+                            </div>
+                        </div>
+                    ))}
                 </CardContent>
             </Card>
         </main>

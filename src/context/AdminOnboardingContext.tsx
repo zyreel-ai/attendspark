@@ -59,6 +59,10 @@ export const AdminOnboardingProvider = ({ children }: { children: ReactNode }) =
         setFormData(prevData => {
             const updatedData = { ...prevData, ...newData };
             if (typeof window !== 'undefined') {
+                 // Ensure UID from new data is prioritized to handle re-authentication scenarios
+                if (newData.uid) {
+                    updatedData.uid = newData.uid;
+                }
                 localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedData));
             }
             return updatedData;
