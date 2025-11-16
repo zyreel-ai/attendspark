@@ -185,6 +185,7 @@ export default function LoginPage() {
                             disabled={isLoading}
                             className="text-center tracking-[0.5em]"
                             onKeyDown={(e) => e.key === 'Enter' && handleVerifyOtpAndSignIn()}
+                            autoComplete="one-time-code"
                         />
                     </div>
                     <Button onClick={handleVerifyOtpAndSignIn} disabled={isLoading} className="w-full">

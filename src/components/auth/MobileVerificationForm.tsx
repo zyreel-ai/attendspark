@@ -125,6 +125,7 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
                                 disabled={isVerifyingOtp}
                                 className="text-center tracking-[0.5em]"
                                 onKeyDown={(e) => e.key === 'Enter' && handleVerifyOtp()}
+                                autoComplete="one-time-code"
                             />
                         </div>
                         <Button onClick={handleVerifyOtp} disabled={isVerifyingOtp} className="w-full">
