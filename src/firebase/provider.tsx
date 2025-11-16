@@ -26,6 +26,7 @@ interface FirebaseProviderProps {
   firebaseApp: FirebaseApp;
   firestore: Firestore;
   auth: Auth;
+  recaptchaVerifier: RecaptchaVerifier | null;
 }
 
 // Internal state for user authentication
@@ -37,7 +38,7 @@ interface UserAuthState {
 
 interface RecaptchaState {
     verifier: RecaptchaVerifier | null;
-    isLoading: boolean;
+    isRecaptchaLoading: boolean;
 }
 
 // Combined state for the Firebase context
@@ -66,6 +67,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   firebaseApp,
   firestore,
   auth,
+  recaptchaVerifier
 }) => {
   const [userAuthState, setUserAuthState] = useState<UserAuthState>({
     user: null,
@@ -75,26 +77,19 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
 
   const [recaptcha, setRecaptcha] = useState<RecaptchaState>({
       verifier: null,
-      isLoading: true,
+      isRecaptchaLoading: true,
   });
-
-  // Effect to initialize RecaptchaVerifier once
+  
+  // Effect to manage the recaptcha verifier state
   useEffect(() => {
-    if (auth && !recaptcha.verifier) {
-      const verifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'invisible',
-      });
-      // Render it once, as it can't be rendered again
-      verifier.render()
-        .then(() => setRecaptcha({ verifier, isLoading: false }))
-        .catch(err => {
-            console.error("reCAPTCHA render error:", err);
-            setRecaptcha({ verifier: null, isLoading: false });
-        });
-    } else if (!auth) {
-        setRecaptcha({ verifier: null, isLoading: false });
+    if (recaptchaVerifier) {
+      setRecaptcha({ verifier: recaptchaVerifier, isRecaptchaLoading: false });
+    } else {
+      // This case might happen if the recaptcha container wasn't ready
+      // when initializeFirebase was called.
+      setRecaptcha({ verifier: null, isRecaptchaLoading: false });
     }
-  }, [auth, recaptcha.verifier]);
+  }, [recaptchaVerifier]);
 
 
   const fetchAndSetUser = useCallback(async (firebaseUser: User | null) => {
