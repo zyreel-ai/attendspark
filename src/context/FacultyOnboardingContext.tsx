@@ -6,8 +6,6 @@ interface FacultyFormData {
     uid?: string;
     phoneNumber?: string;
     isPhoneVerified?: boolean;
-    verificationId?: string; // To hold verification ID from phone auth
-    otp?: string; // To hold the OTP for linking
     fullName?: string;
     email?: string;
     dateOfBirth?: string;
@@ -49,11 +47,7 @@ export const FacultyOnboardingProvider = ({ children }: { children: ReactNode })
             const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
             if (savedData) {
                 try {
-                    const parsed = JSON.parse(savedData);
-                    // Don't persist sensitive linking data on page reload for security.
-                    delete parsed.verificationId;
-                    delete parsed.otp;
-                    return parsed;
+                    return JSON.parse(savedData);
                 } catch (e) {
                     console.error("Failed to parse faculty onboarding data from localStorage", e);
                 }
@@ -66,12 +60,7 @@ export const FacultyOnboardingProvider = ({ children }: { children: ReactNode })
         setFormData(prevData => {
             const updatedData = { ...prevData, ...newData };
             if (typeof window !== 'undefined') {
-                 // Create a clone to avoid mutating state before setting it
-                const storableData = { ...updatedData };
-                // Never store sensitive linking data in localStorage
-                delete storableData.verificationId;
-                delete storableData.otp;
-                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(storableData));
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedData));
             }
             return updatedData;
         });

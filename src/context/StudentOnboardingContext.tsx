@@ -1,13 +1,11 @@
 'use client';
-import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
+import React, { createContext, useState, useContext, ReactNode } from 'react';
 
 // Define the shape of the form data
 interface StudentFormData {
     uid?: string;
     phoneNumber?: string;
     isPhoneVerified?: boolean;
-    verificationId?: string; // To hold verification ID from phone auth
-    otp?: string; // To hold the OTP for linking
     fullName?: string;
     email?: string;
     dateOfBirth?: string;
@@ -22,7 +20,7 @@ interface StudentFormData {
     section?: string;
     admissionYear?: number;
     attendancePercentage: number;
-    createdAt?: any; // To be replaced with serverTimestamp
+    createdAt?: any;
 }
 
 // Define the context type
@@ -51,11 +49,7 @@ export const StudentOnboardingProvider = ({ children }: { children: ReactNode })
             const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
             if (savedData) {
                 try {
-                    const parsed = JSON.parse(savedData);
-                    // Don't persist sensitive linking data on page reload for security.
-                    delete parsed.verificationId;
-                    delete parsed.otp;
-                    return parsed;
+                    return JSON.parse(savedData);
                 } catch (e) {
                     console.error("Failed to parse student onboarding data from localStorage", e);
                 }
@@ -68,12 +62,7 @@ export const StudentOnboardingProvider = ({ children }: { children: ReactNode })
         setFormData(prevData => {
             const updatedData = { ...prevData, ...newData };
             if (typeof window !== 'undefined') {
-                // Create a clone to avoid mutating state before setting it
-                const storableData = { ...updatedData };
-                // Never store sensitive linking data in localStorage
-                delete storableData.verificationId;
-                delete storableData.otp;
-                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(storableData));
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedData));
             }
             return updatedData;
         });

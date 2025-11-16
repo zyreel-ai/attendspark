@@ -1,27 +1,20 @@
 'use client';
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFacultyOnboarding } from '@/context/FacultyOnboardingContext';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import MobileVerificationForm from '@/components/auth/MobileVerificationForm';
-import { ConfirmationResult } from 'firebase/auth';
+import { User } from 'firebase/auth';
 import { toast } from 'sonner';
 
 export default function MobileVerificationPage() {
     const router = useRouter();
     const { formData, updateFormData } = useFacultyOnboarding();
 
-    const handleVerificationSuccess = (confirmationResult: ConfirmationResult, otp: string) => {
-        if (!confirmationResult.verificationId) {
-            toast.error("Could not retrieve verification details.");
-            return;
-        }
-
+    const handleVerificationSuccess = (user: User) => {
         updateFormData({ 
-            phoneNumber: `+91${formData.phoneNumber}`, // Ensure it's in E.164 format
+            uid: user.uid,
+            phoneNumber: user.phoneNumber || `+91${formData.phoneNumber}`,
             isPhoneVerified: true,
-            verificationId: confirmationResult.verificationId,
-            otp: otp
         });
         toast.success("Phone number verified!");
         router.push('/signup/faculty/step-2');
@@ -34,7 +27,7 @@ export default function MobileVerificationPage() {
             title="Verify Your Mobile Number"
             description="We’ll start by confirming your phone number for secure access."
             step={1}
-            totalSteps={4}
+            totalSteps={3}
             onBack={() => router.push('/signup')}
         >
             <MobileVerificationForm 

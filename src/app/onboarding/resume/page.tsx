@@ -40,17 +40,13 @@ export default function ResumeOnboardingPage() {
             return;
         }
 
-        // --- NEW ROBUST LOGIC ---
-
         const studentData = getOnboardingData('student-onboarding-form');
         const facultyData = getOnboardingData('faculty-onboarding-form');
         const adminData = getOnboardingData('admin-onboarding-form');
 
         // Check student flow
         if (studentData && studentData.uid === user.uid) {
-            if (studentData.dateOfBirth) { // Step 3 completed
-                router.push('/signup/student/step-4');
-            } else if (studentData.email) { // Step 2 completed
+            if (studentData.email) { // Step 2 completed
                 router.push('/signup/student/step-3');
             } else { // Only step 1 completed (phone verified)
                  router.push('/signup/student/step-2');
@@ -60,9 +56,7 @@ export default function ResumeOnboardingPage() {
         
         // Check faculty flow
         if (facultyData && facultyData.uid === user.uid) {
-            if (facultyData.dateOfBirth) { // Step 3 completed
-                router.push('/signup/faculty/step-4');
-            } else if (facultyData.email) { // Step 2 completed
+            if (facultyData.email) { // Step 2 completed
                 router.push('/signup/faculty/step-3');
             } else { // Only step 1 completed
                 router.push('/signup/faculty/step-2');
@@ -72,9 +66,7 @@ export default function ResumeOnboardingPage() {
 
         // Check admin flow
         if (adminData && adminData.uid === user.uid) {
-             if (adminData.dateOfBirth) { // Step 3 completed
-                router.push('/signup/admin/step-4');
-            } else if (adminData.email) { // Step 2 completed
+             if (adminData.email) { // Step 2 completed
                 router.push('/signup/admin/step-3');
             } else { // Only step 1 completed
                 router.push('/signup/admin/step-2');
@@ -83,8 +75,6 @@ export default function ResumeOnboardingPage() {
         }
 
         // Fallback: User is authenticated but has no role and no VALID local storage data.
-        // This could happen if they cleared their cache, the data is corrupted, or it belongs to a different user.
-        // Guide them back to the start to ensure a clean onboarding flow.
         toast.error("Your previous session was incomplete. Please select your role to continue.");
         localStorage.removeItem('student-onboarding-form');
         localStorage.removeItem('faculty-onboarding-form');

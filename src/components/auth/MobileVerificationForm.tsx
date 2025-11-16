@@ -1,14 +1,14 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useAuth, useRecaptchaVerifier } from '@/firebase';
-import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { signInWithPhoneNumber, ConfirmationResult, User } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
 interface MobileVerificationFormProps {
-    onVerificationSuccess: (confirmationResult: ConfirmationResult, otp: string) => void;
+    onVerificationSuccess: (user: User) => void;
     initialPhoneNumber?: string;
 }
 
@@ -52,7 +52,6 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
         setCanResend(false);
         try {
             const fullPhoneNumber = `+91${phoneNumber}`;
-            // Sign in anonymously with phone number
             const result = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
             setConfirmationResult(result);
             setTimer(60); 
@@ -60,7 +59,6 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
         } catch (error: any) {
             console.error("Error sending OTP:", error);
             toast.error(error.message || "Failed to send OTP. Please try again.");
-            // In case of error, you might need to re-render the verifier
             recaptchaVerifier.render().catch(console.error);
             setCanResend(true); 
         } finally {
@@ -80,11 +78,9 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
 
         setIsVerifyingOtp(true);
         try {
-            // Here we just confirm the OTP. This signs in the user anonymously.
             const userCredential = await confirmationResult.confirm(otp);
             if (userCredential.user) {
-                 // Instead of calling the old onVerificationSuccess, we now pass back the raw data needed for linking
-                onVerificationSuccess(confirmationResult, otp);
+                onVerificationSuccess(userCredential.user);
             } else {
                  throw new Error("Could not retrieve user details after verification.");
             }
@@ -92,7 +88,6 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
              toast.error(error.message || "Invalid OTP. Please try again.");
              setIsVerifyingOtp(false);
         }
-        // Don't set isVerifying to false here, as the parent component will navigate away
     };
 
      return (
