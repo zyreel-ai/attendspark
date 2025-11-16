@@ -11,11 +11,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
-import { useState, useEffect, useRef } from 'react';
+import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { useUser } from '@/firebase';
+import { useUser, useRecaptchaVerifier } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function AuthSkeleton() {
@@ -43,6 +43,7 @@ function AuthSkeleton() {
 
 export default function LoginPage() {
   const auth = useAuth();
+  const getRecaptchaVerifier = useRecaptchaVerifier();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
@@ -54,26 +55,8 @@ export default function LoginPage() {
   const [timer, setTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
 
-  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
-  
   const isLoading = isUserLoading || isSendingOtp || isVerifyingOtp;
-
-  useEffect(() => {
-    if (auth && !recaptchaVerifierRef.current) {
-      recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'invisible',
-      });
-    }
-
-    // Cleanup function to clear the verifier when the component unmounts
-    return () => {
-      if (recaptchaVerifierRef.current) {
-        recaptchaVerifierRef.current.clear();
-        recaptchaVerifierRef.current = null;
-      }
-    };
-  }, [auth]);
-
+  
   useEffect(() => {
     if (isUserLoading) return;
 
@@ -100,8 +83,9 @@ export default function LoginPage() {
 
 
   const handleSendOtp = async (isResend = false) => {
-    if (!auth || !recaptchaVerifierRef.current) {
-        toast.error("Authentication service not available.");
+    const verifier = getRecaptchaVerifier();
+    if (!auth || !verifier) {
+        toast.error("Authentication service not ready. Please wait a moment and try again.");
         return;
     }
     if (phoneNumber.length < 10) {
@@ -112,7 +96,6 @@ export default function LoginPage() {
     setIsSendingOtp(true);
     setCanResend(false);
     try {
-        const verifier = recaptchaVerifierRef.current;
         const fullPhoneNumber = `+91${phoneNumber}`;
         const result = await signInWithPhoneNumber(auth, fullPhoneNumber, verifier);
         setConfirmationResult(result);
@@ -121,6 +104,8 @@ export default function LoginPage() {
     } catch (error: any) {
         console.error("Error sending OTP:", error);
         toast.error(error.message || "Failed to send OTP. Please try again.");
+        // In case of error, reset the verifier.
+        verifier.render().catch(console.error);
         setCanResend(true);
     } finally {
         setIsSendingOtp(false);

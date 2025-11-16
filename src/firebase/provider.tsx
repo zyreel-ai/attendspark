@@ -1,9 +1,9 @@
 'use client';
 
-import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore, doc, getDoc } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged } from 'firebase/auth';
+import { Auth, User, onAuthStateChanged, RecaptchaVerifier } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 
 // Define a user type that includes the custom 'role' field
@@ -34,6 +34,7 @@ export interface FirebaseContextState extends UserAuthState {
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
   auth: Auth | null; // The Auth service instance
+  getRecaptchaVerifier: () => RecaptchaVerifier | null;
   refreshUser: () => Promise<void>; // Function to manually refresh user data
 }
 
@@ -59,6 +60,25 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     isUserLoading: true, // Start loading until first auth event
     userError: null,
   });
+
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
+
+  // Effect to initialize RecaptchaVerifier once
+  useEffect(() => {
+    if (auth && !recaptchaVerifierRef.current) {
+      recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'invisible',
+      });
+      // Render it once, as it can't be rendered again
+      recaptchaVerifierRef.current.render().catch(console.error);
+    }
+    // No cleanup function needed here as we want it to persist for the app's lifetime
+  }, [auth]);
+
+  const getRecaptchaVerifier = useCallback(() => {
+    return recaptchaVerifierRef.current;
+  }, []);
+
 
   const fetchAndSetUser = useCallback(async (firebaseUser: User | null) => {
     if (!firebaseUser) {
@@ -133,12 +153,13 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       firebaseApp: servicesAvailable ? firebaseApp : null,
       firestore: servicesAvailable ? firestore : null,
       auth: servicesAvailable ? auth : null,
+      getRecaptchaVerifier,
       user: userAuthState.user,
       isUserLoading: userAuthState.isUserLoading,
       userError: userAuthState.userError,
       refreshUser,
     };
-  }, [firebaseApp, firestore, auth, userAuthState, refreshUser]);
+  }, [firebaseApp, firestore, auth, userAuthState, refreshUser, getRecaptchaVerifier]);
 
   return (
     <FirebaseContext.Provider value={contextValue}>
@@ -184,6 +205,13 @@ export const useFirebaseApp = (): FirebaseApp => {
   }
   return firebaseApp;
 };
+
+/** Hook to get the global RecaptchaVerifier instance. */
+export const useRecaptchaVerifier = (): (() => RecaptchaVerifier | null) => {
+    const { getRecaptchaVerifier } = useFirebaseContext();
+    return getRecaptchaVerifier;
+}
+
 
 /**
  * Hook specifically for accessing the authenticated user's state.

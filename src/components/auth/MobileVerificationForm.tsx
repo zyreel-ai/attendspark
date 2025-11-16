@@ -1,19 +1,20 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
-import { useAuth } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { useState, useEffect } from 'react';
+import { useAuth, useRecaptchaVerifier } from '@/firebase';
+import { signInWithPhoneNumber, ConfirmationResult, UserCredential } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
 interface MobileVerificationFormProps {
-    onVerificationSuccess: (credential: ConfirmationResult) => void;
+    onVerificationSuccess: (userCredential: UserCredential) => void;
     initialPhoneNumber?: string;
 }
 
 export default function MobileVerificationForm({ onVerificationSuccess, initialPhoneNumber = '' }: MobileVerificationFormProps) {
     const auth = useAuth();
+    const getRecaptchaVerifier = useRecaptchaVerifier();
     
     const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
     const [otp, setOtp] = useState('');
@@ -22,22 +23,6 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
     const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
     const [timer, setTimer] = useState(60);
     const [canResend, setCanResend] = useState(false);
-    
-    const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
-
-    useEffect(() => {
-        if (auth && !recaptchaVerifierRef.current) {
-            recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
-                'size': 'invisible',
-            });
-        }
-        return () => {
-            if (recaptchaVerifierRef.current) {
-                recaptchaVerifierRef.current.clear();
-                recaptchaVerifierRef.current = null;
-            }
-        };
-    }, [auth]);
     
     useEffect(() => {
         let interval: NodeJS.Timeout;
@@ -53,8 +38,9 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
 
 
     const handleSendOtp = async (isResend = false) => {
-        if (!auth || !recaptchaVerifierRef.current) {
-            toast.error("Authentication service not available.");
+        const verifier = getRecaptchaVerifier();
+        if (!auth || !verifier) {
+            toast.error("Authentication service not ready. Please wait a moment and try again.");
             return;
         }
         if (phoneNumber.length < 10) {
@@ -65,7 +51,6 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
         setIsSendingOtp(true);
         setCanResend(false);
         try {
-            const verifier = recaptchaVerifierRef.current;
             const fullPhoneNumber = `+91${phoneNumber}`;
             const result = await signInWithPhoneNumber(auth, fullPhoneNumber, verifier);
             setConfirmationResult(result);
@@ -74,6 +59,8 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
         } catch (error: any) {
             console.error("Error sending OTP:", error);
             toast.error(error.message || "Failed to send OTP. Please try again.");
+            // In case of error, you might need to re-render the verifier
+            verifier.render().catch(console.error);
             setCanResend(true); 
         } finally {
             setIsSendingOtp(false);
@@ -92,15 +79,13 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
 
         setIsVerifyingOtp(true);
         try {
-            // Instead of confirming, we pass the result up to the parent.
-            // The parent will handle the final confirmation and linking.
-            onVerificationSuccess(confirmationResult);
-            // The parent component now controls what happens next.
+            const userCredential = await confirmationResult.confirm(otp);
+            onVerificationSuccess(userCredential);
         } catch (error: any) {
              toast.error(error.message || "Invalid OTP. Please try again.");
-        } finally {
-            setIsVerifyingOtp(false);
+             setIsVerifyingOtp(false);
         }
+        // isVerifyingOtp will be reset by the parent component's loading state
     };
 
      return (
