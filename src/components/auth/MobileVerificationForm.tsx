@@ -1,11 +1,13 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { useAuth, useRecaptchaVerifier } from '@/firebase';
+import { useAuth, useRecaptchaVerifier, useFirestore } from '@/firebase';
 import { signInWithPhoneNumber, ConfirmationResult, User } from 'firebase/auth';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
+import Link from 'next/link';
 
 interface MobileVerificationFormProps {
     onVerificationSuccess: (user: User) => void;
@@ -14,6 +16,7 @@ interface MobileVerificationFormProps {
 
 export default function MobileVerificationForm({ onVerificationSuccess, initialPhoneNumber = '' }: MobileVerificationFormProps) {
     const auth = useAuth();
+    const firestore = useFirestore();
     const recaptchaVerifier = useRecaptchaVerifier();
     
     const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
@@ -37,10 +40,19 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
         return () => clearInterval(interval);
     }, [confirmationResult, timer, canResend]);
 
+    const isPhoneNumberAvailable = async (number: string): Promise<boolean> => {
+        if (!firestore) return false;
+        const usersRef = collection(firestore, 'users');
+        // We query by the full phone number format stored in Firebase Auth (+91)
+        const q = query(usersRef, where('phoneNumber', '==', `+91${number}`));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.empty;
+    };
+
 
     const handleSendOtp = async (isResend = false) => {
-        if (!auth || !recaptchaVerifier) {
-            toast.error("Authentication service not ready. Please wait a moment and try again.");
+        if (!auth || !recaptchaVerifier || !firestore) {
+            toast.error("Authentication service not ready. Please try again.");
             return;
         }
         if (phoneNumber.length < 10) {
@@ -50,6 +62,23 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
 
         setIsSendingOtp(true);
         setCanResend(false);
+
+        // Check if phone number is already registered
+        const isAvailable = await isPhoneNumberAvailable(phoneNumber);
+        if (!isAvailable) {
+            toast.error(
+                <div className="flex flex-col gap-2">
+                    <span>This phone number is already registered.</span>
+                    <Link href="/login" className="block w-full">
+                        <Button size="sm" className="w-full">Go to Sign In</Button>
+                    </Link>
+                </div>, 
+                { duration: 10000 }
+            );
+            setIsSendingOtp(false);
+            return;
+        }
+        
         try {
             const fullPhoneNumber = `+91${phoneNumber}`;
             const result = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
