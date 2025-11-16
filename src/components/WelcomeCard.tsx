@@ -31,6 +31,7 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
 
     useEffect(() => {
         // This code now runs only on the client, after the component has mounted.
+        // This prevents server-client mismatch (hydration error).
         setCurrentTime(new Date());
         const timer = setInterval(() => setCurrentTime(new Date()), 1000);
         return () => clearInterval(timer);
@@ -40,11 +41,7 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
         if (!userRole || !currentTime) return "";
         
         // The logic is safe here because it depends on currentTime, which is only set on the client.
-        const now = new Date();
-        const startOfYear = new Date(now.getFullYear(), 0, 0);
-        const diff = now.getTime() - startOfYear.getTime();
-        const oneDay = 1000 * 60 * 60 * 24;
-        const dayOfYear = Math.floor(diff / oneDay);
+        const dayOfYear = Math.floor((currentTime.getTime() - new Date(currentTime.getFullYear(), 0, 0).getTime()) / (1000 * 60 * 60 * 24));
 
         let quoteList: string[] = [];
         if (userRole === 'student') quoteList = studentQuotes;

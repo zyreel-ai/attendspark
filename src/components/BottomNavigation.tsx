@@ -46,29 +46,17 @@ export default function BottomNavigation() {
 
   const links = roleLinks[user.role] || [];
   
-  // Special handling to keep the 'Attendance' tab active on all its sub-pages
-  if (user.role === 'student') {
-      const isAttendancePath = pathname.startsWith('/student/attendance');
-      return (
-         <nav className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background/80 backdrop-blur-md border-t">
-          <div className="grid h-full max-w-lg grid-cols-4 mx-auto font-medium">
-            {studentLinks.map(({ href, icon: Icon, label }) => {
-                const isActive = (href === '/student/attendance' && isAttendancePath) || pathname === href;
-                 return (
-                    <Link key={href} href={href} className="inline-flex flex-col items-center justify-center px-5 hover:bg-muted/50 group">
-                      <Icon className={cn("w-6 h-6 mb-1 text-muted-foreground group-hover:text-primary", { "text-primary": isActive })} />
-                      <span className={cn("text-xs text-muted-foreground group-hover:text-primary", { "text-primary": isActive })}>
-                          {label}
-                      </span>
-                    </Link>
-                );
-            })}
-          </div>
-        </nav>
-      )
-  }
-
-
+  const getIsActive = (href: string, isExact: boolean = false) => {
+    if (href === '/student/attendance') {
+        // Special case for student attendance tab and its children
+        return pathname.startsWith('/student/attendance');
+    }
+    if (isExact) {
+      return pathname === href;
+    }
+    return pathname.startsWith(href);
+  };
+  
   return (
     <nav className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background/80 backdrop-blur-md border-t">
       <div 
@@ -77,7 +65,8 @@ export default function BottomNavigation() {
       >
         {links.map(({ href, icon: Icon, label }) => {
           // Exact match for dashboard, prefix match for others.
-          const isActive = (href === `/${user?.role}/dashboard`) ? pathname === href : pathname.startsWith(href);
+           const isDashboard = href.endsWith('/dashboard');
+           const isActive = getIsActive(href, isDashboard);
 
           return (
             <Link key={href} href={href} className="inline-flex flex-col items-center justify-center px-5 hover:bg-muted/50 group">
