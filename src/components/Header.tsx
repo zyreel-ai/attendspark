@@ -20,15 +20,15 @@ export default function Header() {
   };
 
   const getDashboardUrl = () => {
-      if (!user || !user.role) return '/student/dashboard'; // Default for guests
+      if (!user || !user.role) return '/guest/role-selection'; // Guests go to role selection
       return `/${user.role}/dashboard`;
   }
   
-  const noHeaderPaths = ['/login', '/signup', '/forgot-password', '/reset-password', '/onboarding', '/'];
+  const noHeaderPaths = ['/login', '/signup', '/forgot-password', '/reset-password', '/onboarding', '/', '/guest/role-selection'];
   const isAuthPage = noHeaderPaths.some(path => pathname.startsWith(path) && (path === '/' ? pathname === '/' : true));
 
 
-  // Don't render the header on auth pages or the landing page
+  // Don't render the header on auth pages, the landing page, or guest role selection
   if (isAuthPage) {
       return null;
   }

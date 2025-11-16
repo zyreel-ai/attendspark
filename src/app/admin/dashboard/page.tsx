@@ -62,19 +62,19 @@ export default function AdminDashboard() {
       router.push('/onboarding/resume');
       return;
     }
-    // Only check for role after we are sure the user object is loaded and complete
+    // Allow anonymous users to view, but redirect if role is defined and not admin
     if (user.role && user.role !== 'admin') {
       router.push(`/${user.role}/dashboard`);
     }
   }, [user, isUserLoading, router]);
 
 
-  if (isUserLoading || !user || !user.role || isUsersLoading || isClassesLoading) {
+  if (isUserLoading || !user || isUsersLoading || isClassesLoading) {
     return <DashboardSkeleton />;
   }
 
-  // Final check to ensure only the correct role sees the page
-  if (user.role !== 'admin') {
+  // Final check to ensure only the correct role sees the page, allow guests (no role)
+  if (user.role && user.role !== 'admin') {
     return <DashboardSkeleton />;
   }
 
@@ -84,7 +84,7 @@ export default function AdminDashboard() {
        <Header />
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
         <div className="flex flex-col gap-4">
-        <WelcomeCard userName={user.displayName} userRole={user.role} />
+        <WelcomeCard userName={user.displayName} userRole={user.role || 'admin'} />
         
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card>

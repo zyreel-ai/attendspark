@@ -65,8 +65,10 @@ export default function LoginPage() {
         router.push('/onboarding/resume');
       } else if (user.role) {
         router.push(`/${user.role}/dashboard`);
+      } else if (!user.role) {
+        // This is an anonymous user, take them to role selection.
+        router.push('/guest/role-selection');
       }
-      // If user is authenticated but has no role (anonymous), stay on page to be redirected by other logic.
     }
   }, [user, isUserLoading, router]);
 
@@ -105,6 +107,7 @@ export default function LoginPage() {
         toast.success(isResend ? "OTP resent successfully!" : "OTP sent successfully!");
     } catch (error: any) {
         console.error("Error sending OTP:", error);
+        recaptchaVerifier.render().catch(console.error);
         toast.error(error.message || "Failed to send OTP. Please try again.");
         setCanResend(true);
     } finally {
@@ -143,7 +146,7 @@ export default function LoginPage() {
     try {
       await signInAnonymously(auth);
       toast.success("Signed in as guest!");
-      router.push('/student/dashboard'); // Redirect immediately after guest sign-in
+      router.push('/guest/role-selection'); // Redirect immediately after guest sign-in
     } catch (error: any) {
       console.error("Anonymous sign-in error:", error);
       toast.error(error.message || "Could not sign in as guest.");
@@ -152,7 +155,7 @@ export default function LoginPage() {
     }
   };
   
-  if (isUserLoading || (user && user.role)) {
+  if (isUserLoading || user) {
     return <AuthSkeleton />;
   }
   

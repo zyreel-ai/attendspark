@@ -61,7 +61,6 @@ export default function StudentDashboard() {
 
   const stats = useMemo(() => {
     if (!records) return { present: 0, absent: 0, percentage: 0, total: 0 };
-    // Only 'present' and 'absent' records count towards the attendance percentage
     const consideredRecords = records.filter(r => r.status === 'present' || r.status === 'absent');
     const present = consideredRecords.filter(r => r.status === 'present').length;
     const total = consideredRecords.length;
@@ -86,8 +85,7 @@ export default function StudentDashboard() {
         router.push('/onboarding/resume');
         return;
     }
-    // If user has a role and it's NOT student, redirect.
-    // Anonymous users have no role, so they will be allowed to stay.
+    // Allow anonymous users to view, but redirect if role is defined and not student
     if (user.role && user.role !== 'student') {
       router.push(`/${user.role}/dashboard`);
     }
@@ -97,7 +95,7 @@ export default function StudentDashboard() {
     return <DashboardSkeleton />;
   }
 
-  // Final check to ensure only the correct role sees the page, allowing guests (no role)
+  // Final check to ensure only correct role sees the page, allow guests (no role)
   if (user.role && user.role !== 'student') {
       return <DashboardSkeleton />;
   }
@@ -107,7 +105,7 @@ export default function StudentDashboard() {
       <Header />
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
         <div className="flex flex-col gap-4">
-          <WelcomeCard userName={user.displayName} userRole={user.role} />
+          <WelcomeCard userName={user.displayName} userRole={user.role || 'student'} />
           
           <div className="grid gap-4 sm:grid-cols-2">
                 <Card>
