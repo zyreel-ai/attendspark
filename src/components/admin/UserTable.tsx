@@ -8,7 +8,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Eye, Edit, Trash2 } from 'lucide-react';
+import { Edit, Trash2 } from 'lucide-react';
 import type { User } from '@/app/admin/users/page';
 import { Badge } from '@/components/ui/badge';
 
@@ -25,7 +25,7 @@ export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
     student: 'bg-blue-100 text-blue-800',
   };
 
-  if (users.length === 0) {
+  if (!users || users.length === 0) {
     return <p className="text-center text-muted-foreground py-8">No users found.</p>
   }
 

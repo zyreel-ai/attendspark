@@ -20,7 +20,7 @@ function LandingSkeleton() {
 }
 
 const FeatureCard = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
-    <Card className="bg-card/80">
+    <Card>
         <CardHeader className="flex flex-row items-center gap-4">
             <div className="bg-primary/10 p-3 rounded-full">
                 {icon}
@@ -55,7 +55,7 @@ export default function LandingPage() {
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 overflow-hidden relative">
       <div className="absolute inset-0 aurora-background"></div>
       <div className="z-10 w-full max-w-4xl mx-auto">
-          <div className="flex flex-col items-center justify-center gap-6 text-center animate-fadeIn p-6 rounded-lg bg-card/60 backdrop-blur-sm">
+          <div className="flex flex-col items-center justify-center gap-6 text-center animate-fadeIn p-6 rounded-lg bg-card/80 backdrop-blur-sm">
             <h1 className="text-5xl md:text-7xl font-bold tracking-tight animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
               AttendSpark
             </h1>

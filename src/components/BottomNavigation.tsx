@@ -46,14 +46,16 @@ export default function BottomNavigation() {
 
   const links = roleLinks[user.role] || [];
   
-  const getIsActive = (href: string, isExact: boolean = false) => {
+  const getIsActive = (href: string) => {
+    // Exact match for dashboard
+    if (href.endsWith('/dashboard')) {
+        return pathname === href;
+    }
+    // Special case for student attendance tab and its children
     if (href === '/student/attendance') {
-        // Special case for student attendance tab and its children
         return pathname.startsWith('/student/attendance');
     }
-    if (isExact) {
-      return pathname === href;
-    }
+    // Prefix match for others
     return pathname.startsWith(href);
   };
   
@@ -64,9 +66,7 @@ export default function BottomNavigation() {
         style={{ gridTemplateColumns: `repeat(${links.length}, 1fr)` }}
       >
         {links.map(({ href, icon: Icon, label }) => {
-          // Exact match for dashboard, prefix match for others.
-           const isDashboard = href.endsWith('/dashboard');
-           const isActive = getIsActive(href, isDashboard);
+           const isActive = getIsActive(href);
 
           return (
             <Link key={href} href={href} className="inline-flex flex-col items-center justify-center px-5 hover:bg-muted/50 group">
