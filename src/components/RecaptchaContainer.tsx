@@ -1,25 +1,20 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-import { useMemo } from 'react';
-
-const authRoutes = [
-    '/login',
-    '/signup',
-    '/forgot-password',
-    '/reset-password',
-];
-
+// This component now renders a single, persistent, but visually hidden
+// container for the reCAPTCHA widget. By ensuring the element is always in the DOM
+// during the app's lifecycle, we prevent the "reCAPTCHA client element has been removed"
+// error that occurs when React unmounts the container during navigation or re-renders.
 export default function RecaptchaContainer() {
-    const pathname = usePathname();
-
-    const isAuthPage = useMemo(() => {
-        return authRoutes.some(route => pathname.startsWith(route));
-    }, [pathname]);
-
-    if (!isAuthPage) {
-        return null;
-    }
-
-    return <div id="recaptcha-container"></div>;
+    return (
+        <div 
+            id="recaptcha-container" 
+            style={{
+                position: 'absolute',
+                opacity: 0,
+                width: 0,
+                height: 0,
+                overflow: 'hidden',
+            }}
+        ></div>
+    );
 }

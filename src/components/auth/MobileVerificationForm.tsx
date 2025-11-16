@@ -30,8 +30,9 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
             interval = setInterval(() => {
                 setTimer(prevTimer => prevTimer - 1);
             }, 1000);
-        } else if (timer === 0 && confirmationResult && !canResend) {
+        } else if (timer <= 0 && confirmationResult && !canResend) {
             setCanResend(true);
+            setTimer(0);
         }
         return () => clearInterval(interval);
     }, [confirmationResult, timer, canResend]);
