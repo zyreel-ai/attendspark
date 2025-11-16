@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { GraduationCap, Briefcase, Shield, ArrowRight, CheckCircle } from 'lucide-react';
 import { Card, CardDescription, CardTitle, CardHeader, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 function LandingSkeleton() {
   return (
@@ -19,11 +20,11 @@ function LandingSkeleton() {
   );
 }
 
-const FeatureCard = ({ icon, title, points, delay }: { icon: React.ReactNode, title: string, points: string[], delay: string }) => (
+const FeatureCard = ({ icon, title, points, delay, iconBgClass, iconClass }: { icon: React.ReactNode, title: string, points: string[], delay: string, iconBgClass: string, iconClass: string }) => (
     <Card className="animate-slideUpAndFade flex flex-col" style={{ animationDelay: delay }}>
         <CardHeader className="flex flex-row items-center gap-4">
-            <div className="bg-primary/10 p-3 rounded-full">
-                {icon}
+            <div className={cn("p-3 rounded-full", iconBgClass)}>
+                {React.cloneElement(icon as React.ReactElement, { className: cn("h-6 w-6", iconClass) })}
             </div>
             <CardTitle className="text-lg">{title}</CardTitle>
         </CardHeader>
@@ -61,21 +62,24 @@ export default function LandingPage() {
   }
 
   const studentFeatures = [
-    "Mark attendance instantly via secure QR codes.",
-    "Access your complete, up-to-date weekly timetable.",
-    "Monitor your attendance percentage and history in real-time."
+    "Instantly mark attendance with a secure QR code scan.",
+    "Access your complete, up-to-date weekly timetable at a glance.",
+    "Monitor your attendance percentage with real-time statistics.",
+    "Receive immediate confirmation for every successful check-in."
   ];
 
   const facultyFeatures = [
     "Generate unique, time-sensitive QR codes for each class session.",
     "Perform manual attendance entry for exceptions and records.",
-    "Access detailed analytics and reports for your courses."
+    "View detailed analytics and reports for all your courses.",
+    "Receive live updates as students check in to your class."
   ];
 
   const adminFeatures = [
-    "Manage all user profiles, roles, and permissions centrally.",
+    "Manage all user profiles, roles, and permissions from a central dashboard.",
     "Oversee and administer the entire campus-wide class schedule.",
-    "Gain institutional insights with comprehensive attendance analytics."
+    "Gain institutional insights with comprehensive attendance analytics.",
+    "Export detailed attendance data for official records and reporting."
   ];
 
   return (
@@ -101,22 +105,28 @@ export default function LandingPage() {
           
           <div className="grid md:grid-cols-3 gap-6 mt-12">
               <FeatureCard 
-                icon={<GraduationCap className="h-6 w-6 text-primary" />}
+                icon={<GraduationCap />}
                 title="For Students"
                 points={studentFeatures}
                 delay="500ms"
+                iconBgClass="bg-blue-100 dark:bg-blue-900/50"
+                iconClass="text-blue-500 dark:text-blue-400"
               />
               <FeatureCard 
-                icon={<Briefcase className="h-6 w-6 text-primary" />}
+                icon={<Briefcase />}
                 title="For Faculty"
                 points={facultyFeatures}
                 delay="700ms"
+                iconBgClass="bg-green-100 dark:bg-green-900/50"
+                iconClass="text-green-500 dark:text-green-400"
               />
               <FeatureCard 
-                icon={<Shield className="h-6 w-6 text-primary" />}
+                icon={<Shield />}
                 title="For Admins"
                 points={adminFeatures}
                 delay="900ms"
+                iconBgClass="bg-purple-100 dark:bg-purple-900/50"
+                iconClass="text-purple-500 dark:text-purple-400"
               />
           </div>
       </div>
