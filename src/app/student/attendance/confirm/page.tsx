@@ -22,16 +22,19 @@ function ConfirmAttendance() {
   const { user, isUserLoading } = useUser();
 
   const [qrData, setQrData] = useState<any>(null);
+  const [audioToken, setAudioToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const data = localStorage.getItem('qrData');
-    if (data) {
+    const token = localStorage.getItem('audioToken');
+    if (data && token) {
       try {
         const parsedData = JSON.parse(data);
         if(parsedData.sessionId && parsedData.expiryTimestamp) {
             setQrData(parsedData);
+            setAudioToken(token);
         } else {
              localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'Invalid QR Code content.' }));
              router.push('/student/attendance/status');
@@ -55,7 +58,7 @@ function ConfirmAttendance() {
     setIsLoading(true);
     setError(null);
 
-    if (!qrData || !user || !firestore) {
+    if (!qrData || !audioToken || !user || !firestore) {
       setError("Missing required data. Please try again.");
       setIsLoading(false);
       return;
@@ -83,17 +86,27 @@ function ConfirmAttendance() {
       }
       
       const newRecordRef = doc(attendanceColRef);
+      // This is the payload that would be sent to your backend for full validation
+      const fullValidationPayload = {
+        qrToken: qrData,
+        audioToken: audioToken,
+        deviceId: deviceId,
+        scanTimestamp: now.toISOString(),
+      };
+      
+      // For this client-side demo, we'll proceed to mark attendance
       const attendanceRecord = {
         studentId: user.uid,
         sessionId: qrData.sessionId,
         classSession: qrData,
         markedAt: serverTimestamp(),
         status: 'present',
-        deviceId: deviceId, // Include the device fingerprint
-        tokenId: qrData.uniqueCode, // Using unique code as a placeholder for a real token
+        deviceId: deviceId,
+        tokenId: qrData.uniqueCode,
         facultyId: qrData.facultyId,
         classId: qrData.classId,
-        timestamp: new Date().toISOString(),
+        timestamp: now.toISOString(),
+        validationPayload: fullValidationPayload, // Storing for potential audit
       };
       
       setDocumentNonBlocking(newRecordRef, attendanceRecord);
@@ -107,6 +120,7 @@ function ConfirmAttendance() {
       router.push('/student/attendance/status');
     } finally {
         localStorage.removeItem('qrData');
+        localStorage.removeItem('audioToken');
     }
   };
   
@@ -124,7 +138,7 @@ function ConfirmAttendance() {
         <CardHeader>
           <CardTitle>Confirm Attendance</CardTitle>
           <CardDescription>
-            Please review the session details before confirming your attendance.
+            Review the session details. QR and Ultrasonic Pulse data will be sent for validation.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

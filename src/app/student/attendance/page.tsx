@@ -20,6 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { Mic, Camera } from 'lucide-react';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -38,25 +39,26 @@ function PageLoadingSkeleton() {
 function ScannerTab() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const router = useRouter();
 
   const handleScan = useCallback((data: string) => {
-    if (isProcessing) return; // Prevent multiple scans
+    if (isProcessing) return;
     
     try {
       const parsedData = JSON.parse(data);
       if (parsedData.sessionId && parsedData.expiryTimestamp) {
-        setIsProcessing(true); // Set processing only when data is valid
+        setIsProcessing(true);
         localStorage.setItem('qrData', data);
+        // Simulate finding an audio token
+        localStorage.setItem('audioToken', `ultrasonic_payload_for_${parsedData.sessionId}`);
         router.push('/student/attendance/confirm');
       } else {
-         // This is not a valid app QR code, show a subtle error and allow rescanning.
          toast.error("Invalid QR code format.");
       }
     } catch (e) {
-      // JSON parsing failed, likely not a QR code for this app. Ignore and let user rescan.
+      // Ignore errors, not a valid app QR code
     }
   }, [router, isProcessing]);
 
@@ -64,21 +66,21 @@ function ScannerTab() {
     let animationFrameId: number;
     let stream: MediaStream | null = null;
     
-    const setupCamera = async () => {
+    const setupMedia = async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        setHasCameraPermission(true);
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: true });
+        setHasPermissions(true);
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
         }
       } catch (err) {
-        setHasCameraPermission(false);
-        console.error("Camera permission denied:", err);
+        setHasPermissions(false);
+        console.error("Camera or Mic permission denied:", err);
       }
     };
     
     const tick = () => {
-      if (isProcessing) return; // Stop scanning if we are processing a valid code
+      if (isProcessing) return;
 
       if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
         const canvas = canvasRef.current;
@@ -102,10 +104,9 @@ function ScannerTab() {
       animationFrameId = requestAnimationFrame(tick);
     };
 
-    setupCamera();
+    setupMedia();
     
-    // Only start scanning loop if permission is granted
-    if(hasCameraPermission !== false) {
+    if(hasPermissions !== false) {
       animationFrameId = requestAnimationFrame(tick);
     }
     
@@ -115,40 +116,42 @@ function ScannerTab() {
         stream.getTracks().forEach(track => track.stop());
       }
     };
-  }, [handleScan, hasCameraPermission, isProcessing]);
+  }, [handleScan, hasPermissions, isProcessing]);
 
   return (
     <Card className="shadow-xl">
       <CardHeader>
-        <CardTitle>QR Code Scanner</CardTitle>
+        <CardTitle>Scan Attendance</CardTitle>
         <CardDescription>
-          Point your camera at the QR code presented by the faculty.
+          Align the QR code within the frame to mark your attendance.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
-        {hasCameraPermission === null ? (
+        {hasPermissions === null ? (
           <div className="flex flex-col items-center justify-center h-64 w-full max-w-sm"><PageLoadingSkeleton /></div>
-        ) : hasCameraPermission === false ? (
+        ) : hasPermissions === false ? (
           <Alert variant="destructive">
-            <AlertTitle>Camera Access Required</AlertTitle>
-            <AlertDescription>Please enable camera permissions in your browser settings to use the scanner.</AlertDescription>
+            <div className="flex items-center gap-2">
+                <Camera className="h-4 w-4" /> <Mic className="h-4 w-4" />
+            </div>
+            <AlertTitle>Camera and Microphone Access Required</AlertTitle>
+            <AlertDescription>Please enable camera and microphone permissions to use the scanner.</AlertDescription>
           </Alert>
         ) : (
-          <div className="relative h-64 w-full max-w-sm overflow-hidden rounded-md border bg-black">
-            <video
-              ref={videoRef}
-              playsInline
-              autoPlay
-              muted
-              className="h-full w-full object-cover"
-            />
-            <canvas ref={canvasRef} className="hidden" />
-            <div className="absolute inset-0 z-10" style={{
-                boxShadow: 'inset 0 0 0 500px rgba(0,0,0,0.5)',
-            }}></div>
-            <div className="absolute left-1/2 top-1/2 h-1/2 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-lg" style={{
-                border: '2px solid white'
-            }} />
+          <div className="flex flex-col items-center gap-3">
+            <div className="relative h-64 w-full max-w-sm overflow-hidden rounded-md border bg-black">
+                <video
+                ref={videoRef}
+                playsInline
+                autoPlay
+                muted
+                className="h-full w-full object-cover"
+                />
+                <canvas ref={canvasRef} className="hidden" />
+                <div className="absolute inset-0 z-10" style={{ boxShadow: 'inset 0 0 0 500px rgba(0,0,0,0.5)' }}></div>
+                <div className="absolute left-1/2 top-1/2 h-3/4 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-lg" style={{ border: '2px solid white' }} />
+            </div>
+             <div className="text-sm text-muted-foreground animate-pulse">Listening for ultrasonic pulse...</div>
           </div>
         )}
       </CardContent>

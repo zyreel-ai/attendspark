@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 function PageLoadingSkeleton() {
     return (
@@ -17,6 +18,25 @@ function PageLoadingSkeleton() {
         </div>
     );
 }
+
+const WaveAnimation = () => (
+    <div className="relative w-32 h-32 flex items-center justify-center">
+        {Array.from({ length: 3 }).map((_, i) => (
+            <div
+                key={i}
+                className="absolute border-2 border-green-500 rounded-full animate-ping"
+                style={{
+                    width: `${(i + 1) * 40}px`,
+                    height: `${(i + 1) * 40}px`,
+                    animationDelay: `${i * 0.3}s`,
+                    opacity: 1 - i * 0.3,
+                }}
+            />
+        ))}
+        <CheckCircle2 className="h-20 w-20 text-green-500 z-10" />
+    </div>
+);
+
 
 export default function AttendanceStatusPage() {
   const router = useRouter();
@@ -30,11 +50,9 @@ export default function AttendanceStatusPage() {
         setStatus(JSON.parse(statusData));
         localStorage.removeItem('attendanceStatus'); // Clean up after reading
       } catch (e) {
-        // If data is malformed, redirect
         router.push('/student/dashboard');
       }
     } else {
-      // If no status is found in local storage, redirect
       router.push('/student/dashboard');
     }
     setIsLoading(false);
@@ -52,11 +70,14 @@ export default function AttendanceStatusPage() {
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
           {status.success ? (
-            <CheckCircle2 className="h-24 w-24 text-green-500" />
+            <WaveAnimation />
           ) : (
             <XCircle className="h-24 w-24 text-red-500" />
           )}
-          <p className={`text-lg font-medium ${status.success ? 'text-green-600' : 'text-red-600'}`}>
+          <p className={cn(
+            "text-lg font-medium",
+            status.success ? 'text-green-600' : 'text-red-600'
+          )}>
             {status.message}
           </p>
           <Link href="/student/dashboard" passHref>
