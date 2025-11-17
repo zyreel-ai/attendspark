@@ -42,7 +42,6 @@ export default function AdminDashboard() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   
-  // These are campus-wide queries, so guests can view the results.
   const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
   const classesQuery = useMemo(() => firestore ? collection(firestore, 'classes') : null, [firestore]);
   
@@ -53,33 +52,25 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (isUserLoading) {
-      return; // Wait until user is loaded
+      return; 
     }
     if (!user) {
       router.push('/login');
       return;
     }
     if (user.status === 'incomplete') {
-      router.push('/onboarding/resume');
+      router.push('/signup');
       return;
     }
-    // If a user has a role, but it's not admin, redirect them.
-    // Guests (anonymous users) have no role, so this condition is false for them.
     if (user.role && user.role !== 'admin') {
       router.push(`/${user.role}/dashboard`);
     }
   }, [user, isUserLoading, router]);
 
 
-  if (isUserLoading || !user || isUsersLoading || isClassesLoading) {
+  if (isUserLoading || !user || (user.role && user.role !== 'admin')) {
     return <DashboardSkeleton />;
   }
-
-  // Final check to ensure only correct role or guests see the page
-  if (user.role && user.role !== 'admin') {
-    return <DashboardSkeleton />;
-  }
-
 
   return (
     <div className="flex min-h-screen w-full flex-col">

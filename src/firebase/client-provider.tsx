@@ -18,8 +18,6 @@ export type AppUser = {
   providerId: string;
   role?: 'student' | 'faculty' | 'admin';
   status?: 'complete' | 'incomplete';
-  // This wraps the original Firebase user's method to ensure it's available.
-  getIdToken: (forceRefresh?: boolean) => Promise<string>;
 };
 
 // Internal state for user authentication
@@ -109,13 +107,12 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
     const createSafeUser = (role?: AppUser['role'], status?: AppUser['status'], firestoreData: any = {}): AppUser => ({
         uid: firebaseUser.uid,
         email: firebaseUser.email,
-        displayName: firestoreData.name || firebaseUser.displayName || 'User',
+        displayName: firestoreData.name || 'User',
         phoneNumber: firebaseUser.phoneNumber,
         photoURL: firebaseUser.photoURL,
         providerId: firebaseUser.providerId,
         role: role,
         status: status,
-        getIdToken: (forceRefresh?: boolean) => firebaseUser.getIdToken(forceRefresh),
     });
 
     try {
@@ -154,7 +151,6 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     if (auth.currentUser) {
-        await auth.currentUser.reload();
         await fetchAndSetUser(auth.currentUser);
     }
   }, [auth, fetchAndSetUser]);

@@ -20,15 +20,15 @@ export default function Header() {
   };
 
   const getDashboardUrl = () => {
-      if (!user || !user.role) return '/guest/role-selection'; // Guests go to role selection
+      if (!user) return '/'; // If no user, link to landing page
+      if (!user.role) return '/signup'; // Incomplete profile, go to signup
       return `/${user.role}/dashboard`;
   }
   
-  const noHeaderPaths = ['/login', '/signup', '/forgot-password', '/reset-password', '/onboarding', '/', '/guest/role-selection'];
+  const noHeaderPaths = ['/login', '/signup', '/'];
   const isAuthPage = noHeaderPaths.some(path => pathname.startsWith(path) && (path === '/' ? pathname === '/' : true));
 
 
-  // Don't render the header on auth pages, the landing page, or guest role selection
   if (isAuthPage) {
       return null;
   }
@@ -40,11 +40,9 @@ export default function Header() {
        <Link href={getDashboardUrl()} className="text-lg font-semibold">
           AttendSpark
         </Link>
-        {user && !user.role && (
-             <Button size="sm" onClick={() => router.push('/signup')}>
-                Sign Up
-            </Button>
-        )}
+        <Button size="sm" variant="outline" onClick={handleLogout}>
+            Logout
+        </Button>
     </header>
   );
 }

@@ -19,94 +19,29 @@
           "description": "The user's email address.",
           "format": "email"
         },
+        "phoneNumber": {
+            "type": "string",
+            "description": "The user's mobile phone number."
+        },
         "role": {
           "type": "string",
           "enum": ["student", "faculty", "admin"],
           "description": "The role of the user within the application."
+        },
+        "studentId": {
+            "type": "string",
+            "description": "The student's unique ID / roll number. Only for students."
+        },
+        "facultyId": {
+            "type": "string",
+            "description": "The faculty's unique ID. Only for faculty."
+        },
+        "adminId": {
+            "type": "string",
+            "description": "The admin's unique ID. Only for admins."
         }
       },
-      "required": ["id", "name", "email", "role"]
-    },
-    "Student": {
-      "title": "Student",
-      "type": "object",
-      "description": "Represents a student with full onboarding details.",
-      "properties": {
-        "uid": { "type": "string" },
-        "phoneNumber": { "type": "string" },
-        "isPhoneVerified": { "type": "boolean" },
-        "fullName": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "dateOfBirth": { "type": "string", "format": "date" },
-        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
-        "address": { "type": "string" },
-        "role": { "type": "string", "enum": ["student"] },
-        "collegeName": { "type": "string" },
-        "studentID": { "type": "string" },
-        "department": { "type": "string" },
-        "year": { "type": "number" },
-        "semester": { "type": "number" },
-        "section": { "type": "string" },
-        "admissionYear": { "type": "number" },
-        "attendancePercentage": { "type": "number" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": [
-        "uid", "phoneNumber", "isPhoneVerified", "fullName", "email", "role", "createdAt"
-      ]
-    },
-    "Faculty": {
-        "title": "Faculty",
-        "type": "object",
-        "description": "Represents a faculty member with full onboarding details.",
-        "properties": {
-            "uid": { "type": "string" },
-            "phoneNumber": { "type": "string" },
-            "isPhoneVerified": { "type": "boolean" },
-            "fullName": { "type": "string" },
-            "email": { "type": "string", "format": "email" },
-            "dateOfBirth": { "type": "string", "format": "date" },
-            "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
-            "address": { "type": "string" },
-            "role": { "type": "string", "enum": ["faculty"] },
-            "facultyID": { "type": "string" },
-            "department": { "type": "string" },
-            "designation": { "type": "string" },
-            "qualification": { "type": "string" },
-            "experienceYears": { "type": "number" },
-            "subjectsHandled": { "type": "array", "items": { "type": "string" } },
-            "collegeName": { "type": "string" },
-            "createdAt": { "type": "string", "format": "date-time" }
-        },
-        "required": [
-            "uid", "phoneNumber", "isPhoneVerified", "fullName", "email", "role", "createdAt"
-        ]
-    },
-    "Admin": {
-        "title": "Admin",
-        "type": "object",
-        "description": "Represents an administrator with full onboarding details.",
-        "properties": {
-            "uid": { "type": "string" },
-            "phoneNumber": { "type": "string" },
-            "isPhoneVerified": { "type": "boolean" },
-            "fullName": { "type": "string" },
-            "email": { "type": "string", "format": "email" },
-            "dateOfBirth": { "type": "string", "format": "date" },
-            "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
-            "address": { "type": "string" },
-            "role": { "type": "string", "enum": ["admin"] },
-            "adminID": { "type": "string" },
-            "department": { "type": "string" },
-            "designation": { "type": "string" },
-            "collegeName": { "type": "string" },
-            "officeContact": { "type": "string" },
-            "officialEmail": { "type": "string", "format": "email" },
-            "createdAt": { "type": "string", "format": "date-time" }
-        },
-        "required": [
-            "uid", "phoneNumber", "isPhoneVerified", "fullName", "email", "role", "createdAt"
-        ]
+      "required": ["id", "name", "role", "phoneNumber"]
     },
     "Class": {
         "title": "Class",
@@ -159,8 +94,6 @@
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous",
       "phone"
     ]
   },
@@ -168,18 +101,6 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/User" },
       "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
-    },
-    "/students/{uid}": {
-      "schema": { "$ref": "#/entities/Student" },
-      "description": "Stores detailed student profiles from the onboarding flow."
-    },
-    "/faculty/{uid}": {
-        "schema": { "$ref": "#/entities/Faculty" },
-        "description": "Stores detailed faculty profiles from the onboarding flow."
-    },
-    "/admins/{uid}": {
-        "schema": { "$ref": "#/entities/Admin" },
-        "description": "Stores detailed admin profiles from the onboarding flow."
     },
      "/classes/{classId}": {
       "schema": { "$ref": "#/entities/Class" },

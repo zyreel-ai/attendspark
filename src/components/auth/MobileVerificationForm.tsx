@@ -12,9 +12,14 @@ import Link from 'next/link';
 interface MobileVerificationFormProps {
     onVerificationSuccess: (user: User) => void;
     initialPhoneNumber?: string;
+    isLoginFlow?: boolean; // To differentiate between Login and Sign-up
 }
 
-export default function MobileVerificationForm({ onVerificationSuccess, initialPhoneNumber = '' }: MobileVerificationFormProps) {
+export default function MobileVerificationForm({ 
+    onVerificationSuccess, 
+    initialPhoneNumber = '',
+    isLoginFlow = false
+}: MobileVerificationFormProps) {
     const auth = useAuth();
     const firestore = useFirestore();
     const { verifier: recaptchaVerifier, isLoading: isRecaptchaLoading } = useRecaptchaVerifier();
@@ -43,12 +48,12 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
         return () => clearInterval(interval);
     }, [confirmationResult, timer]);
 
-    const isPhoneNumberAvailable = async (number: string): Promise<boolean> => {
+    const checkPhoneNumberExists = async (number: string): Promise<boolean> => {
         if (!firestore) return false;
         const usersRef = collection(firestore, 'users');
         const q = query(usersRef, where('phoneNumber', '==', `+91${number}`));
         const querySnapshot = await getDocs(q);
-        return querySnapshot.empty;
+        return !querySnapshot.empty;
     };
 
 
@@ -65,9 +70,24 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
         setIsSendingOtp(true);
         setCanResend(false);
 
-        const isAvailable = await isPhoneNumberAvailable(phoneNumber);
-        if (!isAvailable) {
+        const numberExists = await checkPhoneNumberExists(phoneNumber);
+
+        if (isLoginFlow && !numberExists) {
             toast.error(
+                 <div className="flex flex-col gap-2">
+                    <span>This phone number is not registered.</span>
+                    <Link href="/signup" className="block w-full">
+                        <Button size="sm" className="w-full">Go to Sign Up</Button>
+                    </Link>
+                </div>, 
+                { duration: 10000 }
+            );
+            setIsSendingOtp(false);
+            return;
+        }
+
+        if (!isLoginFlow && numberExists) {
+             toast.error(
                 <div className="flex flex-col gap-2">
                     <span>This phone number is already registered.</span>
                     <Link href="/login" className="block w-full">
@@ -88,7 +108,12 @@ export default function MobileVerificationForm({ onVerificationSuccess, initialP
             toast.success(isResend ? "OTP resent successfully!" : "OTP sent successfully!");
         } catch (error: any) {
             console.error("Error sending OTP:", error);
-            toast.error(error.message || "Failed to send OTP. Please try again.");
+            // This is often a reCAPTCHA error, so we should guide the user to refresh.
+            if (error.code === 'auth/invalid-verification-code') {
+                toast.error("Invalid OTP, please try again.");
+            } else {
+                 toast.error("Failed to send OTP. Please refresh the page and try again.");
+            }
             setCanResend(true); 
         } finally {
             setIsSendingOtp(false);

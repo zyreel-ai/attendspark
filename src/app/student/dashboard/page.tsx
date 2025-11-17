@@ -51,7 +51,6 @@ export default function StudentDashboard() {
   }, []);
 
   const attendanceQuery = useMemo(() => {
-    // For guest users (user but no role), user.uid will be the anonymous uid, fetching no records. This is fine for a demo.
     if (!user || !firestore) return null;
     return query(
         collection(firestore, 'attendance'),
@@ -76,30 +75,23 @@ export default function StudentDashboard() {
 
   useEffect(() => {
     if (isUserLoading) {
-      return; // Wait until user state is loaded.
+      return; 
     }
     if (!user) {
-      router.push('/login'); // If no user at all, send to login.
+      router.push('/login');
       return;
     }
     if (user.status === 'incomplete') {
-        router.push('/onboarding/resume'); // If user exists but profile is incomplete.
+        router.push('/signup'); 
         return;
     }
-    // If a user has a role, but it's not student, redirect them.
-    // Guests (anonymous users) have no role, so this condition is false for them.
     if (user.role && user.role !== 'student') {
       router.push(`/${user.role}/dashboard`);
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user) {
+  if (isUserLoading || !user || (user.role && user.role !== 'student')) {
     return <DashboardSkeleton />;
-  }
-
-  // Final check to ensure only correct role or guests see the page.
-  if (user.role && user.role !== 'student') {
-      return <DashboardSkeleton />;
   }
 
   return (

@@ -55,7 +55,6 @@ export default function FacultyDashboard() {
 
   const allMyClassesQuery = useMemo(() => {
       if (!firestore || !user) return null;
-      // For guests, user.uid is the anonymous UID, which won't match any facultyId. This is expected.
       return query(
           collection(firestore, 'classes'),
           where('facultyId', '==', user.uid),
@@ -65,7 +64,6 @@ export default function FacultyDashboard() {
 
   const todaysClassesQuery = useMemo(() => {
     if (!firestore || !user) return null;
-     // For guests, this will correctly return no classes.
     return query(
         collection(firestore, 'classes'), 
         where('facultyId', '==', user.uid),
@@ -74,7 +72,6 @@ export default function FacultyDashboard() {
     );
   }, [firestore, user, today]);
   
-  // These queries are for campus-wide stats, which guests can see.
   const usersQuery = useMemo(() => firestore ? query(collection(firestore, 'users'), where('role', '==', 'student')) : null, [firestore]);
 
   const { data: allMyClasses, isLoading: areAllClassesLoading } = useCollection<Class>(allMyClassesQuery);
@@ -84,29 +81,22 @@ export default function FacultyDashboard() {
 
   useEffect(() => {
     if (isUserLoading) {
-      return; // Wait until user state is loaded
+      return;
     }
     if (!user) {
-      router.push('/login'); // No user at all
+      router.push('/login');
       return;
     }
     if (user.status === 'incomplete') {
-      router.push('/onboarding/resume'); // Incomplete profile
+      router.push('/signup');
       return;
     }
-    // If a user has a role, but it's not faculty, redirect them.
-    // Guests (anonymous users) have no role, so this condition is false for them.
     if (user.role && user.role !== 'faculty') {
       router.push(`/${user.role}/dashboard`);
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user || areAllClassesLoading || areStudentsLoading) {
-    return <DashboardSkeleton />;
-  }
-
-  // Final check to ensure only correct role or guests see the page
-  if (user.role && user.role !== 'faculty') {
+  if (isUserLoading || !user || (user.role && user.role !== 'faculty')) {
     return <DashboardSkeleton />;
   }
 

@@ -1,39 +1,149 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useAdminOnboarding } from '@/context/AdminOnboardingContext';
+import { useState } from 'react';
+import { useFirestore, setDocumentNonBlocking, useRecaptchaVerifier, useAuth } from '@/firebase';
+import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
-import MobileVerificationForm from '@/components/auth/MobileVerificationForm';
-import { User } from 'firebase/auth';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
+import { doc, serverTimestamp } from 'firebase/firestore';
 
-export default function MobileVerificationPage() {
+export default function AdminSignupPage() {
     const router = useRouter();
-    const { formData, updateFormData } = useAdminOnboarding();
+    const firestore = useFirestore();
+    const auth = useAuth();
+    const { verifier: recaptchaVerifier, isLoading: isRecaptchaLoading } = useRecaptchaVerifier();
 
-    const handleVerificationSuccess = (user: User) => {
-        updateFormData({ 
-            uid: user.uid,
-            phoneNumber: user.phoneNumber || undefined,
-            isPhoneVerified: true,
-        });
-        toast.success("Phone number verified!");
-        router.push('/signup/admin/step-2');
+    const [name, setName] = useState('');
+    const [adminId, setAdminId] = useState('');
+    const [phoneNumber, setPhoneNumber] = useState('');
+    const [otp, setOtp] = useState('');
+    
+    const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+    const [isSendingOtp, setIsSendingOtp] = useState(false);
+    const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+
+    const isUiLoading = isSendingOtp || isVerifyingOtp;
+
+    const handleSendOtp = async () => {
+        if (!auth || !recaptchaVerifier || !firestore) {
+            toast.error("Authentication service not ready.");
+            return;
+        }
+        if (phoneNumber.length < 10 || !name || !adminId) {
+            toast.error("Please fill in your name, admin ID, and a valid 10-digit phone number.");
+            return;
+        }
+
+        setIsSendingOtp(true);
+        try {
+            const fullPhoneNumber = `+91${phoneNumber}`;
+            const result = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
+            setConfirmationResult(result);
+            toast.success("OTP sent successfully!");
+        } catch (error: any) {
+            console.error("Error sending OTP:", error);
+            toast.error(error.message || "Failed to send OTP.");
+        } finally {
+            setIsSendingOtp(false);
+        }
     };
+    
+    const handleVerifyAndFinish = async () => {
+        if (!confirmationResult) {
+            toast.error("Please send an OTP first.");
+            return;
+        }
+        if (otp.length !== 6) {
+            toast.error("Please enter a valid 6-digit OTP.");
+            return;
+        }
 
-    const initialPhoneNumber = formData.phoneNumber ? formData.phoneNumber.replace('+91', '') : '';
+        setIsVerifyingOtp(true);
+        try {
+            const userCredential = await confirmationResult.confirm(otp);
+            const user = userCredential.user;
+
+            const userDocRef = doc(firestore, 'users', user.uid);
+            const userData = {
+                id: user.uid,
+                name: name,
+                email: null,
+                role: 'admin',
+                phoneNumber: user.phoneNumber,
+                adminId: adminId,
+                createdAt: serverTimestamp(),
+            };
+            setDocumentNonBlocking(userDocRef, userData);
+            
+            toast.success("Account created successfully! Welcome.");
+        } catch (error: any) {
+             toast.error(error.message || "Invalid OTP or failed to create account.");
+             setIsVerifyingOtp(false);
+        }
+    };
 
     return (
         <OnboardingStepLayout
-            title="Admin Sign-Up: Step 1 of 3"
-            description="Verify your mobile number to get started."
-            step={1}
-            totalSteps={3}
+            title="Admin Sign-Up"
+            description="Create your administrator account."
+            step={2}
+            totalSteps={2}
             onBack={() => router.push('/signup')}
         >
-            <MobileVerificationForm 
-                onVerificationSuccess={handleVerificationSuccess}
-                initialPhoneNumber={initialPhoneNumber}
-            />
+             <div className="space-y-4">
+                 {!confirmationResult ? (
+                     <>
+                        <div className="space-y-2">
+                            <Label htmlFor="name">Full Name</Label>
+                            <Input id="name" value={name} onChange={e => setName(e.target.value)} placeholder="Your full name" disabled={isUiLoading} />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="adminId">Admin ID</Label>
+                            <Input id="adminId" value={adminId} onChange={e => setAdminId(e.target.value)} placeholder="Your official admin ID" disabled={isUiLoading} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="phone">Phone Number</Label>
+                             <div className="flex items-center gap-2">
+                                <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-secondary text-sm h-10">+91</span>
+                                <Input
+                                    id="phone"
+                                    type="tel"
+                                    placeholder="98765 43210"
+                                    value={phoneNumber}
+                                    onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                                    disabled={isUiLoading || isRecaptchaLoading}
+                                    className="rounded-l-none"
+                                />
+                            </div>
+                        </div>
+                        <Button onClick={handleSendOtp} disabled={isUiLoading || isRecaptchaLoading || !name || !adminId || !phoneNumber} className="w-full">
+                           {isRecaptchaLoading ? 'Initializing...' : isSendingOtp ? 'Sending OTP...' : 'Send OTP'}
+                        </Button>
+                    </>
+                 ) : (
+                    <div className="space-y-4 animate-fadeIn">
+                        <div className="space-y-2">
+                            <Label htmlFor="otp">Enter OTP</Label>
+                            <Input
+                                id="otp"
+                                type="text"
+                                placeholder="_ _ _ _ _ _"
+                                value={otp}
+                                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                disabled={isVerifyingOtp}
+                                className="text-center tracking-[0.5em]"
+                                autoComplete="one-time-code"
+                            />
+                        </div>
+                        <Button onClick={handleVerifyAndFinish} disabled={isVerifyingOtp} className="w-full">
+                            {isVerifyingOtp ? 'Verifying...' : 'Verify & Create Account'}
+                        </Button>
+                    </div>
+                 )}
+            </div>
         </OnboardingStepLayout>
     );
 }
