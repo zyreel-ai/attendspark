@@ -80,30 +80,35 @@
     "AttendanceRecord": {
       "title": "Attendance Record",
       "type": "object",
-      "description": "Represents a student's attendance record for a specific class session.",
+      "description": "Represents a student's final attendance status for a specific class session.",
+      "properties": {
+        "classId": { "type": "string" },
+        "facultyId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "qrTokenHash": { "type": "string" },
+        "audioTokenHash": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "status": { "type": "string", "enum": ["present", "proxy", "invalid"] },
+        "proximityConfirmed": { "type": "boolean" },
+        "reason": { "type": "string", "description": "Reason for proxy or invalid status." }
+      },
+      "required": ["classId", "facultyId", "studentId", "timestamp", "deviceId", "status"]
+    },
+     "AudioVerificationLog": {
+      "title": "Audio Verification Log",
+      "type": "object",
+      "description": "Logs the details of each ultrasonic verification attempt.",
       "properties": {
         "studentId": { "type": "string" },
         "sessionId": { "type": "string" },
-        "classId": { "type": "string" },
-        "facultyId": { "type": "string" },
-        "markedAt": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["present", "absent", "invalid", "proxy"] },
-        "classSession": {
-            "$ref": "#/entities/ClassSession",
-            "description": "A snapshot of the class session details at the time of marking."
-        },
-        "validationPayload": {
-            "type": "object",
-            "description": "A collection of all data sent from the client for validation.",
-            "properties": {
-                "qrToken": { "type": "object" },
-                "audioToken": { "type": "string" },
-                "deviceId": { "type": "string" },
-                "scanTimestamp": { "type": "string", "format": "date-time" }
-            }
-        }
+        "signalStrength": { "type": "number" },
+        "frequencyDetected": { "type": "number" },
+        "pulseHash": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["success", "failure"]}
       },
-      "required": ["studentId", "sessionId", "classId", "facultyId", "markedAt", "status", "classSession"]
+      "required": ["studentId", "sessionId", "timestamp", "status"]
     },
      "DeviceBinding": {
       "title": "Device Binding",
@@ -136,11 +141,19 @@
     },
     "/attendance/{recordId}": {
       "schema": { "$ref": "#/entities/AttendanceRecord"},
-      "description": "Stores all attendance records."
+      "description": "Stores all final attendance records."
     },
     "/classSessions/{sessionId}": {
         "schema": { "$ref": "#/entities/ClassSession"},
         "description": "Stores details for each attendance session."
+    },
+    "/audioLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AudioVerificationLog" },
+      "description": "Stores detailed logs for every ultrasonic verification attempt."
+    },
+    "/students/{studentId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/DeviceBinding" },
+      "description": "Stores device binding information for each student."
     }
   }
 }
