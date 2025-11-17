@@ -82,15 +82,15 @@ export default function StudentDashboard() {
       return;
     }
     if (user.status === 'incomplete') {
-        router.push('/signup'); 
-        return;
+      router.push('/signup');
+      return;
     }
     if (user.role && user.role !== 'student') {
       router.push(`/${user.role}/dashboard`);
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user || (user.role && user.role !== 'student')) {
+  if (isUserLoading || !user || user.status === 'incomplete' || (user.role && user.role !== 'student')) {
     return <DashboardSkeleton />;
   }
 

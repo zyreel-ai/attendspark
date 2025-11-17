@@ -96,7 +96,7 @@ export default function FacultyDashboard() {
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user || (user.role && user.role !== 'faculty')) {
+  if (isUserLoading || !user || user.status === 'incomplete' || (user.role && user.role !== 'faculty')) {
     return <DashboardSkeleton />;
   }
 

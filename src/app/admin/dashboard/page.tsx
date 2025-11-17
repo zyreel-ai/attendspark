@@ -68,7 +68,7 @@ export default function AdminDashboard() {
   }, [user, isUserLoading, router]);
 
 
-  if (isUserLoading || !user || (user.role && user.role !== 'admin')) {
+  if (isUserLoading || !user || user.status === 'incomplete' || (user.role && user.role !== 'admin')) {
     return <DashboardSkeleton />;
   }
 

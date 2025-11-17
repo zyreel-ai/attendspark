@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, useCallback } from 'react';
 import { FirebaseApp, initializeApp, getApp, getApps } from 'firebase/app';
-import { Firestore, getFirestore } from 'firebase/firestore';
+import { Firestore, getFirestore, getDoc, doc } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged, RecaptchaVerifier, getAuth } from 'firebase/auth';
 import { firebaseConfig } from './config';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
@@ -114,18 +114,38 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
       setUserAuthState({ user: null, isUserLoading: false, userError: null });
       return;
     }
+    
+    // First, provide a basic user object immediately for a faster UI response.
+    // The role is unknown at this point, so status is 'incomplete'.
+     const basicAppUser: AppUser = {
+      uid: firebaseUser.uid,
+      email: firebaseUser.email,
+      displayName: firebaseUser.displayName || 'User',
+      phoneNumber: firebaseUser.phoneNumber,
+      photoURL: firebaseUser.photoURL,
+      providerId: firebaseUser.providerId,
+      status: 'incomplete', // Assume incomplete until role is fetched
+    };
+    setUserAuthState({ user: basicAppUser, isUserLoading: true, userError: null });
+
 
     try {
-      const idTokenResult = await firebaseUser.getIdTokenResult(true); // Force refresh to get latest claims
-      const userRole = idTokenResult.claims.role as AppUser['role'] | undefined;
+      // Then, fetch the user's role from the Firestore 'users' collection.
+      const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+      const userDocSnap = await getDoc(userDocRef);
+
+      let userRole: AppUser['role'] | undefined;
+      let finalDisplayName = firebaseUser.displayName || 'User';
+
+      if (userDocSnap.exists()) {
+          const userData = userDocSnap.data();
+          userRole = userData.role;
+          finalDisplayName = userData.name || finalDisplayName;
+      }
       
       const appUser: AppUser = {
-        uid: firebaseUser.uid,
-        email: firebaseUser.email,
-        displayName: firebaseUser.displayName || 'User',
-        phoneNumber: firebaseUser.phoneNumber,
-        photoURL: firebaseUser.photoURL,
-        providerId: firebaseUser.providerId,
+        ...basicAppUser,
+        displayName: finalDisplayName,
         role: userRole,
         status: userRole ? 'complete' : 'incomplete',
       };
@@ -134,9 +154,10 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
 
     } catch (error: any) {
         console.error("FirebaseProvider: User data fetch error:", error);
-        setUserAuthState({ user: null, isUserLoading: false, userError: error });
+        // Keep the basic user object but log the error
+        setUserAuthState({ user: basicAppUser, isUserLoading: false, userError: error });
     }
-  }, []);
+  }, [firestore]);
 
 
   useEffect(() => {

@@ -3,9 +3,8 @@ import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useState } from 'react';
-import { useAuth, useRecaptchaVerifier, useFirestore } from '@/firebase';
+import { useAuth, useRecaptchaVerifier } from '@/firebase';
 import { signInWithPhoneNumber } from 'firebase/auth';
-import { collection, query, where, getDocs } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,14 +13,13 @@ import Link from 'next/link';
 export default function LoginPage() {
     const router = useRouter();
     const auth = useAuth();
-    const firestore = useFirestore();
     const { verifier: recaptchaVerifier, isLoading: isRecaptchaLoading } = useRecaptchaVerifier();
     
     const [phoneNumber, setPhoneNumber] = useState('');
     const [isSendingOtp, setIsSendingOtp] = useState(false);
 
     const handleSendOtp = async () => {
-        if (!auth || !recaptchaVerifier || !firestore) {
+        if (!auth || !recaptchaVerifier) {
             toast.error("Authentication service not ready. Please try again.");
             return;
         }
@@ -32,24 +30,6 @@ export default function LoginPage() {
 
         setIsSendingOtp(true);
         
-        const usersRef = collection(firestore, 'users');
-        const q = query(usersRef, where('phoneNumber', '==', `+91${phoneNumber}`));
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) {
-            toast.error(
-                 <div className="flex flex-col gap-2">
-                    <span>This phone number is not registered.</span>
-                    <Link href="/signup" className="block w-full">
-                        <Button size="sm" className="w-full">Go to Sign Up</Button>
-                    </Link>
-                </div>, 
-                { duration: 10000 }
-            );
-            setIsSendingOtp(false);
-            return;
-        }
-
         try {
             const fullPhoneNumber = `+91${phoneNumber}`;
             const confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
@@ -62,7 +42,12 @@ export default function LoginPage() {
 
         } catch (error: any) {
             console.error("Error sending OTP:", error);
-            toast.error(error.message || "Failed to send OTP. Please refresh and try again.");
+            // This can happen if the phone number is not registered for the project (e.g. test numbers)
+            if (error.code === 'auth/invalid-phone-number') {
+                 toast.error("The phone number is not valid.");
+            } else {
+                toast.error(error.message || "Failed to send OTP. Please refresh and try again.");
+            }
         } finally {
             setIsSendingOtp(false);
         }
