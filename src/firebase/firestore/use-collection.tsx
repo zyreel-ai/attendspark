@@ -74,10 +74,8 @@ export function useCollection<T = any>(
       },
       (error: FirestoreError) => {
         // This logic extracts the path from either a ref or a query
-        const path: string =
-          targetRefOrQuery.type === 'collection'
-            ? (targetRefOrQuery as CollectionReference).path
-            : (targetRefOrQuery as Query)._query.path.toString();
+        const path: string = 'path' in targetRefOrQuery ? targetRefOrQuery.path : (targetRefOrQuery as any)._query.path.segments.join('/');
+
 
         const contextualError = new FirestorePermissionError({
           operation: 'list',
