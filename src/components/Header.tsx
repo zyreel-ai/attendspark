@@ -12,20 +12,13 @@ export default function Header() {
   const pathname = usePathname();
   const { user } = useUser();
 
-  const handleLogout = async () => {
-    if (auth) {
-      await auth.signOut();
-      router.push('/login');
-    }
-  };
-
   const getDashboardUrl = () => {
       if (!user) return '/'; // If no user, link to landing page
       if (!user.role) return '/signup'; // Incomplete profile, go to signup
       return `/${user.role}/dashboard`;
   }
   
-  const noHeaderPaths = ['/login', '/signup', '/'];
+  const noHeaderPaths = ['/login', '/signup', '/verify-otp', '/'];
   const isAuthPage = noHeaderPaths.some(path => pathname.startsWith(path) && (path === '/' ? pathname === '/' : true));
 
 
@@ -40,9 +33,6 @@ export default function Header() {
        <Link href={getDashboardUrl()} className="text-lg font-semibold">
           AttendSpark
         </Link>
-        <Button size="sm" variant="outline" onClick={handleLogout}>
-            Logout
-        </Button>
     </header>
   );
 }

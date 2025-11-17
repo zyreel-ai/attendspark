@@ -19,6 +19,7 @@ import BottomNavigation from '@/components/BottomNavigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -43,18 +44,19 @@ function ScannerTab() {
 
   const handleScan = useCallback((data: string) => {
     if (isProcessing) return; // Prevent multiple scans
-    setIsProcessing(true);
+    
     try {
       const parsedData = JSON.parse(data);
       if (parsedData.sessionId && parsedData.expiryTimestamp) {
+        setIsProcessing(true); // Set processing only when data is valid
         localStorage.setItem('qrData', data);
         router.push('/student/attendance/confirm');
       } else {
-        throw new Error("Invalid QR code content");
+         // This is not a valid app QR code, show a subtle error and allow rescanning.
+         toast.error("Invalid QR code format.");
       }
     } catch (e) {
-      alert("Invalid or unreadable QR code. Please try again.");
-      setIsProcessing(false); // Reset processing state on error
+      // JSON parsing failed, likely not a QR code for this app. Ignore and let user rescan.
     }
   }, [router, isProcessing]);
 
@@ -76,6 +78,8 @@ function ScannerTab() {
     };
     
     const tick = () => {
+      if (isProcessing) return; // Stop scanning if we are processing a valid code
+
       if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
         const canvas = canvasRef.current;
         const video = videoRef.current;
@@ -89,7 +93,7 @@ function ScannerTab() {
             const code = jsQR(imageData.data, imageData.width, imageData.height, {
               inversionAttempts: 'dontInvert',
             });
-            if (code) {
+            if (code && code.data) {
               handleScan(code.data);
             }
           }
@@ -99,7 +103,11 @@ function ScannerTab() {
     };
 
     setupCamera();
-    animationFrameId = requestAnimationFrame(tick);
+    
+    // Only start scanning loop if permission is granted
+    if(hasCameraPermission !== false) {
+      animationFrameId = requestAnimationFrame(tick);
+    }
     
     return () => {
       cancelAnimationFrame(animationFrameId);
@@ -107,7 +115,7 @@ function ScannerTab() {
         stream.getTracks().forEach(track => track.stop());
       }
     };
-  }, [handleScan]);
+  }, [handleScan, hasCameraPermission, isProcessing]);
 
   return (
     <Card className="shadow-xl">
@@ -136,10 +144,11 @@ function ScannerTab() {
             />
             <canvas ref={canvasRef} className="hidden" />
             <div className="absolute inset-0 z-10" style={{
-                clipPath: 'polygon(evenodd, 0% 0%, 0% 100%, 20% 100%, 20% 20%, 80% 20%, 80% 80%, 20% 80%, 20% 100%, 100% 100%, 100% 0%)',
-                background: 'rgba(0,0,0,0.5)'
+                boxShadow: 'inset 0 0 0 500px rgba(0,0,0,0.5)',
             }}></div>
-            <div className="absolute left-1/2 top-1/2 h-1/2 w-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-white/70" />
+            <div className="absolute left-1/2 top-1/2 h-1/2 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-lg" style={{
+                border: '2px solid white'
+            }} />
           </div>
         )}
       </CardContent>
@@ -156,6 +165,8 @@ function CodeEntryTab() {
     if(code.length === 6) {
         setIsLoading(true);
         router.push(`/student/attendance/code?code=${code}`);
+    } else {
+        toast.error("Please enter a 6-digit code.")
     }
   }
 
@@ -170,17 +181,18 @@ function CodeEntryTab() {
       <CardContent className="flex flex-col items-center gap-4">
         <div className="flex w-full max-w-sm items-center space-x-2">
             <Input 
-                type="number" 
+                type="tel"
                 placeholder="123456" 
                 value={code}
-                onChange={(e) => setCode(e.target.value.slice(0, 6))}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 className="text-center text-2xl tracking-[0.5em]"
                 disabled={isLoading}
+                onKeyDown={(e) => {if(e.key === 'Enter') handleCodeSubmit()}}
             />
-            <Button onClick={handleCodeSubmit} disabled={code.length !== 6 || isLoading}>
-                {isLoading ? "Verifying..." : "Submit"}
-            </Button>
         </div>
+        <Button onClick={handleCodeSubmit} disabled={code.length !== 6 || isLoading} className="w-full max-w-sm">
+            {isLoading ? "Verifying..." : "Submit"}
+        </Button>
       </CardContent>
     </Card>
   )
