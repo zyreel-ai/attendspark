@@ -4,6 +4,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // Helper functions to make rules more readable
     function getUserRole(userId) {
+      // Fetches the user's role directly from their document in the /users collection.
       return get(/databases/$(database)/documents/users/$(userId)).data.role;
     }
     
@@ -12,15 +13,15 @@ service cloud.firestore {
     }
     
     function isAdmin() {
-      return getUserRole(request.auth.uid) == 'admin';
+      return request.auth != null && getUserRole(request.auth.uid) == 'admin';
     }
     
     function isFaculty() {
-      return getUserRole(request.auth.uid) == 'faculty';
+      return request.auth != null && getUserRole(request.auth.uid) == 'faculty';
     }
     
     function isStudent() {
-      return getUserRole(request.auth.uid) == 'student';
+      return request.auth != null && getUserRole(request.auth.uid) == 'student';
     }
 
     match /users/{userId} {
