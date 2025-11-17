@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 
 export default function VerifyOtpPage() {
     const router = useRouter();
@@ -21,22 +21,11 @@ export default function VerifyOtpPage() {
 
     useEffect(() => {
         const storedConfirmationResult = window.sessionStorage.getItem('firebaseConfirmationResult');
-        if (storedConfirmationResult) {
-            // Re-create the ConfirmationResult object. It's not a plain JSON object.
-            // We need to manually create an object that has the `confirm` method.
+        if (storedConfirmationResult && auth) {
             const parsed = JSON.parse(storedConfirmationResult);
-            setConfirmationResult({
-                verificationId: parsed.verificationId,
-                confirm: async (verificationCode: string) => {
-                    if (!auth) throw new Error("Auth service not available");
-                    const credential = auth.app.options.credential; // This is a trick to get a credential
-                    // This is a simplified reconstruction. The original object has more context.
-                    // A more robust way might involve a state management library.
-                    // For now, this lets us call `confirm`.
-                    const tempConfirmationResult = new ConfirmationResult(parsed, auth);
-                    return tempConfirmationResult.confirm(verificationCode);
-                }
-            } as ConfirmationResult);
+            // This is a simplified reconstruction to make the .confirm() method available.
+            const tempResult = new ConfirmationResult(parsed, auth);
+            setConfirmationResult(tempResult);
         } else {
             toast.error("No verification session found. Please start again.");
             router.push('/login');
@@ -45,7 +34,7 @@ export default function VerifyOtpPage() {
 
 
     const handleVerify = async () => {
-        if (!confirmationResult) {
+        if (!confirmationResult || !firestore) {
             toast.error("Verification session expired. Please try again.");
             return;
         }
@@ -64,6 +53,9 @@ export default function VerifyOtpPage() {
             if (storedSignupData) {
                 // This is a new user sign-up
                 const signupData = JSON.parse(storedSignupData);
+                const batch = writeBatch(firestore);
+
+                // 1. Main user record
                 const userDocRef = doc(firestore, 'users', user.uid);
                 const userData = {
                     id: user.uid,
@@ -71,13 +63,30 @@ export default function VerifyOtpPage() {
                     email: null, // No email in this flow
                     role: signupData.role,
                     phoneNumber: signupData.phoneNumber,
-                    studentId: signupData.studentId,
-                    facultyId: signupData.facultyId,
-                    adminId: signupData.adminId,
                     createdAt: serverTimestamp(),
                 };
+                if(signupData.studentId) userData.studentId = signupData.studentId;
+                if(signupData.facultyId) userData.facultyId = signupData.facultyId;
+                if(signupData.adminId) userData.adminId = signupData.adminId;
+                batch.set(userDocRef, userData);
+
+                // 2. Role-specific record
+                const roleCollection = `${signupData.role}s`;
+                const roleDocRef = doc(firestore, roleCollection, user.uid);
+                const roleData: Record<string, any> = {
+                    uid: user.uid,
+                    fullName: signupData.name,
+                    phoneNumber: signupData.phoneNumber,
+                    createdAt: serverTimestamp(),
+                    isPhoneVerified: true
+                };
+                if(signupData.studentId) roleData.studentID = signupData.studentId;
+                if(signupData.facultyId) roleData.facultyID = signupData.facultyId;
+                if(signupData.adminId) roleData.adminID = signupData.adminId;
+
+                batch.set(roleDocRef, roleData);
                 
-                await setDoc(userDocRef, userData);
+                await batch.commit();
 
                 toast.success("Account created successfully! Welcome.");
                 window.sessionStorage.removeItem('pendingSignupData');
@@ -121,7 +130,7 @@ export default function VerifyOtpPage() {
                         onKeyDown={(e) => e.key === 'Enter' && handleVerify()}
                     />
                 </div>
-                <Button onClick={handleVerify} disabled={isVerifying} className="w-full">
+                <Button onClick={handleVerify} disabled={isVerifying || otp.length !== 6} className="w-full">
                     {isVerifying ? 'Verifying...' : 'Verify & Continue'}
                 </Button>
             </div>

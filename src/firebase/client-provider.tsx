@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, useCallback } from 'react';
 import { FirebaseApp, initializeApp, getApp, getApps } from 'firebase/app';
-import { Firestore, getFirestore, doc, getDoc } from 'firebase/firestore';
+import { Firestore, getFirestore } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged, RecaptchaVerifier, getAuth } from 'firebase/auth';
 import { firebaseConfig } from './config';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
@@ -114,36 +114,29 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
       setUserAuthState({ user: null, isUserLoading: false, userError: null });
       return;
     }
-    
-    const createSafeUser = (role?: AppUser['role'], status?: AppUser['status'], firestoreData: any = {}): AppUser => ({
+
+    try {
+      const idTokenResult = await firebaseUser.getIdTokenResult(true); // Force refresh to get latest claims
+      const userRole = idTokenResult.claims.role as AppUser['role'] | undefined;
+      
+      const appUser: AppUser = {
         uid: firebaseUser.uid,
         email: firebaseUser.email,
-        displayName: firestoreData.name || 'User',
+        displayName: firebaseUser.displayName || 'User',
         phoneNumber: firebaseUser.phoneNumber,
         photoURL: firebaseUser.photoURL,
         providerId: firebaseUser.providerId,
-        role: role,
-        status: status,
-    });
-
-    try {
-      const userDocRef = doc(firestore, "users", firebaseUser.uid);
-      const docSnap = await getDoc(userDocRef);
+        role: userRole,
+        status: userRole ? 'complete' : 'incomplete',
+      };
       
-      if (docSnap.exists()) {
-        const userData = docSnap.data();
-        const updatedUser = createSafeUser(userData.role, 'complete', userData);
-        setUserAuthState({ user: updatedUser, isUserLoading: false, userError: null });
-      } else {
-        const incompleteUser = createSafeUser(undefined, 'incomplete');
-        setUserAuthState({ user: incompleteUser, isUserLoading: false, userError: null });
-      }
+      setUserAuthState({ user: appUser, isUserLoading: false, userError: null });
+
     } catch (error: any) {
-        console.error("FirebaseProvider: User document fetch error:", error);
-        const fallbackUser = createSafeUser(undefined, 'incomplete');
-        setUserAuthState({ user: fallbackUser, isUserLoading: false, userError: error });
+        console.error("FirebaseProvider: User data fetch error:", error);
+        setUserAuthState({ user: null, isUserLoading: false, userError: error });
     }
-  }, [firestore]);
+  }, []);
 
 
   useEffect(() => {
