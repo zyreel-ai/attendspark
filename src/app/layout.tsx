@@ -1,13 +1,10 @@
+'use client';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import { Toaster } from '@/components/ui/sonner';
 import RecaptchaContainer from '@/components/RecaptchaContainer';
 
-export const metadata: Metadata = {
-  title: 'AttendSpark',
-  description: 'Effortless Attendance Tracking',
-};
 
 export const viewport: Viewport = {
   width: 'device-width',

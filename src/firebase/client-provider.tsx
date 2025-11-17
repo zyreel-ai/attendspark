@@ -76,26 +76,37 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
   
   // Effect to manage the recaptcha verifier state
   useEffect(() => {
-    // This block only runs on the client-side, where the DOM is available.
-    if (typeof window !== 'undefined') {
+    if (recaptcha.verifier) {
+        return; // Already initialized
+    }
+    const initializeRecaptcha = () => {
         const recaptchaContainer = document.getElementById('recaptcha-container');
         if (recaptchaContainer) {
-            const verifier = new RecaptchaVerifier(auth, recaptchaContainer, {
-                size: 'invisible',
-            });
+            try {
+                const verifier = new RecaptchaVerifier(auth, recaptchaContainer, {
+                    size: 'invisible',
+                });
 
-            verifier.render().then(() => {
-                setRecaptcha({ verifier: verifier, isRecaptchaLoading: false });
-            }).catch(err => {
-                console.error("reCAPTCHA render error:", err);
+                verifier.render().then(() => {
+                    setRecaptcha({ verifier: verifier, isRecaptchaLoading: false });
+                }).catch(err => {
+                    console.error("reCAPTCHA render error:", err);
+                    setRecaptcha({ verifier: null, isRecaptchaLoading: false });
+                });
+            } catch (e) {
+                console.error("Error creating RecaptchaVerifier", e);
                 setRecaptcha({ verifier: null, isRecaptchaLoading: false });
-            });
+            }
         } else {
-            console.error("Fatal: reCAPTCHA container not found in the DOM.");
-            setRecaptcha({ verifier: null, isRecaptchaLoading: false });
+            console.warn("reCAPTCHA container not found yet.");
+            // Retry after a short delay if the container isn't in the DOM yet
+            setTimeout(initializeRecaptcha, 100);
         }
-    }
-  }, [auth]);
+    };
+    
+    initializeRecaptcha();
+
+  }, [auth, recaptcha.verifier]);
 
 
   const fetchAndSetUser = useCallback(async (firebaseUser: User | null) => {
