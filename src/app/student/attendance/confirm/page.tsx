@@ -44,7 +44,9 @@ function ConfirmAttendance() {
          router.push('/student/attendance/status');
       }
     } else {
-      router.push('/student/dashboard');
+      // If data is missing, it's not a valid confirmation attempt.
+      // Redirect to the main attendance page instead of the dashboard.
+      router.push('/student/attendance');
     }
   }, [router]);
   
@@ -59,7 +61,7 @@ function ConfirmAttendance() {
     setError(null);
 
     if (!qrData || !audioToken || !user || !firestore) {
-      setError("Missing required data. Please try again.");
+      setError("Missing required data. Please scan the QR code again.");
       setIsLoading(false);
       return;
     }
@@ -86,6 +88,7 @@ function ConfirmAttendance() {
       }
       
       const newRecordRef = doc(attendanceColRef);
+      
       // This is the payload that would be sent to your backend for full validation
       const fullValidationPayload = {
         qrToken: qrData,
@@ -94,24 +97,21 @@ function ConfirmAttendance() {
         scanTimestamp: now.toISOString(),
       };
       
-      // For this client-side demo, we'll proceed to mark attendance
+      // The final attendance record to be stored in Firestore
       const attendanceRecord = {
         studentId: user.uid,
         sessionId: qrData.sessionId,
-        classSession: qrData,
-        markedAt: serverTimestamp(),
-        status: 'present',
-        deviceId: deviceId,
-        tokenId: qrData.uniqueCode,
-        facultyId: qrData.facultyId,
         classId: qrData.classId,
-        timestamp: now.toISOString(),
-        validationPayload: fullValidationPayload, // Storing for potential audit
+        facultyId: qrData.facultyId,
+        markedAt: serverTimestamp(),
+        status: 'present', // Assume success on client; backend can update to 'proxy' if validation fails
+        classSession: qrData, // Embed session details for easy querying
+        validationPayload: fullValidationPayload, // Store the full payload for audit
       };
       
       setDocumentNonBlocking(newRecordRef, attendanceRecord);
 
-      localStorage.setItem('attendanceStatus', JSON.stringify({ success: true, message: `Verified via ultrasonic proximity + QR for ${qrData.subject}!` }));
+      localStorage.setItem('attendanceStatus', JSON.stringify({ success: true, message: `Verified for ${qrData.subject}!` }));
       router.push('/student/attendance/status');
 
     } catch (e: any) {
@@ -138,7 +138,7 @@ function ConfirmAttendance() {
         <CardHeader>
           <CardTitle>Confirm Attendance</CardTitle>
           <CardDescription>
-            Review the session details. QR and Ultrasonic Pulse data will be sent for validation.
+            Review the session details. QR and ultrasonic proximity data will be sent for validation.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -161,7 +161,7 @@ function ConfirmAttendance() {
 
 export default function ConfirmAttendancePage() {
     return (
-        <Suspense fallback={<LoadingSpinner />}>
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>}>
             <ConfirmAttendance />
         </Suspense>
     )
