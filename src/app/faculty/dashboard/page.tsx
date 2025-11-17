@@ -114,7 +114,7 @@ export default function FacultyDashboard() {
                         <BookOpen className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
-                        <div className="text-2xl font-bold">{allMyClasses?.length || 0}</div>
+                        <div className="text-2xl font-bold">{areAllClassesLoading ? <Skeleton className="h-8 w-1/4"/> : (allMyClasses?.length || 0)}</div>
                     </CardContent>
                 </Card>
                 <Card>
@@ -123,7 +123,7 @@ export default function FacultyDashboard() {
                         <GraduationCap className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
-                        <div className="text-2xl font-bold">{allStudents?.length || 0}</div>
+                        <div className="text-2xl font-bold">{areStudentsLoading ? <Skeleton className="h-8 w-1/4"/> : (allStudents?.length || 0)}</div>
                          <p className="text-xs text-muted-foreground">(Campus-wide)</p>
                     </CardContent>
                 </Card>

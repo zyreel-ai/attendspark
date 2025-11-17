@@ -2,9 +2,8 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper functions to make rules more readable
+    
     function getUserRole(userId) {
-      // Fetches the user's role directly from their document in the /users collection.
       return get(/databases/$(database)/documents/users/$(userId)).data.role;
     }
     
