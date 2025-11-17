@@ -16,7 +16,7 @@ function DashboardSkeleton() {
   return (
     <div className="flex min-h-screen w-full flex-col">
       <Header />
-      <main className="flex-1 p-4 md:p-8">
+      <main className="flex-1 p-4 md:p-6">
         <div className="flex flex-col gap-4">
           <Skeleton className="h-36 w-full" />
            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -42,6 +42,7 @@ export default function AdminDashboard() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   
+  // These are campus-wide queries, so guests can view the results.
   const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
   const classesQuery = useMemo(() => firestore ? collection(firestore, 'classes') : null, [firestore]);
   
@@ -62,7 +63,8 @@ export default function AdminDashboard() {
       router.push('/onboarding/resume');
       return;
     }
-    // Allow anonymous users to view, but redirect if role is defined and not admin
+    // If a user has a role, but it's not admin, redirect them.
+    // Guests (anonymous users) have no role, so this condition is false for them.
     if (user.role && user.role !== 'admin') {
       router.push(`/${user.role}/dashboard`);
     }
@@ -73,7 +75,7 @@ export default function AdminDashboard() {
     return <DashboardSkeleton />;
   }
 
-  // Final check to ensure only the correct role sees the page, allow guests (no role)
+  // Final check to ensure only correct role or guests see the page
   if (user.role && user.role !== 'admin') {
     return <DashboardSkeleton />;
   }
