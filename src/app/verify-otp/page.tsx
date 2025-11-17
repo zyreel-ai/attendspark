@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useAuth, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useAuth } from '@/firebase';
 import { PhoneAuthProvider, signInWithCredential } from 'firebase/auth';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { Button } from '@/components/ui/button';
@@ -47,10 +47,13 @@ export default function VerifyOtpPage() {
             const user = userCredential.user;
 
             const storedSignupData = window.sessionStorage.getItem('pendingSignupData');
+            let userRole = 'student'; // default
 
             if (storedSignupData) {
                 // This is a new user sign-up
                 const signupData = JSON.parse(storedSignupData);
+                userRole = signupData.role; // get role from signup data
+                
                 const batch = writeBatch(firestore);
 
                 // 1. Main user record
@@ -58,7 +61,7 @@ export default function VerifyOtpPage() {
                 const userData: Record<string, any> = {
                     id: user.uid,
                     name: signupData.name,
-                    email: null, // No email in this flow
+                    email: null,
                     role: signupData.role,
                     phoneNumber: signupData.phoneNumber,
                     createdAt: serverTimestamp(),
@@ -84,19 +87,25 @@ export default function VerifyOtpPage() {
 
                 batch.set(roleDocRef, roleData);
                 
-                await batch.commit();
+                // Don't await this. Let it run in the background.
+                batch.commit();
 
                 toast.success("Account created successfully! Welcome.");
                 window.sessionStorage.removeItem('pendingSignupData');
 
             } else {
-                // This is a login flow
+                // This is a login flow. We need to fetch the user's role.
+                const userDoc = await doc(firestore, 'users', user.uid).get();
+                if(userDoc.exists()) {
+                    userRole = userDoc.data().role;
+                }
                 toast.success("Login successful! Welcome back.");
             }
             
             window.sessionStorage.removeItem('firebaseVerificationId');
-            // The useUser hook will automatically redirect to the correct dashboard
-            // upon successful authentication state change.
+
+            // Redirect immediately after successful auth.
+            router.push(`/${userRole}/dashboard`);
 
         } catch (error: any) {
              toast.error(error.message || "Invalid OTP or failed to verify.");
