@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { doc, serverTimestamp, writeBatch, getDoc } from 'firebase/firestore';
 
 export default function VerifyOtpPage() {
     const router = useRouter();
@@ -95,9 +95,10 @@ export default function VerifyOtpPage() {
 
             } else {
                 // This is a login flow. We need to fetch the user's role.
-                const userDoc = await doc(firestore, 'users', user.uid).get();
-                if(userDoc.exists()) {
-                    userRole = userDoc.data().role;
+                const userDocRef = doc(firestore, 'users', user.uid);
+                const userDocSnap = await getDoc(userDocRef);
+                if(userDocSnap.exists()) {
+                    userRole = userDocSnap.data().role;
                 }
                 toast.success("Login successful! Welcome back.");
             }
