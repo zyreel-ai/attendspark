@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useAuth, setDocumentNonBlocking } from '@/firebase';
-import { ConfirmationResult } from 'firebase/auth';
+import { PhoneAuthProvider, signInWithCredential } from 'firebase/auth';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,24 +17,21 @@ export default function VerifyOtpPage() {
     
     const [otp, setOtp] = useState('');
     const [isVerifying, setIsVerifying] = useState(false);
-    const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+    const [verificationId, setVerificationId] = useState<string | null>(null);
 
     useEffect(() => {
-        const storedConfirmationResult = window.sessionStorage.getItem('firebaseConfirmationResult');
-        if (storedConfirmationResult && auth) {
-            const parsed = JSON.parse(storedConfirmationResult);
-            // This is a simplified reconstruction to make the .confirm() method available.
-            const tempResult = new ConfirmationResult(parsed, auth);
-            setConfirmationResult(tempResult);
+        const storedVerificationId = window.sessionStorage.getItem('firebaseVerificationId');
+        if (storedVerificationId) {
+            setVerificationId(storedVerificationId);
         } else {
             toast.error("No verification session found. Please start again.");
             router.push('/login');
         }
-    }, [router, auth]);
+    }, [router]);
 
 
     const handleVerify = async () => {
-        if (!confirmationResult || !firestore) {
+        if (!verificationId || !auth || !firestore) {
             toast.error("Verification session expired. Please try again.");
             return;
         }
@@ -45,7 +42,8 @@ export default function VerifyOtpPage() {
 
         setIsVerifying(true);
         try {
-            const userCredential = await confirmationResult.confirm(otp);
+            const credential = PhoneAuthProvider.credential(verificationId, otp);
+            const userCredential = await signInWithCredential(auth, credential);
             const user = userCredential.user;
 
             const storedSignupData = window.sessionStorage.getItem('pendingSignupData');
@@ -57,7 +55,7 @@ export default function VerifyOtpPage() {
 
                 // 1. Main user record
                 const userDocRef = doc(firestore, 'users', user.uid);
-                const userData = {
+                const userData: Record<string, any> = {
                     id: user.uid,
                     name: signupData.name,
                     email: null, // No email in this flow
@@ -96,7 +94,7 @@ export default function VerifyOtpPage() {
                 toast.success("Login successful! Welcome back.");
             }
             
-            window.sessionStorage.removeItem('firebaseConfirmationResult');
+            window.sessionStorage.removeItem('firebaseVerificationId');
             // The useUser hook will automatically redirect to the correct dashboard
             // upon successful authentication state change.
 

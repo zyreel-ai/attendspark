@@ -36,8 +36,8 @@ export default function StudentSignupPage() {
             const fullPhoneNumber = `+91${phoneNumber}`;
             const confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
             
-            // Store details and confirmation result in session storage for the OTP page
-            window.sessionStorage.setItem('firebaseConfirmationResult', JSON.stringify(confirmationResult));
+            // Store verificationId and other details in session storage for the OTP page
+            window.sessionStorage.setItem('firebaseVerificationId', confirmationResult.verificationId);
             window.sessionStorage.setItem('pendingSignupData', JSON.stringify({ name, studentId, phoneNumber: fullPhoneNumber, role: 'student' }));
 
             toast.success("OTP sent successfully!");

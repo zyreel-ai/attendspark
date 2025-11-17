@@ -2,13 +2,12 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useFirestore, useRecaptchaVerifier, useAuth } from '@/firebase';
-import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { signInWithPhoneNumber } from 'firebase/auth';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 
 export default function AdminSignupPage() {
     const router = useRouter();
@@ -38,7 +37,7 @@ export default function AdminSignupPage() {
             const confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
             
             // Store details and confirmation result in session storage for the OTP page
-            window.sessionStorage.setItem('firebaseConfirmationResult', JSON.stringify(confirmationResult));
+            window.sessionStorage.setItem('firebaseVerificationId', confirmationResult.verificationId);
             window.sessionStorage.setItem('pendingSignupData', JSON.stringify({ name, adminId, phoneNumber: fullPhoneNumber, role: 'admin' }));
 
             toast.success("OTP sent successfully!");

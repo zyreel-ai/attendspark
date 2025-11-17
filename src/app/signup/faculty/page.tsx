@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useFirestore, useRecaptchaVerifier, useAuth } from '@/firebase';
-import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { signInWithPhoneNumber } from 'firebase/auth';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,7 +36,7 @@ export default function FacultySignupPage() {
             const fullPhoneNumber = `+91${phoneNumber}`;
             const confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
             
-            window.sessionStorage.setItem('firebaseConfirmationResult', JSON.stringify(confirmationResult));
+            window.sessionStorage.setItem('firebaseVerificationId', confirmationResult.verificationId);
             window.sessionStorage.setItem('pendingSignupData', JSON.stringify({ name, facultyId, phoneNumber: fullPhoneNumber, role: 'faculty' }));
 
             toast.success("OTP sent successfully!");

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useAuth, useRecaptchaVerifier, useFirestore } from '@/firebase';
-import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { signInWithPhoneNumber } from 'firebase/auth';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,8 +54,8 @@ export default function LoginPage() {
             const fullPhoneNumber = `+91${phoneNumber}`;
             const confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
             
-            // Store confirmation result in session storage to be used on the next page
-            window.sessionStorage.setItem('firebaseConfirmationResult', JSON.stringify(confirmationResult));
+            // Store verificationId in session storage to be used on the next page
+            window.sessionStorage.setItem('firebaseVerificationId', confirmationResult.verificationId);
 
             toast.success("OTP sent successfully!");
             router.push('/verify-otp');
