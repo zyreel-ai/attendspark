@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 
 function ConfirmAttendance() {
   const router = useRouter();
@@ -69,6 +70,7 @@ function ConfirmAttendance() {
     }
 
     try {
+      const deviceId = await getDeviceFingerprint();
       const attendanceColRef = collection(firestore, 'attendance');
 
       const q = query(attendanceColRef, where('sessionId', '==', qrData.sessionId), where('studentId', '==', user.uid), limit(1));
@@ -87,6 +89,11 @@ function ConfirmAttendance() {
         classSession: qrData,
         markedAt: serverTimestamp(),
         status: 'present',
+        deviceId: deviceId, // Include the device fingerprint
+        tokenId: qrData.uniqueCode, // Using unique code as a placeholder for a real token
+        facultyId: qrData.facultyId,
+        classId: qrData.classId,
+        timestamp: new Date().toISOString(),
       };
       
       setDocumentNonBlocking(newRecordRef, attendanceRecord);
