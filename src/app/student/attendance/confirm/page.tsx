@@ -111,7 +111,7 @@ function ConfirmAttendance() {
       
       setDocumentNonBlocking(newRecordRef, attendanceRecord);
 
-      localStorage.setItem('attendanceStatus', JSON.stringify({ success: true, message: `Attendance Marked for ${qrData.subject}!` }));
+      localStorage.setItem('attendanceStatus', JSON.stringify({ success: true, message: `Verified via ultrasonic proximity + QR for ${qrData.subject}!` }));
       router.push('/student/attendance/status');
 
     } catch (e: any) {

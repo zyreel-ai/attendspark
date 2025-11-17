@@ -123,7 +123,7 @@ function ScannerTab() {
       <CardHeader>
         <CardTitle>Scan Attendance</CardTitle>
         <CardDescription>
-          Align the QR code within the frame to mark your attendance.
+          Align the QR code within the frame. You must be inside the classroom.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
@@ -151,7 +151,7 @@ function ScannerTab() {
                 <div className="absolute inset-0 z-10" style={{ boxShadow: 'inset 0 0 0 500px rgba(0,0,0,0.5)' }}></div>
                 <div className="absolute left-1/2 top-1/2 h-3/4 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-lg" style={{ border: '2px solid white' }} />
             </div>
-             <div className="text-sm text-muted-foreground animate-pulse">Listening for ultrasonic pulse...</div>
+             <div className="text-sm text-muted-foreground animate-pulse">Listening for ultrasonic signal...</div>
           </div>
         )}
       </CardContent>
