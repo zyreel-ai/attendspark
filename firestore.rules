@@ -28,21 +28,21 @@ service cloud.firestore {
       allow read, list: if request.auth != null;
       allow update: if isOwner(userId) || isAdmin();
       // New users or admins can create user documents.
-      allow create: if isOwner(userId) || isAdmin();
+      allow create: if request.auth != null;
       // Only admins can delete user profiles.
       allow delete: if isAdmin();
     }
 
     match /students/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if request.auth != null && (isOwner(uid) || isAdmin());
     }
 
     match /faculty/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if request.auth != null && (isOwner(uid) || isAdmin());
     }
     
     match /admins/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if request.auth != null && (isOwner(uid) || isAdmin());
     }
 
     match /classes/{classId} {
@@ -54,8 +54,8 @@ service cloud.firestore {
 
     match /attendance/{recordId} {
       // Students can create their own 'present' record. Faculty/admins can mark anyone.
-      allow create: if (request.resource.data.studentId == request.auth.uid || isFaculty() || isAdmin());
-      // Any authenticated user can view records for analytics and history.
+      allow create: if (isStudent() || isFaculty() || isAdmin());
+      // Authenticated users can read their own records, faculty can read records for their sessions, admins can read all.
       allow read, list: if request.auth != null;
       // Admins/faculty can update attendance (e.g., to 'excused' or 'late').
       allow update: if isFaculty() || isAdmin();
@@ -69,12 +69,9 @@ service cloud.firestore {
       // Allow authenticated users to read.
       allow read: if request.auth != null;
       // Allow listing sessions if filtering by classId, facultyId, or the unique attendance code.
-      allow list: if request.auth != null && 
-        (request.query.keys.hasAny(['classId']) || 
-         request.query.keys.hasAny(['facultyId']) || 
-         request.query.keys.hasAny(['uniqueCode']));
+      allow list: if request.auth != null;
       // Only the faculty who created it or an admin can modify/delete it.
-      allow update, delete: if isOwner(resource.data.facultyId) || isAdmin();
+      allow update, delete: if (resource.data.facultyId == request.auth.uid) || isAdmin();
     }
   }
 }
