@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useAuth, useRecaptchaVerifier } from '@/firebase';
-import { signInWithPhoneNumber, signInAnonymously } from 'firebase/auth';
+import { signInWithPhoneNumber } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,8 +17,6 @@ export default function LoginPage() {
     
     const [phoneNumber, setPhoneNumber] = useState('');
     const [isSendingOtp, setIsSendingOtp] = useState(false);
-    const [isGuestLoading, setIsGuestLoading] = useState(false);
-
 
     const handleSendOtp = async () => {
         if (!auth || !recaptchaVerifier) {
@@ -55,26 +53,7 @@ export default function LoginPage() {
         }
     };
     
-    const handleGuestLogin = async () => {
-        if (!auth) {
-            toast.error("Authentication service not ready.");
-            return;
-        }
-        setIsGuestLoading(true);
-        try {
-            await signInAnonymously(auth);
-            toast.success("Logged in as Guest.");
-            router.push('/guest/role-selection');
-        } catch (error: any) {
-            console.error("Guest login error:", error);
-            toast.error(error.message || "Failed to log in as guest.");
-        } finally {
-            setIsGuestLoading(false);
-        }
-    };
-
-    const isAnyLoading = isSendingOtp || isRecaptchaLoading || isGuestLoading;
-
+    const isAnyLoading = isSendingOtp || isRecaptchaLoading;
 
     return (
         <OnboardingStepLayout
@@ -106,19 +85,6 @@ export default function LoginPage() {
                     {isRecaptchaLoading ? 'Initializing...' : isSendingOtp ? 'Sending OTP...' : 'Send OTP'}
                 </Button>
                 
-                 <div className="relative my-2">
-                    <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t" />
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-card px-2 text-muted-foreground">Or continue as</span>
-                    </div>
-                </div>
-
-                <Button onClick={handleGuestLogin} variant="secondary" disabled={isAnyLoading} className="w-full">
-                    {isGuestLoading ? 'Logging in...' : 'Login as Guest'}
-                </Button>
-
                  <div className="mt-4 text-center text-sm text-muted-foreground">
                     Don't have an account?{' '}
                     <Link href="/signup" className="underline text-primary/90 hover:text-primary">

@@ -3,6 +3,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
+    // Helper Functions
     function getUserRole(userId) {
       return get(/databases/$(database)/documents/users/$(userId)).data.role;
     }
@@ -23,35 +24,48 @@ service cloud.firestore {
       return request.auth != null && getUserRole(request.auth.uid) == 'student';
     }
 
+    // User Profile Rules
     match /users/{userId} {
-      // Admins and faculty can list all users. Individual users can read any profile.
+      // Admins and faculty can list all users. 
       allow list: if isAdmin() || isFaculty();
+      // Any authenticated user can read any other user's profile.
       allow read: if request.auth != null;
       // Users can update their own profile, admins can update any.
       allow update: if isOwner(userId) || isAdmin();
       // Only admins can create or delete user profiles.
       allow create, delete: if isAdmin();
     }
-
+    
+    // Role-specific data collections (students, faculty, admins)
     match /students/{uid} {
-      allow read, write: if request.auth != null && (isOwner(uid) || isAdmin());
+      allow read, write: if isOwner(uid) || isAdmin();
     }
-
     match /faculty/{uid} {
-      allow read, write: if request.auth != null && (isOwner(uid) || isAdmin());
+      allow read, write: if isOwner(uid) || isAdmin();
+    }
+    match /admins/{uid} {
+      allow read, write: if isOwner(uid) || isAdmin();
     }
     
-    match /admins/{uid} {
-      allow read, write: if request.auth != null && (isOwner(uid) || isAdmin());
-    }
-
+    // Class Timetable Rules
     match /classes/{classId} {
       // Any authenticated user can view class schedules.
       allow read, list: if request.auth != null;
       // Only admins can create, update, or delete classes.
       allow write: if isAdmin();
     }
-
+    
+    // Attendance Session Rules
+    match /classSessions/{sessionId} {
+      // Only faculty can create a new class session.
+      allow create: if isFaculty();
+      // Authenticated users can read and list sessions.
+      allow read, list: if request.auth != null;
+      // Only the faculty who created it or an admin can modify/delete it.
+      allow update, delete: if (resource.data.facultyId == request.auth.uid) || isAdmin();
+    }
+    
+    // Attendance Record Rules
     match /attendance/{recordId} {
       // Students can create their own 'present' record. Faculty/admins can mark anyone.
       allow create: if (isStudent() || isFaculty() || isAdmin());
@@ -61,17 +75,6 @@ service cloud.firestore {
       allow update: if isFaculty() || isAdmin();
       // Records should not be deleted to maintain history.
       allow delete: if false;
-    }
-
-    match /classSessions/{sessionId} {
-      // Only faculty can create a new class session.
-      allow create: if isFaculty();
-      // Allow authenticated users to read.
-      allow read: if request.auth != null;
-      // Allow listing sessions if filtering by classId, facultyId, or the unique attendance code.
-      allow list: if request.auth != null;
-      // Only the faculty who created it or an admin can modify/delete it.
-      allow update, delete: if (resource.data.facultyId == request.auth.uid) || isAdmin();
     }
   }
 }

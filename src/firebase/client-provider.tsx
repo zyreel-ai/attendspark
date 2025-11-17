@@ -7,7 +7,6 @@ import { Auth, User, onAuthStateChanged, RecaptchaVerifier, getAuth } from 'fire
 import { firebaseConfig } from './config';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
-
 // Define a user type that includes the custom 'role' field
 export type AppUser = {
   uid: string;
@@ -17,7 +16,7 @@ export type AppUser = {
   photoURL: string | null;
   providerId: string;
   isAnonymous: boolean;
-  role?: 'student' | 'faculty' | 'admin' | 'guest';
+  role?: 'student' | 'faculty' | 'admin';
   status?: 'complete' | 'incomplete';
 };
 
@@ -115,23 +114,6 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
       return;
     }
     
-    // Handle anonymous guest users separately
-    if (firebaseUser.isAnonymous) {
-        const guestUser: AppUser = {
-            uid: firebaseUser.uid,
-            email: null,
-            displayName: 'Guest',
-            phoneNumber: null,
-            photoURL: null,
-            providerId: 'anonymous',
-            isAnonymous: true,
-            role: 'guest',
-            status: 'complete'
-        };
-        setUserAuthState({ user: guestUser, isUserLoading: false, userError: null });
-        return;
-    }
-
     // First, provide a basic user object immediately for a faster UI response.
     // The role is unknown at this point, so status is 'incomplete'.
      const basicAppUser: AppUser = {
@@ -145,7 +127,6 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
       status: 'incomplete', // Assume incomplete until role is fetched
     };
     setUserAuthState({ user: basicAppUser, isUserLoading: true, userError: null });
-
 
     try {
       // Then, fetch the user's role from the Firestore 'users' collection.

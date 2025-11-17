@@ -98,11 +98,6 @@ export default function VerifyOtpPage() {
                 const userDocSnap = await getDoc(userDocRef);
                 if(userDocSnap.exists()) {
                     userRole = userDocSnap.data().role;
-                }
-                 // Handle case where user document doesn't exist for some reason
-                else if (user.isAnonymous) {
-                    router.push('/guest/role-selection');
-                    return;
                 } else {
                      // This is an edge case: user exists in Auth but not in Firestore.
                     // Send them to the start of the sign-up flow to create their profile.
