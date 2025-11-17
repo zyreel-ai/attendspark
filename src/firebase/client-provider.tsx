@@ -16,7 +16,8 @@ export type AppUser = {
   phoneNumber: string | null;
   photoURL: string | null;
   providerId: string;
-  role?: 'student' | 'faculty' | 'admin';
+  isAnonymous: boolean;
+  role?: 'student' | 'faculty' | 'admin' | 'guest';
   status?: 'complete' | 'incomplete';
 };
 
@@ -98,7 +99,6 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
                 setRecaptcha({ verifier: null, isRecaptchaLoading: false });
             }
         } else {
-            console.warn("reCAPTCHA container not found yet.");
             // Retry after a short delay if the container isn't in the DOM yet
             setTimeout(initializeRecaptcha, 100);
         }
@@ -115,6 +115,23 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
       return;
     }
     
+    // Handle anonymous guest users separately
+    if (firebaseUser.isAnonymous) {
+        const guestUser: AppUser = {
+            uid: firebaseUser.uid,
+            email: null,
+            displayName: 'Guest',
+            phoneNumber: null,
+            photoURL: null,
+            providerId: 'anonymous',
+            isAnonymous: true,
+            role: 'guest',
+            status: 'complete'
+        };
+        setUserAuthState({ user: guestUser, isUserLoading: false, userError: null });
+        return;
+    }
+
     // First, provide a basic user object immediately for a faster UI response.
     // The role is unknown at this point, so status is 'incomplete'.
      const basicAppUser: AppUser = {
@@ -124,6 +141,7 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
       phoneNumber: firebaseUser.phoneNumber,
       photoURL: firebaseUser.photoURL,
       providerId: firebaseUser.providerId,
+      isAnonymous: firebaseUser.isAnonymous,
       status: 'incomplete', // Assume incomplete until role is fetched
     };
     setUserAuthState({ user: basicAppUser, isUserLoading: true, userError: null });

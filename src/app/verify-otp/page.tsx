@@ -66,9 +66,9 @@ export default function VerifyOtpPage() {
                     phoneNumber: signupData.phoneNumber,
                     createdAt: serverTimestamp(),
                 };
-                if(signupData.studentId) userData.studentId = signupData.studentId;
-                if(signupData.facultyId) userData.facultyId = signupData.facultyId;
-                if(signupData.adminId) userData.adminId = signupData.adminId;
+                if (signupData.studentId) userData.studentId = signupData.studentId;
+                if (signupData.facultyId) userData.facultyId = signupData.facultyId;
+                if (signupData.adminId) userData.adminId = signupData.adminId;
                 batch.set(userDocRef, userData);
 
                 // 2. Role-specific record
@@ -87,8 +87,7 @@ export default function VerifyOtpPage() {
 
                 batch.set(roleDocRef, roleData);
                 
-                // Don't await this. Let it run in the background.
-                batch.commit();
+                await batch.commit();
 
                 toast.success("Account created successfully! Welcome.");
                 window.sessionStorage.removeItem('pendingSignupData');
@@ -99,6 +98,17 @@ export default function VerifyOtpPage() {
                 const userDocSnap = await getDoc(userDocRef);
                 if(userDocSnap.exists()) {
                     userRole = userDocSnap.data().role;
+                }
+                 // Handle case where user document doesn't exist for some reason
+                else if (user.isAnonymous) {
+                    router.push('/guest/role-selection');
+                    return;
+                } else {
+                     // This is an edge case: user exists in Auth but not in Firestore.
+                    // Send them to the start of the sign-up flow to create their profile.
+                    toast.warning("Welcome back! Please complete your profile.");
+                    router.push('/signup');
+                    return;
                 }
                 toast.success("Login successful! Welcome back.");
             }
