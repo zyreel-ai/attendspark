@@ -84,7 +84,7 @@ export default function LandingPage() {
   ];
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 overflow-hidden relative">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 md:p-8 overflow-hidden relative">
       <div className="absolute inset-0 aurora-background"></div>
       <div className="z-10 w-full max-w-5xl mx-auto">
           <div className="flex flex-col items-center justify-center gap-6 text-center animate-fadeIn p-4 md:p-6 rounded-lg bg-card/60 backdrop-blur-xl">
@@ -98,7 +98,7 @@ export default function LandingPage() {
               size="lg"
               className="mt-4 animate-slideUpAndFade shadow-lg"
               style={{ animationDelay: '500ms' }}
-              onClick={() => router.push('/signup')}
+              onClick={() => router.push('/login')}
             >
               Get Started <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
