@@ -82,14 +82,29 @@
       "type": "object",
       "description": "Represents a student's attendance record for a specific class session.",
       "properties": {
-        "studentId": { "type": "string" },
-        "sessionId": { "type": "string" },
-        "classSession": { "$ref": "#/entities/ClassSession" },
-        "markedAt": { "type": "object", "properties": { "seconds": { "type": "number" }, "nanoseconds": { "type": "number" } } },
-        "status": { "type": "string", "enum": ["present", "absent"] },
-        "markedBy": { "type": "string", "description": "UID of user who marked attendance (for manual override)"}
+        "classId": { "type": "string" },
+        "facultyId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "tokenId": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "status": { "type": "string", "enum": ["present", "invalid", "proxy"] },
+        "reason": { "type": "string" }
       },
-      "required": ["studentId", "sessionId", "markedAt", "status"]
+      "required": ["classId", "facultyId", "timestamp", "tokenId", "deviceId", "status"]
+    },
+     "DeviceBinding": {
+      "title": "Device Binding",
+      "type": "object",
+      "description": "Represents a student's bound device for anti-proxy measures.",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "deviceFingerprint": { "type": "string" },
+        "hardwareHash": { "type": "string" },
+        "bindDate": { "type": "string", "format": "date-time" },
+        "lastUsed": { "type": "string", "format": "date-time" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["deviceId", "deviceFingerprint", "bindDate", "isActive"]
     }
   },
   "auth": {
