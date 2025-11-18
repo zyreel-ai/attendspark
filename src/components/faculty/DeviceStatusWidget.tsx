@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,9 +53,9 @@ export default function DeviceStatusWidget() {
     };
 
     return (
-        <Card className="animate-slideUpAndFade" style={{animationDelay: '50ms'}}>
+        <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-sm font-medium">Device Status</CardTitle>
+                <CardTitle className="text-sm font-medium">Pre-Session Device Check</CardTitle>
             </CardHeader>
             <CardContent className="p-2 pt-0 space-y-1">
                 <StatusItem icon={<Mic className="h-4 w-4" />} label="Microphone" status={micStatus} />

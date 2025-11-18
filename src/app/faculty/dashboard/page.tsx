@@ -210,14 +210,7 @@ export default function FacultyDashboard() {
                 </CardContent>
                 </Card>
             </Link>
-             <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '300ms'}}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                    <CardTitle className="text-sm font-medium">Device Status</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                    <DeviceStatusWidget />
-                </CardContent>
-            </Card>
+             <DeviceStatusWidget />
           </div>
         </div>
       </main>
