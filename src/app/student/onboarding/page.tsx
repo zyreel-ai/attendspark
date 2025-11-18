@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { Button } from '@/components/ui/button';
-import { Loader2, ShieldCheck, ShieldAlert, Smartphone, Fingerprint } from 'lucide-react';
+import { Loader2, ShieldCheck, ShieldAlert, Fingerprint } from 'lucide-react';
 import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 import { useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -65,8 +65,8 @@ export default function DeviceBindingPage() {
 
         const deviceData = {
             deviceId: fingerprint,
-            deviceFingerprint: fingerprint, // For more detailed fingerprinting later
-            hardwareHash: 'simulated_hardware_hash', // In a native app, this would be a real hash
+            deviceFingerprint: fingerprint,
+            hardwareHash: 'simulated_web_hash',
             bindDate: new Date().toISOString(),
             lastUsed: new Date().toISOString(),
             isActive: true,
@@ -75,8 +75,7 @@ export default function DeviceBindingPage() {
         try {
             await setDocumentNonBlocking(deviceDocRef, deviceData);
             toast.success("Device successfully bound!");
-            // In a real app, you might set a flag in the user's profile
-            // For now, we just redirect.
+            localStorage.setItem('deviceBound', 'true');
             router.push('/student/dashboard');
         } catch (e) {
             console.error("Error binding device:", e);
@@ -88,7 +87,7 @@ export default function DeviceBindingPage() {
     return (
         <OnboardingStepLayout
             title="Device Security Check"
-            description="We need to verify your device to prevent proxy attendance. This is a one-time setup."
+            description="To prevent proxy attendance, we need to link this device to your account. This is a one-time setup per device."
             step={1}
             totalSteps={1}
             onBack={() => router.push('/student/dashboard')}
@@ -97,7 +96,7 @@ export default function DeviceBindingPage() {
                 <CheckItem 
                     status={rootCheck} 
                     label="Root/Jailbreak Detection"
-                    description="Ensuring your device's OS is secure."
+                    description="Ensuring your device's operating system is secure."
                 />
                 <CheckItem 
                     status={emulatorCheck} 
@@ -105,12 +104,12 @@ export default function DeviceBindingPage() {
                     description="Verifying you are using a real physical device."
                 />
                 
-                 <div className="flex items-start space-x-4 p-3">
-                    {fingerprint ? <Fingerprint className="h-5 w-5 text-blue-500" /> : <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
+                 <div className="flex items-start space-x-4 p-3 rounded-lg transition-colors hover:bg-muted/50">
+                    {fingerprint ? <Fingerprint className="h-5 w-5 text-blue-500 mt-0.5" /> : <Loader2 className="h-5 w-5 animate-spin text-muted-foreground mt-0.5" />}
                     <div>
-                        <p className="font-medium">Device Fingerprint</p>
+                        <p className="font-medium">Unique Device ID</p>
                         <p className="text-sm text-muted-foreground break-all">
-                            {fingerprint ? `ID: ${fingerprint}` : 'Generating unique device ID...'}
+                            {fingerprint ? `ID: ${fingerprint}` : 'Generating unique device identifier...'}
                         </p>
                     </div>
                 </div>
@@ -124,7 +123,7 @@ export default function DeviceBindingPage() {
                  >
                     {isBinding ? (
                         <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Binding...
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Binding Device...
                         </>
                     ) : 'Bind Device and Continue'}
                  </Button>

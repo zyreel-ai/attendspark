@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -12,7 +13,7 @@ import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import BottomNavigation from '@/components/BottomNavigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 
 const mockUser = {
   uid: 'mock_faculty_id',
@@ -32,7 +33,7 @@ interface FacultyProfile {
     address?: string;
     dateOfBirth?: string;
     gender?: string;
-    fullName?: string; // Add fullName to match the database
+    name?: string; // Use 'name' to align with user document
 }
 
 function ProfileSkeleton() {
@@ -44,14 +45,20 @@ function ProfileSkeleton() {
                         <Skeleton className="h-8 w-32" />
                          <Skeleton className="h-4 w-48" />
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
+                    <CardContent className="space-y-6">
+                        <div className="space-y-4">
+                             <Skeleton className="h-6 w-24" />
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                 <Skeleton className="h-10 w-full" />
+                                 <Skeleton className="h-10 w-full" />
+                            </div>
+                        </div>
+                         <div className="space-y-4">
+                             <Skeleton className="h-6 w-24" />
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                 <Skeleton className="h-10 w-full" />
+                                 <Skeleton className="h-10 w-full" />
+                            </div>
                         </div>
                     </CardContent>
                      <CardFooter>
@@ -81,22 +88,17 @@ export default function FacultyProfilePage() {
     const { data: facultyProfile, isLoading: isProfileLoading } = useDoc<FacultyProfile>(facultyDocRef);
 
     useEffect(() => {
-        if (facultyProfile?.fullName) {
-            setDisplayName(facultyProfile.fullName);
-        } else {
-            setDisplayName(user.displayName || '');
+        if (facultyProfile?.name) {
+            setDisplayName(facultyProfile.name);
         }
-    }, [facultyProfile, user.displayName]);
+    }, [facultyProfile]);
     
     const handleSave = async () => {
         if (!user || !firestore) return;
         setIsSaving(true);
         try {
             const userDocRef = doc(firestore, 'users', user.uid);
-            
-            // In a real app, this might need a cloud function to update auth profile too
-            updateDocumentNonBlocking(userDocRef, { name: displayName, fullName: displayName });
-
+            await updateDocumentNonBlocking(userDocRef, { name: displayName });
             toast.success("Profile updated successfully!");
         } catch(error) {
             console.error("Error updating profile:", error);
@@ -125,7 +127,7 @@ export default function FacultyProfilePage() {
                             <CardDescription>Your personal and professional information.</CardDescription>
                         </div>
                         {!isEditing && (
-                            <Button variant="outline" onClick={() => setIsEditing(true)}>Edit Name</Button>
+                            <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>Edit Name</Button>
                         )}
                     </CardHeader>
                     <CardContent>
@@ -164,7 +166,7 @@ export default function FacultyProfilePage() {
                                         <div><span className="font-medium">Qualification:</span> {facultyProfile.qualification || 'N/A'}</div>
                                         <div><span className="font-medium">Experience:</span> {facultyProfile.experienceYears ? `${facultyProfile.experienceYears} years` : 'N/A'}</div>
                                      </div>
-                                     <div className="col-span-2 space-y-2 pt-4">
+                                     <div className="col-span-2 space-y-2 pt-2">
                                         <div className="font-medium text-sm">Subjects Handled:</div>
                                         <div className="flex flex-wrap gap-2">
                                             {facultyProfile.subjectsHandled && facultyProfile.subjectsHandled.length > 0 ? 
@@ -179,9 +181,9 @@ export default function FacultyProfilePage() {
                     </CardContent>
                     {isEditing ? (
                         <CardFooter className="flex justify-end gap-2">
-                            <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>Cancel</Button>
-                            <Button onClick={handleSave} disabled={isSaving}>
-                                {isSaving ? 'Saving...' : 'Save Changes'}
+                            <Button variant="ghost" onClick={() => {setIsEditing(false); setDisplayName(facultyProfile?.name || '')}} disabled={isSaving}>Cancel</Button>
+                            <Button onClick={handleSave} disabled={isSaving || !displayName}>
+                                {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Changes'}
                             </Button>
                         </CardFooter>
                     ) : (

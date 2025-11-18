@@ -6,11 +6,10 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, BarChart3, CalendarDays, GraduationCap, ArrowLeft, ShieldAlert, Wifi, Server, Settings, Monitor } from 'lucide-react';
+import { Users, GraduationCap, Wifi, ShieldAlert, Server } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where } from 'firebase/firestore';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -42,21 +41,21 @@ export default function AdminDashboard() {
     };
     const config = statusConfig[status];
     return (
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between p-2 rounded-md transition-colors hover:bg-muted/50">
             <div className="flex items-center gap-2">
-                <div className={`h-2 w-2 rounded-full ${config.color}`} />
+                <div className={`h-2.5 w-2.5 rounded-full ${config.color}`} />
                 <span className="text-sm font-medium">{label}</span>
             </div>
             <span className="text-sm text-muted-foreground">{config.text}</span>
         </div>
     );
-};
+  };
 
   return (
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex-1 overflow-y-auto p-4 md:p-6 animate-fadeIn">
         <h1 className="text-2xl font-semibold mb-4">Admin Dashboard</h1>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
         <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
         
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -66,7 +65,7 @@ export default function AdminDashboard() {
                   <GraduationCap className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent className="p-4 pt-0">
-                  <div className="text-2xl font-bold">{studentCount}</div>
+                  {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{studentCount}</div>}
               </CardContent>
           </Card>
            <Card>
@@ -75,7 +74,7 @@ export default function AdminDashboard() {
                   <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent className="p-4 pt-0">
-                  <div className="text-2xl font-bold">{facultyCount}</div>
+                   {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{facultyCount}</div>}
               </CardContent>
           </Card>
           <Link href="/admin/sessions">
@@ -85,7 +84,7 @@ export default function AdminDashboard() {
                     <Wifi className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
-                    <div className="text-2xl font-bold">{activeSessions?.length || 0}</div>
+                    {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{activeSessions?.length || 0}</div>}
                 </CardContent>
             </Card>
           </Link>
@@ -96,21 +95,24 @@ export default function AdminDashboard() {
                     <ShieldAlert className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
-                    <div className="text-2xl font-bold">{proxyAlerts?.length || 0}</div>
+                     {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{proxyAlerts?.length || 0}</div>}
                 </CardContent>
             </Card>
           </Link>
         </div>
         
-        <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '100ms'}}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-            <CardTitle className="text-sm font-medium">System Status</CardTitle>
-            <Server className="h-4 w-4 text-muted-foreground" />
+        <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4">
+            <div className="space-y-1">
+                <CardTitle className="text-lg">System Status</CardTitle>
+                <CardDescription>Real-time health of core application services.</CardDescription>
+            </div>
+            <Server className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="p-4 pt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2">
+          <CardContent className="p-4 pt-0 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
                 <StatusIndicator status="Operational" label="QR Engine" />
                 <StatusIndicator status="Operational" label="Ultrasonic Engine" />
-                <StatusIndicator status="Operational" label="Authentication" />
+                <StatusIndicator status="Operational" label="Authentication Services" />
                 <StatusIndicator status="Operational" label="Database Services" />
           </CardContent>
         </Card>

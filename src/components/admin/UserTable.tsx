@@ -1,3 +1,4 @@
+
 'use client';
 import {
   Table,
@@ -20,9 +21,9 @@ interface UserTableProps {
 
 export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
   const roleColors: Record<User['role'], string> = {
-    admin: 'bg-purple-100 text-purple-800',
-    faculty: 'bg-green-100 text-green-800',
-    student: 'bg-blue-100 text-blue-800',
+    admin: 'bg-purple-100 text-purple-800 hover:bg-purple-100/80',
+    faculty: 'bg-green-100 text-green-800 hover:bg-green-100/80',
+    student: 'bg-blue-100 text-blue-800 hover:bg-blue-100/80',
   };
 
   if (!users || users.length === 0) {
@@ -49,13 +50,13 @@ export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
               </TableCell>
               <TableCell className="hidden sm:table-cell">{user.email}</TableCell>
               <TableCell>
-                 <Badge className={`${roleColors[user.role] || ''} hover:${roleColors[user.role] || ''}`}>{user.role}</Badge>
+                 <Badge className={`${roleColors[user.role] || ''}`}>{user.role}</Badge>
               </TableCell>
               <TableCell className="text-right">
-                <Button variant="ghost" size="icon" onClick={() => onEdit(user)}>
+                <Button variant="ghost" size="icon" onClick={() => onEdit(user)} title={`Edit ${user.name}`}>
                   <Edit className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => onDelete(user)}>
+                <Button variant="ghost" size="icon" onClick={() => onDelete(user)} title={`Delete ${user.name}`}>
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
               </TableCell>

@@ -53,7 +53,7 @@ function ManualAttendance() {
     const { data: classDetails, isLoading: isClassLoading } = useDoc<ClassDetails>(classDocRef);
 
     const studentRosterQuery = useMemo(() => {
-        if (!firestore || !classDetails) return null;
+        if (!firestore || !classDetails || !classDetails.department || !classDetails.year || !classDetails.section) return null;
         return query(
             collection(firestore, 'users'), 
             where('role', '==', 'student'),
@@ -117,7 +117,7 @@ function ManualAttendance() {
             createdAt: serverTimestamp(),
             uniqueCode: `manual_${newSessionId.substring(0,6)}`,
             status: 'ended',
-            mode: 'manual', // Flag for auditing
+            mode: 'manual',
             createdByDeviceFingerprint: createdByDeviceFingerprint,
         };
         batch.set(sessionDocRef, sessionData);
@@ -128,18 +128,22 @@ function ManualAttendance() {
 
             const recordRef = doc(collection(firestore, 'attendance'));
 
-            // Corresponds to the `checkin` model
             batch.set(recordRef, {
-                checkinId: recordRef.id,
+                id: recordRef.id,
                 sessionId: newSessionId,
                 studentId: student.id,
-                deviceId: 'manual_entry',
-                timestamp: serverTimestamp(),
                 status: status,
-                rejectionReason: reason,
-                auditBy: user.uid,
-                // For compatibility with existing queries/UI
-                classSession: sessionData, 
+                reason: reason,
+                timestamp: serverTimestamp(),
+                deviceId: 'manual_entry',
+                classSession: {
+                    classId: classId,
+                    subject: subject,
+                    courseCode: courseCode,
+                    facultyId: user.uid,
+                    facultyName: user.displayName || 'Faculty',
+                    generationTimestamp: now.toISOString(),
+                }
             });
         });
 
@@ -156,12 +160,12 @@ function ManualAttendance() {
     
     const isLoading = isClassLoading || isRosterLoading;
 
-    if (isLoading || !studentRoster) {
+    if (!classId || !subject || !courseCode) {
         return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
     }
 
     return (
-        <div className="container mx-auto p-4 animate-fadeIn">
+        <div className="container mx-auto p-4 animate-fadeIn pb-20">
             <Button
                 variant="outline"
                 size="sm"
@@ -191,6 +195,7 @@ function ManualAttendance() {
                     </div>
                 </CardHeader>
                 <CardContent>
+                    <div className="border rounded-md">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -205,10 +210,10 @@ function ManualAttendance() {
                                     <TableCell className="text-right"><Skeleton className="h-10 w-[180px] float-right" /></TableCell>
                                 </TableRow>
                             ))}
-                            {filteredStudentRoster.length === 0 && !isLoading ? (
+                            {!isLoading && filteredStudentRoster.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={2} className="text-center text-muted-foreground h-24">
-                                        No students found matching "{searchTerm}".
+                                        {studentRoster && studentRoster.length > 0 ? `No students found matching "${searchTerm}".` : 'No students found for this class.'}
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -235,10 +240,11 @@ function ManualAttendance() {
                             )}
                         </TableBody>
                     </Table>
+                    </div>
                 </CardContent>
             </Card>
             <div className="mt-6 flex justify-end">
-                <Button onClick={handleSubmit} disabled={isSubmitting || isLoading}>
+                <Button onClick={handleSubmit} disabled={isSubmitting || isLoading || !studentRoster || studentRoster.length === 0}>
                     {isSubmitting ? 'Submitting...' : 'Submit Attendance'}
                 </Button>
             </div>

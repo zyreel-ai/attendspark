@@ -46,30 +46,28 @@ export default function StudentDashboard() {
   const firestore = useFirestore();
   const [isClient, setIsClient] = useState(false);
   
-  // In a real app, this would come from the user's profile/auth state.
-  const [isDeviceBound, setIsDeviceBound] = useState(false);
+  const [isDeviceBound, setIsDeviceBound] = useState(true); // Assume bound by default
   const [isLoadingDeviceStatus, setIsLoadingDeviceStatus] = useState(true);
 
   useEffect(() => {
     setIsClient(true);
-    // Simulate checking if a device is bound. 
-    // In a real app, you'd check a user property or a specific document.
-    // For this demo, we'll assume the user needs to bind their device initially.
-    setTimeout(() => {
-        // To test the bound state, you could use localStorage:
-        // const bound = localStorage.getItem('deviceBound');
-        // setIsDeviceBound(bound === 'true');
-        setIsDeviceBound(false);
-        setIsLoadingDeviceStatus(false);
-    }, 1000);
+    // Simulate checking if a device is bound.
+    const boundStatus = localStorage.getItem('deviceBound');
+    setIsDeviceBound(boundStatus === 'true');
+    setIsLoadingDeviceStatus(false);
   }, []);
+  
+  const handleBindDevice = () => {
+    localStorage.setItem('deviceBound', 'true');
+    setIsDeviceBound(true);
+  }
 
   const attendanceQuery = useMemo(() => {
     if (!firestore) return null;
     return query(
         collection(firestore, 'attendance'),
         where('studentId', '==', mockUser.uid),
-        limit(20) // Limit query for performance in demo
+        limit(50) // Limit query for performance in demo
     );
   }, [firestore]);
   const { data: records, isLoading: isAttendanceLoading } = useCollection(attendanceQuery);
@@ -80,7 +78,7 @@ export default function StudentDashboard() {
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', mockUser.uid),
           orderBy('timestamp', 'desc'),
-          limit(5)
+          limit(3)
       );
   }, [firestore]);
   const { data: alerts, isLoading: areAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
@@ -110,17 +108,17 @@ export default function StudentDashboard() {
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Role Selection
         </Button>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
           
-          {isLoadingDeviceStatus ? <Skeleton className="h-20 w-full" /> : !isDeviceBound && (
-             <Alert variant="destructive">
+          {isLoadingDeviceStatus ? <Skeleton className="h-24 w-full" /> : !isDeviceBound && (
+             <Alert variant="destructive" className="animate-slideUpAndFade">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>Action Required: Secure Your Account</AlertTitle>
                 <AlertDescription className="flex flex-col sm:flex-row justify-between items-start sm:items-center mt-1">
-                    You must bind this device to your account before you can mark attendance.
+                    You must bind this device to mark attendance.
                     <Link href="/student/onboarding" passHref>
-                        <Button size="sm" className="mt-2 sm:mt-0">Start Security Setup</Button>
+                        <Button size="sm" className="mt-2 sm:mt-0" onClick={handleBindDevice}>Secure Device</Button>
                     </Link>
                 </AlertDescription>
             </Alert>
@@ -134,54 +132,53 @@ export default function StudentDashboard() {
             <CardContent className="p-4 pt-0">
                 {areAlertsLoading ? (
                     <div className="space-y-3">
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-12 w-full" />
                     </div>
                 ) : alerts && alerts.length > 0 ? (
                     <div className="space-y-3">
                         {alerts.map(alert => (
-                            <div key={alert.id} className="flex items-start gap-3 p-2 rounded-lg bg-red-50 border border-red-200">
-                                <div className="bg-red-100 p-2 rounded-full">
-                                    <ShieldAlert className="h-5 w-5 text-red-600" />
+                            <div key={alert.id} className="flex items-start gap-3 p-2 rounded-lg bg-destructive/10 border border-destructive/20">
+                                <div className="bg-destructive/10 p-2 rounded-full">
+                                    <ShieldAlert className="h-5 w-5 text-destructive" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold text-red-800">{alert.reason}</p>
-                                    <p className="text-xs text-red-600">
-                                        For class: {alert.sessionInfo?.subject || 'N/A'} ({alert.sessionInfo?.courseCode || 'N/A'}) on {alert.timestamp?.toDate().toLocaleDateString()}
+                                    <p className="text-sm font-semibold text-destructive">{alert.reason}</p>
+                                    <p className="text-xs text-destructive/80">
+                                        For class: {alert.sessionInfo?.subject || 'N/A'} on {alert.timestamp?.toDate().toLocaleDateString()}
                                     </p>
                                 </div>
                             </div>
                         ))}
                     </div>
                 ) : (
-                    <p className="text-sm text-muted-foreground text-center py-4">No new notifications.</p>
+                    <p className="text-sm text-muted-foreground text-center py-4">No new security alerts.</p>
                 )}
             </CardContent>
           </Card>
 
           <div className="grid gap-4 sm:grid-cols-2">
-                <Card>
+                <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                         <CardTitle className="text-sm font-medium">Classes Attended</CardTitle>
                         <Check className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
-                        <div className="text-2xl font-bold">{stats.present}</div>
+                         {isAttendanceLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.present}</div>}
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="animate-slideUpAndFade" style={{animationDelay: '250ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                         <CardTitle className="text-sm font-medium">Classes Missed</CardTitle>
                         <X className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
-                        <div className="text-2xl font-bold">{stats.absent}</div>
+                        {isAttendanceLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.absent}</div>}
                     </CardContent>
                 </Card>
            </div>
           
-           <Link href="/student/attendance?tab=stats" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade" style={{animationDelay: '150ms'}}>
+           <Link href="/student/attendance?tab=stats" className="block">
+            <Card className="animate-slideUpAndFade hover:bg-muted/50 transition-colors" style={{animationDelay: '300ms'}}>
               <CardHeader className="text-center p-4 md:p-6">
                 <CardTitle>Attendance Overview</CardTitle>
                 <CardDescription>
@@ -192,7 +189,7 @@ export default function StudentDashboard() {
               {isAttendanceLoading || !isClient ? (
                   <div className="flex flex-col items-center gap-4">
                       <Skeleton className="h-48 w-48 rounded-full" />
-                      <Skeleton className="h-8 w-40" />
+                      <Skeleton className="h-8 w-40 mt-2" />
                   </div>
               ) : (
                   <div className="flex flex-col items-center gap-2">
@@ -223,7 +220,6 @@ export default function StudentDashboard() {
                       <div className="text-2xl font-bold">
                           {stats.percentage}% Present
                       </div>
-                      <p className="text-sm text-muted-foreground">({stats.present} of {stats.total} classes attended)</p>
                   </div>
               )}
               </CardContent>

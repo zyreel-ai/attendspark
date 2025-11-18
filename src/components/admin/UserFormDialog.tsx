@@ -50,7 +50,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
       setEmail(user.email);
       setRole(user.role);
       // In a real app, you'd fetch the specific ID, here we just show a placeholder
-      setRoleId(`(existing ID for ${user.id})`);
+      setRoleId(`(ID: ${user.id})`);
     } else if (isOpen && !user) {
       // Reset for new user
       setName('');
@@ -61,19 +61,19 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
   }, [isOpen, user]);
 
   const handleSaveClick = () => {
-     if (!name || !role || !email) {
+    if (!name || !role || !email) {
         toast.error("Name, email, and role are required.");
         return;
     }
-     if (!isEditing && !roleId) {
+    if (!isEditing && !roleId) {
         toast.error("Role-specific ID is required for a new user.");
         return;
-     }
+    }
     
     const payload: NewUserPayload = {
       name,
+      email,
       role: role as User['role'],
-      email
     };
     
     if (role === 'student') payload.studentId = roleId;
@@ -93,10 +93,10 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
 
   const getRoleIdLabel = () => {
       switch (role) {
-          case 'student': return 'Student ID';
-          case 'faculty': return 'Faculty ID';
-          case 'admin': return 'Admin ID';
-          default: return 'Role-Specific ID';
+          case 'student': return 'Student ID *';
+          case 'faculty': return 'Faculty ID *';
+          case 'admin': return 'Admin ID *';
+          default: return 'Role-Specific ID *';
       }
   }
 
@@ -106,21 +106,21 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
         <DialogHeader>
           <DialogTitle>{isEditing ? 'Edit User' : 'Add New User'}</DialogTitle>
           <DialogDescription>
-            {isEditing ? "Update the user's details below." : "Enter details for the new user."}
+            {isEditing ? "Update the user's details below. Role and email cannot be changed." : "Enter details for the new user."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="name">Full Name *</Label>
             <Input id="name" value={name} onChange={e => setName(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">Email Address *</Label>
             <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} disabled={isEditing} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="role">Role</Label>
+              <Label htmlFor="role">Role *</Label>
               <Select onValueChange={(value) => setRole(value as User['role'])} value={role} disabled={isEditing}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select a role" />
@@ -134,7 +134,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
             </div>
             <div className="space-y-2">
                 <Label htmlFor="roleId">{getRoleIdLabel()}</Label>
-                <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} disabled={isEditing || !role} placeholder={!role ? "Select a role first" : ""}/>
+                <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} disabled={isEditing || !role} placeholder={!role ? "Select a role first" : "Enter unique ID"}/>
             </div>
           </div>
         </div>

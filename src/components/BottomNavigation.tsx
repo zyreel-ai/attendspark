@@ -1,5 +1,6 @@
+
 'use client';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Home, CalendarCheck, UserCircle, Users, BarChart3, ShieldAlert } from 'lucide-react';
 
@@ -18,16 +19,13 @@ const facultyNavItems = [
 const adminNavItems = [
     { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/users', icon: <Users className="h-5 w-5" />, label: 'Users' },
-    { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable'},
-    { href: '/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics'},
     { href: '/proxy-alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
+    { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
 
 export default function BottomNavigation() {
   const pathname = usePathname();
-  const router = useRouter();
-
   const role = pathname.split('/')[1];
 
   if (!['student', 'faculty', 'admin'].includes(role)) {
@@ -49,7 +47,6 @@ export default function BottomNavigation() {
       return null;
   }
 
-
   const roleNavItems = navItems.map(item => ({
       ...item,
       href: `/${role}${item.href}`
@@ -57,16 +54,15 @@ export default function BottomNavigation() {
   
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur-sm md:hidden">
-      <div className="flex h-16 items-center justify-around">
+      <div className="grid h-16 grid-cols-4 items-center justify-around">
         {roleNavItems.map((item) => {
-          const isActive = (item.href === `/${role}/dashboard` && pathname === item.href) || 
-                           (item.href !== `/${role}/dashboard` && pathname.startsWith(item.href));
+          const isActive = pathname === item.href || (item.href !== `/${role}/dashboard` && pathname.startsWith(item.href));
 
           return (
             <Link
               key={item.label}
               href={item.href}
-              className={`flex flex-col items-center gap-1 p-2 transition-colors ${
+              className={`flex flex-col items-center justify-center gap-1 p-2 transition-colors ${
                 isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
               }`}
             >

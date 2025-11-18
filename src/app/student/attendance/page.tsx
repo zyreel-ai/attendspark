@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useRef, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -18,7 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Mic, Camera, ArrowLeft } from 'lucide-react';
+import { Mic, Camera, ArrowLeft, Loader2 } from 'lucide-react';
 import BottomNavigation from '@/components/BottomNavigation';
 
 const COLORS = ['#4CAF50', '#F44336'];
@@ -31,10 +32,10 @@ const mockUser = {
 
 function PageLoadingSkeleton() {
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center">
+        <div className="flex flex-col items-center justify-center h-full pt-10">
             <div className="flex flex-col items-center gap-4">
-                <Skeleton className="h-10 w-10 rounded-full animate-spin" />
-                <p>Loading...</p>
+                <Loader2 className="h-10 w-10 animate-spin text-muted-foreground" />
+                <p className="text-muted-foreground">Loading...</p>
             </div>
         </div>
     )
@@ -46,43 +47,49 @@ const AudioVisualizer = ({ stream }: { stream: MediaStream | null }) => {
     useEffect(() => {
         if (!stream || !canvasRef.current) return;
 
+        let animationFrameId: number;
         const audioContext = new AudioContext();
         const analyser = audioContext.createAnalyser();
-        const source = audioContext.createMediaStreamSource(stream);
-        source.connect(analyser);
+        try {
+            const source = audioContext.createMediaStreamSource(stream);
+            source.connect(analyser);
 
-        analyser.fftSize = 256;
-        const bufferLength = analyser.frequencyBinCount;
-        const dataArray = new Uint8Array(bufferLength);
-        const canvas = canvasRef.current;
-        const canvasCtx = canvas.getContext('2d');
-        let animationFrameId: number;
+            analyser.fftSize = 256;
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            const canvas = canvasRef.current;
+            const canvasCtx = canvas.getContext('2d');
 
-        const draw = () => {
-            animationFrameId = requestAnimationFrame(draw);
-            analyser.getByteFrequencyData(dataArray);
+            const draw = () => {
+                animationFrameId = requestAnimationFrame(draw);
+                analyser.getByteFrequencyData(dataArray);
 
-            if (!canvasCtx) return;
-            canvasCtx.fillStyle = 'hsl(var(--background))';
-            canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+                if (!canvasCtx) return;
+                canvasCtx.fillStyle = 'hsl(var(--background))';
+                canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
 
-            const barWidth = (canvas.width / bufferLength) * 2.5;
-            let barHeight;
-            let x = 0;
+                const barWidth = (canvas.width / bufferLength) * 2.5;
+                let barHeight;
+                let x = 0;
 
-            for (let i = 0; i < bufferLength; i++) {
-                barHeight = dataArray[i] / 2;
-                canvasCtx.fillStyle = `hsl(var(--primary))`;
-                canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
-                x += barWidth + 1;
-            }
-        };
+                for (let i = 0; i < bufferLength; i++) {
+                    barHeight = dataArray[i] / 2.5;
+                    canvasCtx.fillStyle = `hsl(var(--primary))`;
+                    canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                    x += barWidth + 1;
+                }
+            };
 
-        draw();
+            draw();
+        } catch(e) {
+            console.error("Error setting up audio visualizer", e);
+        }
 
         return () => {
             cancelAnimationFrame(animationFrameId);
-            audioContext.close();
+            if(audioContext.state !== 'closed') {
+                audioContext.close();
+            }
         };
     }, [stream]);
 
@@ -105,11 +112,12 @@ function ScannerTab() {
       const parsedData = JSON.parse(data);
       if (parsedData.sessionId && parsedData.expiryTimestamp) {
         setIsProcessing(true);
+        toast.success("QR Code detected. Verifying...");
         localStorage.setItem('qrData', data);
         localStorage.setItem('audioToken', `ultrasonic_payload_for_${parsedData.sessionId}`);
         router.push('/student/attendance/confirm');
       } else {
-         toast.error("Invalid QR code format.");
+         toast.error("Invalid QR code format.", { duration: 2000 });
       }
     } catch (e) {
       // Ignore errors, not a valid app QR code
@@ -177,11 +185,11 @@ function ScannerTab() {
   }, [handleScan, hasPermissions, isProcessing]);
 
   return (
-    <Card className="shadow-xl">
+    <Card className="shadow-lg">
       <CardHeader>
         <CardTitle>Scan for Attendance</CardTitle>
         <CardDescription>
-          Align the QR code within the frame. Ensure your device can hear the ultrasonic signal from the speaker.
+          Align the QR code in the frame. Ensure your device can hear the ultrasonic signal from the speaker.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
@@ -189,11 +197,11 @@ function ScannerTab() {
           <div className="flex flex-col items-center justify-center h-64 w-full max-w-sm"><PageLoadingSkeleton /></div>
         ) : hasPermissions === false ? (
           <Alert variant="destructive">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 mb-2">
                 <Camera className="h-4 w-4" /> <Mic className="h-4 w-4" />
             </div>
             <AlertTitle>Permissions Required</AlertTitle>
-            <AlertDescription>Please enable camera and microphone permissions in your browser settings to mark attendance.</AlertDescription>
+            <AlertDescription>Please enable camera and microphone access in your browser settings to mark attendance.</AlertDescription>
           </Alert>
         ) : (
           <div className="flex flex-col items-center gap-3">
@@ -206,8 +214,8 @@ function ScannerTab() {
                 className="h-full w-full object-cover"
                 />
                 <canvas ref={canvasRef} className="hidden" />
-                <div className="absolute inset-0 z-10" style={{ boxShadow: 'inset 0 0 0 500px rgba(0,0,0,0.5)' }}></div>
-                <div className="absolute left-1/2 top-1/2 h-3/4 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-lg" style={{ border: '2px solid white' }} />
+                <div className="absolute inset-0 z-10" style={{ boxShadow: 'inset 0 0 0 500px rgba(0,0,0,0.4)' }}></div>
+                <div className="absolute left-1/2 top-1/2 h-3/4 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-white/80" />
             </div>
              <div className="flex items-center gap-4 p-2 rounded-lg bg-muted">
                 <AudioVisualizer stream={mediaStream} />
@@ -235,11 +243,11 @@ function CodeEntryTab() {
   }
 
   return (
-     <Card className="shadow-xl">
+     <Card className="shadow-lg">
       <CardHeader>
         <CardTitle>Manual Code Entry</CardTitle>
         <CardDescription>
-          As a fallback, enter the 6-digit code provided by your faculty.
+          If you can't scan the QR, enter the 6-digit code from your faculty.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
@@ -247,9 +255,10 @@ function CodeEntryTab() {
             <Input 
                 type="tel"
                 placeholder="123456" 
+                maxLength={6}
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="text-center text-2xl tracking-[0.5em]"
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                className="text-center text-2xl tracking-[0.5em] h-12"
                 disabled={isLoading}
                 onKeyDown={(e) => {if(e.key === 'Enter') handleCodeSubmit()}}
             />
@@ -297,16 +306,17 @@ function StatsTab() {
   ].filter(d => d.value > 0);
 
   return (
-    <Card className="shadow-xl">
+    <Card className="shadow-lg">
       <CardHeader>
         <CardTitle>Attendance Statistics</CardTitle>
-        <CardDescription>A summary of your attendance record.</CardDescription>
+        <CardDescription>A summary of your attendance record across all classes.</CardDescription>
       </CardHeader>
       <CardContent className="text-center">
          {isLoading || !isClient ? (
-            <div className="flex flex-col items-center">
+            <div className="flex flex-col items-center pt-4">
                 <Skeleton className="h-48 w-48 rounded-full" />
-                <Skeleton className="h-10 w-32 mt-4" />
+                <Skeleton className="h-10 w-32 mt-6" />
+                <Skeleton className="h-4 w-48 mt-2" />
             </div>
          ) : (
              <>
@@ -352,15 +362,15 @@ function AttendancePageContent() {
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="scanner">Scanner</TabsTrigger>
             <TabsTrigger value="code">Code Entry</TabsTrigger>
-            <TabsTrigger value="stats">Stats</TabsTrigger>
+            <TabsTrigger value="stats">My Stats</TabsTrigger>
           </TabsList>
-          <TabsContent value="scanner" className="mt-4 animate-slideUpAndFade">
+          <TabsContent value="scanner" className="mt-4 animate-fadeIn">
             <ScannerTab />
           </TabsContent>
-           <TabsContent value="code" className="mt-4 animate-slideUpAndFade">
+           <TabsContent value="code" className="mt-4 animate-fadeIn">
             <CodeEntryTab />
           </TabsContent>
-          <TabsContent value="stats" className="mt-4 animate-slideUpAndFade">
+          <TabsContent value="stats" className="mt-4 animate-fadeIn">
             <StatsTab />
           </TabsContent>
         </Tabs>

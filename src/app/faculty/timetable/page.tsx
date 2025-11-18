@@ -147,7 +147,8 @@ export default function FacultyTimetablePage() {
                                 {daysOfWeek.slice(1,7).map(day => <TabsTrigger key={day} value={day}>{day.substring(0,3)}</TabsTrigger>)}
                             </TabsList>
                             {daysOfWeek.slice(1,7).map(day => (
-                                <TabsContent key={day} value={day} className="mt-4 space-y-3">
+                                <TabsContent key={day} value={day} className="mt-4">
+                                    <div className="space-y-3">
                                     {isClassesLoading && <Skeleton className="h-32 w-full" />}
                                     {!isClassesLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
                                         classesByDay[day].map(c => (
@@ -158,7 +159,7 @@ export default function FacultyTimetablePage() {
                                                     <p className="text-sm text-muted-foreground mt-1">{c.startTime} - {c.endTime}</p>
                                                     {c.mode && <Badge variant="outline" className="mt-2">{attendanceModeMap[c.mode] || c.mode}</Badge>}
                                                 </div>
-                                                <div className="mt-4 flex flex-col sm:flex-row justify-end gap-2">
+                                                <div className="mt-4 flex flex-col sm:flex-row justify-end gap-2 shrink-0">
                                                     <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => handleEditClass(c)}>
                                                         <Edit className="mr-2 h-4 w-4" /> Edit
                                                     </Button>
@@ -169,10 +170,11 @@ export default function FacultyTimetablePage() {
                                             </div>
                                         ))
                                     ) : (
-                                        <div className="text-center text-muted-foreground py-10">
+                                        <div className="text-center text-muted-foreground py-16">
                                             You have no classes scheduled for {day}.
                                         </div>
                                     )}
+                                    </div>
                                 </TabsContent>
                             ))}
                         </Tabs>

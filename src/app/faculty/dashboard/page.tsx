@@ -48,16 +48,15 @@ const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSes
             const now = new Date();
             const today = daysOfWeek[now.getDay()];
 
-            // This card is only for today's classes
             if (classData.dayOfWeek !== today) return;
 
             const [startHour, startMinute] = classData.startTime.split(':').map(Number);
             const [endHour, endMinute] = classData.endTime.split(':').map(Number);
             
-            const startTime = new Date(now);
+            const startTime = new Date();
             startTime.setHours(startHour, startMinute, 0, 0);
 
-            const endTime = new Date(now);
+            const endTime = new Date();
             endTime.setHours(endHour, endMinute, 0, 0);
 
             if (now < startTime) {
@@ -70,15 +69,17 @@ const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSes
         };
 
         updateStatus();
-        const interval = setInterval(updateStatus, 60000); // Update every minute
+        const interval = setInterval(updateStatus, 30000); // Update every 30 seconds
         return () => clearInterval(interval);
     }, [classData]);
 
-    const statusColors = {
-        upcoming: 'border-blue-500',
-        live: 'border-green-500',
-        completed: 'border-red-500',
+    const statusConfig = {
+        upcoming: { color: 'border-blue-500', label: `Starts at ${classData.startTime}`, disabled: true },
+        live: { color: 'border-green-500', label: 'Start Attendance', disabled: false },
+        completed: { color: 'border-red-500', label: 'Class Finished', disabled: true },
     };
+    
+    const { color, label, disabled } = statusConfig[status];
     
     const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
         'qr-only': 'QR Only',
@@ -86,22 +87,8 @@ const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSes
         'ultrasonic-only': 'Ultrasonic'
     };
 
-    const getButtonState = () => {
-        switch (status) {
-            case 'upcoming':
-                return { disabled: true, label: `Starts at ${classData.startTime}`};
-            case 'live':
-                return { disabled: false, label: 'Start Attendance' };
-            case 'completed':
-                return { disabled: true, label: 'Class Finished' };
-            default:
-                return { disabled: true, label: 'Session Closed' };
-        }
-    };
-    const { disabled, label } = getButtonState();
-
     return (
-        <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border-l-4 p-4 bg-background hover:bg-muted/50 transition-all", statusColors[status])}>
+        <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border-l-4 p-4 bg-card hover:bg-muted/50 transition-all", color)}>
             <div>
                 <h3 className="font-semibold">{classData.subject}</h3>
                 <p className="text-sm text-muted-foreground">{classData.courseCode} | Room: {classData.room || 'N/A'}</p>
@@ -162,7 +149,7 @@ export default function FacultyDashboard() {
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Role Selection
         </Button>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
 
            <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
@@ -177,7 +164,7 @@ export default function FacultyDashboard() {
                     <Link href="/faculty/timetable" passHref>
                         <Button variant="outline" size="sm">
                             <Edit className="mr-2 h-4 w-4" />
-                            Manage Full Schedule
+                            Manage Schedule
                         </Button>
                     </Link>
                 </div>
@@ -189,7 +176,7 @@ export default function FacultyDashboard() {
                         <ClassCard key={c.id} classData={c} onStartSession={handleStartSessionClick} />
                     ))
                 ) : (
-                    <div className="text-center text-muted-foreground py-6">
+                    <div className="text-center text-muted-foreground py-10">
                         You have no classes scheduled for today.
                     </div>
                 )}
@@ -197,15 +184,15 @@ export default function FacultyDashboard() {
           </Card>
           
           <div className="grid gap-4 sm:grid-cols-2">
-            <Link href="/faculty/analytics" className="block hover:bg-muted/50 rounded-lg transition-colors">
-                <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '200ms'}}>
+            <Link href="/faculty/analytics" className="block">
+                <Card className="animate-slideUpAndFade h-full hover:bg-muted/50 transition-colors" style={{animationDelay: '200ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                     <CardTitle className="text-sm font-medium">Attendance Overview</CardTitle>
                     <BarChart3 className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
                     <CardDescription>
-                    View and analyze attendance data for your classes.
+                    View and analyze attendance data for all your classes.
                     </CardDescription>
                 </CardContent>
                 </Card>
@@ -225,7 +212,3 @@ export default function FacultyDashboard() {
     </div>
   );
 }
-
-    
-
-    

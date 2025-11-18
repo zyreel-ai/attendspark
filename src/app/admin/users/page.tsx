@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -17,7 +18,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, PlusCircle } from 'lucide-react';
+import { PlusCircle, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { UserTable } from '@/components/admin/UserTable';
 import { UserFormDialog, type NewUserPayload } from '@/components/admin/UserFormDialog';
@@ -56,26 +57,24 @@ export default function UserManagementPage() {
 
   const handleDeleteUser = async (userToDelete: User) => {
     if (!firestore) return;
-    if(confirm(`Are you sure you want to delete all database records for ${userToDelete.name}? This will remove their user profile and their role-specific data (student, faculty, etc.). This action is for demo purposes and doesn't remove the auth credential.`)) {
+    if(confirm(`Are you sure you want to delete all database records for ${userToDelete.name}? This action is for demo purposes and doesn't remove the auth credential.`)) {
         try {
             const batch = writeBatch(firestore);
 
+            // Main user document
             const userDocRef = doc(firestore, 'users', userToDelete.id);
             batch.delete(userDocRef);
 
-            if (userToDelete.role) {
-                const roleCollectionPath = `${userToDelete.role}s`; 
-                const roleDocRef = doc(firestore, roleCollectionPath, userToDelete.id);
-                batch.delete(roleDocRef);
-            }
+            // Delete from role-specific collection if it exists
+            const roleCollectionPath = `${userToDelete.role}s`;
+            const roleDocRef = doc(firestore, roleCollectionPath, userToDelete.id);
+            batch.delete(roleDocRef);
 
             await batch.commit();
-
             toast.success(`All database records for ${userToDelete.name} have been deleted.`);
-            
         } catch (error) {
             console.error("Error deleting user documents:", error);
-            toast.error("Failed to delete user data. Please try again.");
+            toast.error("Failed to delete user data. Check console for details.");
         }
     }
   };
@@ -83,31 +82,42 @@ export default function UserManagementPage() {
   const handleSaveUser = async (payload: NewUserPayload) => {
     if (!firestore) return;
 
-    if (editingUser) { // Update existing user
-      const userDocRef = doc(firestore, 'users', editingUser.id);
-      updateDocumentNonBlocking(userDocRef, { name: payload.name, role: payload.role });
-      toast.success("User updated successfully.");
+    try {
+        if (editingUser) { // Update existing user
+            const userDocRef = doc(firestore, 'users', editingUser.id);
+            // In a real app, you might need a cloud function to handle role changes
+            // Here, we just update the name. Role/email changes are disabled in the UI.
+            await updateDocumentNonBlocking(userDocRef, { name: payload.name });
+            toast.success("User updated successfully.");
+        } else { // Create new user
+            const { email, role, name, studentId, facultyId, adminId } = payload;
+            if (!email || !role || !name) {
+                toast.error("Please fill all required fields for the new user.");
+                return;
+            }
+            
+            const newUserId = payload.studentId || payload.facultyId || payload.adminId || `mock_${role}_${new Date().getTime()}`;
 
-    } else { // Create new user
-      const { email, role, name } = payload;
-      if (!email || !role || !name) {
-        toast.error("Please fill all fields for new user.");
-        return;
-      }
-      
-      const newUserId = `mock_${role}_${new Date().getTime()}`;
-
-      const userDocRef = doc(firestore, 'users', newUserId);
-        const newUserData = {
-            id: newUserId,
-            name: name,
-            email: email,
-            role: role,
-        };
-      addDocumentNonBlocking(userDocRef, newUserData);
-      toast.success("New mock user created.");
+            const newUserData: any = {
+                id: newUserId,
+                name: name,
+                email: email,
+                role: role,
+            };
+            if(role === 'student') newUserData.studentId = studentId;
+            if(role === 'faculty') newUserData.facultyId = facultyId;
+            if(role === 'admin') newUserData.adminId = adminId;
+            
+            const userDocRef = doc(firestore, 'users', newUserId);
+            await addDocumentNonBlocking(userDocRef, newUserData);
+            toast.success("New mock user created successfully.");
+        }
+        setIsDialogOpen(false);
+        setEditingUser(null);
+    } catch(error) {
+        console.error("Error saving user:", error);
+        toast.error("Failed to save user. See console for details.");
     }
-    setIsDialogOpen(false);
   };
 
   return (
@@ -120,7 +130,7 @@ export default function UserManagementPage() {
                 Add New User
            </Button>
         </div>
-        <Card>
+        <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
           <CardHeader>
             <CardTitle>All Users</CardTitle>
             <CardDescription>
@@ -145,7 +155,10 @@ export default function UserManagementPage() {
         </Card>
         <UserFormDialog
             isOpen={isDialogOpen}
-            onOpenChange={setIsDialogOpen}
+            onOpenChange={(isOpen) => {
+                if(!isOpen) setEditingUser(null);
+                setIsDialogOpen(isOpen);
+            }}
             user={editingUser}
             onSave={handleSaveUser}
         />
