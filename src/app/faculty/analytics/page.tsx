@@ -1,10 +1,11 @@
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, BarChart2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -35,6 +36,15 @@ interface AttendanceRecord {
     }
 }
 
+interface ClassSession {
+    id: string;
+    subject: string;
+    courseCode: string;
+    createdAt: {
+        seconds: number;
+    }
+}
+
 interface User {
     id: string;
     name: string;
@@ -42,7 +52,7 @@ interface User {
 }
 
 interface Class {
-    id: string;
+    id:string;
     subject: string;
     courseCode: string;
     facultyId: string;
@@ -58,27 +68,34 @@ export default function AnalyticsPage() {
         setIsClient(true);
     }, []);
 
-    // Query for attendance records specifically for the logged-in faculty
     const attendanceQuery = useMemo(() => {
         if (!firestore || !user) return null;
         return query(collection(firestore, 'attendance'), where('classSession.facultyId', '==', user.uid));
     }, [firestore, user]);
     
-    // We still need all users to get student names
     const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
     
-    // We only need the classes taught by this faculty
     const classesQuery = useMemo(() => {
         if (!firestore || !user) return null;
         return query(collection(firestore, 'classes'), where('facultyId', '==', user.uid));
+    }, [firestore, user]);
+
+    const sessionsQuery = useMemo(() => {
+        if (!firestore || !user) return null;
+        return query(
+            collection(firestore, 'classSessions'), 
+            where('facultyId', '==', user.uid),
+            orderBy('createdAt', 'desc')
+        );
     }, [firestore, user]);
 
 
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     const { data: users, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
+    const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
 
-    const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading;
+    const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading || isSessionsLoading;
 
     const overallStats = useMemo(() => {
         if (!attendanceRecords) return { present: 0, absent: 0, percentage: 0, total: 0 };
@@ -175,7 +192,7 @@ export default function AnalyticsPage() {
                         Back to Dashboard
                     </Button>
                     <Button onClick={exportToCsv} size="sm" disabled={isLoading}>
-                        Export to CSV
+                        Export All to CSV
                     </Button>
                 </div>
                 
@@ -212,8 +229,8 @@ export default function AnalyticsPage() {
                             <CardTitle>Attendance Breakdown</CardTitle>
                         </CardHeader>
                         <CardContent>
-                             {isLoading || !isClient ? <Skeleton className="h-48 w-full" /> : (
-                                 <div className="h-48 w-full">
+                             {isLoading || !isClient ? <Skeleton className="h-[150px] w-full" /> : (
+                                 <div className="h-[150px] w-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <PieChart>
                                             <Pie data={chartData} cx="50%" cy="50%" outerRadius={60} dataKey="value">
@@ -230,7 +247,7 @@ export default function AnalyticsPage() {
                      <Card className="lg:col-span-5">
                         <CardHeader>
                             <CardTitle>Detailed Breakdown</CardTitle>
-                             <CardDescription>View attendance data for your classes.</CardDescription>
+                             <CardDescription>View attendance data for your classes and students.</CardDescription>
                         </Header>
                          <CardContent className="max-h-[400px] overflow-y-auto">
                              <Tabs defaultValue="class">
@@ -248,7 +265,7 @@ export default function AnalyticsPage() {
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {isLoading && Array.from({length: 5}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
+                                            {isLoading && Array.from({length: 3}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
                                             {statsByClass.map(c => (
                                                 <TableRow key={c.id}>
                                                     <TableCell>{c.subject} ({c.courseCode})</TableCell>
@@ -277,6 +294,52 @@ export default function AnalyticsPage() {
                          </CardContent>
                      </Card>
                 </div>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Recent Sessions</CardTitle>
+                        <CardDescription>Review analytics for individual past sessions.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Class</TableHead>
+                                    <TableHead className="hidden sm:table-cell">Date</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                             <TableBody>
+                                 {isSessionsLoading && Array.from({length: 3}).map((_, i) => <TableRow key={i}><TableCell colSpan={3}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
+                                 {sessions?.map(session => (
+                                     <TableRow key={session.id}>
+                                         <TableCell>
+                                             <div className="font-medium">{session.subject}</div>
+                                             <div className="text-sm text-muted-foreground sm:hidden">
+                                                 {new Date(session.createdAt.seconds * 1000).toLocaleString()}
+                                            </div>
+                                         </TableCell>
+                                         <TableCell className="hidden sm:table-cell">
+                                             {new Date(session.createdAt.seconds * 1000).toLocaleString()}
+                                         </TableCell>
+                                         <TableCell className="text-right">
+                                             <Link href={`/faculty/analytics/${session.id}`} passHref>
+                                                 <Button variant="outline" size="sm">
+                                                    <BarChart2 className="mr-2 h-4 w-4" />
+                                                    View Details
+                                                 </Button>
+                                             </Link>
+                                         </TableCell>
+                                     </TableRow>
+                                 ))}
+                                 {!isSessionsLoading && sessions?.length === 0 && (
+                                     <TableRow>
+                                         <TableCell colSpan={3} className="text-center text-muted-foreground py-8">No recent sessions found.</TableCell>
+                                     </TableRow>
+                                 )}
+                             </TableBody>
+                         </Table>
+                    </CardContent>
+                </Card>
             </main>
             <BottomNavigation />
         </div>

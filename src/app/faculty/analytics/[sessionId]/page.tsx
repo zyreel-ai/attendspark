@@ -1,0 +1,223 @@
+'use client';
+import { useMemo, useState } from 'react';
+import { useFirestore, useCollection, useDoc } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Download, CheckCircle2, XCircle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { toast } from 'sonner';
+import BottomNavigation from '@/components/BottomNavigation';
+import LoadingSpinner from '@/components/LoadingSpinner';
+
+
+interface AttendanceRecord {
+    id: string;
+    studentId: string;
+    status: 'present' | 'absent';
+}
+
+interface ClassSession {
+    id: string;
+    subject: string;
+    courseCode: string;
+    facultyName: string;
+    generationTimestamp: string;
+}
+
+interface User {
+    id: string;
+    name: string;
+}
+
+
+function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
+    const router = useRouter();
+    const firestore = useFirestore();
+    const sessionId = params.sessionId;
+
+    const sessionDocRef = useMemo(() => {
+        if (!firestore || !sessionId) return null;
+        return doc(firestore, 'classSessions', sessionId);
+    }, [firestore, sessionId]);
+
+    const attendanceQuery = useMemo(() => {
+        if (!firestore || !sessionId) return null;
+        return query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId));
+    }, [firestore, sessionId]);
+    
+    // In a real app, this should only fetch students enrolled in the class
+    const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+
+    const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
+    const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+    const { data: users, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
+
+    const isLoading = isSessionLoading || isAttendanceLoading || isUsersLoading;
+
+    const summaryStats = useMemo(() => {
+        if (!attendanceRecords) return { present: 0, absent: 0, total: 0 };
+        const present = attendanceRecords.filter(r => r.status === 'present').length;
+        const absent = attendanceRecords.filter(r => r.status === 'absent').length;
+        const total = present + absent;
+        return { present, absent, total };
+    }, [attendanceRecords]);
+
+    const studentMap = useMemo(() => {
+        if (!users) return new Map();
+        return new Map(users.map(u => [u.id, u.name]));
+    }, [users]);
+
+    const combinedRoster = useMemo(() => {
+        if (!attendanceRecords || !studentMap) return [];
+        return attendanceRecords.map(record => ({
+            ...record,
+            studentName: studentMap.get(record.studentId) || 'Unknown Student',
+        }));
+    }, [attendanceRecords, studentMap]);
+
+    const escapeCsvCell = (cell: any) => {
+        const strCell = String(cell ?? '');
+        if (/[",\n]/.test(strCell)) {
+            return `"${strCell.replace(/"/g, '""')}"`;
+        }
+        return strCell;
+    };
+    
+    const exportToCsv = () => {
+        if (isLoading || !session || !combinedRoster) {
+            toast.error("Data not loaded yet.");
+            return;
+        }
+        
+        const headers = ["Student Name", "Student ID", "Status"];
+        let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
+
+        combinedRoster.forEach(record => {
+            const row = [record.studentName, record.studentId, record.status].map(escapeCsvCell).join(',');
+            csvContent += row + "\r\n";
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", `session_${session.subject}_${sessionId}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.success("Session data has been exported.");
+    };
+
+    if (isLoading) {
+        return (
+            <div className="flex min-h-screen items-center justify-center">
+                <LoadingSpinner />
+            </div>
+        )
+    }
+
+    if (!session && !isLoading) {
+         return (
+            <div className="flex min-h-screen flex-col items-center justify-center p-4">
+                <Card className="w-full max-w-md text-center p-6">
+                    <CardTitle>Session Not Found</CardTitle>
+                    <CardDescription className="mt-2">The analytics for this session could not be found.</CardDescription>
+                    <Button onClick={() => router.push('/faculty/analytics')} className="mt-4">
+                        Back to Analytics
+                    </Button>
+                </Card>
+            </div>
+       )
+    }
+
+    return (
+        <div className="flex min-h-screen w-full flex-col">
+            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 pb-20 animate-fadeIn">
+                 <div className="flex items-center justify-between">
+                    <Button variant="outline" size="sm" onClick={() => router.push('/faculty/analytics')} className="w-fit">
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Back to All Analytics
+                    </Button>
+                    <Button onClick={exportToCsv} size="sm" disabled={isLoading}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export to CSV
+                    </Button>
+                </div>
+                
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Session Summary</CardTitle>
+                        <CardDescription>
+                             Detailed report for {session.subject} ({session.courseCode}) on {new Date(session.generationTimestamp).toLocaleString()}.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <div className="grid gap-4 sm:grid-cols-3">
+                            <Card>
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">Present</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-2xl font-bold">{summaryStats.present}</div>
+                                </CardContent>
+                            </Card>
+                            <Card>
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">Absent</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-2xl font-bold">{summaryStats.absent}</div>
+                                </CardContent>
+                            </Card>
+                            <Card>
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">Total</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-2xl font-bold">{summaryStats.total}</div>
+                                </CardContent>
+                            </Card>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                 <Card>
+                        <CardHeader>
+                            <CardTitle>Detailed Roster</CardTitle>
+                            <CardDescription>Status of each student for this session.</CardDescription>
+                        </CardHeader>
+                         <CardContent className="max-h-[500px] overflow-y-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Student Name</TableHead>
+                                        <TableHead className="text-right">Status</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {isLoading && Array.from({length: 5}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
+                                    {combinedRoster.map(record => (
+                                        <TableRow key={record.id}>
+                                            <TableCell>{record.studentName}</TableCell>
+                                            <TableCell className="text-right">
+                                                {record.status === 'present' ? 
+                                                    <span className="flex items-center justify-end gap-2 text-green-600"><CheckCircle2 className="h-4 w-4" /> Present</span> :
+                                                    <span className="flex items-center justify-end gap-2 text-red-600"><XCircle className="h-4 w-4" /> Absent</span>
+                                                }
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                         </CardContent>
+                     </Card>
+            </main>
+            <BottomNavigation />
+        </div>
+    );
+}
+
+export default SessionAnalyticsPage;
