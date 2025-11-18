@@ -16,7 +16,7 @@ export type AppUser = {
   photoURL: string | null;
   providerId: string;
   isAnonymous: boolean;
-  role?: 'student' | 'faculty' | 'admin';
+  role?: 'student' | 'faculty' | 'admin' | 'guest';
   status?: 'complete' | 'incomplete';
 };
 
@@ -112,6 +112,22 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
     if (!firebaseUser) {
       setUserAuthState({ user: null, isUserLoading: false, userError: null });
       return;
+    }
+
+    if (firebaseUser.isAnonymous) {
+        const guestUser: AppUser = {
+            uid: firebaseUser.uid,
+            email: null,
+            displayName: 'Guest',
+            phoneNumber: null,
+            photoURL: null,
+            providerId: 'anonymous',
+            isAnonymous: true,
+            role: 'guest',
+            status: 'complete'
+        };
+        setUserAuthState({ user: guestUser, isUserLoading: false, userError: null });
+        return;
     }
     
     // First, provide a basic user object immediately for a faster UI response.

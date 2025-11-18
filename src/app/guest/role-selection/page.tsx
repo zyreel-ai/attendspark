@@ -12,8 +12,8 @@ export default function GuestRoleSelectionPage() {
     const { user, isUserLoading } = useUser();
 
     useEffect(() => {
-        // If user is logged in with a real role, get them out of the guest area.
-        if (!isUserLoading && user && user.role) {
+        // If user is logged in with a real, non-guest role, get them out of the guest area.
+        if (!isUserLoading && user && user.role && user.role !== 'guest') {
             router.push(`/${user.role}/dashboard`);
         }
         // If user is not logged in at all, send to login.
@@ -60,7 +60,7 @@ export default function GuestRoleSelectionPage() {
     }
     
     // Final check for authenticated users with roles.
-    if (user.role) {
+    if (user.role && user.role !== 'guest') {
          return (
              <div className="flex min-h-screen flex-col items-center justify-center">
                 <LoadingSpinner />
