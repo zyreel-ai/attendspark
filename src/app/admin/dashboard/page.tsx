@@ -8,7 +8,7 @@ import { useFirestore, useCollection } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Users, GraduationCap, Wifi, ShieldAlert, Server } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AdminDashboard() {

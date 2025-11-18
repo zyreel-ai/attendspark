@@ -148,7 +148,7 @@ export default function TimetablePage() {
                                         <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No classes scheduled yet.</TableCell>
                                     </TableRow>
                                 ) : (
-                                    classes?.sort((a,b) => a.dayOfWeek.localeCompare(b.dayOfWeek) || a.startTime.localeCompare(b.startTime)).map(c => (
+                                    classes?.sort((a,b) => daysOfWeek.indexOf(a.dayOfWeek) - daysOfWeek.indexOf(b.dayOfWeek) || a.startTime.localeCompare(b.startTime)).map(c => (
                                         <TableRow key={c.id}>
                                             <TableCell>
                                                 <div className="font-medium">{c.subject}</div>

@@ -80,7 +80,7 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
                 </div>
                  <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground flex items-center gap-2"><Users className="h-4 w-4" /> Attendees</span>
-                    <span>{attendeeCount ?? <Skeleton className="h-4 w-6 inline-block" />}</span>
+                    <div>{attendeeCount ?? <Skeleton className="h-4 w-6 inline-block" />}</div>
                 </div>
             </CardContent>
             <CardFooter className="flex gap-2">
