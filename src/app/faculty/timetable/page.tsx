@@ -41,6 +41,12 @@ export interface Class {
 
 const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
+    'qr-only': 'QR Only',
+    'qr+ultrasonic': 'Hybrid',
+    'ultrasonic-only': 'Ultrasonic'
+};
+
 export default function FacultyTimetablePage() {
     const router = useRouter();
     const firestore = useFirestore();
@@ -115,12 +121,6 @@ export default function FacultyTimetablePage() {
       }
       return grouped;
     }, [classes]);
-
-    const attendanceModeMap = {
-        'qr-only': 'QR',
-        'qr+ultrasonic': 'QR + Ultrasonic',
-        'ultrasonic-only': 'Ultrasonic'
-    };
 
     return (
         <div className="flex min-h-screen w-full flex-col">

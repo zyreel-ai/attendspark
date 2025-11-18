@@ -39,6 +39,12 @@ export interface Class {
 
 export const daysOfWeek = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
+    'qr-only': 'QR Only',
+    'qr+ultrasonic': 'Hybrid',
+    'ultrasonic-only': 'Ultrasonic'
+};
+
 export default function TimetablePage() {
     const firestore = useFirestore();
     const router = useRouter();
@@ -79,16 +85,6 @@ export default function TimetablePage() {
     const handleSaveClass = (classData: Omit<Class, 'id' | 'facultyName' | 'archived'>) => {
         if (!firestore) return;
 
-        // Validation from user prompt
-        if (!classData.subject || !classData.courseCode || !classData.facultyId || !classData.dayOfWeek || !classData.startTime || !classData.endTime) {
-            toast.error("Please fill out all mandatory fields.");
-            return;
-        }
-        if (new Date(`1970-01-01T${classData.endTime}`) <= new Date(`1970-01-01T${classData.startTime}`)) {
-            toast.error("End time must be after start time.");
-            return;
-        }
-
         const selectedFaculty = faculty?.find(f => f.id === classData.facultyId);
         if (!selectedFaculty) {
             toast.error("Selected faculty not found.");
@@ -111,13 +107,6 @@ export default function TimetablePage() {
         setIsDialogOpen(false);
         setEditingClass(null);
     };
-    
-    const attendanceModeMap = {
-        'qr-only': 'QR',
-        'qr+ultrasonic': 'QR + Ultrasonic',
-        'ultrasonic-only': 'Ultrasonic'
-    };
-
 
     return (
         <div className="flex min-h-screen w-full flex-col">

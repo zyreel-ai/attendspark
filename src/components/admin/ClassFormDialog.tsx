@@ -51,7 +51,7 @@ export function ClassFormDialog({
   const [dayOfWeek, setDayOfWeek] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
-  const [mode, setMode] = useState<Class['mode']>('qr-only');
+  const [mode, setMode] = useState<Class['mode']>('qr+ultrasonic');
   const [room, setRoom] = useState('');
   const [year, setYear] = useState('');
   const [section, setSection] = useState('');
@@ -67,7 +67,7 @@ export function ClassFormDialog({
       setDayOfWeek(classData.dayOfWeek);
       setStartTime(classData.startTime);
       setEndTime(classData.endTime);
-      setMode(classData.mode || 'qr-only');
+      setMode(classData.mode || 'qr+ultrasonic');
       setRoom(classData.room || '');
       setYear(classData.year || '');
       setSection(classData.section || '');
@@ -80,7 +80,7 @@ export function ClassFormDialog({
       setDayOfWeek('');
       setStartTime('');
       setEndTime('');
-      setMode('qr-only');
+      setMode('qr+ultrasonic');
       setRoom('');
       setYear('');
       setSection('');
@@ -128,15 +128,15 @@ export function ClassFormDialog({
         </DialogHeader>
         <div className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
             <div className="space-y-2">
-                <Label htmlFor="subject">Subject Name</Label>
+                <Label htmlFor="subject">Subject Name *</Label>
                 <Input id="subject" value={subject} onChange={e => setSubject(e.target.value)} placeholder="e.g., Computer Networks" />
             </div>
             <div className="space-y-2">
-                <Label htmlFor="courseCode">Course Code</Label>
+                <Label htmlFor="courseCode">Course Code *</Label>
                 <Input id="courseCode" value={courseCode} onChange={e => setCourseCode(e.target.value)} placeholder="e.g., CS-301" />
             </div>
              <div className="space-y-2">
-                <Label htmlFor="faculty">Faculty</Label>
+                <Label htmlFor="faculty">Faculty *</Label>
                 <Select onValueChange={setFacultyId} value={facultyId}>
                     <SelectTrigger id="faculty"><SelectValue placeholder="Select Faculty" /></SelectTrigger>
                     <SelectContent>
@@ -146,17 +146,17 @@ export function ClassFormDialog({
             </div>
             <div className="grid grid-cols-2 gap-4">
                <div className="space-y-2">
-                  <Label htmlFor="department">Department</Label>
+                  <Label htmlFor="department">Department *</Label>
                   <Input id="department" value={department} onChange={e => setDepartment(e.target.value)} placeholder="e.g., Computer Science" />
               </div>
                <div className="space-y-2">
-                  <Label htmlFor="year">Year</Label>
+                  <Label htmlFor="year">Year *</Label>
                   <Input id="year" value={year} onChange={e => setYear(e.target.value)} placeholder="e.g., 3rd" />
               </div>
             </div>
              <div className="grid grid-cols-2 gap-4">
                <div className="space-y-2">
-                  <Label htmlFor="section">Section</Label>
+                  <Label htmlFor="section">Section *</Label>
                   <Input id="section" value={section} onChange={e => setSection(e.target.value)} placeholder="e.g., A" />
               </div>
                <div className="space-y-2">
@@ -166,7 +166,7 @@ export function ClassFormDialog({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                  <Label htmlFor="day">Day of Week</Label>                   <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
+                  <Label htmlFor="day">Day of Week *</Label>                   <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
                       <SelectTrigger id="day"><SelectValue placeholder="Select Day" /></SelectTrigger>
                       <SelectContent>
                           {daysOfWeek.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
@@ -174,24 +174,24 @@ export function ClassFormDialog({
                   </Select>
               </div>
                <div className="space-y-2">
-                  <Label htmlFor="mode">Attendance Mode</Label>
+                  <Label htmlFor="mode">Attendance Mode *</Label>
                    <Select onValueChange={(v) => setMode(v as Class['mode'])} value={mode}>
                       <SelectTrigger id="mode"><SelectValue placeholder="Select Mode" /></SelectTrigger>
                       <SelectContent>
                           <SelectItem value="qr-only">QR Only</SelectItem>
-                          <SelectItem value="qr+ultrasonic">QR + Ultrasonic</SelectItem>
                           <SelectItem value="ultrasonic-only">Ultrasonic Only</SelectItem>
+                          <SelectItem value="qr+ultrasonic">Hybrid (QR + Ultrasonic)</SelectItem>
                       </SelectContent>
                   </Select>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                    <Label htmlFor="start-time">Start Time</Label>
+                    <Label htmlFor="start-time">Start Time *</Label>
                     <Input id="start-time" type="time" value={startTime} onChange={e => setStartTime(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="end-time">End Time</Label>
+                    <Label htmlFor="end-time">End Time *</Label>
                     <Input id="end-time" type="time" value={endTime} onChange={e => setEndTime(e.target.value)} />
                 </div>
             </div>

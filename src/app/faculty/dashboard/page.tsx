@@ -80,9 +80,9 @@ const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSes
         completed: 'border-red-500',
     };
     
-    const attendanceModeMap = {
-        'qr-only': 'QR',
-        'qr+ultrasonic': 'QR + Ultrasonic',
+    const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
+        'qr-only': 'QR Only',
+        'qr+ultrasonic': 'Hybrid',
         'ultrasonic-only': 'Ultrasonic'
     };
 
