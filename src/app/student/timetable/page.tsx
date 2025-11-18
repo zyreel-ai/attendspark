@@ -45,6 +45,7 @@ function PageLoadingSkeleton() {
                     </Card>
                 </div>
             </main>
+            <BottomNavigation />
         </div>
     )
 }

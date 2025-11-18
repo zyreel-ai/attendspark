@@ -58,6 +58,7 @@ function ProfileSkeleton() {
                     </CardFooter>
                 </Card>
             </main>
+            <BottomNavigation />
         </div>
     )
 }
