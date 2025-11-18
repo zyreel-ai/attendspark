@@ -32,6 +32,11 @@ interface Class {
     section?: string;
 }
 
+interface ActiveSession {
+    id: string;
+    classId: string;
+}
+
 const mockUser = {
   uid: 'mock_faculty_id', // A stable mock ID
   displayName: 'Faculty Member',
@@ -40,7 +45,7 @@ const mockUser = {
 
 const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSession: (c: Class) => void }) => {
+const ClassCard = ({ classData, onStartSession, isSessionActive }: { classData: Class, onStartSession: (c: Class) => void, isSessionActive: boolean }) => {
     const [status, setStatus] = useState<'upcoming' | 'live' | 'completed'>('upcoming');
     
     useEffect(() => {
@@ -69,8 +74,7 @@ const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSes
         };
 
         updateStatus();
-        // More frequent updates for a more 'real-time' feel
-        const interval = setInterval(updateStatus, 30000); // Update every 30 seconds
+        const interval = setInterval(updateStatus, 30000); 
         return () => clearInterval(interval);
     }, [classData]);
 
@@ -80,7 +84,12 @@ const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSes
         completed: { color: 'border-red-500', label: 'Class Finished', disabled: true },
     };
     
-    const { color, label, disabled } = statusConfig[status];
+    let { color, label, disabled } = statusConfig[status];
+
+    if (isSessionActive) {
+        label = 'In Progress';
+        disabled = true;
+    }
     
     const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
         'qr-only': 'QR Only',
@@ -134,6 +143,21 @@ export default function FacultyDashboard() {
   
   const { data: todaysClasses, isLoading: areClassesLoading } = useCollection<Class>(todaysClassesQuery);
 
+  const activeSessionsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(
+        collection(firestore, 'sessions'),
+        where('facultyId', '==', mockUser.uid),
+        where('status', '==', 'active')
+    );
+  }, [firestore]);
+
+  const { data: activeSessions } = useCollection<ActiveSession>(activeSessionsQuery);
+
+  const activeClassIds = useMemo(() => {
+    return new Set(activeSessions?.map(s => s.classId));
+  }, [activeSessions]);
+
   const handleStartSessionClick = (classData: Class) => {
     setSelectedClass(classData);
     setIsSessionDialogOpen(true);
@@ -174,7 +198,12 @@ export default function FacultyDashboard() {
                 {areClassesLoading && <Skeleton className="h-24 w-full" />}
                 {!areClassesLoading && sortedTodaysClasses && sortedTodaysClasses.length > 0 ? (
                     sortedTodaysClasses.map(c => (
-                        <ClassCard key={c.id} classData={c} onStartSession={handleStartSessionClick} />
+                        <ClassCard 
+                            key={c.id} 
+                            classData={c} 
+                            onStartSession={handleStartSessionClick}
+                            isSessionActive={activeClassIds.has(c.id)}
+                        />
                     ))
                 ) : (
                     <div className="text-center text-muted-foreground py-10">
