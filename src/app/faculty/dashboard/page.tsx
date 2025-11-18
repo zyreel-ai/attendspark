@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection } from '@/firebase';
@@ -11,6 +11,7 @@ import { QrCode, CalendarDays, BarChart3, Edit, GraduationCap, BookOpen, ArrowLe
 import WelcomeCard from '@/components/WelcomeCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
+import { StartSessionDialog } from '@/components/faculty/StartSessionDialog';
 
 interface Class {
     id: string;
@@ -31,6 +32,9 @@ const mockUser = {
 export default function FacultyDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
+
+  const [isSessionDialogOpen, setIsSessionDialogOpen] = useState(false);
+  const [selectedClass, setSelectedClass] = useState<Class | null>(null);
 
   const today = useMemo(() => {
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -61,6 +65,11 @@ export default function FacultyDashboard() {
   const { data: allMyClasses, isLoading: areAllClassesLoading } = useCollection<Class>(allMyClassesQuery);
   const { data: todaysClasses, isLoading: areTodaysClassesLoading } = useCollection<Class>(todaysClassesQuery);
   const { data: allStudents, isLoading: areStudentsLoading } = useCollection(usersQuery);
+
+  const handleStartSessionClick = (classData: Class) => {
+    setSelectedClass(classData);
+    setIsSessionDialogOpen(true);
+  };
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -133,12 +142,10 @@ export default function FacultyDashboard() {
                                         Manual Entry
                                     </Button>
                                 </Link>
-                                <Link href={`/faculty/attendance?classId=${c.id}&subject=${encodeURIComponent(c.subject)}&courseCode=${encodeURIComponent(c.courseCode)}`} passHref>
-                                    <Button size="sm" className="w-full sm:w-auto">
-                                        <QrCode className="mr-2 h-4 w-4" />
-                                        Start QR Session
-                                    </Button>
-                                </Link>
+                                <Button size="sm" className="w-full sm:w-auto" onClick={() => handleStartSessionClick(c)}>
+                                    <QrCode className="mr-2 h-4 w-4" />
+                                    Start Secure Session
+                                </Button>
                             </div>
                         </div>
                     ))
@@ -166,6 +173,13 @@ export default function FacultyDashboard() {
         </div>
       </main>
       <BottomNavigation />
+      {selectedClass && (
+        <StartSessionDialog
+          isOpen={isSessionDialogOpen}
+          onOpenChange={setIsSessionDialogOpen}
+          classData={selectedClass}
+        />
+      )}
     </div>
   );
 }
