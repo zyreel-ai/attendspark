@@ -54,7 +54,7 @@ function ScannerTab() {
       if (parsedData.sessionId && parsedData.expiryTimestamp) {
         setIsProcessing(true);
         localStorage.setItem('qrData', data);
-        // Simulate finding an audio token
+        // Simulate finding an audio token from the environment
         localStorage.setItem('audioToken', `ultrasonic_payload_for_${parsedData.sessionId}`);
         router.push('/student/attendance/confirm');
       } else {
