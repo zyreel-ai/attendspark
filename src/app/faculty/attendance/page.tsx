@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { v4 as uuidv4 } from 'uuid';
 
 const mockUser = {
   uid: 'mock_faculty_id',
@@ -17,6 +18,11 @@ const mockUser = {
 
 function generateUniqueCode() {
   return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+function generateUltrasonicToken() {
+    // Simple pseudo-random token for the ultrasonic payload
+    return `ultra_${uuidv4()}`;
 }
 
 function AttendanceSetup() {
@@ -60,6 +66,7 @@ function AttendanceSetup() {
       expiryTimestamp: expiryTimestamp.toISOString(),
       createdAt: serverTimestamp(),
       uniqueCode: generateUniqueCode(),
+      ultrasonicToken: generateUltrasonicToken(), // Add ultrasonic token
     };
     
     setDocumentNonBlocking(sessionDocRef, sessionData);
@@ -117,5 +124,3 @@ export default function AttendanceSetupPage() {
         </Suspense>
     )
 }
-
-    
