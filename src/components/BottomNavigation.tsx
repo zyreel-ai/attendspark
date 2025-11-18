@@ -16,6 +16,7 @@ const studentNavItems = [
 const facultyNavItems = [
     { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
+    { href: '/analytics', icon: <Home className="h-5 w-5" />, label: 'Analytics' },
     { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
@@ -55,19 +56,17 @@ export default function BottomNavigation() {
       href: `/${role}${item.href}`
   }));
   
-  const gridColsClass = `grid-cols-${roleNavItems.length}`;
-
   return (
-    <div className={cn("fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur-sm md:hidden", `grid ${gridColsClass}`)}>
+    <div className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t bg-background/95 backdrop-blur-sm md:hidden">
         {roleNavItems.map((item) => {
-          const isActive = pathname === item.href || (item.href !== `/${role}/dashboard` && pathname.startsWith(item.href));
+          const isActive = pathname === item.href || (item.href.includes('?') && pathname.startsWith(item.href.split('?')[0])) || (item.label !== 'Dashboard' && pathname.startsWith(item.href) && item.href !== `/${role}/dashboard`);
 
           return (
             <Link
               key={item.label}
               href={item.href}
               className={cn(
-                'flex flex-col items-center justify-center gap-1 p-2 h-16 transition-colors',
+                'flex flex-col items-center justify-center gap-1 p-2 h-16 w-full transition-colors',
                 isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
               )}
             >
