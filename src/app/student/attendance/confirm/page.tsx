@@ -20,6 +20,8 @@ const mockUser = {
   uid: 'mock_student_id',
 };
 
+const QR_LIFETIME_SECONDS = 20; // Allow a 20-second window for the QR code
+
 function ConfirmAttendance() {
   const router = useRouter();
   const firestore = useFirestore();
@@ -63,7 +65,10 @@ function ConfirmAttendance() {
       return;
     }
     
+    // --- Validation Checks ---
     const now = new Date();
+
+    // 1. Session Expiry Check
     const expiresAt = new Date(qrData.expiryTimestamp);
     if (now > expiresAt) {
       localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'This attendance session has expired.' }));
@@ -71,10 +76,23 @@ function ConfirmAttendance() {
       return;
     }
 
+    // 2. QR Code Freshness Check
+    if (qrData.rotationNonce) {
+        const qrTimestamp = new Date(qrData.rotationNonce);
+        const secondsDiff = (now.getTime() - qrTimestamp.getTime()) / 1000;
+        if (secondsDiff > QR_LIFETIME_SECONDS) {
+            localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'Stale QR code. Please scan the live code.' }));
+            router.push('/student/attendance/status');
+            return;
+        }
+    }
+
     try {
+      // 3. Device Binding Check (Client-side version)
       const deviceId = await getDeviceFingerprint();
       const attendanceColRef = collection(firestore, 'attendance');
 
+      // 4. Duplicate Check
       const q = query(attendanceColRef, where('sessionId', '==', qrData.sessionId), where('studentId', '==', mockUser.uid), limit(1));
       const existingRecord = await getDocs(q);
 
