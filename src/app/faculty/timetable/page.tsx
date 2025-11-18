@@ -8,11 +8,12 @@ import { collection, query, where, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import Link from 'next/link';
-import { QrCode, Edit, ArrowLeft, PlusCircle, Trash2 } from 'lucide-react';
+import { ArrowLeft, PlusCircle, Trash2, Edit } from 'lucide-react';
 import BottomNavigation from '@/components/BottomNavigation';
 import { ClassFormDialog } from '@/components/admin/ClassFormDialog';
 import { toast } from 'sonner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,27 +38,7 @@ export interface Class {
     section?: string;
 }
 
-function PageLoadingSkeleton() {
-    return (
-        <div className="flex min-h-screen w-full flex-col">
-            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
-                 <div className="flex flex-col gap-4">
-                    <Card>
-                        <CardHeader>
-                            <Skeleton className="h-8 w-48" />
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                            <Skeleton className="h-32 w-full" />
-                            <Skeleton className="h-32 w-full" />
-                            <Skeleton className="h-32 w-full" />
-                            <Skeleton className="h-32 w-full" />
-                        </CardContent>
-                    </Card>
-                </div>
-            </main>
-        </div>
-    )
-}
+const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default function FacultyTimetablePage() {
     const router = useRouter();
@@ -66,8 +47,9 @@ export default function FacultyTimetablePage() {
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingClass, setEditingClass] = useState<Class | null>(null);
+    const today = useMemo(() => daysOfWeek[new Date().getDay()], []);
 
-     const classesQuery = useMemo(() => {
+    const classesQuery = useMemo(() => {
         if (!firestore || !user) return null;
         return query(
             collection(firestore, 'classes'), 
@@ -91,7 +73,6 @@ export default function FacultyTimetablePage() {
     const handleDeleteClass = (classId: string, className: string) => {
         if (!firestore) return;
         if(window.confirm(`Are you sure you want to delete "${className}"? This action is permanent.`)) {
-            // Soft delete by archiving
             updateDocumentNonBlocking(doc(firestore, 'classes', classId), { archived: true });
             toast.success(`Class "${className}" has been archived.`);
         }
@@ -102,26 +83,43 @@ export default function FacultyTimetablePage() {
 
         const finalClassData = {
             ...classData,
-            facultyId: user.uid, // Always assign to current faculty
+            facultyId: user.uid,
             facultyName: user.displayName,
         };
 
-        if (editingClass) { // Update existing class
+        if (editingClass) {
             const classDocRef = doc(firestore, 'classes', editingClass.id);
             updateDocumentNonBlocking(classDocRef, finalClassData);
             toast.success(`Class "${classData.subject}" has been updated.`);
-        } else { // Create new class
+        } else {
             addDocumentNonBlocking(collection(firestore, 'classes'), { ...finalClassData, archived: false });
             toast.success(`Class "${classData.subject}" has been added.`);
         }
         setIsDialogOpen(false);
         setEditingClass(null);
     };
+    
+    const classesByDay = useMemo(() => {
+      const grouped: Record<string, Class[]> = {};
+      daysOfWeek.slice(1, 7).forEach(day => { grouped[day] = [] }); // Mon-Sat
 
+      classes?.forEach(c => {
+          if (grouped[c.dayOfWeek]) {
+              grouped[c.dayOfWeek].push(c);
+          }
+      });
+      
+      for(const day in grouped) {
+          grouped[day].sort((a,b) => a.startTime.localeCompare(b.startTime));
+      }
+      return grouped;
+    }, [classes]);
 
-    if (isClassesLoading) {
-        return <PageLoadingSkeleton />;
-    }
+    const attendanceModeMap = {
+        'qr-only': 'QR',
+        'qr+ultrasonic': 'QR + Ultrasonic',
+        'ultrasonic-only': 'Ultrasonic'
+    };
 
     return (
         <div className="flex min-h-screen w-full flex-col">
@@ -139,41 +137,44 @@ export default function FacultyTimetablePage() {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Manage My Classes</CardTitle>
+                        <CardTitle>My Weekly Timetable</CardTitle>
                         <CardDescription>Add, edit, or remove your class schedules.</CardDescription>
                     </CardHeader>
-                    <CardContent className="flex-grow flex flex-col">
-                        <div className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                            {classes && classes.length > 0 ? (
-                                classes.sort((a,b) => a.subject.localeCompare(b.subject)).map(c => (
-                                    <div key={c.id} className="flex flex-col justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors">
-                                        <div>
-                                            <h3 className="font-semibold">{c.subject}</h3>
-                                            <p className="text-sm text-muted-foreground">
-                                                {c.courseCode}
-                                            </p>
-                                            <p className="text-sm text-muted-foreground mt-1">
-                                                {c.dayOfWeek}, {c.startTime} - {c.endTime}
-                                            </p>
+                    <CardContent>
+                        <Tabs defaultValue={today} className="w-full">
+                            <TabsList className="grid w-full grid-cols-3 md:grid-cols-6">
+                                {daysOfWeek.slice(1,7).map(day => <TabsTrigger key={day} value={day}>{day.substring(0,3)}</TabsTrigger>)}
+                            </TabsList>
+                            {daysOfWeek.slice(1,7).map(day => (
+                                <TabsContent key={day} value={day} className="mt-4 space-y-3">
+                                    {isClassesLoading && <Skeleton className="h-32 w-full" />}
+                                    {!isClassesLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
+                                        classesByDay[day].map(c => (
+                                            <div key={c.id} className="flex flex-col justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors">
+                                                <div>
+                                                    <h3 className="font-semibold">{c.subject}</h3>
+                                                    <p className="text-sm text-muted-foreground">{c.courseCode} | Room: {c.room || 'N/A'}</p>
+                                                    <p className="text-sm text-muted-foreground mt-1">{c.startTime} - {c.endTime}</p>
+                                                    {c.mode && <Badge variant="outline" className="mt-2">{attendanceModeMap[c.mode] || c.mode}</Badge>}
+                                                </div>
+                                                <div className="mt-4 flex flex-col sm:flex-row justify-end gap-2">
+                                                    <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => handleEditClass(c)}>
+                                                        <Edit className="mr-2 h-4 w-4" /> Edit
+                                                    </Button>
+                                                    <Button size="sm" variant="destructive" className="w-full sm:w-auto" onClick={() => handleDeleteClass(c.id, c.subject)}>
+                                                        <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="text-center text-muted-foreground py-10">
+                                            You have no classes scheduled for {day}.
                                         </div>
-                                        <div className="mt-4 flex flex-col sm:flex-row justify-end gap-2">
-                                             <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => handleEditClass(c)}>
-                                                <Edit className="mr-2 h-4 w-4" />
-                                                Edit
-                                            </Button>
-                                             <Button size="sm" variant="destructive" className="w-full sm:w-auto" onClick={() => handleDeleteClass(c.id, c.subject)}>
-                                                <Trash2 className="mr-2 h-4 w-4" />
-                                                Delete
-                                            </Button>
-                                        </div>
-                                    </div>
-                                ))
-                            ) : (
-                                <p className="col-span-1 md:col-span-2 text-center text-muted-foreground py-8">
-                                    You haven't added any classes yet. Click "Add New Class" to begin.
-                                </p>
-                            )}
-                        </div>
+                                    )}
+                                </TabsContent>
+                            ))}
+                        </Tabs>
                     </CardContent>
                 </Card>
             </main>
@@ -185,7 +186,6 @@ export default function FacultyTimetablePage() {
                     setIsDialogOpen(isOpen);
                 }}
                 classData={editingClass}
-                // Faculty can only assign classes to themselves, so we pass a mock list
                 faculty={[{ id: user.uid, name: user.displayName }]} 
                 isFacultyLoading={false}
                 onSave={handleSaveClass}
@@ -193,5 +193,3 @@ export default function FacultyTimetablePage() {
         </div>
     );
 }
-
-    

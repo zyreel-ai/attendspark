@@ -8,13 +8,12 @@ import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { QrCode, CalendarDays, BarChart3, Edit, GraduationCap, BookOpen, ArrowLeft, Bell } from 'lucide-react';
+import { BarChart3, Edit, ArrowLeft } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import { StartSessionDialog } from '@/components/faculty/StartSessionDialog';
 import DeviceStatusWidget from '@/components/faculty/DeviceStatusWidget';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 
@@ -42,18 +41,15 @@ const mockUser = {
 const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSession: (c: Class) => void }) => {
-    const [status, setStatus] = useState<'future' | 'live' | 'past' | 'not-today'>('not-today');
-    const [buttonState, setButtonState] = useState<'not-started' | 'start-now' | 'live' | 'closed'>('closed');
-    const now = new Date();
-
+    const [status, setStatus] = useState<'upcoming' | 'live' | 'completed'>('upcoming');
+    
     useEffect(() => {
         const updateStatus = () => {
+            const now = new Date();
             const today = daysOfWeek[now.getDay()];
-            if (classData.dayOfWeek !== today) {
-                setStatus('not-today');
-                setButtonState('closed');
-                return;
-            }
+
+            // This card is only for today's classes
+            if (classData.dayOfWeek !== today) return;
 
             const [startHour, startMinute] = classData.startTime.split(':').map(Number);
             const [endHour, endMinute] = classData.endTime.split(':').map(Number);
@@ -65,32 +61,23 @@ const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSes
             endTime.setHours(endHour, endMinute, 0, 0);
 
             if (now < startTime) {
-                setStatus('future');
-                const diffMinutes = (startTime.getTime() - now.getTime()) / (1000 * 60);
-                if (diffMinutes <= 15) {
-                    setButtonState('start-now');
-                } else {
-                    setButtonState('not-started');
-                }
+                setStatus('upcoming');
             } else if (now >= startTime && now <= endTime) {
                 setStatus('live');
-                setButtonState('live');
             } else {
-                setStatus('past');
-                setButtonState('closed');
+                setStatus('completed');
             }
         };
 
         updateStatus();
         const interval = setInterval(updateStatus, 60000); // Update every minute
         return () => clearInterval(interval);
-    }, [classData, now]);
+    }, [classData]);
 
     const statusColors = {
-        future: 'border-blue-500',
+        upcoming: 'border-blue-500',
         live: 'border-green-500',
-        past: 'border-red-500',
-        'not-today': 'border-transparent',
+        completed: 'border-red-500',
     };
     
     const attendanceModeMap = {
@@ -98,6 +85,20 @@ const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSes
         'qr+ultrasonic': 'QR + Ultrasonic',
         'ultrasonic-only': 'Ultrasonic'
     };
+
+    const getButtonState = () => {
+        switch (status) {
+            case 'upcoming':
+                return { disabled: true, label: `Starts at ${classData.startTime}`};
+            case 'live':
+                return { disabled: false, label: 'Start Attendance' };
+            case 'completed':
+                return { disabled: true, label: 'Class Finished' };
+            default:
+                return { disabled: true, label: 'Session Closed' };
+        }
+    };
+    const { disabled, label } = getButtonState();
 
     return (
         <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border p-4 bg-background hover:bg-muted/50 transition-colors", statusColors[status])}>
@@ -108,19 +109,14 @@ const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSes
                 {classData.mode && <Badge variant="outline" className="mt-2">{attendanceModeMap[classData.mode] || classData.mode}</Badge>}
             </div>
             <div className="mt-3 sm:mt-0 flex flex-col sm:flex-row justify-end gap-2 shrink-0">
-                 {status !== 'not-today' && (
-                     <Button 
-                        size="sm" 
-                        className="w-full sm:w-auto" 
-                        onClick={() => onStartSession(classData)}
-                        disabled={buttonState === 'not-started' || buttonState === 'closed' || buttonState === 'live'}
-                     >
-                        {buttonState === 'not-started' && 'Not Started Yet'}
-                        {buttonState === 'start-now' && 'Start Now'}
-                        {buttonState === 'live' && 'Session Live'}
-                        {buttonState === 'closed' && 'Session Closed'}
-                     </Button>
-                )}
+                 <Button 
+                    size="sm" 
+                    className="w-full sm:w-auto" 
+                    onClick={() => onStartSession(classData)}
+                    disabled={disabled}
+                 >
+                    {label}
+                 </Button>
             </div>
         </div>
     );
@@ -138,40 +134,26 @@ export default function FacultyDashboard() {
     return daysOfWeek[new Date().getDay()];
   }, []);
 
-  const allMyClassesQuery = useMemo(() => {
+  const todaysClassesQuery = useMemo(() => {
       if (!firestore) return null;
       return query(
           collection(firestore, 'classes'),
           where('facultyId', '==', mockUser.uid),
-          where('archived', '!=', true)
+          where('archived', '!=', true),
+          where('dayOfWeek', '==', today)
       );
-  }, [firestore]);
+  }, [firestore, today]);
   
-  const usersQuery = useMemo(() => firestore ? query(collection(firestore, 'users'), where('role', '==', 'student')) : null, [firestore]);
-
-  const { data: allMyClasses, isLoading: areAllClassesLoading } = useCollection<Class>(allMyClassesQuery);
-  const { data: allStudents, isLoading: areStudentsLoading } = useCollection(usersQuery);
+  const { data: todaysClasses, isLoading: areClassesLoading } = useCollection<Class>(todaysClassesQuery);
 
   const handleStartSessionClick = (classData: Class) => {
     setSelectedClass(classData);
     setIsSessionDialogOpen(true);
   };
   
-  const classesByDay = useMemo(() => {
-      const grouped: Record<string, Class[]> = {};
-      daysOfWeek.slice(1, 7).forEach(day => { grouped[day] = [] }); // Mon-Sat
-
-      allMyClasses?.forEach(c => {
-          if (grouped[c.dayOfWeek]) {
-              grouped[c.dayOfWeek].push(c);
-          }
-      });
-      
-      for(const day in grouped) {
-          grouped[day].sort((a,b) => a.startTime.localeCompare(b.startTime));
-      }
-      return grouped;
-  }, [allMyClasses]);
+  const sortedTodaysClasses = useMemo(() => {
+      return todaysClasses?.sort((a,b) => a.startTime.localeCompare(b.startTime));
+  }, [todaysClasses]);
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -187,39 +169,30 @@ export default function FacultyDashboard() {
             <CardHeader className="p-4 md:p-6">
                 <div className="flex justify-between items-center">
                     <div>
-                        <CardTitle>My Weekly Schedule</CardTitle>
+                        <CardTitle>Today's Schedule ({today})</CardTitle>
                         <CardDescription>
-                          Quickly start attendance for your classes.
+                          Quickly start attendance for your classes today.
                         </CardDescription>
                     </div>
                     <Link href="/faculty/timetable" passHref>
                         <Button variant="outline" size="sm">
-                             <Edit className="mr-2 h-4 w-4" />
-                            Manage Classes
+                            <Edit className="mr-2 h-4 w-4" />
+                            Manage Full Schedule
                         </Button>
                     </Link>
                 </div>
             </CardHeader>
              <CardContent className="space-y-3 p-4 pt-0 md:p-6 md:pt-0">
-                 <Tabs defaultValue={today} className="w-full">
-                    <TabsList className="grid w-full grid-cols-3 md:grid-cols-6">
-                        {daysOfWeek.slice(1,7).map(day => <TabsTrigger key={day} value={day}>{day.substring(0,3)}</TabsTrigger>)}
-                    </TabsList>
-                    {daysOfWeek.slice(1,7).map(day => (
-                        <TabsContent key={day} value={day} className="mt-4 space-y-3">
-                             {areAllClassesLoading && <Skeleton className="h-24 w-full" />}
-                             {!areAllClassesLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
-                                classesByDay[day].map(c => (
-                                    <ClassCard key={c.id} classData={c} onStartSession={handleStartSessionClick} />
-                                ))
-                             ) : (
-                                <div className="text-center text-muted-foreground py-6">
-                                    You have no classes scheduled for {day}.
-                                </div>
-                             )}
-                        </TabsContent>
-                    ))}
-                </Tabs>
+                {areClassesLoading && <Skeleton className="h-24 w-full" />}
+                {!areClassesLoading && sortedTodaysClasses && sortedTodaysClasses.length > 0 ? (
+                    sortedTodaysClasses.map(c => (
+                        <ClassCard key={c.id} classData={c} onStartSession={handleStartSessionClick} />
+                    ))
+                ) : (
+                    <div className="text-center text-muted-foreground py-6">
+                        You have no classes scheduled for today.
+                    </div>
+                )}
             </CardContent>
           </Card>
           
@@ -259,5 +232,3 @@ export default function FacultyDashboard() {
     </div>
   );
 }
-
-    
