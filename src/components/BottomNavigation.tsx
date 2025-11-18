@@ -30,11 +30,6 @@ export default function BottomNavigation() {
   const pathname = usePathname();
   const role = pathname.split('/')[1];
 
-  // Do not render bottom nav on the consolidated profile page
-  if (pathname.startsWith('/student/profile')) {
-      return null;
-  }
-
   if (!['student', 'faculty', 'admin'].includes(role)) {
     return null;
   }
