@@ -107,9 +107,11 @@ export default function AdminDashboard() {
             <CardTitle className="text-sm font-medium">System Status</CardTitle>
             <Server className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="p-4 pt-0 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+          <CardContent className="p-4 pt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2">
                 <StatusIndicator status="Operational" label="QR Engine" />
                 <StatusIndicator status="Operational" label="Ultrasonic Engine" />
+                <StatusIndicator status="Operational" label="Authentication" />
+                <StatusIndicator status="Operational" label="Database Services" />
           </CardContent>
         </Card>
         </div>
