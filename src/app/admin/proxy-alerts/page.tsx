@@ -19,7 +19,7 @@ interface ProxyAlert {
     timestamp: { toDate: () => Date };
     reason: string;
     level: 'Low' | 'Medium' | 'Critical';
-    status: 'pending' | 'approved' | 'denied';
+    status: 'pending' | 'approved' | 'denied' | 'device_blocked' | 'account_suspended';
     studentName?: string;
     sessionInfo?: {
         subject: string;
@@ -38,9 +38,17 @@ const levelVariant: Record<ProxyAlert['level'], 'default' | 'secondary' | 'destr
     'Critical': 'destructive'
 };
 
+const statusVariant: Record<ProxyAlert['status'], 'default' | 'secondary' | 'destructive' | 'outline'> = {
+    'pending': 'outline',
+    'approved': 'default',
+    'denied': 'destructive',
+    'device_blocked': 'destructive',
+    'account_suspended': 'destructive'
+}
+
 const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: string, data: Partial<ProxyAlert>) => void }) => {
     
-    const handleAction = (action: 'approve' | 'deny' | 'block-device' | 'block-account' | 'add-remark') => {
+    const handleAction = (action: 'approve' | 'deny' | 'block-device' | 'suspend-account' | 'add-remark') => {
         switch (action) {
             case 'approve':
                 onUpdate(alert.id, { status: 'approved' });
@@ -51,9 +59,11 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
                 toast.error(`Denied attendance for ${alert.studentName}.`);
                 break;
             case 'block-device':
+                 onUpdate(alert.id, { status: 'device_blocked' });
                  toast.warning(`Device for ${alert.studentName} has been blocked.`);
                 break;
-             case 'block-account':
+             case 'suspend-account':
+                 onUpdate(alert.id, { status: 'account_suspended' });
                  toast.warning(`Account for ${alert.studentName} has been suspended.`);
                 break;
             case 'add-remark':
@@ -62,6 +72,8 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
                 break;
         }
     }
+    
+    const isActionable = alert.status === 'pending';
 
     return (
         <Card>
@@ -82,11 +94,11 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
                 </div>
             </CardContent>
             <CardFooter className="flex justify-between items-center">
-                 <Badge variant={alert.status === 'pending' ? 'outline' : alert.status === 'approved' ? 'default': 'destructive'}>
-                    Status: {alert.status}
+                 <Badge variant={statusVariant[alert.status]}>
+                    Status: {alert.status.replace('_', ' ')}
                 </Badge>
 
-                {alert.status === 'pending' && (
+                {isActionable && (
                      <div className="flex gap-2">
                         <Button size="sm" variant="outline" onClick={() => handleAction('approve')}><Check className="h-4 w-4 mr-2" />Approve</Button>
                         <Button size="sm" variant="destructive" onClick={() => handleAction('deny')}><X className="h-4 w-4 mr-2" />Deny</Button>
@@ -96,7 +108,7 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => handleAction('block-device')}><Ban className="mr-2 h-4 w-4" />Block Device</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleAction('block-account')} className="text-red-500"><UserX className="mr-2 h-4 w-4" />Block Account</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleAction('suspend-account')} className="text-red-500"><UserX className="mr-2 h-4 w-4" />Suspend Account</DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleAction('add-remark')}><MessageSquare className="mr-2 h-4 w-4" />Add Remark</DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

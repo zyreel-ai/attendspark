@@ -136,7 +136,7 @@
         "reason": { "type": "string" },
         "checkinData": { "type": "object" },
         "level": { "type": "string", "enum": ["Low", "Medium", "Critical"] },
-        "status": { "type": "string", "enum": ["pending", "approved", "denied"]}
+        "status": { "type": "string", "enum": ["pending", "approved", "denied", "device_blocked", "account_suspended"]}
       },
       "required": ["studentId", "sessionId", "timestamp", "reason", "level", "status"]
     }
