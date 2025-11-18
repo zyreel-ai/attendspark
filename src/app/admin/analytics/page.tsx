@@ -42,6 +42,7 @@ interface Class {
     courseCode: string;
     facultyId: string;
     facultyName: string;
+    department?: string;
 }
 
 export default function AnalyticsPage() {
@@ -102,6 +103,35 @@ export default function AnalyticsPage() {
         }));
     }, [attendanceRecords, classes]);
     
+    const statsByDepartment = useMemo(() => {
+        if (!attendanceRecords || !classes) return [];
+        const deptStats: Record<string, { present: number; total: number; name: string }> = {};
+        const classDeptMap = new Map(classes.map(c => [c.id, c.department]));
+
+        attendanceRecords.forEach(record => {
+            if (!record.classSession || !isCountableStatus(record.status)) return;
+
+            const { classId } = record.classSession;
+            const department = classDeptMap.get(classId);
+            
+            if (department) {
+                 if (!deptStats[department]) {
+                    deptStats[department] = { present: 0, total: 0, name: department };
+                }
+                deptStats[department].total++;
+                if (isPresentStatus(record.status)) {
+                    deptStats[department].present++;
+                }
+            }
+        });
+
+        return Object.entries(deptStats).map(([id, stats]) => ({
+            id,
+            ...stats,
+            percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
+        }));
+    }, [attendanceRecords, classes]);
+
     const statsByFaculty = useMemo(() => {
         if (!attendanceRecords || !users) return [];
         const facultyStats: Record<string, { present: number; total: number; name: string }> = {};
@@ -271,8 +301,9 @@ export default function AnalyticsPage() {
                         </CardHeader>
                          <CardContent className="max-h-[400px] overflow-y-auto">
                              <Tabs defaultValue="class">
-                                <TabsList className="grid w-full grid-cols-3">
+                                <TabsList className="grid w-full grid-cols-4">
                                     <TabsTrigger value="class">By Class</TabsTrigger>
+                                    <TabsTrigger value="department">By Department</TabsTrigger>
                                     <TabsTrigger value="faculty">By Faculty</TabsTrigger>
                                     <TabsTrigger value="student">By Student</TabsTrigger>
                                 </TabsList>
@@ -293,6 +324,25 @@ export default function AnalyticsPage() {
                                                     <TableCell>{c.subject} ({c.courseCode})</TableCell>
                                                     <TableCell>{c.facultyName}</TableCell>
                                                     <TableCell className="text-right">{c.percentage}% ({c.present}/{c.total})</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TabsContent>
+                                <TabsContent value="department">
+                                     <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Department</TableHead>
+                                                <TableHead className="text-right">Attendance Rate</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {isLoading && Array.from({length: 4}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
+                                            {statsByDepartment.map(d => (
+                                                <TableRow key={d.id}>
+                                                    <TableCell>{d.name}</TableCell>
+                                                    <TableCell className="text-right">{d.percentage}% ({d.present}/{d.total})</TableCell>
                                                 </TableRow>
                                             ))}
                                         </TableBody>
