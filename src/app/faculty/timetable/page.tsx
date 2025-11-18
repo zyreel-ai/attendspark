@@ -2,7 +2,7 @@
 
 import { useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import {
   Card,
@@ -10,14 +10,16 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import Header from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
-import BottomNavigation from '@/components/BottomNavigation';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { QrCode, Edit } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
+
+const mockUser = {
+  uid: 'mock_faculty_id',
+};
 
 interface Class {
     id: string;
@@ -33,8 +35,7 @@ interface Class {
 function PageLoadingSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <Header />
-            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
+            <main className="flex-1 overflow-y-auto pb-4 p-4 md:p-8">
                  <div className="flex flex-col gap-4">
                     <Card>
                         <CardHeader>
@@ -49,7 +50,6 @@ function PageLoadingSkeleton() {
                     </Card>
                 </div>
             </main>
-            <BottomNavigation />
         </div>
     )
 }
@@ -57,7 +57,7 @@ function PageLoadingSkeleton() {
 export default function FacultyTimetablePage() {
     const router = useRouter();
     const firestore = useFirestore();
-    const { user, isUserLoading } = useUser();
+    const user = mockUser;
 
      const classesQuery = useMemo(() => {
         if (!firestore || !user) return null;
@@ -70,22 +70,13 @@ export default function FacultyTimetablePage() {
 
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
 
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            router.push('/login');
-        } else if (user && user.role !== 'faculty') {
-            router.push(`/${user.role}/dashboard`);
-        }
-    }, [user, isUserLoading, router]);
-
-    if (isUserLoading || !user || isClassesLoading) {
+    if (isClassesLoading) {
         return <PageLoadingSkeleton />;
     }
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <Header />
-            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
+            <main className="flex-1 overflow-y-auto pb-4 p-4 md:p-8 animate-fadeIn">
                  <div className="flex flex-col gap-4">
                     <Card>
                         <CardHeader>
@@ -100,7 +91,7 @@ export default function FacultyTimetablePage() {
                                     <div>
                                         <h3 className="font-semibold">{c.subject}</h3>
                                         <p className="text-sm text-muted-foreground">
-                                        {c.courseCode}
+                                        {c.courseCode} | {c.facultyName}
                                         </p>
                                         <p className="text-sm text-muted-foreground mt-1">
                                         {c.dayOfWeek}, {c.startTime} - {c.endTime}
@@ -131,7 +122,8 @@ export default function FacultyTimetablePage() {
                     </Card>
                 </div>
             </main>
-            <BottomNavigation />
         </div>
     );
 }
+
+    

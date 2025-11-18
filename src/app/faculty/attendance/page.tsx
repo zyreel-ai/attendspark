@@ -1,15 +1,19 @@
-
 'use client';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
-import { collection, doc, serverTimestamp, query, getDocs, where, limit } from 'firebase/firestore';
+import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { collection, doc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+
+const mockUser = {
+  uid: 'mock_faculty_id',
+  displayName: 'Faculty Member',
+};
 
 function generateUniqueCode() {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -19,7 +23,7 @@ function AttendanceSetup() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
-  const { user } = useUser();
+  const user = mockUser;
   const [duration, setDuration] = useState(15);
   
   const classId = searchParams.get('classId');
@@ -113,3 +117,5 @@ export default function AttendanceSetupPage() {
         </Suspense>
     )
 }
+
+    

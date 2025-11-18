@@ -2,19 +2,22 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, updateDocumentNonBlocking, useDoc } from '@/firebase';
+import { useFirestore, updateDocumentNonBlocking, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { updateProfile } from 'firebase/auth';
-import { useAuth } from '@/firebase';
-import Header from '@/components/Header';
-import BottomNavigation from '@/components/BottomNavigation';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+
+const mockUser = {
+  uid: 'mock_faculty_id',
+  displayName: 'Faculty Member',
+  email: 'faculty@example.com',
+  role: 'faculty' as const,
+};
 
 interface FacultyProfile {
     collegeName?: string;
@@ -32,7 +35,6 @@ interface FacultyProfile {
 function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <Header />
             <main className="flex-1 p-4 md:p-8">
                 <Card className="w-full max-w-lg mx-auto">
                      <CardHeader>
@@ -54,7 +56,6 @@ function ProfileSkeleton() {
                     </CardFooter>
                 </Card>
             </main>
-            <BottomNavigation />
         </div>
     )
 }
@@ -62,8 +63,7 @@ function ProfileSkeleton() {
 export default function FacultyProfilePage() {
     const router = useRouter();
     const firestore = useFirestore();
-    const auth = useAuth();
-    const { user, isUserLoading, refreshUser } = useUser();
+    const user = mockUser;
     
     const [isEditing, setIsEditing] = useState(false);
     const [displayName, setDisplayName] = useState('');
@@ -77,25 +77,13 @@ export default function FacultyProfilePage() {
     const { data: facultyProfile, isLoading: isProfileLoading } = useDoc<FacultyProfile>(facultyDocRef);
 
     useEffect(() => {
-        if (!isUserLoading && !user) {
-            router.push('/login');
-        } else if (user && user.role !== 'faculty') {
-            if (user.role) router.push(`/${user.role}/dashboard`);
-        }
         if (user) {
             setDisplayName(user.displayName || '');
         }
-    }, [user, isUserLoading, router]);
-
-    const handleLogout = async () => {
-        if (auth) {
-            await auth.signOut();
-            router.push('/login');
-        }
-    };
-
-     const handleSave = async () => {
-        if (!user || !firestore || !auth.currentUser) return;
+    }, [user]);
+    
+    const handleSave = async () => {
+        if (!user || !firestore) return;
         setIsSaving(true);
         try {
             const userDocRef = doc(firestore, 'users', user.uid);
@@ -103,10 +91,6 @@ export default function FacultyProfilePage() {
 
             updateDocumentNonBlocking(userDocRef, { name: displayName });
             updateDocumentNonBlocking(facultyProfileDocRef, { fullName: displayName });
-
-            await updateProfile(auth.currentUser, { displayName: displayName });
-            
-            await refreshUser();
 
             toast.success("Profile updated successfully!");
         } catch(error) {
@@ -118,14 +102,13 @@ export default function FacultyProfilePage() {
         }
     };
 
-    if (isUserLoading || !user || !user.role || isProfileLoading || !facultyProfile) {
+    if (isProfileLoading || !facultyProfile) {
         return <ProfileSkeleton />;
     }
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <Header />
-            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
+            <main className="flex-1 overflow-y-auto pb-4 p-4 md:p-8 animate-fadeIn">
                  <Card className="w-full max-w-lg mx-auto">
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
@@ -191,12 +174,13 @@ export default function FacultyProfilePage() {
                         </CardFooter>
                     ) : (
                          <CardFooter className="flex justify-end">
-                            <Button variant="destructive" onClick={handleLogout}>Logout</Button>
+                            <Button variant="outline" onClick={() => router.push('/login')}>Go to Login</Button>
                         </CardFooter>
                     )}
                 </Card>
             </main>
-            <BottomNavigation />
         </div>
     );
 }
+
+    

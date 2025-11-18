@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useFirestore, useUser, useCollection } from '@/firebase';
+import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, writeBatch, serverTimestamp, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
@@ -19,13 +19,18 @@ interface User {
   role: 'student' | 'faculty' | 'admin';
 }
 
+const mockUser = {
+  uid: 'mock_faculty_id',
+  displayName: 'Faculty Member',
+};
+
 type AttendanceStatus = 'present' | 'absent';
 
 function ManualAttendance() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const firestore = useFirestore();
-    const { user } = useUser();
+    const user = mockUser;
     
     const classId = searchParams.get('classId');
     const subject = searchParams.get('subject');

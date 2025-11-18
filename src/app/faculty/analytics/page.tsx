@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState, useEffect } from 'react';
-import { useFirestore, useCollection, useUser } from '@/firebase';
+import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
@@ -13,6 +13,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { toast } from 'sonner';
 
 const COLORS = ['#4CAF50', '#F44336']; // Green for present, Red for absent
+
+const mockUser = {
+  uid: 'mock_faculty_id',
+  displayName: 'Faculty Member',
+};
 
 interface AttendanceRecord {
     id: string;
@@ -45,7 +50,7 @@ interface Class {
 export default function AnalyticsPage() {
     const router = useRouter();
     const firestore = useFirestore();
-    const { user } = useUser();
+    const user = mockUser;
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -225,7 +230,7 @@ export default function AnalyticsPage() {
                         <CardHeader>
                             <CardTitle>Detailed Breakdown</CardTitle>
                              <CardDescription>View attendance data for your classes.</CardDescription>
-                        </CardHeader>
+                        </Header>
                          <CardContent className="max-h-[400px] overflow-y-auto">
                              <Tabs defaultValue="class">
                                 <TabsList className="grid w-full grid-cols-2">
