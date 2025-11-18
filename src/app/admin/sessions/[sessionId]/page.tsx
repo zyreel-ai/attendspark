@@ -1,0 +1,217 @@
+
+'use client';
+import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { useFirestore, useCollection, useDoc } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, CheckCircle2, XCircle, UserCheck, UserX } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import LoadingSpinner from '@/components/LoadingSpinner';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
+
+
+interface User {
+    id: string;
+    name: string;
+    role: string;
+    department?: string;
+    year?: string;
+    section?: string;
+}
+
+interface ClassSession {
+    id: string;
+    subject: string;
+    courseCode: string;
+    facultyName: string;
+    generationTimestamp: string;
+    classId: string;
+}
+
+interface AttendanceRecord {
+    id: string;
+    studentId: string;
+    status: 'present' | 'absent' | 'accepted' | 'rejected';
+}
+
+interface ClassDetails {
+    department?: string;
+    year?: string;
+    section?: string;
+}
+
+function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
+    const router = useRouter();
+    const firestore = useFirestore();
+    const sessionId = params.sessionId;
+
+    // Fetch session details
+    const sessionDocRef = useMemo(() => firestore ? doc(firestore, 'sessions', sessionId) : null, [firestore, sessionId]);
+    const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
+    
+    // Fetch class details to get expected roster
+    const classDocRef = useMemo(() => firestore && session?.classId ? doc(firestore, 'timetable', session.classId) : null, [firestore, session]);
+    const { data: classDetails, isLoading: isClassLoading } = useDoc<ClassDetails>(classDocRef);
+    
+    // Fetch all students belonging to the class's department/year/section
+    const studentRosterQuery = useMemo(() => {
+        if (!firestore || !classDetails) return null;
+        return query(
+            collection(firestore, 'users'),
+            where('role', '==', 'student'),
+            where('department', '==', classDetails.department),
+            where('year', '==', classDetails.year),
+            where('section', '==', classDetails.section)
+        );
+    }, [firestore, classDetails]);
+    const { data: studentRoster, isLoading: isRosterLoading } = useCollection<User>(studentRosterQuery);
+
+    // Fetch real-time attendance records for this session
+    const attendanceQuery = useMemo(() => firestore ? query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId)) : null, [firestore, sessionId]);
+    const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+    
+    const isLoading = isSessionLoading || isClassLoading || isRosterLoading || isAttendanceLoading;
+
+    // Create a set of IDs for students who are present
+    const presentStudentIds = useMemo(() => {
+        if (!attendanceRecords) return new Set();
+        return new Set(attendanceRecords.filter(r => r.status === 'accepted' || r.status === 'present').map(r => r.studentId));
+    }, [attendanceRecords]);
+    
+    const presentStudents = useMemo(() => {
+        return studentRoster?.filter(s => presentStudentIds.has(s.id)) || [];
+    }, [studentRoster, presentStudentIds]);
+
+    const absentStudents = useMemo(() => {
+        return studentRoster?.filter(s => !presentStudentIds.has(s.id)) || [];
+    }, [studentRoster, presentStudentIds]);
+
+    if (isLoading) {
+        return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
+    }
+
+    if (!session && !isLoading) {
+        return (
+            <div className="flex min-h-screen flex-col items-center justify-center p-4">
+                <Card className="w-full max-w-md text-center p-6">
+                    <CardTitle>Session Not Found</CardTitle>
+                    <CardDescription className="mt-2">The session details could not be found.</CardDescription>
+                    <Button onClick={() => router.push('/admin/sessions')} className="mt-4">
+                        Back to Live Sessions
+                    </Button>
+                </Card>
+            </div>
+        );
+    }
+    
+    return (
+        <div className="flex min-h-screen w-full flex-col">
+            <main className="flex-1 p-4 md:p-8 animate-fadeIn">
+                <Button variant="outline" size="sm" onClick={() => router.push('/admin/sessions')} className="mb-4">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to All Sessions
+                </Button>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Live Session Details</CardTitle>
+                        <CardDescription>
+                             Real-time look-in for {session.subject} ({session.courseCode}) by {session.facultyName}.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid gap-4 sm:grid-cols-3">
+                            <Card>
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">Present</CardTitle>
+                                    <UserCheck className="h-4 w-4 text-muted-foreground" />
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-2xl font-bold text-green-600">{presentStudents.length}</div>
+                                </CardContent>
+                            </Card>
+                            <Card>
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">Absent</CardTitle>
+                                    <UserX className="h-4 w-4 text-muted-foreground" />
+                                </CardHeader>
+                                <CardContent>
+                                     <div className="text-2xl font-bold text-red-600">{absentStudents.length}</div>
+                                </CardContent>
+                            </Card>
+                             <Card>
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">Total Roster</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                     <div className="text-2xl font-bold">{studentRoster?.length || 0}</div>
+                                </CardContent>
+                            </Card>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <div className="grid md:grid-cols-2 gap-6 mt-6">
+                    <Card>
+                        <CardHeader><CardTitle className="text-green-600">Present Students</CardTitle></CardHeader>
+                        <CardContent className="max-h-[400px] overflow-y-auto">
+                             <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Student Name</TableHead>
+                                        <TableHead className="text-right">Status</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {isRosterLoading ? (
+                                        Array.from({length: 3}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-6 w-full" /></TableCell></TableRow>)
+                                    ) : presentStudents.length > 0 ? (
+                                        presentStudents.map(student => (
+                                            <TableRow key={student.id}>
+                                                <TableCell>{student.name}</TableCell>
+                                                <TableCell className="text-right"><CheckCircle2 className="h-5 w-5 text-green-500 inline" /></TableCell>
+                                            </TableRow>
+                                        ))
+                                    ) : (
+                                        <TableRow><TableCell colSpan={2} className="text-center h-24">No students have checked in yet.</TableCell></TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader><CardTitle className="text-red-600">Absent Students</CardTitle></CardHeader>
+                        <CardContent className="max-h-[400px] overflow-y-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Student Name</TableHead>
+                                        <TableHead className="text-right">Status</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                     {isRosterLoading ? (
+                                        Array.from({length: 5}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-6 w-full" /></TableCell></TableRow>)
+                                    ) : absentStudents.length > 0 ? (
+                                        absentStudents.map(student => (
+                                            <TableRow key={student.id}>
+                                                <TableCell>{student.name}</TableCell>
+                                                <TableCell className="text-right"><XCircle className="h-5 w-5 text-gray-400 inline" /></TableCell>
+                                            </TableRow>
+                                        ))
+                                     ) : (
+                                         <TableRow><TableCell colSpan={2} className="text-center h-24">All students are present.</TableCell></TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                </div>
+            </main>
+        </div>
+    );
+}
+
+export default AdminSessionDetailPage;

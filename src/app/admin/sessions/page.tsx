@@ -7,8 +7,9 @@ import { collection, query, where, doc, getCountFromServer } from 'firebase/fire
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Monitor, Wifi, Users, Clock, AlertTriangle, PowerOff } from 'lucide-react';
+import { Monitor, Wifi, Users, Clock, PowerOff } from 'lucide-react';
 import { toast } from 'sonner';
+import Link from 'next/link';
 
 interface ActiveSession {
     id: string;
@@ -74,7 +75,9 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
                 </div>
             </CardContent>
             <CardFooter className="flex gap-2">
-                <Button variant="outline" size="sm" className="w-full">View Details</Button>
+                <Link href={`/admin/sessions/${session.id}`} className="w-full">
+                    <Button variant="outline" size="sm" className="w-full">View Details</Button>
+                </Link>
                 <Button variant="destructive" size="sm" className="w-full" onClick={() => onForceStop(session.id)}>
                     <PowerOff className="mr-2 h-4 w-4" /> Force Stop
                 </Button>
