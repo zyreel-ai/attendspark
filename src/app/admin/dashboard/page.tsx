@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, BarChart3, CalendarDays, User as UserIcon, GraduationCap, ArrowLeft, ShieldAlert, Wifi, Server, Shield, Settings, Monitor } from 'lucide-react';
+import { Users, BarChart3, CalendarDays, GraduationCap, ArrowLeft, ShieldAlert, Wifi, Server, Settings, Monitor } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -56,7 +56,7 @@ export default function AdminDashboard() {
     { href: "/admin/users", icon: <Users className="h-4 w-4 text-muted-foreground" />, title: "User Management", desc: "Oversee all student, faculty, and admin accounts.", delay: "300ms" },
     { href: "/admin/timetable", icon: <CalendarDays className="h-4 w-4 text-muted-foreground" />, title: "Master Timetable", desc: "Manage the weekly class schedule for the institution.", delay: "400ms" },
     { href: "/admin/analytics", icon: <BarChart3 className="h-4 w-4 text-muted-foreground" />, title: "Campus Analytics", desc: "View campus-wide attendance statistics and trends.", delay: "500ms" },
-    { href: "/admin/proxy-alerts", icon: <Shield className="h-4 w-4 text-muted-foreground" />, title: "Proxy Alerts", desc: "Review and act on suspicious activity.", delay: "600ms" },
+    { href: "/admin/proxy-alerts", icon: <ShieldAlert className="h-4 w-4 text-muted-foreground" />, title: "Proxy Alerts", desc: "Review and act on suspicious activity.", delay: "600ms" },
     { href: "/admin/sessions", icon: <Monitor className="h-4 w-4 text-muted-foreground" />, title: "Live Session Monitoring", desc: "Oversee all active attendance sessions in real-time.", delay: "700ms" },
     { href: "/admin/anti-proxy", icon: <Settings className="h-4 w-4 text-muted-foreground" />, title: "Anti-Proxy Engine", desc: "Fine-tune the security and detection parameters.", delay: "800ms" },
   ]

@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import {
@@ -23,9 +24,9 @@ import { toast } from 'sonner';
 
 export interface NewUserPayload extends Partial<User> {
   password?: string;
-  studentID?: string;
-  facultyID?: string;
-  adminID?: string;
+  studentId?: string;
+  facultyId?: string;
+  adminId?: string;
 }
 
 interface UserFormDialogProps {
@@ -39,6 +40,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'student' | 'faculty' | 'admin' | ''>('');
+  const [roleId, setRoleId] = useState('');
 
   const isEditing = !!user;
 
@@ -47,11 +49,14 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
       setName(user.name);
       setEmail(user.email);
       setRole(user.role);
+      // In a real app, you'd fetch the specific ID, here we just show a placeholder
+      setRoleId(`(existing ID for ${user.id})`);
     } else if (isOpen && !user) {
       // Reset for new user
       setName('');
       setEmail('');
       setRole('');
+      setRoleId('');
     }
   }, [isOpen, user]);
 
@@ -60,12 +65,20 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
         toast.error("Name, email, and role are required.");
         return;
     }
+     if (!isEditing && !roleId) {
+        toast.error("Role-specific ID is required for a new user.");
+        return;
+     }
     
     const payload: NewUserPayload = {
       name,
       role: role as User['role'],
       email
     };
+    
+    if (role === 'student') payload.studentId = roleId;
+    if (role === 'faculty') payload.facultyId = roleId;
+    if (role === 'admin') payload.adminId = roleId;
 
     if (isEditing) {
         payload.id = user.id;
@@ -78,36 +91,51 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
     onOpenChange(false);
   };
 
+  const getRoleIdLabel = () => {
+      switch (role) {
+          case 'student': return 'Student ID';
+          case 'faculty': return 'Faculty ID';
+          case 'admin': return 'Admin ID';
+          default: return 'Role-Specific ID';
+      }
+  }
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{isEditing ? 'Edit User' : 'Add New User'}</DialogTitle>
           <DialogDescription>
-            {isEditing ? "Update the user's details below." : "Enter details for the new user (demo only)."}
+            {isEditing ? "Update the user's details below." : "Enter details for the new user."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="name" className="text-right">Name</Label>
-            <Input id="name" value={name} onChange={e => setName(e.target.value)} className="col-span-3" />
+          <div className="space-y-2">
+            <Label htmlFor="name">Name</Label>
+            <Input id="name" value={name} onChange={e => setName(e.target.value)} />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="email" className="text-right">Email</Label>
-            <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} className="col-span-3" />
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} disabled={isEditing} />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="role" className="text-right">Role</Label>
-            <Select onValueChange={(value) => setRole(value as User['role'])} value={role}>
-              <SelectTrigger className="col-span-3">
-                <SelectValue placeholder="Select a role" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="student">Student</SelectItem>
-                <SelectItem value="faculty">Faculty</SelectItem>
-                <SelectItem value="admin">Admin</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="role">Role</Label>
+              <Select onValueChange={(value) => setRole(value as User['role'])} value={role} disabled={isEditing}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="student">Student</SelectItem>
+                  <SelectItem value="faculty">Faculty</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="roleId">{getRoleIdLabel()}</Label>
+                <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} disabled={isEditing || !role} placeholder={!role ? "Select a role first" : ""}/>
+            </div>
           </div>
         </div>
         <DialogFooter>
