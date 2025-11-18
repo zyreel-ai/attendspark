@@ -144,7 +144,7 @@ export default function UserManagementPage() {
                   onDelete={handleDeleteUser}
                 />
             )}
-          </Content>
+          </CardContent>
         </Card>
         <UserFormDialog
             isOpen={isDialogOpen}
