@@ -17,8 +17,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
-import { Check, X, ArrowLeft } from 'lucide-react';
+import { Check, X, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -74,6 +75,17 @@ export default function StudentDashboard() {
         <div className="flex flex-col gap-4">
           <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
           
+          <Alert>
+              <ShieldCheck className="h-4 w-4" />
+              <AlertTitle>First-Time Setup Required!</AlertTitle>
+              <AlertDescription className="flex justify-between items-center">
+                  You must bind this device to your account to continue.
+                 <Link href="/student/onboarding" passHref>
+                    <Button size="sm">Start Setup</Button>
+                 </Link>
+              </AlertDescription>
+          </Alert>
+
           <div className="grid gap-4 sm:grid-cols-2">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
