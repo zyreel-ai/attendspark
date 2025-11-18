@@ -3,8 +3,8 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { useFirestore, useCollection, useDoc } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
 import {
   Card,
   CardContent,
@@ -33,6 +33,17 @@ interface Class {
     mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
 }
 
+interface StudentProfile {
+    department?: string;
+    year?: string;
+    section?: string;
+}
+
+
+const mockUser = {
+    uid: 'mock_student_id',
+};
+
 const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const ClassCard = ({ classData }: { classData: Class }) => {
@@ -45,7 +56,6 @@ const ClassCard = ({ classData }: { classData: Class }) => {
             const today = daysOfWeek[now.getDay()];
 
             if (classData.dayOfWeek !== today) {
-                // If the class is not for today, its status depends on whether the day has passed.
                 const classDayIndex = daysOfWeek.indexOf(classData.dayOfWeek);
                 const todayIndex = now.getDay();
                 if(classDayIndex < todayIndex) {
@@ -153,13 +163,25 @@ export default function StudentTimetablePage() {
     const firestore = useFirestore();
     const today = useMemo(() => daysOfWeek[new Date().getDay()], []);
 
+    const studentDocRef = useMemo(() => {
+        if (!firestore) return null;
+        return doc(firestore, 'students', mockUser.uid);
+    }, [firestore]);
+
+    const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
 
      const classesQuery = useMemo(() => {
-        if (!firestore) return null;
-        // In a real app, you would query classes based on student enrollment.
-        // For this demo, we fetch all non-archived classes to show a full schedule.
-        return query(collection(firestore, 'classes'), where('archived', '!=', true));
-    }, [firestore]);
+        if (!firestore || !studentProfile) return null;
+        
+        return query(
+            collection(firestore, 'classes'), 
+            where('archived', '!=', true),
+            where('department', '==', studentProfile.department),
+            where('year', '==', studentProfile.year),
+            where('section', '==', studentProfile.section)
+        );
+    }, [firestore, studentProfile]);
+    
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
 
     const classesByDay = useMemo(() => {
@@ -178,7 +200,9 @@ export default function StudentTimetablePage() {
       return grouped;
     }, [classes]);
 
-    if (isClassesLoading) {
+    const isLoading = isProfileLoading || isClassesLoading;
+
+    if (isLoading) {
         return <PageLoadingSkeleton />;
     }
 
@@ -201,8 +225,8 @@ export default function StudentTimetablePage() {
                             </TabsList>
                             {daysOfWeek.slice(1,7).map(day => (
                                 <TabsContent key={day} value={day} className="mt-4 space-y-3">
-                                    {isClassesLoading && <Skeleton className="h-32 w-full" />}
-                                    {!isClassesLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
+                                    {isLoading && <Skeleton className="h-32 w-full" />}
+                                    {!isLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
                                         classesByDay[day].map(c => (
                                             <ClassCard key={c.id} classData={c} />
                                         ))
