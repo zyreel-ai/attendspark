@@ -11,6 +11,8 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import BottomNavigation from '@/components/BottomNavigation';
+import { ArrowLeft } from 'lucide-react';
 
 const mockUser = {
   uid: 'mock_faculty_id',
@@ -35,7 +37,7 @@ interface FacultyProfile {
 function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex-1 p-4 md:p-8">
+            <main className="flex-1 p-4 md:p-8 pb-20">
                 <Card className="w-full max-w-lg mx-auto">
                      <CardHeader>
                         <Skeleton className="h-8 w-32" />
@@ -108,7 +110,11 @@ export default function FacultyProfilePage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex-1 overflow-y-auto pb-4 p-4 md:p-8 animate-fadeIn">
+            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
+                 <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')} className="mb-4">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Dashboard
+                </Button>
                  <Card className="w-full max-w-lg mx-auto">
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
@@ -174,13 +180,12 @@ export default function FacultyProfilePage() {
                         </CardFooter>
                     ) : (
                          <CardFooter className="flex justify-end">
-                            <Button variant="outline" onClick={() => router.push('/login')}>Go to Login</Button>
+                            <Button variant="outline" onClick={() => router.push('/')}>Go to Role Selection</Button>
                         </CardFooter>
                     )}
                 </Card>
             </main>
+            <BottomNavigation />
         </div>
     );
 }
-
-    

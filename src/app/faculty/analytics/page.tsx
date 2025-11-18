@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
+import BottomNavigation from '@/components/BottomNavigation';
 
 const COLORS = ['#4CAF50', '#F44336']; // Green for present, Red for absent
 
@@ -167,7 +168,7 @@ export default function AnalyticsPage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
+            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 pb-20 animate-fadeIn">
                  <div className="flex items-center justify-between">
                     <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')} className="w-fit">
                         <ArrowLeft className="mr-2 h-4 w-4" />
@@ -277,8 +278,7 @@ export default function AnalyticsPage() {
                      </Card>
                 </div>
             </main>
+            <BottomNavigation />
         </div>
     );
 }
-
-    

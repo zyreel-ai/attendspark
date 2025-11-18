@@ -13,7 +13,8 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { QrCode, Edit } from 'lucide-react';
+import { QrCode, Edit, ArrowLeft } from 'lucide-react';
+import BottomNavigation from '@/components/BottomNavigation';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +36,7 @@ interface Class {
 function PageLoadingSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex-1 overflow-y-auto pb-4 p-4 md:p-8">
+            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
                  <div className="flex flex-col gap-4">
                     <Card>
                         <CardHeader>
@@ -76,7 +77,11 @@ export default function FacultyTimetablePage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex-1 overflow-y-auto pb-4 p-4 md:p-8 animate-fadeIn">
+            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
+                 <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')} className="mb-4">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Dashboard
+                </Button>
                  <div className="flex flex-col gap-4">
                     <Card>
                         <CardHeader>
@@ -122,8 +127,7 @@ export default function FacultyTimetablePage() {
                     </Card>
                 </div>
             </main>
+            <BottomNavigation />
         </div>
     );
 }
-
-    
