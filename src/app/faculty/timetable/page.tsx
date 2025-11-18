@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -30,6 +31,10 @@ export interface Class {
     startTime: string;
     endTime: string;
     archived?: boolean;
+    mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
+    room?: string;
+    year?: string;
+    section?: string;
 }
 
 function PageLoadingSkeleton() {
@@ -134,8 +139,8 @@ export default function FacultyTimetablePage() {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>My Weekly Timetable</CardTitle>
-                        <CardDescription>Manage your classes and start attendance sessions.</CardDescription>
+                        <CardTitle>Manage My Classes</CardTitle>
+                        <CardDescription>Add, edit, or remove your class schedules.</CardDescription>
                     </CardHeader>
                     <CardContent className="flex-grow flex flex-col">
                         <div className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
@@ -152,17 +157,13 @@ export default function FacultyTimetablePage() {
                                             </p>
                                         </div>
                                         <div className="mt-4 flex flex-col sm:flex-row justify-end gap-2">
-                                             <Button size="sm" variant="ghost" className="w-full sm:w-auto" onClick={() => handleEditClass(c)}>
+                                             <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => handleEditClass(c)}>
                                                 <Edit className="mr-2 h-4 w-4" />
                                                 Edit
                                             </Button>
-                                             <Button size="sm" variant="ghost" className="w-full sm:w-auto text-destructive hover:text-destructive" onClick={() => handleDeleteClass(c.id, c.subject)}>
+                                             <Button size="sm" variant="destructive" className="w-full sm:w-auto" onClick={() => handleDeleteClass(c.id, c.subject)}>
                                                 <Trash2 className="mr-2 h-4 w-4" />
                                                 Delete
-                                            </Button>
-                                            <Button size="sm" className="w-full sm:w-auto" onClick={() => router.push(`/faculty/attendance?classId=${c.id}&subject=${encodeURIComponent(c.subject)}&courseCode=${encodeURIComponent(c.courseCode)}&duration=10`)}>
-                                                <QrCode className="mr-2 h-4 w-4" />
-                                                Start Session
                                             </Button>
                                         </div>
                                     </div>
@@ -192,3 +193,5 @@ export default function FacultyTimetablePage() {
         </div>
     );
 }
+
+    
