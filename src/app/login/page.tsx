@@ -1,10 +1,11 @@
+
 'use client';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useAuth, useRecaptchaVerifier } from '@/firebase';
-import { signInWithPhoneNumber } from 'firebase/auth';
+import { signInWithPhoneNumber, signInAnonymously } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +18,7 @@ export default function LoginPage() {
     
     const [phoneNumber, setPhoneNumber] = useState('');
     const [isSendingOtp, setIsSendingOtp] = useState(false);
+    const [isGuestLoading, setIsGuestLoading] = useState(false);
 
     const handleSendOtp = async () => {
         if (!auth || !recaptchaVerifier) {
@@ -53,7 +55,25 @@ export default function LoginPage() {
         }
     };
     
-    const isAnyLoading = isSendingOtp || isRecaptchaLoading;
+     const handleGuestLogin = async () => {
+        if (!auth) {
+            toast.error("Authentication service is not ready.");
+            return;
+        }
+        setIsGuestLoading(true);
+        try {
+            await signInAnonymously(auth);
+            toast.success("Entering guest mode...");
+            router.push('/guest/role-selection');
+        } catch (error: any) {
+            console.error("Anonymous sign-in error:", error);
+            toast.error("Could not start guest session. Please try again.");
+        } finally {
+            setIsGuestLoading(false);
+        }
+    };
+    
+    const isAnyLoading = isSendingOtp || isRecaptchaLoading || isGuestLoading;
 
     return (
         <OnboardingStepLayout
@@ -83,6 +103,19 @@ export default function LoginPage() {
                 </div>
                 <Button onClick={handleSendOtp} disabled={isAnyLoading || !phoneNumber} className="w-full">
                     {isRecaptchaLoading ? 'Initializing...' : isSendingOtp ? 'Sending OTP...' : 'Send OTP'}
+                </Button>
+                
+                 <div className="relative my-4">
+                    <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+                    </div>
+                </div>
+
+                <Button variant="outline" className="w-full" onClick={handleGuestLogin} disabled={isAnyLoading}>
+                    {isGuestLoading ? 'Starting...' : 'Explore as Guest'}
                 </Button>
                 
                  <div className="mt-4 text-center text-sm text-muted-foreground">

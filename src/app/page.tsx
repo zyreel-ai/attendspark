@@ -55,9 +55,12 @@ export default function LandingPage() {
                 <Button size="lg" onClick={handleGuestLogin} disabled={isGuestLoading}>
                     {isGuestLoading ? 'Starting...' : 'Explore as Guest'} <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
-                 <Button size="lg" variant="outline" onClick={() => router.push('/login')}>
-                    Sign In / Sign Up
-                </Button>
+            </div>
+             <div className="mt-4 text-center text-sm text-muted-foreground animate-slideUpAndFade" style={{ animationDelay: '600ms' }}>
+                Have an account?{' '}
+                <a href="/login" className="underline text-primary/90 hover:text-primary">
+                    Sign In or Sign Up
+                </a>
             </div>
           </div>
           
