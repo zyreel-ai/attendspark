@@ -32,6 +32,7 @@ interface FacultyProfile {
     address?: string;
     dateOfBirth?: string;
     gender?: string;
+    fullName?: string; // Add fullName to match the database
 }
 
 function ProfileSkeleton() {
@@ -69,7 +70,7 @@ export default function FacultyProfilePage() {
     const user = mockUser;
     
     const [isEditing, setIsEditing] = useState(false);
-    const [displayName, setDisplayName] = useState('');
+    const [displayName, setDisplayName] = useState(user.displayName || '');
     const [isSaving, setIsSaving] = useState(false);
 
     const facultyDocRef = useMemo(() => {
@@ -80,10 +81,12 @@ export default function FacultyProfilePage() {
     const { data: facultyProfile, isLoading: isProfileLoading } = useDoc<FacultyProfile>(facultyDocRef);
 
     useEffect(() => {
-        if (user) {
+        if (facultyProfile?.fullName) {
+            setDisplayName(facultyProfile.fullName);
+        } else {
             setDisplayName(user.displayName || '');
         }
-    }, [user]);
+    }, [facultyProfile, user.displayName]);
     
     const handleSave = async () => {
         if (!user || !firestore) return;
@@ -91,7 +94,7 @@ export default function FacultyProfilePage() {
         try {
             const userDocRef = doc(firestore, 'users', user.uid);
             
-            // In a real app, this might need a cloud function to update a separate faculty profile doc
+            // In a real app, this might need a cloud function to update auth profile too
             updateDocumentNonBlocking(userDocRef, { name: displayName, fullName: displayName });
 
             toast.success("Profile updated successfully!");
@@ -129,7 +132,7 @@ export default function FacultyProfilePage() {
                        {isEditing ? (
                              <div className="space-y-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="displayName">Name</Label>
+                                    <Label htmlFor="displayName">Display Name</Label>
                                     <Input
                                         id="displayName"
                                         value={displayName}
@@ -137,14 +140,14 @@ export default function FacultyProfilePage() {
                                         disabled={isSaving}
                                     />
                                 </div>
-                                <p className="text-sm text-muted-foreground pt-4">Only your name can be edited. For other changes, please contact administration.</p>
+                                <p className="text-sm text-muted-foreground pt-4">Only your display name can be edited. For other changes, please contact administration.</p>
                             </div>
                         ) : (
                              <div className="space-y-6">
                                 <div className="space-y-4">
                                     <h4 className="font-semibold text-lg">Personal Details</h4>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                        <div><span className="font-medium">Name:</span> {user.displayName || 'N/A'}</div>
+                                        <div><span className="font-medium">Name:</span> {displayName}</div>
                                         <div><span className="font-medium">Email:</span> {user.email || 'N/A'}</div>
                                         <div><span className="font-medium">Date of Birth:</span> {facultyProfile.dateOfBirth || 'N/A'}</div>
                                         <div><span className="font-medium">Gender:</span> {facultyProfile.gender || 'N/A'}</div>
@@ -159,12 +162,15 @@ export default function FacultyProfilePage() {
                                         <div><span className="font-medium">Department:</span> {facultyProfile.department || 'N/A'}</div>
                                         <div><span className="font-medium">Designation:</span> {facultyProfile.designation || 'N/A'}</div>
                                         <div><span className="font-medium">Qualification:</span> {facultyProfile.qualification || 'N/A'}</div>
-                                        <div><span className="font-medium">Experience:</span> {facultyProfile.experienceYears} years</div>
+                                        <div><span className="font-medium">Experience:</span> {facultyProfile.experienceYears ? `${facultyProfile.experienceYears} years` : 'N/A'}</div>
                                      </div>
-                                     <div className="col-span-2 space-y-2">
-                                        <div className="font-medium">Subjects Handled:</div>
+                                     <div className="col-span-2 space-y-2 pt-4">
+                                        <div className="font-medium text-sm">Subjects Handled:</div>
                                         <div className="flex flex-wrap gap-2">
-                                            {facultyProfile.subjectsHandled?.map(subject => <Badge key={subject} variant="secondary">{subject}</Badge>)}
+                                            {facultyProfile.subjectsHandled && facultyProfile.subjectsHandled.length > 0 ? 
+                                                facultyProfile.subjectsHandled.map(subject => <Badge key={subject} variant="secondary">{subject}</Badge>) :
+                                                <span className="text-sm text-muted-foreground">No subjects listed.</span>
+                                            }
                                         </div>
                                      </div>
                                 </div>
@@ -175,12 +181,12 @@ export default function FacultyProfilePage() {
                         <CardFooter className="flex justify-end gap-2">
                             <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>Cancel</Button>
                             <Button onClick={handleSave} disabled={isSaving}>
-                                {isSaving ? 'Saving...' : 'Save'}
+                                {isSaving ? 'Saving...' : 'Save Changes'}
                             </Button>
                         </CardFooter>
                     ) : (
                          <CardFooter className="flex justify-end">
-                            <Button variant="outline" onClick={() => router.push('/')}>Go to Role Selection</Button>
+                            <Button variant="outline" onClick={() => router.push('/')}>Logout</Button>
                         </CardFooter>
                     )}
                 </Card>
