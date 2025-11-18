@@ -24,6 +24,7 @@ interface StudentProfile {
     gender?: string;
     fullName?: string;
     email?: string;
+    name?: string;
 }
 
 const mockUser = {
@@ -87,7 +88,7 @@ export default function StudentProfilePage() {
                 <Card className="w-full max-w-lg mx-auto animate-slideUpAndFade">
                     <CardHeader>
                         <div>
-                            <CardTitle>My Profile</CardTitle>
+                            <CardTitle className="text-xl font-semibold">My Profile</CardTitle>
                             <CardDescription>Your personal and academic information.</CardDescription>
                         </div>
                     </CardHeader>
@@ -96,7 +97,7 @@ export default function StudentProfilePage() {
                             <div className="space-y-4">
                                 <h4 className="font-semibold text-lg">Personal Details</h4>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                    <div><span className="font-medium">Name:</span> {studentProfile.fullName || mockUser.displayName}</div>
+                                    <div><span className="font-medium">Name:</span> {studentProfile.name || mockUser.displayName}</div>
                                     <div><span className="font-medium">Email:</span> {studentProfile.email || mockUser.email}</div>
                                     <div><span className="font-medium">Date of Birth:</span> {studentProfile.dateOfBirth || 'N/A'}</div>
                                     <div><span className="font-medium">Gender:</span> {studentProfile.gender || 'N/A'}</div>
@@ -118,7 +119,7 @@ export default function StudentProfilePage() {
                         </div>
                     </CardContent>
                      <CardFooter className="flex justify-end">
-                        <Button variant="outline" onClick={() => router.push('/')}>Go to Role Selection</Button>
+                        <Button variant="outline" onClick={() => router.push('/')}>Logout</Button>
                     </CardFooter>
                 </Card>
             </main>

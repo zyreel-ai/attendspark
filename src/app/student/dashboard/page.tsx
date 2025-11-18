@@ -121,7 +121,7 @@ export default function StudentDashboard() {
 
           <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-sm font-medium">Recent Notifications</CardTitle>
+                <CardTitle className="text-xl font-semibold">Recent Notifications</CardTitle>
                 <Bell className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent className="p-4 pt-0">
@@ -154,7 +154,7 @@ export default function StudentDashboard() {
           <div className="grid gap-4 sm:grid-cols-2">
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                        <CardTitle className="text-sm font-medium">Classes Attended</CardTitle>
+                        <CardTitle className="text-xl font-semibold">Classes Attended</CardTitle>
                         <Check className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
@@ -163,7 +163,7 @@ export default function StudentDashboard() {
                 </Card>
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '250ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                        <CardTitle className="text-sm font-medium">Classes Missed</CardTitle>
+                        <CardTitle className="text-xl font-semibold">Classes Missed</CardTitle>
                         <X className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
@@ -175,7 +175,7 @@ export default function StudentDashboard() {
            <Link href="/student/attendance?tab=stats" className="block">
             <Card className="animate-slideUpAndFade hover:bg-muted/50 transition-colors" style={{animationDelay: '300ms'}}>
               <CardHeader className="text-center p-4 md:p-6">
-                <CardTitle>Attendance Overview</CardTitle>
+                <CardTitle className="text-xl font-semibold">Attendance Overview</CardTitle>
                 <CardDescription>
                   Your attendance summary so far. Click to see more details.
                 </CardDescription>
