@@ -70,7 +70,7 @@ export default function TimetablePage() {
 
     const handleDeleteClass = (classId: string, className: string) => {
         if (!firestore) return;
-        if(window.confirm('Are you sure you want to archive this class? This will hide it from all timetables.')) {
+        if(window.confirm('Are you sure you want to archive this class? This will hide it from all timetables but preserve analytics data.')) {
             updateDocumentNonBlocking(doc(firestore, 'classes', classId), { archived: true });
             toast.success(`Class "${className}" has been archived.`);
         }
@@ -78,6 +78,16 @@ export default function TimetablePage() {
 
     const handleSaveClass = (classData: Omit<Class, 'id' | 'facultyName' | 'archived'>) => {
         if (!firestore) return;
+
+        // Validation from user prompt
+        if (!classData.subject || !classData.courseCode || !classData.facultyId || !classData.dayOfWeek || !classData.startTime || !classData.endTime) {
+            toast.error("Please fill out all mandatory fields.");
+            return;
+        }
+        if (new Date(`1970-01-01T${classData.endTime}`) <= new Date(`1970-01-01T${classData.startTime}`)) {
+            toast.error("End time must be after start time.");
+            return;
+        }
 
         const selectedFaculty = faculty?.find(f => f.id === classData.facultyId);
         if (!selectedFaculty) {
