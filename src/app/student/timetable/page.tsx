@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
@@ -10,11 +10,15 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import BottomNavigation from '@/components/BottomNavigation';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 interface Class {
     id: string;
@@ -25,7 +29,100 @@ interface Class {
     startTime: string;
     endTime: string;
     archived?: boolean;
+    room?: string;
+    mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
 }
+
+const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+const ClassCard = ({ classData }: { classData: Class }) => {
+    const router = useRouter();
+    const [status, setStatus] = useState<'upcoming' | 'live' | 'completed'>('upcoming');
+    
+    useEffect(() => {
+        const updateStatus = () => {
+            const now = new Date();
+            const today = daysOfWeek[now.getDay()];
+
+            if (classData.dayOfWeek !== today) {
+                // If the class is not for today, its status depends on whether the day has passed.
+                const classDayIndex = daysOfWeek.indexOf(classData.dayOfWeek);
+                const todayIndex = now.getDay();
+                if(classDayIndex < todayIndex) {
+                    setStatus('completed');
+                } else {
+                    setStatus('upcoming');
+                }
+                return;
+            };
+
+            const [startHour, startMinute] = classData.startTime.split(':').map(Number);
+            const [endHour, endMinute] = classData.endTime.split(':').map(Number);
+            
+            const startTime = new Date(now);
+            startTime.setHours(startHour, startMinute, 0, 0);
+
+            const endTime = new Date(now);
+            endTime.setHours(endHour, endMinute, 0, 0);
+
+            if (now < startTime) {
+                setStatus('upcoming');
+            } else if (now >= startTime && now <= endTime) {
+                setStatus('live');
+            } else {
+                setStatus('completed');
+            }
+        };
+
+        updateStatus();
+        const interval = setInterval(updateStatus, 60000); // Update every minute
+        return () => clearInterval(interval);
+    }, [classData]);
+
+    const statusColors = {
+        upcoming: 'border-blue-500/50',
+        live: 'border-green-500',
+        completed: 'border-gray-400/50',
+    };
+
+    const getButtonState = () => {
+        if (classData.dayOfWeek !== daysOfWeek[new Date().getDay()]) {
+            return { disabled: true, label: `Scheduled for ${classData.dayOfWeek}`};
+        }
+        switch (status) {
+            case 'upcoming':
+                return { disabled: true, label: `Starts at ${classData.startTime}`};
+            case 'live':
+                return { disabled: false, label: 'Mark Attendance' };
+            case 'completed':
+                return { disabled: true, label: 'Session Finished' };
+            default:
+                return { disabled: true, label: 'Session Closed' };
+        }
+    };
+    const { disabled, label } = getButtonState();
+
+    return (
+        <div className={cn("flex flex-col justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors", statusColors[status])}>
+            <div>
+                <h3 className="font-semibold">{classData.subject}</h3>
+                <p className="text-sm text-muted-foreground">{classData.courseCode} | {classData.facultyName}</p>
+                <p className="text-sm text-muted-foreground mt-1">{classData.startTime} - {classData.endTime} | Room: {classData.room || 'N/A'}</p>
+            </div>
+             <div className="mt-4 flex flex-col sm:flex-row justify-end gap-2">
+                 <Button 
+                    size="sm" 
+                    className="w-full sm:w-auto" 
+                    onClick={() => router.push('/student/attendance')}
+                    disabled={disabled}
+                 >
+                    {label}
+                 </Button>
+            </div>
+        </div>
+    );
+};
+
 
 function PageLoadingSkeleton() {
     return (
@@ -35,6 +132,7 @@ function PageLoadingSkeleton() {
                     <Card>
                         <CardHeader>
                             <Skeleton className="h-8 w-48" />
+                            <Skeleton className="h-4 w-64 mt-2" />
                         </CardHeader>
                         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                             <Skeleton className="h-24 w-full" />
@@ -53,6 +151,8 @@ function PageLoadingSkeleton() {
 export default function StudentTimetablePage() {
     const router = useRouter();
     const firestore = useFirestore();
+    const today = useMemo(() => daysOfWeek[new Date().getDay()], []);
+
 
      const classesQuery = useMemo(() => {
         if (!firestore) return null;
@@ -61,6 +161,22 @@ export default function StudentTimetablePage() {
         return query(collection(firestore, 'classes'), where('archived', '!=', true));
     }, [firestore]);
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
+
+    const classesByDay = useMemo(() => {
+      const grouped: Record<string, Class[]> = {};
+      daysOfWeek.slice(1, 7).forEach(day => { grouped[day] = [] }); // Mon-Sat
+
+      classes?.forEach(c => {
+          if (grouped[c.dayOfWeek]) {
+              grouped[c.dayOfWeek].push(c);
+          }
+      });
+      
+      for(const day in grouped) {
+          grouped[day].sort((a,b) => a.startTime.localeCompare(b.startTime));
+      }
+      return grouped;
+    }, [classes]);
 
     if (isClassesLoading) {
         return <PageLoadingSkeleton />;
@@ -73,34 +189,33 @@ export default function StudentTimetablePage() {
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to Dashboard
                 </Button>
-                 <div className="flex flex-col gap-4">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Weekly Timetable</CardTitle>
-                        </CardHeader>
-                        <CardContent className="flex-grow flex flex-col">
-                        <div className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                        {classes && classes.length > 0 ? (
-                            classes.map(c => (
-                                <div key={c.id} className="flex flex-col justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors">
-                                    <div>
-                                        <h3 className="font-semibold">{c.subject}</h3>
-                                        <p className="text-sm text-muted-foreground">
-                                        {c.courseCode} | {c.facultyName}
-                                        </p>
-                                        <p className="text-sm text-muted-foreground mt-1">
-                                        {c.dayOfWeek}, {c.startTime} - {c.endTime}
-                                        </p>
-                                    </div>
-                                </div>
-                            ))
-                            ) : (
-                                <p className="col-span-1 md:col-span-2 text-center text-muted-foreground py-8">No classes are scheduled for this week.</p>
-                            )}
-                        </div>
-                        </CardContent>
-                    </Card>
-                </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>My Weekly Timetable</CardTitle>
+                        <CardDescription>Your schedule for the week. Live classes will be highlighted.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Tabs defaultValue={today} className="w-full">
+                            <TabsList className="grid w-full grid-cols-3 md:grid-cols-6">
+                                {daysOfWeek.slice(1,7).map(day => <TabsTrigger key={day} value={day}>{day.substring(0,3)}</TabsTrigger>)}
+                            </TabsList>
+                            {daysOfWeek.slice(1,7).map(day => (
+                                <TabsContent key={day} value={day} className="mt-4 space-y-3">
+                                    {isClassesLoading && <Skeleton className="h-32 w-full" />}
+                                    {!isClassesLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
+                                        classesByDay[day].map(c => (
+                                            <ClassCard key={c.id} classData={c} />
+                                        ))
+                                    ) : (
+                                        <div className="text-center text-muted-foreground py-10">
+                                            You have no classes scheduled for {day}.
+                                        </div>
+                                    )}
+                                </TabsContent>
+                            ))}
+                        </Tabs>
+                    </CardContent>
+                </Card>
             </main>
             <BottomNavigation />
         </div>
