@@ -101,7 +101,7 @@ const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSes
     const { disabled, label } = getButtonState();
 
     return (
-        <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border p-4 bg-background hover:bg-muted/50 transition-colors", statusColors[status])}>
+        <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border-l-4 p-4 bg-background hover:bg-muted/50 transition-all", statusColors[status])}>
             <div>
                 <h3 className="font-semibold">{classData.subject}</h3>
                 <p className="text-sm text-muted-foreground">{classData.courseCode} | Room: {classData.room || 'N/A'}</p>
@@ -225,5 +225,7 @@ export default function FacultyDashboard() {
     </div>
   );
 }
+
+    
 
     

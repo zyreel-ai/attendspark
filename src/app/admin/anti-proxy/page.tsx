@@ -1,8 +1,8 @@
 
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, ShieldAlert, Info } from 'lucide-react';
+import { ShieldAlert, Info } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { toast } from 'sonner';
@@ -10,7 +10,9 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { Input } from '@/components/ui/input';
+import { useFirestore, useDoc, updateDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const SettingRow = ({ label, description, children }: { label: string, description: string, children: React.ReactNode }) => (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 p-3 rounded-lg border hover:bg-muted/50">
@@ -22,29 +24,59 @@ const SettingRow = ({ label, description, children }: { label: string, descripti
     </div>
 );
 
+interface AntiProxyConfig {
+    qrRefreshInterval?: number;
+    sessionExpiryFallback?: string;
+    freqHopping?: boolean;
+    encryptionLevel?: string;
+    strictDeviceBinding?: boolean;
+    deviceChangeApproval?: boolean;
+    autoBanRoot?: boolean;
+    qrOnlyFail?: boolean;
+    ultrasonicDelayLimit?: number;
+    replayDetection?: string;
+}
+
 export default function AntiProxyPage() {
     const router = useRouter();
-
-    // QR Engine State
-    const [qrRefresh, setQrRefresh] = useState([15]);
-    const [sessionExpiry, setSessionExpiry] = useState("10");
-
-    // Ultrasonic Engine State
-    const [freqHopping, setFreqHopping] = useState(true);
-    const [encryptionLevel, setEncryptionLevel] = useState("aes-128");
-
-    // Device Binding State
-    const [strictDeviceBinding, setStrictDeviceBinding] = useState(true);
-    const [autoBanRoot, setAutoBanRoot] = useState(true);
-
-    // Thresholds State
-    const [qrOnlyFail, setQrOnlyFail] = useState(true);
-    const [ultrasonicDelay, setUltrasonicDelay] = useState(500);
+    const firestore = useFirestore();
+    
+    const configDocRef = useMemo(() => firestore ? doc(firestore, 'config', 'anti-proxy') : null, [firestore]);
+    const { data: savedConfig, isLoading } = useDoc<AntiProxyConfig>(configDocRef);
+    
+    const [config, setConfig] = useState<AntiProxyConfig>({});
+    
+    useEffect(() => {
+        if(savedConfig) {
+            setConfig({
+                qrRefreshInterval: savedConfig.qrRefreshInterval ?? 15,
+                sessionExpiryFallback: savedConfig.sessionExpiryFallback ?? "10",
+                freqHopping: savedConfig.freqHopping ?? true,
+                encryptionLevel: savedConfig.encryptionLevel ?? "aes-128",
+                strictDeviceBinding: savedConfig.strictDeviceBinding ?? true,
+                deviceChangeApproval: savedConfig.deviceChangeApproval ?? false,
+                autoBanRoot: savedConfig.autoBanRoot ?? true,
+                qrOnlyFail: savedConfig.qrOnlyFail ?? true,
+                ultrasonicDelayLimit: savedConfig.ultrasonicDelayLimit ?? 500,
+                replayDetection: savedConfig.replayDetection ?? 'standard',
+            });
+        }
+    }, [savedConfig]);
 
     const handleSaveSettings = () => {
-        toast.success("Anti-proxy settings have been updated.", {
+        if (!configDocRef) return;
+        updateDocumentNonBlocking(configDocRef, config);
+        toast.success("Anti-proxy settings have been saved.", {
             description: "Changes will apply to all new attendance sessions."
         });
+    }
+
+    if (isLoading) {
+        return <div className="p-8 space-y-4">
+            <Skeleton className="h-10 w-64" />
+            <Card><CardHeader><Skeleton className="h-8 w-48" /></CardHeader><CardContent><Skeleton className="h-32 w-full" /></CardContent></Card>
+             <Card><CardHeader><Skeleton className="h-8 w-48" /></CardHeader><CardContent><Skeleton className="h-32 w-full" /></CardContent></Card>
+        </div>
     }
 
     return (
@@ -79,12 +111,12 @@ export default function AntiProxyPage() {
                             <CardContent className="space-y-4">
                                 <SettingRow label="Refresh Interval" description="How often the QR code regenerates. Shorter is more secure.">
                                     <div className="flex items-center gap-2">
-                                        <Slider value={qrRefresh} onValueChange={setQrRefresh} max={30} min={5} step={1} className="w-full sm:w-48" />
-                                        <span className="text-sm font-medium w-12 text-center">{qrRefresh[0]}s</span>
+                                        <Slider value={[config.qrRefreshInterval || 15]} onValueChange={(v) => setConfig(c => ({...c, qrRefreshInterval: v[0]}))} max={30} min={5} step={1} className="w-full sm:w-48" />
+                                        <span className="text-sm font-medium w-12 text-center">{config.qrRefreshInterval || 15}s</span>
                                     </div>
                                 </SettingRow>
                                  <SettingRow label="Session Expiry Fallback" description="Default session duration if not set by faculty.">
-                                     <Select value={sessionExpiry} onValueChange={setSessionExpiry}>
+                                     <Select value={config.sessionExpiryFallback} onValueChange={(v) => setConfig(c => ({...c, sessionExpiryFallback: v}))}>
                                         <SelectTrigger className="w-full sm:w-48">
                                             <SelectValue placeholder="Select expiry" />
                                         </SelectTrigger>
@@ -106,13 +138,13 @@ export default function AntiProxyPage() {
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <SettingRow label="Strict Device Binding" description="Prevent students from marking attendance on new, unbound devices.">
-                                    <Switch checked={strictDeviceBinding} onCheckedChange={setStrictDeviceBinding} />
+                                    <Switch checked={config.strictDeviceBinding} onCheckedChange={(v) => setConfig(c => ({...c, strictDeviceBinding: v}))} />
                                 </SettingRow>
-                                <SettingRow label="Device-Change Requires Approval" description="If a student changes device, require admin approval.">
-                                    <Switch />
+                                <SettingRow label="Device-Change Requires Approval" description="If a student changes device, an alert is raised for admin approval.">
+                                    <Switch checked={config.deviceChangeApproval} onCheckedChange={(v) => setConfig(c => ({...c, deviceChangeApproval: v}))} />
                                 </SettingRow>
                                 <SettingRow label="Root/Jailbreak Auto-Ban" description="Automatically block attendance from compromised devices.">
-                                    <Switch checked={autoBanRoot} onCheckedChange={setAutoBanRoot} />
+                                    <Switch checked={config.autoBanRoot} onCheckedChange={(v) => setConfig(c => ({...c, autoBanRoot: v}))} />
                                 </SettingRow>
                             </CardContent>
                         </Card>
@@ -128,10 +160,10 @@ export default function AntiProxyPage() {
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <SettingRow label="Frequency Hopping" description="Periodically change the ultrasonic frequency to prevent recordings.">
-                                    <Switch checked={freqHopping} onCheckedChange={setFreqHopping} />
+                                    <Switch checked={config.freqHopping} onCheckedChange={(v) => setConfig(c => ({...c, freqHopping: v}))} />
                                 </SettingRow>
                                 <SettingRow label="Encryption Level" description="Security level for the ultrasonic token payload.">
-                                    <Select value={encryptionLevel} onValueChange={setEncryptionLevel}>
+                                    <Select value={config.encryptionLevel} onValueChange={(v) => setConfig(c => ({...c, encryptionLevel: v}))}>
                                         <SelectTrigger className="w-full sm:w-48">
                                             <SelectValue placeholder="Select level" />
                                         </SelectTrigger>
@@ -153,16 +185,16 @@ export default function AntiProxyPage() {
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <SettingRow label="QR-Only Scan → Auto Fail" description="If Hybrid mode is active, fail any attempt that lacks an ultrasonic token.">
-                                    <Switch checked={qrOnlyFail} onCheckedChange={setQrOnlyFail} />
+                                    <Switch checked={config.qrOnlyFail} onCheckedChange={(v) => setConfig(c => ({...c, qrOnlyFail: v}))} />
                                 </SettingRow>
                                 <SettingRow label="Ultrasonic Delay Limit (ms)" description="Maximum allowed delay between QR scan and ultrasonic detection.">
                                       <div className="flex items-center gap-2">
-                                        <Slider value={[ultrasonicDelay]} onValueChange={(v) => setUltrasonicDelay(v[0])} max={2000} min={200} step={50} className="w-full sm:w-48" />
-                                        <span className="text-sm font-medium w-16 text-center">{ultrasonicDelay} ms</span>
+                                        <Slider value={[config.ultrasonicDelayLimit || 500]} onValueChange={(v) => setConfig(c => ({...c, ultrasonicDelayLimit: v[0]}))} max={2000} min={200} step={50} className="w-full sm:w-48" />
+                                        <span className="text-sm font-medium w-16 text-center">{config.ultrasonicDelayLimit || 500} ms</span>
                                     </div>
                                 </SettingRow>
                                 <SettingRow label="Replay Detection" description="Analyze audio signals to detect pre-recorded tokens.">
-                                    <Select defaultValue="standard">
+                                    <Select value={config.replayDetection} onValueChange={(v) => setConfig(c => ({...c, replayDetection: v}))}>
                                         <SelectTrigger className="w-full sm:w-48">
                                             <SelectValue placeholder="Select sensitivity" />
                                         </SelectTrigger>
@@ -184,3 +216,5 @@ export default function AntiProxyPage() {
         </div>
     );
 }
+
+    
