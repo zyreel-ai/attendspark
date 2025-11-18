@@ -58,7 +58,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     
     // Fetch all students belonging to the class's department/year/section
     const studentRosterQuery = useMemo(() => {
-        if (!firestore || !classDetails) return null;
+        if (!firestore || !classDetails || !classDetails.department || !classDetails.year || !classDetails.section) return null;
         return query(
             collection(firestore, 'users'),
             where('role', '==', 'student'),
@@ -78,7 +78,8 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     // Create a set of IDs for students who are present
     const presentStudentIds = useMemo(() => {
         if (!attendanceRecords) return new Set();
-        return new Set(attendanceRecords.filter(r => r.status === 'accepted' || r.status === 'present').map(r => r.studentId));
+        const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
+        return new Set(attendanceRecords.filter(r => isPresentStatus(r.status)).map(r => r.studentId));
     }, [attendanceRecords]);
     
     const presentStudents = useMemo(() => {
