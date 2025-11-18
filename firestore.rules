@@ -3,40 +3,52 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Helper Functions
+    // --- Helper Functions ---
+    // Safely gets a user's role from their document in the /users collection.
     function getUserRole(userId) {
-      return get(/databases/$(database)/documents/users/$(userId)).data.role;
+      let userDoc = get(/databases/$(database)/documents/users/$(userId));
+      if (exists(/databases/$(database)/documents/users/$(userId))) {
+        return userDoc.data.role;
+      }
+      return null;
     }
     
+    // Checks if the requesting user is the owner of the resource.
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
     
+    // Checks if the authenticated user has the 'admin' role.
     function isAdmin() {
       return request.auth != null && getUserRole(request.auth.uid) == 'admin';
     }
     
+    // Checks if the authenticated user has the 'faculty' role.
     function isFaculty() {
       return request.auth != null && getUserRole(request.auth.uid) == 'faculty';
     }
     
+    // Checks if the authenticated user has the 'student' role.
     function isStudent() {
       return request.auth != null && getUserRole(request.auth.uid) == 'student';
     }
 
+    // --- Collection Rules ---
+
     // User Profile Rules
     match /users/{userId} {
-      // Admins and faculty can list all users. 
-      allow list: if isAdmin() || isFaculty();
-      // Any authenticated user can read any other user's profile.
-      allow read: if request.auth != null;
-      // Users can update their own profile, admins can update any.
+      // ANY authenticated user can view the list of users and individual profiles.
+      // This is necessary for various parts of the app (e.g., faculty seeing student lists).
+      allow read, list: if request.auth != null;
+      
+      // Users can update their own profile, or an admin can update any profile.
       allow update: if isOwner(userId) || isAdmin();
-      // Only admins can create or delete user profiles.
+      
+      // Only admins are allowed to create or delete user profiles directly.
       allow create, delete: if isAdmin();
     }
     
-    // Role-specific data collections (students, faculty, admins)
+    // Role-specific data collections. Only the user or an admin can access these detailed records.
     match /students/{uid} {
       allow read, write: if isOwner(uid) || isAdmin();
     }
@@ -49,32 +61,38 @@ service cloud.firestore {
     
     // Class Timetable Rules
     match /classes/{classId} {
-      // Any authenticated user can view class schedules.
+      // ANY authenticated user (student, faculty, admin) can view the class schedules.
       allow read, list: if request.auth != null;
-      // Only admins can create, update, or delete classes.
+      
+      // Only admins can create, update, or delete classes from the timetable.
       allow write: if isAdmin();
     }
     
     // Attendance Session Rules
     match /classSessions/{sessionId} {
-      // Only faculty can create a new class session.
+      // Only a faculty member can create a new class session.
       allow create: if isFaculty();
-      // Authenticated users can read and list sessions.
+      
+      // Any authenticated user can view session details (e.g., for QR code scanning).
       allow read, list: if request.auth != null;
-      // Only the faculty who created it or an admin can modify/delete it.
+      
+      // Only the faculty who created the session or an admin can modify/delete it.
       allow update, delete: if (resource.data.facultyId == request.auth.uid) || isAdmin();
     }
     
     // Attendance Record Rules
     match /attendance/{recordId} {
-      // Students can create their own 'present' record. Faculty/admins can mark anyone.
-      allow create: if (isStudent() || isFaculty() || isAdmin());
-      // Authenticated users can read their own records, faculty can read records for their sessions, admins can read all.
-      allow read, list: if request.auth != null;
-      // Admins/faculty can update attendance (e.g., to 'excused' or 'late').
+      // Students can create their own record. Faculty/admins can also create records (e.g. manual entry).
+      allow create: if (isStudent() && request.resource.data.studentId == request.auth.uid) || isFaculty() || isAdmin();
+
+      // Users can read their own records. Faculty can read all records for their classes. Admins can read all records.
+      allow read, list: if isOwner(request.resource.data.studentId) || (isFaculty() && request.resource.data.facultyId == request.auth.uid) || isAdmin();
+      
+      // Admins/faculty can update attendance (e.g., to mark as 'excused').
       allow update: if isFaculty() || isAdmin();
-      // Records should not be deleted to maintain history.
-      allow delete: if false;
+      
+      // Records should generally not be deleted to maintain a history. Only admins can delete.
+      allow delete: if isAdmin();
     }
   }
 }
