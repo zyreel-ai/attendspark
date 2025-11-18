@@ -18,9 +18,17 @@ export default function Header() {
       return `/${user.role}/dashboard`;
   }
   
-  const noHeaderPaths = ['/login', '/signup', '/verify-otp', '/'];
-  const isAuthPage = noHeaderPaths.some(path => pathname.startsWith(path) && (path === '/' ? pathname === '/' : true));
-
+  const noHeaderPaths = [
+    '/',
+    '/login',
+    '/signup',
+    '/verify-otp',
+    '/forgot-password',
+    '/reset-password',
+    '/guest/role-selection',
+  ];
+  
+  const isAuthPage = noHeaderPaths.includes(pathname) || pathname.startsWith('/signup/');
 
   if (isAuthPage) {
       return null;

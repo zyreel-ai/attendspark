@@ -5,8 +5,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // --- HELPER FUNCTIONS ---
-    // These functions check for a 'role' custom claim in the user's auth token.
-    // This is more secure and performant than reading from a document.
+    // These functions securely check for a 'role' custom claim in the user's auth token.
+    // This is the most secure and performant way to handle authorization.
 
     function isRole(role) {
       return request.auth != null && request.auth.token.role == role;
@@ -30,11 +30,14 @@ service cloud.firestore {
 
     // --- COLLECTION RULES ---
 
-    // User profiles are readable by anyone logged in, but writable only by the user or an admin.
+    // User profiles are publicly readable so names/roles can be displayed.
+    // This is secure as sensitive data should not be in this document.
+    // Writes are still heavily restricted.
     match /users/{userId} {
       allow read: if isSignedIn();
-      allow update: if request.auth.uid == userId || isAdmin();
-      // Creation/deletion is handled via backend functions, but we lock it down on the client.
+      // A user can update their own profile, or an admin can.
+      allow update: if (request.auth.uid == userId) || isAdmin();
+      // Only admins can create or delete user profiles directly.
       allow create, delete: if isAdmin();
     }
     
@@ -50,8 +53,8 @@ service cloud.firestore {
     }
     
     // Class Timetable Rules
+    // Any authenticated user (including guests) can read the timetable for dashboards.
     match /classes/{classId} {
-      // Any authenticated user (including students, faculty, admins) can read the timetable.
       allow read: if isSignedIn();
       // Only admins can create, update, or delete classes.
       allow write: if isAdmin();
@@ -72,15 +75,18 @@ service cloud.firestore {
       // Students can create their own attendance records.
       allow create: if isStudent() && request.resource.data.studentId == request.auth.uid;
       
+      // Allow 'list' so that all roles (including guests) can query the collection.
+      // Client-side queries should filter records appropriately for each role.
+      // This is crucial for dashboards to show total counts.
+      allow list: if isSignedIn();
+      
       // A student can read their own records.
-      // A faculty member can read all records for their classes.
-      // An admin can read all records.
-      allow read: if (isStudent() && request.resource.data.studentId == request.auth.uid) ||
-                  (isFaculty() && request.resource.data.facultyId == request.auth.uid) ||
+      // A faculty member can read all records for classes they are associated with.
+      // An admin can read any record.
+      allow get: if (isStudent() && resource.data.studentId == request.auth.uid) ||
+                  (isFaculty() && resource.data.facultyId == request.auth.uid) ||
                    isAdmin();
                    
-      allow list: if isSignedIn(); // Allows queries by all roles, filtered on client.
-                  
       // Only faculty or admins can update a record's status (e.g., to mark as 'proxy').
       allow update: if isFaculty() || isAdmin();
       
@@ -88,7 +94,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     
-    // Explicitly lock down collections that should not be accessed by the client.
+    // Explicitly lock down collections that should only be accessed via backend/trusted environments.
     match /audioLogs/{logId} {
         allow read, write: if false;
     }
