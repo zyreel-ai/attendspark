@@ -114,41 +114,30 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
       setUserAuthState({ user: null, isUserLoading: false, userError: null });
       return;
     }
-
-    if (firebaseUser.isAnonymous) {
-        const guestRole = sessionStorage.getItem('guestRole') as AppUser['role'];
-        const guestUser: AppUser = {
-            uid: firebaseUser.uid,
-            email: null,
-            displayName: 'Guest',
-            phoneNumber: null,
-            photoURL: null,
-            providerId: 'anonymous',
-            isAnonymous: true,
-            role: guestRole || 'guest',
-            status: 'complete'
-        };
-        setUserAuthState({ user: guestUser, isUserLoading: false, userError: null });
-        return;
-    }
     
     setUserAuthState(prevState => ({ ...prevState, isUserLoading: true }));
 
     try {
       // Force a refresh of the ID token to get the latest custom claims.
       const idTokenResult: IdTokenResult = await firebaseUser.getIdTokenResult(true);
-      const userRole = idTokenResult.claims.role as AppUser['role'] | undefined;
+      
+      let effectiveRole = idTokenResult.claims.role as AppUser['role'] | undefined;
+      
+      if (firebaseUser.isAnonymous) {
+          const guestRole = sessionStorage.getItem('guestRole') as AppUser['role'];
+          effectiveRole = guestRole || 'guest';
+      }
 
       const appUser: AppUser = {
         uid: firebaseUser.uid,
         email: firebaseUser.email,
-        displayName: firebaseUser.displayName || 'User',
+        displayName: firebaseUser.displayName || (firebaseUser.isAnonymous ? 'Guest' : 'User'),
         phoneNumber: firebaseUser.phoneNumber,
         photoURL: firebaseUser.photoURL,
         providerId: firebaseUser.providerId,
         isAnonymous: firebaseUser.isAnonymous,
-        role: userRole,
-        status: userRole ? 'complete' : 'incomplete',
+        role: effectiveRole,
+        status: idTokenResult.claims.role ? 'complete' : 'incomplete',
       };
       
       setUserAuthState({ user: appUser, isUserLoading: false, userError: null });

@@ -1,9 +1,10 @@
+
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { User, Briefcase, Shield, ArrowRight } from 'lucide-react';
-import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
+import { User, Briefcase, Shield, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 
 export default function RoleSelectionPage() {
@@ -38,39 +39,40 @@ export default function RoleSelectionPage() {
     ]
 
     return (
-        <OnboardingStepLayout
-            title="Join AttendSpark"
-            description="First, tell us who you are. Choose your role to get started."
-            step={1}
-            totalSteps={2}
-            onBack={() => router.push('/')}
-        >
-            <CardContent className="p-0 grid gap-4">
-                {roles.map((roleInfo) => (
-                    <div
-                        key={roleInfo.role}
-                        onClick={() => handleRoleSelection(roleInfo.role)}
-                        className={`group relative rounded-lg p-5 flex items-center space-x-4 cursor-pointer transition-all duration-300 ease-in-out overflow-hidden bg-gradient-to-br ${roleInfo.gradient} shadow-lg hover:shadow-2xl hover:-translate-y-1`}
-                    >
-                        <div className="flex-shrink-0">
-                            {roleInfo.icon}
-                        </div>
-                        <div className="flex-1">
-                            <p className="font-semibold text-white text-base">{roleInfo.title}</p>
-                            <p className="text-xs text-white/80">{roleInfo.description}</p>
-                        </div>
-                            <div className="absolute right-5 opacity-0 group-hover:opacity-100 transition-opacity transform group-hover:translate-x-0 translate-x-2 duration-300">
-                            <ArrowRight className="h-6 w-6 text-white"/>
-                        </div>
+        <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
+             <div className="absolute inset-0 aurora-background"></div>
+            <Card className="w-full max-w-md animate-slideUpAndFade z-10 shadow-lg">
+                <CardHeader>
+                    <div className="flex justify-between items-center mb-2">
+                        <Button variant="ghost" size="sm" onClick={() => router.push('/login')} className="disabled:opacity-50">
+                            <ArrowLeft className="h-4 w-4 mr-2" />
+                            Back to Login
+                        </Button>
                     </div>
-                ))}
-            </CardContent>
-            <div className="mt-4 text-center text-sm text-muted-foreground">
-                Already have an account?{' '}
-                <Link href="/login" className="underline text-primary/90 hover:text-primary">
-                    Sign in
-                </Link>
-            </div>
-        </OnboardingStepLayout>
+                    <CardTitle className="text-xl pt-2">Create an Account</CardTitle>
+                    <CardDescription>First, tell us who you are. Choose your role to get started.</CardDescription>
+                </CardHeader>
+                <CardContent className="p-6 pt-0 grid gap-4">
+                    {roles.map((roleInfo) => (
+                        <div
+                            key={roleInfo.role}
+                            onClick={() => handleRoleSelection(roleInfo.role)}
+                            className={`group relative rounded-lg p-5 flex items-center space-x-4 cursor-pointer transition-all duration-300 ease-in-out overflow-hidden bg-gradient-to-br ${roleInfo.gradient} shadow-lg hover:shadow-2xl hover:-translate-y-1`}
+                        >
+                            <div className="flex-shrink-0">
+                                {roleInfo.icon}
+                            </div>
+                            <div className="flex-1">
+                                <p className="font-semibold text-white text-base">{roleInfo.title}</p>
+                                <p className="text-xs text-white/80">{roleInfo.description}</p>
+                            </div>
+                                <div className="absolute right-5 opacity-0 group-hover:opacity-100 transition-opacity transform group-hover:translate-x-0 translate-x-2 duration-300">
+                                <ArrowRight className="h-6 w-6 text-white"/>
+                            </div>
+                        </div>
+                    ))}
+                </CardContent>
+            </Card>
+        </main>
     );
 }

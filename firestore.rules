@@ -52,7 +52,7 @@ service cloud.firestore {
     // Class Timetable Rules
     match /classes/{classId} {
       // Any authenticated user (including students, faculty, admins) can read the timetable.
-      allow read, list: if isSignedIn();
+      allow read: if isSignedIn();
       // Only admins can create, update, or delete classes.
       allow write: if isAdmin();
     }
@@ -75,7 +75,11 @@ service cloud.firestore {
       // A student can read their own records.
       // A faculty member can read all records for their classes.
       // An admin can read all records.
-      allow read, list: if isSignedIn();
+      allow read: if (isStudent() && request.resource.data.studentId == request.auth.uid) ||
+                  (isFaculty() && request.resource.data.facultyId == request.auth.uid) ||
+                   isAdmin();
+                   
+      allow list: if isSignedIn(); // Allows queries by all roles, filtered on client.
                   
       // Only faculty or admins can update a record's status (e.g., to mark as 'proxy').
       allow update: if isFaculty() || isAdmin();
