@@ -70,7 +70,7 @@ export default function TimetablePage() {
 
     const handleDeleteClass = (classId: string, className: string) => {
         if (!firestore) return;
-        if(window.confirm('Are you sure you want to delete this class? This will hide it from all timetables.')) {
+        if(window.confirm('Are you sure you want to archive this class? This will hide it from all timetables.')) {
             updateDocumentNonBlocking(doc(firestore, 'classes', classId), { archived: true });
             toast.success(`Class "${className}" has been archived.`);
         }
@@ -125,8 +125,8 @@ export default function TimetablePage() {
                 
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                     <CardHeader>
-                        <CardTitle>Weekly Timetable</CardTitle>
-                        <CardDescription>View, create, edit, and manage all scheduled classes.</CardDescription>
+                        <CardTitle>Master Timetable</CardTitle>
+                        <CardDescription>View, create, edit, and manage all scheduled classes for the institution.</CardDescription>
                     </CardHeader>
                     <CardContent className="pt-2">
                         <div className="border rounded-md overflow-x-auto">
@@ -135,20 +135,21 @@ export default function TimetablePage() {
                                 <TableRow>
                                     <TableHead>Subject</TableHead>
                                     <TableHead className="hidden sm:table-cell">Faculty</TableHead>
-                                    <TableHead className="hidden md:table-cell">Day & Time</TableHead>
-                                    <TableHead className="hidden lg:table-cell">Mode</TableHead>
+                                    <TableHead className="hidden md:table-cell">Schedule</TableHead>
+                                    <TableHead className="hidden lg:table-cell">Details</TableHead>
+                                    <TableHead>Mode</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {isClassesLoading && Array.from({ length: 3 }).map((_, i) => (
                                     <TableRow key={i}>
-                                        <TableCell colSpan={5}><Skeleton className="h-8 w-full" /></TableCell>
+                                        <TableCell colSpan={6}><Skeleton className="h-8 w-full" /></TableCell>
                                     </TableRow>
                                 ))}
                                 {!isClassesLoading && classes?.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No classes scheduled yet.</TableCell>
+                                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No classes scheduled yet.</TableCell>
                                     </TableRow>
                                 ) : (
                                     classes?.map(c => (
@@ -156,18 +157,22 @@ export default function TimetablePage() {
                                             <TableCell>
                                                 <div className="font-medium">{c.subject}</div>
                                                 <div className="text-sm text-muted-foreground">{c.courseCode}</div>
-                                                <div className="text-sm text-muted-foreground md:hidden">{c.dayOfWeek}, {c.startTime} - {c.endTime}</div>
                                             </TableCell>
                                             <TableCell className="hidden sm:table-cell">{c.facultyName}</TableCell>
                                             <TableCell className="hidden md:table-cell">{c.dayOfWeek}, {c.startTime} - {c.endTime}</TableCell>
                                             <TableCell className="hidden lg:table-cell">
+                                                <div className="text-sm">Dept: {c.department || 'N/A'}</div>
+                                                <div className="text-sm text-muted-foreground">Yr: {c.year || 'N/A'}, Sec: {c.section || 'N/A'}</div>
+                                                <div className="text-sm text-muted-foreground">Room: {c.room || 'N/A'}</div>
+                                            </TableCell>
+                                             <TableCell>
                                                 {c.mode ? <Badge variant="secondary">{attendanceModeMap[c.mode] || c.mode}</Badge> : <Badge variant="outline">Not Set</Badge>}
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <Button variant="ghost" size="icon" onClick={() => handleEditClass(c)} title="Edit Class">
                                                     <Edit className="h-4 w-4" />
                                                 </Button>
-                                                <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id, c.subject)} title="Delete Class">
+                                                <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id, c.subject)} title="Archive Class">
                                                     <Trash2 className="h-4 w-4 text-destructive" />
                                                 </Button>
                                             </TableCell>

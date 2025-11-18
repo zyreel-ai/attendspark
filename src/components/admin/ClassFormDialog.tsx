@@ -76,7 +76,7 @@ export function ClassFormDialog({
       // Reset for new class
       setSubject('');
       setCourseCode('');
-      setFacultyId(faculty.length === 1 ? faculty[0].id : ''); // Auto-select if only one option
+      setFacultyId('');
       setDayOfWeek('');
       setStartTime('');
       setEndTime('');
@@ -86,12 +86,16 @@ export function ClassFormDialog({
       setSection('');
       setDepartment('');
     }
-  }, [isOpen, classData, faculty]);
+  }, [isOpen, classData]);
 
   const handleSaveClick = () => {
     // Basic validation
-    if (!subject || !courseCode || !facultyId || !dayOfWeek || !startTime || !endTime || !mode) {
-        toast.error("Please fill out all fields, including attendance mode.");
+    if (!subject || !courseCode || !facultyId || !dayOfWeek || !startTime || !endTime || !mode || !department || !year || !section) {
+        toast.error("Please fill out all required fields.");
+        return;
+    }
+    if (new Date(`1970-01-01T${endTime}`) <= new Date(`1970-01-01T${startTime}`)) {
+        toast.error("End time must be after start time.");
         return;
     }
     onSave({
@@ -131,17 +135,15 @@ export function ClassFormDialog({
                 <Label htmlFor="courseCode">Course Code</Label>
                 <Input id="courseCode" value={courseCode} onChange={e => setCourseCode(e.target.value)} placeholder="e.g., CS-301" />
             </div>
-             { faculty.length > 1 && (
-                <div className="space-y-2">
-                    <Label htmlFor="faculty">Faculty</Label>
-                    <Select onValueChange={setFacultyId} value={facultyId}>
-                        <SelectTrigger id="faculty"><SelectValue placeholder="Select Faculty" /></SelectTrigger>
-                        <SelectContent>
-                            {isFacultyLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                </div>
-            )}
+             <div className="space-y-2">
+                <Label htmlFor="faculty">Faculty</Label>
+                <Select onValueChange={setFacultyId} value={facultyId}>
+                    <SelectTrigger id="faculty"><SelectValue placeholder="Select Faculty" /></SelectTrigger>
+                    <SelectContent>
+                        {isFacultyLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+            </div>
             <div className="grid grid-cols-2 gap-4">
                <div className="space-y-2">
                   <Label htmlFor="department">Department</Label>
@@ -164,8 +166,7 @@ export function ClassFormDialog({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                  <Label htmlFor="day">Day of Week</Label>
-                   <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
+                  <Label htmlFor="day">Day of Week</Label>                   <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
                       <SelectTrigger id="day"><SelectValue placeholder="Select Day" /></SelectTrigger>
                       <SelectContent>
                           {daysOfWeek.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
