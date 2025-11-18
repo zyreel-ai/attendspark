@@ -57,13 +57,6 @@ export default function StudentDashboard() {
     setIsLoadingDeviceStatus(false);
   }, []);
   
-  const handleBindDevice = () => {
-    // This function is just to update the UI state for the demo.
-    // The actual binding logic is on the onboarding page.
-    localStorage.setItem('deviceBound', 'true');
-    setIsDeviceBound(true);
-  }
-
   const attendanceQuery = useMemo(() => {
     if (!firestore) return null;
     return query(

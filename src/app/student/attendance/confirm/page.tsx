@@ -106,13 +106,13 @@ function ConfirmAttendance() {
       
       // Corresponds to the `checkin` model for detailed auditing
       const attendanceRecord = {
-        checkinId: newRecordRef.id,
+        id: newRecordRef.id,
         sessionId: qrData.sessionId,
         studentId: mockUser.uid,
         deviceId: deviceFingerprint,
         timestamp: serverTimestamp(),
         status: 'accepted', // Initially accepted, server could flag later for review
-        rejectionReason: null,
+        reason: null,
         // Hashes would be generated server-side in a real app
         qrBlobHash: `client_hash_${qrData.rotationNonce}`,
         audioPacketHash: `client_hash_${audioToken}`,
@@ -120,7 +120,14 @@ function ConfirmAttendance() {
         motionScore: 0.95, 
         cameraIntegrityScore: 1.0,
         // For compatibility with existing queries/UI that might use `classSession`
-        classSession: qrData, 
+        classSession: {
+          classId: qrData.classId,
+          subject: qrData.subject,
+          courseCode: qrData.courseCode,
+          facultyId: qrData.facultyId,
+          facultyName: qrData.facultyName,
+          generationTimestamp: qrData.generationTimestamp
+        }
       };
       
       setDocumentNonBlocking(newRecordRef, attendanceRecord);
@@ -180,6 +187,3 @@ export default function ConfirmAttendancePage() {
         </Suspense>
     )
 }
-
-    
-    

@@ -37,6 +37,7 @@ interface ClassSession {
     uniqueCode: string;
     ultrasonicToken: string;
     createdAt: any;
+    classId: string;
 }
 
 export default function LiveSession({ session }: { session: ClassSession }) {
@@ -150,14 +151,21 @@ export default function LiveSession({ session }: { session: ClassSession }) {
       if (!presentStudentIds.has(student.id)) {
         const absentRecordRef = doc(collection(firestore, 'attendance'));
         batch.set(absentRecordRef, {
-          checkinId: absentRecordRef.id,
+          id: absentRecordRef.id,
           studentId: student.id,
           sessionId: session.sessionId,
           deviceId: 'auto_system',
-          classSession: session,
+          classSession: {
+             classId: session.classId,
+             subject: session.subject,
+             courseCode: session.courseCode,
+             facultyId: session.facultyId,
+             facultyName: session.facultyName,
+             generationTimestamp: (session.createdAt as any)?.toDate ? (session.createdAt as any).toDate().toISOString() : new Date().toISOString()
+          },
           timestamp: serverTimestamp(),
           status: 'rejected',
-          rejectionReason: 'absent',
+          reason: 'absent',
           markedBy: 'auto_system'
         });
       }
@@ -203,9 +211,10 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     const generateQrPayload = () => {
         const payload = JSON.stringify({
             sessionId: session.sessionId,
-            classId: (session as any).classId, // Maintain classId if present
+            classId: session.classId,
             subject: session.subject,
             courseCode: session.courseCode,
+            facultyId: session.facultyId,
             facultyName: session.facultyName,
             expiryTimestamp: session.expiryTimestamp,
             ultrasonicToken: session.ultrasonicToken,
@@ -320,4 +329,3 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     </main>
   );
 }
-
