@@ -50,7 +50,7 @@ export function useDoc<T = any>(
       setData(null);
       setIsLoading(false);
       setError(null);
-      return;
+      return () => {}; // Return an empty cleanup function
     }
 
     setIsLoading(true);

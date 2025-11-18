@@ -52,7 +52,7 @@ export function useCollection<T = any>(
       setData(null);
       setIsLoading(false);
       setError(null);
-      return;
+      return () => {}; // Return an empty cleanup function
     }
 
     setIsLoading(true);
@@ -70,7 +70,8 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (error: FirestoreError) => {
-        const path = 'path' in targetRefOrQuery ? targetRefOrQuery.path : 'unknown_path';
+        // Correctly determine the path for both CollectionReference and Query
+        const path = 'path' in targetRefOrQuery ? targetRefOrQuery.path : (targetRefOrQuery as Query)._query.path.segments.join('/');
 
         const contextualError = new FirestorePermissionError({
           operation: 'list',
