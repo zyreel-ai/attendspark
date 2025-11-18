@@ -8,7 +8,7 @@ import { doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Settings, CheckCircle, XCircle, Loader2, RefreshCw, Smartphone, Mic, Camera, KeyRound, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, CheckCircle, XCircle, Loader2, RefreshCw, Smartphone, Mic, Camera, KeyRound, ShieldAlert } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
@@ -163,7 +163,7 @@ export default function StudentProfileAndSettingsPage() {
     }
 
     return (
-        <div className="flex min-h-screen w-full flex-col bg-muted/20">
+        <div className="flex min-h-screen w-full flex-col">
             <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-20 animate-fadeIn">
                  <Button variant="outline" size="sm" onClick={() => router.push('/student/dashboard')} className="mb-4">
                     <ArrowLeft className="mr-2 h-4 w-4" />
