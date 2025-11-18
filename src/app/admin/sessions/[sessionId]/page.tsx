@@ -147,7 +147,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                                     <CardTitle className="text-sm font-medium">Total Roster</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                     <div className="text-2xl font-bold">{studentRoster?.length || 0}</div>
+                                     <div className="text-2xl font-bold">{studentRoster?.length ?? 0}</div>
                                 </CardContent>
                             </Card>
                         </div>
@@ -216,3 +216,5 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default AdminSessionDetailPage;
+
+    

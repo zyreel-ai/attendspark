@@ -90,7 +90,7 @@ export default function AntiProxyPage() {
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <ShieldAlert className="h-6 w-6" />
-                            <CardTitle className="text-xl">Engine Settings</CardTitle>
+                            <CardTitle>Engine Settings</CardTitle>
                         </div>
                         <CardDescription>
                             Fine-tune the detection parameters for all attendance modes. 
@@ -216,5 +216,7 @@ export default function AntiProxyPage() {
         </div>
     );
 }
+
+    
 
     

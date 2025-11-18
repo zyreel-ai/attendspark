@@ -50,8 +50,16 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
         return query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId));
     }, [firestore, sessionId]);
     
-    // In a real app, this should only fetch students enrolled in the class
-    const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+    const studentIdsFromAttendance = useMemo(() => {
+        if (!attendanceRecords) return [];
+        return [...new Set(attendanceRecords.map(r => r.studentId))];
+    }, [attendanceRecords]);
+
+    const usersQuery = useMemo(() => {
+        if (!firestore || studentIdsFromAttendance.length === 0) return null;
+        return query(collection(firestore, 'users'), where('id', 'in', studentIdsFromAttendance));
+    }, [firestore, studentIdsFromAttendance]);
+
 
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
@@ -73,12 +81,13 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
     }, [users]);
 
     const combinedRoster = useMemo(() => {
-        if (!attendanceRecords || !studentMap) return [];
+        if (!attendanceRecords || studentMap.size === 0) return [];
         return attendanceRecords.map(record => ({
             ...record,
             studentName: studentMap.get(record.studentId) || 'Unknown Student',
-        }));
+        })).sort((a, b) => a.studentName.localeCompare(b.studentName));
     }, [attendanceRecords, studentMap]);
+
 
     const escapeCsvCell = (cell: any) => {
         const strCell = String(cell ?? '');
