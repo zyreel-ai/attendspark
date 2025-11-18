@@ -1,9 +1,10 @@
+
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, BarChart2 } from 'lucide-react';
+import { ArrowLeft, BarChart2, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -25,7 +26,7 @@ interface AttendanceRecord {
     id: string;
     studentId: string;
     sessionId: string;
-    status: 'present' | 'absent';
+    status: 'present' | 'absent' | 'accepted' | 'rejected';
     classSession?: {
         classId: string;
         subject: string;
@@ -97,23 +98,27 @@ export default function AnalyticsPage() {
 
     const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading || isSessionsLoading;
 
+    const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
+    const isCountableStatus = (status: AttendanceRecord['status']) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
+
     const overallStats = useMemo(() => {
         if (!attendanceRecords) return { present: 0, absent: 0, percentage: 0, total: 0 };
-        const present = attendanceRecords.filter(r => r.status === 'present').length;
-        const absent = attendanceRecords.filter(r => r.status === 'absent').length;
-        const totalRecords = present + absent;
-        const percentage = totalRecords > 0 ? Math.round((present / totalRecords) * 100) : 0;
-        return { present, absent, percentage, total: totalRecords };
+        const countableRecords = attendanceRecords.filter(r => isCountableStatus(r.status));
+        const present = countableRecords.filter(r => isPresentStatus(r.status)).length;
+        const total = countableRecords.length;
+        const absent = total - present;
+        const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+        return { present, absent, percentage, total };
     }, [attendanceRecords]);
 
     const statsByClass = useMemo(() => {
         if (!attendanceRecords || !classes) return [];
         return classes.map(c => {
-            const recordsForClass = attendanceRecords.filter(r => r.classSession?.classId === c.id);
-            const present = recordsForClass.filter(r => r.status === 'present').length;
-            const considered = recordsForClass.filter(r => r.status === 'present' || r.status === 'absent');
-            const percentage = considered.length > 0 ? Math.round((present / considered.length) * 100) : 0;
-            return { ...c, present, total: considered.length, percentage };
+            const recordsForClass = attendanceRecords.filter(r => r.classSession?.classId === c.id && isCountableStatus(r.status));
+            const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
+            const total = recordsForClass.length;
+            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+            return { ...c, present, total, percentage };
         });
     }, [attendanceRecords, classes]);
     
@@ -125,11 +130,11 @@ export default function AnalyticsPage() {
         const relevantStudents = students.filter(s => relevantStudentIds.has(s.id));
 
         return relevantStudents.map(s => {
-            const recordsForStudent = attendanceRecords.filter(r => r.studentId === s.id);
-            const present = recordsForStudent.filter(r => r.status === 'present').length;
-            const considered = recordsForStudent.filter(r => r.status === 'present' || r.status === 'absent');
-            const percentage = considered.length > 0 ? Math.round((present / considered.length) * 100) : 0;
-            return { ...s, present, total: considered.length, percentage };
+            const recordsForStudent = attendanceRecords.filter(r => r.studentId === s.id && isCountableStatus(r.status));
+            const present = recordsForStudent.filter(r => isPresentStatus(r.status)).length;
+            const total = recordsForStudent.length;
+            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+            return { ...s, present, total, percentage };
         });
     }, [attendanceRecords, users]);
 
@@ -158,6 +163,7 @@ export default function AnalyticsPage() {
         let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
 
         attendanceRecords.forEach(record => {
+            if (!isCountableStatus(record.status)) return;
             const studentName = studentMap.get(record.studentId) || 'Unknown Student';
             
             const recordDateStr = record.classSession?.generationTimestamp
@@ -166,7 +172,7 @@ export default function AnalyticsPage() {
             
             const subject = record.classSession?.subject || 'N/A';
             const courseCode = record.classSession?.courseCode || 'N/A';
-            const status = record.status || 'N/A';
+            const status = isPresentStatus(record.status) ? 'Present' : 'Absent';
 
             const row = [recordDateStr, studentName, subject, courseCode, status].map(escapeCsvCell).join(',');
             csvContent += row + "\r\n";
@@ -192,6 +198,7 @@ export default function AnalyticsPage() {
                         Back to Dashboard
                     </Button>
                     <Button onClick={exportToCsv} size="sm" disabled={isLoading}>
+                        <Download className="mr-2 h-4 w-4" />
                         Export All to CSV
                     </Button>
                 </div>

@@ -17,9 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
-import { Check, X } from 'lucide-react';
+import { Check, X, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -50,8 +49,11 @@ export default function StudentDashboard() {
 
   const stats = useMemo(() => {
     if (!records) return { present: 0, absent: 0, percentage: 0, total: 0 };
-    const consideredRecords = records.filter(r => r.status === 'present' || r.status === 'absent');
-    const present = consideredRecords.filter(r => r.status === 'present').length;
+    const isPresentStatus = (status: string) => status === 'present' || status === 'accepted';
+    const isCountableStatus = (status: string) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
+    
+    const consideredRecords = records.filter(r => isCountableStatus(r.status));
+    const present = consideredRecords.filter(r => isPresentStatus(r.status)).length;
     const total = consideredRecords.length;
     const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
     return { present, absent: total - present, percentage, total };

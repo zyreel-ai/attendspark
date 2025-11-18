@@ -1,3 +1,4 @@
+
 'use client';
 import { useMemo, useState } from 'react';
 import { useFirestore, useCollection, useDoc } from '@/firebase';
@@ -16,7 +17,7 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 interface AttendanceRecord {
     id: string;
     studentId: string;
-    status: 'present' | 'absent';
+    status: 'present' | 'absent' | 'accepted' | 'rejected';
 }
 
 interface ClassSession {
@@ -32,6 +33,7 @@ interface User {
     name: string;
 }
 
+const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
 
 function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
     const router = useRouter();
@@ -59,9 +61,9 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 
     const summaryStats = useMemo(() => {
         if (!attendanceRecords) return { present: 0, absent: 0, total: 0 };
-        const present = attendanceRecords.filter(r => r.status === 'present').length;
-        const absent = attendanceRecords.filter(r => r.status === 'absent').length;
-        const total = present + absent;
+        const present = attendanceRecords.filter(r => isPresentStatus(r.status)).length;
+        const total = attendanceRecords.length;
+        const absent = total - present;
         return { present, absent, total };
     }, [attendanceRecords]);
 
@@ -96,7 +98,8 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
         let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
 
         combinedRoster.forEach(record => {
-            const row = [record.studentName, record.studentId, record.status].map(escapeCsvCell).join(',');
+            const status = isPresentStatus(record.status) ? 'Present' : 'Absent';
+            const row = [record.studentName, record.studentId, status].map(escapeCsvCell).join(',');
             csvContent += row + "\r\n";
         });
 
@@ -203,7 +206,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
                                         <TableRow key={record.id}>
                                             <TableCell>{record.studentName}</TableCell>
                                             <TableCell className="text-right">
-                                                {record.status === 'present' ? 
+                                                {isPresentStatus(record.status) ? 
                                                     <span className="flex items-center justify-end gap-2 text-green-600"><CheckCircle2 className="h-4 w-4" /> Present</span> :
                                                     <span className="flex items-center justify-end gap-2 text-red-600"><XCircle className="h-4 w-4" /> Absent</span>
                                                 }
