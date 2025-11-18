@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection } from '@/firebase';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, BarChart3, CalendarDays, User as UserIcon, GraduationCap, ArrowLeft, ShieldAlert, BadgeHelp, Wifi, Server } from 'lucide-react';
+import { Users, BarChart3, CalendarDays, User as UserIcon, GraduationCap, ArrowLeft, ShieldAlert, BadgeHelp, Wifi, Server, Shield } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -165,8 +165,21 @@ export default function AdminDashboard() {
               </CardContent>
             </Card>
           </Link>
-          <Link href="/admin/profile" className="block hover:bg-muted/50 rounded-lg transition-colors">
+          <Link href="/admin/anti-proxy" className="block hover:bg-muted/50 rounded-lg transition-colors">
             <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '600ms'}}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+                <CardTitle className="text-sm font-medium">Anti-Proxy Settings</CardTitle>
+                <Shield className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent className="p-4 pt-0">
+                <CardDescription>
+                  Monitor alerts and configure security parameters.
+                </CardDescription>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/admin/profile" className="block hover:bg-muted/50 rounded-lg transition-colors">
+            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '700ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                 <CardTitle className="text-sm font-medium">My Profile</CardTitle>
                 <UserIcon className="h-4 w-4 text-muted-foreground" />
@@ -184,5 +197,3 @@ export default function AdminDashboard() {
     </div>
   );
 }
-
-    
