@@ -1,19 +1,19 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, updateDocumentNonBlocking, useDoc } from '@/firebase';
+import { useFirestore, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { updateProfile } from 'firebase/auth';
-import { useAuth } from '@/firebase';
-import Header from '@/components/Header';
-import BottomNavigation from '@/components/BottomNavigation';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ArrowLeft } from 'lucide-react';
+
+const mockUser = {
+    uid: 'mock_admin_id',
+    displayName: 'Admin',
+    email: 'admin@example.com',
+};
 
 interface AdminProfile {
     collegeName?: string;
@@ -25,12 +25,12 @@ interface AdminProfile {
     address?: string;
     dateOfBirth?: string;
     gender?: string;
+    fullName?: string;
 }
 
 function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <Header />
             <main className="flex-1 p-4 md:p-8">
                 <Card className="w-full max-w-lg mx-auto">
                     <CardHeader>
@@ -52,7 +52,6 @@ function ProfileSkeleton() {
                     </CardFooter>
                 </Card>
             </main>
-            <BottomNavigation />
         </div>
     )
 }
@@ -61,136 +60,62 @@ function ProfileSkeleton() {
 export default function AdminProfilePage() {
     const router = useRouter();
     const firestore = useFirestore();
-    const auth = useAuth();
-    const { user, isUserLoading, refreshUser } = useUser();
     
-    const [isEditing, setIsEditing] = useState(false);
-    const [displayName, setDisplayName] = useState('');
-    const [isSaving, setIsSaving] = useState(false);
-
     const adminDocRef = useMemo(() => {
-        if (!user || !firestore) return null;
-        return doc(firestore, 'admins', user.uid);
-    }, [user, firestore]);
+        if (!firestore) return null;
+        return doc(firestore, 'admins', mockUser.uid);
+    }, [firestore]);
 
     const { data: adminProfile, isLoading: isProfileLoading } = useDoc<AdminProfile>(adminDocRef);
 
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            router.push('/login');
-        } else if (user && user.role !== 'admin') {
-            if(user.role) router.push(`/${user.role}/dashboard`);
-        }
-        if (user) {
-            setDisplayName(user.displayName || '');
-        }
-    }, [user, isUserLoading, router]);
-
-    const handleLogout = async () => {
-        if (auth) {
-            await auth.signOut();
-            router.push('/login');
-        }
-    };
-    
-    const handleSave = async () => {
-        if (!user || !firestore || !auth.currentUser) return;
-        setIsSaving(true);
-        try {
-            const userDocRef = doc(firestore, 'users', user.uid);
-            const adminProfileDocRef = doc(firestore, 'admins', user.uid);
-            
-            updateDocumentNonBlocking(userDocRef, { name: displayName });
-            updateDocumentNonBlocking(adminProfileDocRef, { fullName: displayName });
-            
-            await updateProfile(auth.currentUser, { displayName: displayName });
-            
-            await refreshUser();
-
-            toast.success("Profile updated successfully!");
-        } catch(error) {
-            console.error("Error updating profile:", error);
-            toast.error("Failed to update profile.");
-        } finally {
-            setIsSaving(false);
-            setIsEditing(false);
-        }
-    };
-
-
-    if (isUserLoading || !user || isProfileLoading || !adminProfile) {
+    if (isProfileLoading || !adminProfile) {
         return <ProfileSkeleton />;
     }
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <Header />
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
+                 <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="mb-4">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Dashboard
+                </Button>
                  <Card className="w-full max-w-lg mx-auto">
-                    <CardHeader className="flex flex-row items-start justify-between">
+                    <CardHeader>
                         <div>
                             <CardTitle>My Profile</CardTitle>
                             <CardDescription>Your personal and administrative information.</CardDescription>
                         </div>
-                         {!isEditing && (
-                            <Button variant="outline" onClick={() => setIsEditing(true)}>Edit Name</Button>
-                        )}
                     </CardHeader>
                     <CardContent>
-                        {isEditing ? (
-                             <div className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="displayName">Name</Label>
-                                    <Input
-                                        id="displayName"
-                                        value={displayName}
-                                        onChange={(e) => setDisplayName(e.target.value)}
-                                        disabled={isSaving}
-                                    />
-                                </div>
-                                <p className="text-sm text-muted-foreground pt-4">Only your name can be edited. For other changes, please contact IT.</p>
-                            </div>
-                        ) : (
-                             <div className="space-y-6">
-                                <div className="space-y-4">
-                                    <h4 className="font-semibold text-lg">Personal Details</h4>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                        <div><span className="font-medium">Name:</span> {user.displayName || 'N/A'}</div>
-                                        <div><span className="font-medium">Email:</span> {user.email || 'N/A'}</div>
-                                        <div><span className="font-medium">Date of Birth:</span> {adminProfile.dateOfBirth || 'N/A'}</div>
-                                        <div><span className="font-medium">Gender:</span> {adminProfile.gender || 'N/A'}</div>
-                                        <div className="col-span-2"><span className="font-medium">Address:</span> {adminProfile.address || 'N/A'}</div>
-                                    </div>
-                                </div>
-                                <div className="space-y-4">
-                                     <h4 className="font-semibold text-lg">Administrative Details</h4>
-                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                        <div><span className="font-medium">College:</span> {adminProfile.collegeName || 'N/A'}</div>
-                                        <div><span className="font-medium">Admin ID:</span> {adminProfile.adminID || 'N/A'}</div>
-                                        <div><span className="font-medium">Department:</span> {adminProfile.department || 'N/A'}</div>
-                                        <div><span className="font-medium">Designation:</span> {adminProfile.designation || 'N/A'}</div>
-                                        <div><span className="font-medium">Office Contact:</span> {adminProfile.officeContact || 'N/A'}</div>
-                                        <div><span className="font-medium">Official Email:</span> {adminProfile.officialEmail || 'N/A'}</div>
-                                     </div>
+                         <div className="space-y-6">
+                            <div className="space-y-4">
+                                <h4 className="font-semibold text-lg">Personal Details</h4>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                                    <div><span className="font-medium">Name:</span> {adminProfile.fullName || mockUser.displayName}</div>
+                                    <div><span className="font-medium">Email:</span> {adminProfile.officialEmail || mockUser.email}</div>
+                                    <div><span className="font-medium">Date of Birth:</span> {adminProfile.dateOfBirth || 'N/A'}</div>
+                                    <div><span className="font-medium">Gender:</span> {adminProfile.gender || 'N/A'}</div>
+                                    <div className="col-span-2"><span className="font-medium">Address:</span> {adminProfile.address || 'N/A'}</div>
                                 </div>
                             </div>
-                        )}
+                            <div className="space-y-4">
+                                 <h4 className="font-semibold text-lg">Administrative Details</h4>
+                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                                    <div><span className="font-medium">College:</span> {adminProfile.collegeName || 'N/A'}</div>
+                                    <div><span className="font-medium">Admin ID:</span> {adminProfile.adminID || 'N/A'}</div>
+                                    <div><span className="font-medium">Department:</span> {adminProfile.department || 'N/A'}</div>
+                                    <div><span className="font-medium">Designation:</span> {adminProfile.designation || 'N/A'}</div>
+                                    <div><span className="font-medium">Office Contact:</span> {adminProfile.officeContact || 'N/A'}</div>
+                                    <div><span className="font-medium">Official Email:</span> {adminProfile.officialEmail || 'N/A'}</div>
+                                 </div>
+                            </div>
+                        </div>
                     </CardContent>
-                    {isEditing ? (
-                        <CardFooter className="flex justify-end gap-2">
-                            <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>Cancel</Button>
-                            <Button onClick={handleSave} disabled={isSaving}>
-                                {isSaving ? 'Saving...' : 'Save'}
-                            </Button>
-                        </CardFooter>
-                    ) : (
-                         <CardFooter className="flex justify-end">
-                            <Button variant="destructive" onClick={handleLogout}>Logout</Button>
-                        </CardFooter>
-                    )}
+                     <CardFooter className="flex justify-end">
+                        <Button variant="outline" onClick={() => router.push('/')}>Go to Role Selection</Button>
+                    </CardFooter>
                 </Card>
             </main>
-            <BottomNavigation />
         </div>
     );
 }

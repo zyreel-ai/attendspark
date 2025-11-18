@@ -5,10 +5,9 @@ import {
   useFirestore,
   useCollection,
   updateDocumentNonBlocking,
+  addDocumentNonBlocking,
 } from '@/firebase';
-import { collection, doc, query, writeBatch, serverTimestamp } from 'firebase/firestore';
-import { useAuth } from '@/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { collection, doc, query, writeBatch } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -33,7 +32,6 @@ export interface User {
 
 export default function UserManagementPage() {
   const firestore = useFirestore();
-  const auth = useAuth();
   const router = useRouter();
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -58,17 +56,15 @@ export default function UserManagementPage() {
 
   const handleDeleteUser = async (userToDelete: User) => {
     if (!firestore) return;
-    if(confirm(`Are you sure you want to delete all database records for ${userToDelete.name}? This will remove their user profile and their role-specific data (student, faculty, etc.). This action cannot be undone.`)) {
+    if(confirm(`Are you sure you want to delete all database records for ${userToDelete.name}? This will remove their user profile and their role-specific data (student, faculty, etc.). This action is for demo purposes and doesn't remove the auth credential.`)) {
         try {
             const batch = writeBatch(firestore);
 
-            // 1. Delete the main user document
             const userDocRef = doc(firestore, 'users', userToDelete.id);
             batch.delete(userDocRef);
 
-            // 2. Delete the role-specific document
             if (userToDelete.role) {
-                const roleCollectionPath = `${userToDelete.role}s`; // e.g., 'students', 'facultys', 'admins'
+                const roleCollectionPath = `${userToDelete.role}s`; 
                 const roleDocRef = doc(firestore, roleCollectionPath, userToDelete.id);
                 batch.delete(roleDocRef);
             }
@@ -76,7 +72,6 @@ export default function UserManagementPage() {
             await batch.commit();
 
             toast.success(`All database records for ${userToDelete.name} have been deleted.`);
-            toast.warning('Note: The user authentication credential still exists. For full deletion, you must remove the user from the Firebase Console Authentication tab.');
             
         } catch (error) {
             console.error("Error deleting user documents:", error);
@@ -86,64 +81,31 @@ export default function UserManagementPage() {
   };
 
   const handleSaveUser = async (payload: NewUserPayload) => {
-    if (!firestore || !auth) return;
+    if (!firestore) return;
 
     if (editingUser) { // Update existing user
       const userDocRef = doc(firestore, 'users', editingUser.id);
       updateDocumentNonBlocking(userDocRef, { name: payload.name, role: payload.role });
-      
-      if(editingUser.role !== payload.role) {
-        toast.warning(`User role changed. You may need to manually create their new role profile and delete the old one from the ${editingUser.role}s collection.`);
-      } else {
-        toast.success("User updated successfully.");
-      }
+      toast.success("User updated successfully.");
 
     } else { // Create new user
-      const { email, password, role, name } = payload;
-      if (!email || !password || !role || !name) {
+      const { email, role, name } = payload;
+      if (!email || !role || !name) {
         toast.error("Please fill all fields for new user.");
         return;
       }
-      try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const newUser = userCredential.user;
-        
-        const batch = writeBatch(firestore);
+      
+      const newUserId = `mock_${role}_${new Date().getTime()}`;
 
-        // 1. Create the main user document
-        const userDocRef = doc(firestore, 'users', newUser.uid);
+      const userDocRef = doc(firestore, 'users', newUserId);
         const newUserData = {
-            id: newUser.uid,
+            id: newUserId,
             name: name,
             email: email,
             role: role,
         };
-        batch.set(userDocRef, newUserData);
-
-        // 2. Create the role-specific document
-        const roleCollectionPath = `${role}s`;
-        const roleDocRef = doc(firestore, roleCollectionPath, newUser.uid);
-        const roleData: any = {
-            uid: newUser.uid,
-            email: email,
-            fullName: name,
-            role: role,
-            isPhoneVerified: false, // Phone not verified via this flow
-            createdAt: serverTimestamp()
-        };
-        if (role === 'student' && payload.studentID) roleData.studentID = payload.studentID;
-        if (role === 'faculty' && payload.facultyID) roleData.facultyID = payload.facultyID;
-        if (role === 'admin' && payload.adminID) roleData.adminID = payload.adminID;
-        
-        batch.set(roleDocRef, roleData);
-        
-        await batch.commit();
-
-        toast.success("New user created and fully provisioned.");
-      } catch (error: any) {
-        console.error("Error creating user:", error);
-        toast.error(error.message || "Failed to create user.");
-      }
+      addDocumentNonBlocking(userDocRef, newUserData);
+      toast.success("New mock user created.");
     }
     setIsDialogOpen(false);
   };
@@ -182,7 +144,7 @@ export default function UserManagementPage() {
                   onDelete={handleDeleteUser}
                 />
             )}
-          </CardContent>
+          </Content>
         </Card>
         <UserFormDialog
             isOpen={isDialogOpen}

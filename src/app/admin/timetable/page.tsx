@@ -6,7 +6,6 @@ import { collection, query, where, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import Header from '@/components/Header';
 import { Trash2, PlusCircle, ArrowLeft, Edit } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -64,7 +63,6 @@ export default function TimetablePage() {
 
     const handleDeleteClass = (classId: string, className: string) => {
         if (!firestore) return;
-        // Using confirm for simplicity, a custom modal would be better for UX
         if(window.confirm('Are you sure you want to delete this class? This will hide it from all timetables.')) {
             updateDocumentNonBlocking(doc(firestore, 'classes', classId), { archived: true });
             toast.success(`Class "${className}" has been archived.`);
@@ -100,7 +98,6 @@ export default function TimetablePage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <Header />
             <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
                  <div className="flex items-center justify-between">
                     <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="w-fit">
@@ -182,5 +179,3 @@ export default function TimetablePage() {
         </div>
     );
 }
-
-    

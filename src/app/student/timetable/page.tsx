@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useEffect } from 'react';
+import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import {
   Card,
@@ -10,9 +10,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import Header from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
-import BottomNavigation from '@/components/BottomNavigation';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
 
 interface Class {
     id: string;
@@ -28,7 +28,6 @@ interface Class {
 function PageLoadingSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <Header />
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
                  <div className="flex flex-col gap-4">
                     <Card>
@@ -44,7 +43,6 @@ function PageLoadingSkeleton() {
                     </Card>
                 </div>
             </main>
-            <BottomNavigation />
         </div>
     )
 }
@@ -52,7 +50,6 @@ function PageLoadingSkeleton() {
 export default function StudentTimetablePage() {
     const router = useRouter();
     const firestore = useFirestore();
-    const { user, isUserLoading } = useUser();
 
      const classesQuery = useMemo(() => {
         if (!firestore) return null;
@@ -62,22 +59,17 @@ export default function StudentTimetablePage() {
     }, [firestore]);
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
 
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            router.push('/login');
-        } else if (user && user.role !== 'student') {
-            router.push(`/${user.role}/dashboard`);
-        }
-    }, [user, isUserLoading, router]);
-
-    if (isUserLoading || !user || isClassesLoading) {
+    if (isClassesLoading) {
         return <PageLoadingSkeleton />;
     }
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <Header />
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
+                 <Button variant="outline" size="sm" onClick={() => router.push('/student/dashboard')} className="mb-4">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Dashboard
+                </Button>
                  <div className="flex flex-col gap-4">
                     <Card>
                         <CardHeader>
@@ -107,7 +99,6 @@ export default function StudentTimetablePage() {
                     </Card>
                 </div>
             </main>
-            <BottomNavigation />
         </div>
     );
 }

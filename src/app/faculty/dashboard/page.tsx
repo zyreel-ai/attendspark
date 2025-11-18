@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { QrCode, CalendarDays, BarChart3, Edit, GraduationCap, BookOpen } from 'lucide-react';
+import { QrCode, CalendarDays, BarChart3, Edit, GraduationCap, BookOpen, ArrowLeft } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -27,29 +27,9 @@ const mockUser = {
   role: 'faculty' as const,
 };
 
-function DashboardSkeleton() {
-  return (
-    <div className="flex min-h-screen w-full flex-col">
-      <main className="flex-1 p-4 md:p-6">
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-36 w-full" />
-           <div className="grid gap-4 sm:grid-cols-2">
-               <Skeleton className="h-24 w-full" />
-               <Skeleton className="h-24 w-full" />
-           </div>
-          <Skeleton className="h-40 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      </main>
-    </div>
-  );
-}
-
 export default function FacultyDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
-  
-  const user = mockUser; // Use the mock user
 
   const today = useMemo(() => {
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -57,23 +37,23 @@ export default function FacultyDashboard() {
   }, []);
 
   const allMyClassesQuery = useMemo(() => {
-      if (!firestore || !user) return null;
+      if (!firestore) return null;
       return query(
           collection(firestore, 'classes'),
-          where('facultyId', '==', user.uid),
+          where('facultyId', '==', mockUser.uid),
           where('archived', '!=', true)
       );
-  }, [firestore, user]);
+  }, [firestore]);
 
   const todaysClassesQuery = useMemo(() => {
-    if (!firestore || !user) return null;
+    if (!firestore) return null;
     return query(
         collection(firestore, 'classes'), 
-        where('facultyId', '==', user.uid),
+        where('facultyId', '==', mockUser.uid),
         where('dayOfWeek', '==', today),
         where('archived', '!=', true)
     );
-  }, [firestore, user, today]);
+  }, [firestore, today]);
   
   const usersQuery = useMemo(() => firestore ? query(collection(firestore, 'users'), where('role', '==', 'student')) : null, [firestore]);
 
@@ -81,17 +61,15 @@ export default function FacultyDashboard() {
   const { data: todaysClasses, isLoading: areTodaysClassesLoading } = useCollection<Class>(todaysClassesQuery);
   const { data: allStudents, isLoading: areStudentsLoading } = useCollection(usersQuery);
 
-
-  if (!user) {
-    return <DashboardSkeleton />;
-  }
-
-
   return (
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex-1 overflow-y-auto pb-4 p-4 md:p-6 animate-fadeIn">
+        <Button variant="outline" size="sm" onClick={() => router.push('/')} className="mb-4">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Role Selection
+        </Button>
         <div className="flex flex-col gap-4">
-          <WelcomeCard userName={user.displayName} userRole={user.role || 'faculty'} />
+          <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
           
            <div className="grid gap-4 sm:grid-cols-2">
                 <Card>
@@ -189,5 +167,3 @@ export default function FacultyDashboard() {
     </div>
   );
 }
-
-    

@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { useFirestore, useCollection } from '@/firebase';
+import { collection, query, where, limit } from 'firebase/firestore';
 import {
   Card,
   CardContent,
@@ -12,38 +12,25 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
-import Header from '@/components/Header';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
 import { Check, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
-function DashboardSkeleton() {
-  return (
-    <div className="flex min-h-screen w-full flex-col">
-      <Header />
-      <main className="flex-1 p-4 md:p-6">
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-36 w-full" />
-           <div className="grid gap-4 sm:grid-cols-2">
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-24 w-full" />
-            </div>
-          <Skeleton className="h-64 w-full" />
-        </div>
-      </main>
-      <BottomNavigation />
-    </div>
-  );
-}
+const mockUser = {
+  uid: 'mock_student_id',
+  displayName: 'Student',
+  role: 'student' as const,
+};
 
 export default function StudentDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
-  const { user, isUserLoading } = useUser();
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -51,12 +38,13 @@ export default function StudentDashboard() {
   }, []);
 
   const attendanceQuery = useMemo(() => {
-    if (!user || !firestore) return null;
+    if (!firestore) return null;
     return query(
         collection(firestore, 'attendance'),
-        where('studentId', '==', user.uid)
+        where('studentId', '==', mockUser.uid),
+        limit(20) // Limit query for performance in demo
     );
-  }, [user, firestore]);
+  }, [firestore]);
   const { data: records, isLoading: isAttendanceLoading } = useCollection(attendanceQuery);
 
   const stats = useMemo(() => {
@@ -73,34 +61,15 @@ export default function StudentDashboard() {
     { name: 'Absent', value: stats.absent },
   ].filter(d => d.value > 0);
 
-  useEffect(() => {
-    if (isUserLoading) {
-      return; 
-    }
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-    if (user.status === 'incomplete') {
-      router.push('/signup');
-      return;
-    }
-    // FIX: Only redirect if role is loaded and it's not the correct one.
-    if (user.role && user.role !== 'student') {
-      router.push(`/${user.role}/dashboard`);
-    }
-  }, [user, isUserLoading, router]);
-
-  if (isUserLoading || !user || !user.role || user.role !== 'student') {
-    return <DashboardSkeleton />;
-  }
-
   return (
     <div className="flex min-h-screen w-full flex-col">
-      <Header />
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-6 animate-fadeIn">
+         <Button variant="outline" size="sm" onClick={() => router.push('/')} className="mb-4">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Role Selection
+        </Button>
         <div className="flex flex-col gap-4">
-          <WelcomeCard userName={user.displayName} userRole={user.role || 'student'} />
+          <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
           
           <div className="grid gap-4 sm:grid-cols-2">
                 <Card>
@@ -130,7 +99,7 @@ export default function StudentDashboard() {
                 <CardDescription>
                   Your attendance summary so far. Click to see more details.
                 </CardDescription>
-              </CardHeader>
+              </Header>
               <CardContent className="flex justify-center p-4 pt-0 md:p-6 md:pt-0">
               {isAttendanceLoading || !isClient ? (
                   <div className="flex flex-col items-center gap-4">

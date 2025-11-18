@@ -1,61 +1,69 @@
 
 'use client';
-import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { ArrowRight, CheckCircle } from 'lucide-react';
-import { Card, CardDescription, CardTitle, CardHeader, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { User, Briefcase, Shield, ArrowRight } from 'lucide-react';
 
-export default function LandingPage() {
-  const router = useRouter();
+export default function RoleSelectionPage() {
+    const router = useRouter();
 
-  const features = [
-    "Secure email & password login for all roles.",
-    "Real-time attendance tracking with instant updates.",
-    "Role-specific dashboards for Students, Faculty, and Admins.",
-    "Dynamic QR code generation for secure sessions."
-  ];
+    const handleRoleSelection = (role: string) => {
+        router.push(`/${role}/dashboard`);
+    };
 
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 md:p-8 overflow-hidden relative">
-      <div className="absolute inset-0 aurora-background"></div>
-      <div className="z-10 w-full max-w-4xl mx-auto">
-          <div className="flex flex-col items-center justify-center gap-6 text-center animate-fadeIn p-6 md:p-8 rounded-lg bg-card/60 backdrop-blur-xl">
-            <h1 className="text-4xl md:text-7xl font-bold tracking-tight animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
-              AttendSpark
-            </h1>
-            <p className="max-w-2xl text-md md:text-lg text-foreground/80 animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
-              The definitive platform for effortless attendance automation. Smart, simple, and secure tracking for the modern campus.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 mt-4 animate-slideUpAndFade" style={{ animationDelay: '500ms' }}>
-                <Button size="lg" onClick={() => router.push('/login')}>
-                    Get Started <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
-            </div>
-             <div className="mt-4 text-center text-sm text-muted-foreground animate-slideUpAndFade" style={{ animationDelay: '600ms' }}>
-                Have an account?{' '}
-                <a href="/login" className="underline text-primary/90 hover:text-primary">
-                    Sign In
-                </a>
-            </div>
-          </div>
-          
-           <Card className="mt-12 animate-slideUpAndFade" style={{ animationDelay: '700ms' }}>
-                <CardHeader>
-                    <CardTitle>Core Features</CardTitle>
+    const roles = [
+        {
+            role: 'student',
+            icon: <User className="h-8 w-8 text-white" />,
+            title: 'View as Student',
+            description: 'Go to the student dashboard and features.',
+            gradient: 'from-blue-500 to-cyan-400'
+        },
+        {
+            role: 'faculty',
+            icon: <Briefcase className="h-8 w-8 text-white" />,
+            title: 'View as Faculty',
+            description: 'Go to the faculty dashboard and features.',
+            gradient: 'from-green-500 to-emerald-400'
+        },
+        {
+            role: 'admin',
+            icon: <Shield className="h-8 w-8 text-white" />,
+            title: 'View as Administrator',
+            description: 'Go to the admin dashboard and features.',
+            gradient: 'from-purple-500 to-indigo-400'
+        }
+    ];
+
+    return (
+        <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
+             <div className="absolute inset-0 aurora-background"></div>
+            <Card className="w-full max-w-md animate-slideUpAndFade z-10 shadow-lg">
+                <CardHeader className="text-center">
+                    <CardTitle className="text-2xl pt-2">AttendSpark Demo</CardTitle>
+                    <CardDescription>Choose a role to explore the application.</CardDescription>
                 </CardHeader>
-                <CardContent>
-                    <ul className="space-y-2 text-sm text-muted-foreground">
-                        {features.map((point, index) => (
-                            <li key={index} className="flex items-start">
-                                <CheckCircle className="h-4 w-4 mr-2 mt-1 text-primary shrink-0" />
-                                <span>{point}</span>
-                            </li>
-                        ))}
-                    </ul>
+                <CardContent className="grid gap-4">
+                    {roles.map((roleInfo) => (
+                        <div
+                            key={roleInfo.role}
+                            onClick={() => handleRoleSelection(roleInfo.role)}
+                            className={`group relative rounded-lg p-5 flex items-center space-x-4 cursor-pointer transition-all duration-300 ease-in-out overflow-hidden bg-gradient-to-br ${roleInfo.gradient} shadow-lg hover:shadow-2xl hover:-translate-y-1`}
+                        >
+                            <div className="flex-shrink-0">
+                                {roleInfo.icon}
+                            </div>
+                            <div className="flex-1">
+                                <p className="font-semibold text-white text-base">{roleInfo.title}</p>
+                                <p className="text-xs text-white/80">{roleInfo.description}</p>
+                            </div>
+                             <div className="absolute right-5 opacity-0 group-hover:opacity-100 transition-opacity transform group-hover:translate-x-0 translate-x-2 duration-300">
+                                <ArrowRight className="h-6 w-6 text-white"/>
+                            </div>
+                        </div>
+                    ))}
                 </CardContent>
-           </Card>
-      </div>
-    </main>
-  );
+            </Card>
+        </main>
+    );
 }

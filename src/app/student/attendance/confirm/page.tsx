@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, serverTimestamp, query, where, getDocs, limit, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,11 +16,14 @@ import {
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 
+const mockUser = {
+  uid: 'mock_student_id',
+};
+
 function ConfirmAttendance() {
   const router = useRouter();
   const firestore = useFirestore();
-  const { user, isUserLoading } = useUser();
-
+  
   const [qrData, setQrData] = useState<any>(null);
   const [audioToken, setAudioToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -45,22 +48,16 @@ function ConfirmAttendance() {
       }
     } else {
       // If data is missing, it's not a valid confirmation attempt.
-      // Redirect to the main attendance page instead of the dashboard.
       router.push('/student/attendance');
     }
   }, [router]);
   
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isUserLoading, router]);
 
   const handleConfirm = async () => {
     setIsLoading(true);
     setError(null);
 
-    if (!qrData || !audioToken || !user || !firestore) {
+    if (!qrData || !audioToken || !firestore) {
       setError("Missing required data. Please scan the QR code again.");
       setIsLoading(false);
       return;
@@ -78,7 +75,7 @@ function ConfirmAttendance() {
       const deviceId = await getDeviceFingerprint();
       const attendanceColRef = collection(firestore, 'attendance');
 
-      const q = query(attendanceColRef, where('sessionId', '==', qrData.sessionId), where('studentId', '==', user.uid), limit(1));
+      const q = query(attendanceColRef, where('sessionId', '==', qrData.sessionId), where('studentId', '==', mockUser.uid), limit(1));
       const existingRecord = await getDocs(q);
 
       if (!existingRecord.empty) {
@@ -89,7 +86,6 @@ function ConfirmAttendance() {
       
       const newRecordRef = doc(attendanceColRef);
       
-      // This is the payload that would be sent to your backend for full validation
       const fullValidationPayload = {
         qrToken: qrData,
         audioToken: audioToken,
@@ -97,16 +93,15 @@ function ConfirmAttendance() {
         scanTimestamp: now.toISOString(),
       };
       
-      // The final attendance record to be stored in Firestore
       const attendanceRecord = {
-        studentId: user.uid,
+        studentId: mockUser.uid,
         sessionId: qrData.sessionId,
         classId: qrData.classId,
         facultyId: qrData.facultyId,
         markedAt: serverTimestamp(),
-        status: 'present', // Assume success on client; backend can update to 'proxy' if validation fails
-        classSession: qrData, // Embed session details for easy querying
-        validationPayload: fullValidationPayload, // Store the full payload for audit
+        status: 'present',
+        classSession: qrData,
+        validationPayload: fullValidationPayload,
       };
       
       setDocumentNonBlocking(newRecordRef, attendanceRecord);
@@ -124,7 +119,7 @@ function ConfirmAttendance() {
     }
   };
   
-  if (isUserLoading || !user || !qrData) {
+  if (!qrData) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <LoadingSpinner />

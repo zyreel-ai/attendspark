@@ -1,84 +1,41 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection } from '@/firebase';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, BarChart3, CalendarDays, User as UserIcon, GraduationCap } from 'lucide-react';
-import Header from '@/components/Header';
-import BottomNavigation from '@/components/BottomNavigation';
+import { Users, BarChart3, CalendarDays, User as UserIcon, GraduationCap, ArrowLeft } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
-import { Skeleton } from '@/components/ui/skeleton';
 import { collection } from 'firebase/firestore';
-
-function DashboardSkeleton() {
-  return (
-    <div className="flex min-h-screen w-full flex-col">
-      <Header />
-      <main className="flex-1 p-4 md:p-6">
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-36 w-full" />
-           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-        </div>
-      </main>
-      <BottomNavigation />
-    </div>
-  );
-}
+import { Button } from '@/components/ui/button';
 
 export default function AdminDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
-  const { user, isUserLoading } = useUser();
   
   const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
   const classesQuery = useMemo(() => firestore ? collection(firestore, 'classes') : null, [firestore]);
   
-  const { data: users, isLoading: isUsersLoading } = useCollection(usersQuery);
-  const { data: classes, isLoading: isClassesLoading } = useCollection(classesQuery);
+  const { data: users } = useCollection(usersQuery);
+  const { data: classes } = useCollection(classesQuery);
 
   const studentCount = useMemo(() => users?.filter(u => u.role === 'student').length || 0, [users]);
 
-  useEffect(() => {
-    if (isUserLoading) {
-      return; 
-    }
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-    if (user.status === 'incomplete') {
-      router.push('/signup');
-      return;
-    }
-    // FIX: Only redirect if role is loaded and it's not the correct one.
-    if (user.role && user.role !== 'admin') {
-      router.push(`/${user.role}/dashboard`);
-    }
-  }, [user, isUserLoading, router]);
-
-
-  if (isUserLoading || !user || !user.role || user.role !== 'admin') {
-    return <DashboardSkeleton />;
+  const mockUser = {
+    displayName: 'Admin',
+    role: 'admin' as const
   }
 
   return (
     <div className="flex min-h-screen w-full flex-col">
-       <Header />
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-6 animate-fadeIn">
+        <Button variant="outline" size="sm" onClick={() => router.push('/')} className="mb-4">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Role Selection
+        </Button>
         <div className="flex flex-col gap-4">
-        <WelcomeCard userName={user.displayName} userRole={user.role || 'admin'} />
+        <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
         
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card>
@@ -171,7 +128,6 @@ export default function AdminDashboard() {
         </div>
         </div>
       </main>
-      <BottomNavigation />
     </div>
   );
 }

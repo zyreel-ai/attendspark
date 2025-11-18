@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { toast } from 'sonner';
@@ -10,11 +10,10 @@ function CodeVerificationPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const firestore = useFirestore();
-    const { user, isUserLoading } = useUser();
     const code = searchParams.get('code');
 
     useEffect(() => {
-        if (isUserLoading || !firestore || !user) return;
+        if (!firestore) return;
 
         if (!code) {
              toast.error('No code provided.');
@@ -70,7 +69,7 @@ function CodeVerificationPage() {
 
         verifyCode();
 
-    }, [code, firestore, isUserLoading, user, router]);
+    }, [code, firestore, router]);
 
 
     return (

@@ -10,20 +10,23 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import Header from '@/components/Header';
-import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { useFirestore, useCollection } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import BottomNavigation from '@/components/BottomNavigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Mic, Camera } from 'lucide-react';
+import { Mic, Camera, ArrowLeft } from 'lucide-react';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
+const mockUser = {
+  uid: 'mock_student_id',
+  displayName: 'Student',
+  role: 'student' as const,
+};
 
 function PageLoadingSkeleton() {
     return (
@@ -203,7 +206,6 @@ function CodeEntryTab() {
 
 function StatsTab() {
   const firestore = useFirestore();
-  const { user } = useUser();
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -211,12 +213,12 @@ function StatsTab() {
   }, []);
 
   const attendanceQuery = useMemo(() => {
-    if (!user || !firestore) return null;
+    if (!firestore) return null;
     return query(
         collection(firestore, 'attendance'),
-        where('studentId', '==', user.uid)
+        where('studentId', '==', mockUser.uid)
     );
-  }, [user, firestore]);
+  }, [firestore]);
   const { data: records, isLoading } = useCollection(attendanceQuery);
 
   const stats = useMemo(() => {
@@ -306,27 +308,18 @@ function AttendancePageContent() {
 
 export default function AttendancePage() {
   const router = useRouter();
-  const { user, isUserLoading } = useUser();
-  
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isUserLoading, router]);
-
-  if (isUserLoading || !user) {
-    return <PageLoadingSkeleton />;
-  }
 
   return (
     <div className="flex min-h-screen w-full flex-col">
-      <Header />
       <main className="flex-1 p-4 pb-20 animate-fadeIn">
+        <Button variant="outline" size="sm" onClick={() => router.push('/student/dashboard')} className="mb-4">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Dashboard
+        </Button>
          <Suspense fallback={<PageLoadingSkeleton />}>
             <AttendancePageContent />
         </Suspense>
       </main>
-       <BottomNavigation />
     </div>
   );
 }
