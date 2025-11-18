@@ -29,7 +29,6 @@ export default function LandingPage() {
     setIsGuestLoading(true);
     try {
         await signInAnonymously(auth);
-        // The onAuthStateChanged listener in the provider will handle redirection
         toast.success("Entering guest mode...");
         router.push('/guest/role-selection');
     } catch (error: any) {
@@ -54,10 +53,10 @@ export default function LandingPage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 mt-4 animate-slideUpAndFade" style={{ animationDelay: '500ms' }}>
                 <Button size="lg" onClick={handleGuestLogin} disabled={isGuestLoading}>
-                    {isGuestLoading ? 'Starting...' : 'Continue as Guest'}
+                    {isGuestLoading ? 'Starting...' : 'Explore as Guest'} <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
-                <Button size="lg" variant="outline" onClick={() => router.push('/login')}>
-                    Sign In <ArrowRight className="ml-2 h-5 w-5" />
+                 <Button size="lg" variant="outline" onClick={() => router.push('/login')}>
+                    Sign In / Sign Up
                 </Button>
             </div>
           </div>
