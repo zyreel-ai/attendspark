@@ -8,9 +8,8 @@ import { doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, CheckCircle, XCircle, Loader2, RefreshCw, Smartphone, Mic, Camera, KeyRound, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, CheckCircle, XCircle, Shield } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
-import { toast } from 'sonner';
 import BottomNavigation from '@/components/BottomNavigation';
 
 // --- Types and Mock Data ---
@@ -36,8 +35,6 @@ const mockUser = {
     displayName: 'Student',
     email: 'student@example.com',
 };
-
-type CheckStatus = 'checking' | 'ok' | 'failed';
 
 
 // --- Skeleton Component ---
@@ -72,7 +69,7 @@ function ProfileSkeleton() {
 
 // --- Main Page Component ---
 
-export default function StudentProfileAndSettingsPage() {
+export default function StudentProfilePage() {
     const router = useRouter();
     const firestore = useFirestore();
 
@@ -83,47 +80,9 @@ export default function StudentProfileAndSettingsPage() {
     }, [firestore]);
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
     
-    // --- Settings State & Logic ---
-    const [ultrasonicHealth, setUltrasonicHealth] = useState<CheckStatus>('checking');
-    const [cameraIntegrity, setCameraIntegrity] = useState<CheckStatus>('checking');
-    const [deviceBound, setDeviceBound] = useState<CheckStatus>('checking');
-    const [tokenStatus, setTokenStatus] = useState<CheckStatus>('checking');
-    const [proxyRisk, setProxyRisk] = useState<CheckStatus>('checking');
-    const [trustScore, setTrustScore] = useState(0);
-
-    const calculateTrustScore = useCallback(() => {
-        const statuses = [ultrasonicHealth, cameraIntegrity, deviceBound, tokenStatus, proxyRisk];
-        const okCount = statuses.filter(s => s === 'ok').length;
-        const newScore = Math.round((okCount / statuses.length) * 100);
-        setTrustScore(newScore);
-    }, [ultrasonicHealth, cameraIntegrity, deviceBound, tokenStatus, proxyRisk]);
-
-    const runAllChecks = useCallback(() => {
-        const checks = [
-            { setter: setUltrasonicHealth, delay: 500, successRate: 0.9 },
-            { setter: setCameraIntegrity, delay: 700, successRate: 0.95 },
-            { setter: setDeviceBound, delay: 300, successRate: 1.0 },
-            { setter: setTokenStatus, delay: 400, successRate: 1.0 },
-            { setter: setProxyRisk, delay: 900, successRate: 0.98 },
-        ];
-        
-        checks.forEach(check => {
-            check.setter('checking');
-            setTimeout(() => {
-                check.setter(Math.random() < check.successRate ? 'ok' : 'failed');
-            }, check.delay);
-        });
-
-    }, []);
-
-    useEffect(() => {
-        runAllChecks();
-    }, [runAllChecks]);
-
-    useEffect(() => {
-        calculateTrustScore();
-    }, [calculateTrustScore]);
-
+    // For simplicity, trust score is now a static mock value on the profile.
+    // The detailed checks are on the settings page.
+    const [trustScore, setTrustScore] = useState(95); 
     const isEligible = trustScore > 70;
 
     // --- Loading and Rendering ---
@@ -149,24 +108,17 @@ export default function StudentProfileAndSettingsPage() {
                         <div className="space-y-8">
                             
                             {/* Security Section */}
-                            <div className="space-y-4">
+                             <div className="space-y-4">
                                 <h4 className="font-semibold text-lg">Device Security</h4>
-                                <div className="space-y-2">
-                                    <div className="flex justify-between items-center mb-1">
-                                        <span className="text-sm font-medium text-muted-foreground">Device Trust Score</span>
-                                        <span className={`text-lg font-bold ${trustScore > 80 ? 'text-green-600' : trustScore > 50 ? 'text-yellow-600' : 'text-red-600'}`}>
-                                            {trustScore}%
-                                        </span>
+                                 <div className={`flex items-center justify-between gap-3 p-3 rounded-lg text-center ${isEligible ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                    <div className="flex items-center gap-2">
+                                        {isEligible ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
+                                        <h3 className="font-semibold">{isEligible ? 'Attendance Eligible' : 'Attendance Blocked'}</h3>
                                     </div>
-                                    <Progress value={trustScore} />
+                                    <Button size="sm" variant="outline" className="bg-white/50" onClick={() => router.push('/student/settings')}>
+                                        <Shield className="mr-2 h-4 w-4"/> View Security
+                                    </Button>
                                 </div>
-                                <div className={`flex items-center justify-center gap-3 p-3 rounded-lg text-center ${isEligible ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                    {isEligible ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
-                                    <h3 className="font-semibold">{isEligible ? 'Attendance Eligible' : 'Attendance Blocked'}</h3>
-                                </div>
-                                <Button className="w-full" variant="outline" onClick={runAllChecks}>
-                                    <RefreshCw className="mr-2 h-4 w-4" /> Re-run All Checks
-                                </Button>
                             </div>
 
                             {/* Profile Section */}
