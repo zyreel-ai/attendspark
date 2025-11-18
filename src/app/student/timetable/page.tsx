@@ -120,7 +120,7 @@ const ClassCard = ({ classData }: { classData: Class }) => {
     const { disabled, label } = getButtonState();
 
     return (
-        <div className={cn("flex flex-col justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors", statusColors[status])}>
+        <div className={cn("flex flex-col justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors border-l-4", statusColors[status])}>
             <div>
                 <div className="flex justify-between items-start">
                     <h3 className="font-semibold">{classData.subject}</h3>
@@ -214,6 +214,23 @@ export default function StudentTimetablePage() {
 
     if (isLoading) {
         return <PageLoadingSkeleton />;
+    }
+
+    if (!isProfileLoading && !studentProfile?.department) {
+        return (
+             <div className="flex min-h-screen w-full flex-col">
+                 <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn flex items-center justify-center">
+                    <Card className="max-w-md text-center">
+                        <CardHeader><CardTitle>Profile Incomplete</CardTitle></CardHeader>
+                        <CardContent>
+                            <p className="text-muted-foreground">Your academic details are missing. Please contact administration to have your profile updated before you can view your timetable.</p>
+                            <Button className="mt-4" onClick={() => router.push('/student/dashboard')}>Back to Dashboard</Button>
+                        </CardContent>
+                    </Card>
+                 </main>
+                <BottomNavigation />
+            </div>
+        )
     }
 
     return (

@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useDoc } from '@/firebase';
 import { collection, query, where, writeBatch, serverTimestamp, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Search } from 'lucide-react';
@@ -20,6 +20,12 @@ interface User {
   id: string;
   name: string;
   role: 'student' | 'faculty' | 'admin';
+}
+
+interface ClassDetails {
+    department?: string;
+    year?: string;
+    section?: string;
 }
 
 const mockUser = {
@@ -43,13 +49,20 @@ function ManualAttendance() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
 
-    const usersQuery = useMemo(() => {
-        if (!firestore) return null;
-        // In a real app, this should query students enrolled in this specific class.
-        // For this demo, we fetch all students.
-        return query(collection(firestore, 'users'), where('role', '==', 'student'));
-    }, [firestore]);
-    const { data: studentRoster, isLoading: isRosterLoading } = useCollection<User>(usersQuery);
+    const classDocRef = useMemo(() => firestore && classId ? doc(firestore, 'timetable', classId) : null, [firestore, classId]);
+    const { data: classDetails, isLoading: isClassLoading } = useDoc<ClassDetails>(classDocRef);
+
+    const studentRosterQuery = useMemo(() => {
+        if (!firestore || !classDetails) return null;
+        return query(
+            collection(firestore, 'users'), 
+            where('role', '==', 'student'),
+            where('department', '==', classDetails.department),
+            where('year', '==', classDetails.year),
+            where('section', '==', classDetails.section)
+        );
+    }, [firestore, classDetails]);
+    const { data: studentRoster, isLoading: isRosterLoading } = useCollection<User>(studentRosterQuery);
 
     const filteredStudentRoster = useMemo(() => {
         if (!studentRoster) return [];
@@ -140,8 +153,10 @@ function ManualAttendance() {
             setIsSubmitting(false);
         }
     };
+    
+    const isLoading = isClassLoading || isRosterLoading;
 
-    if (isRosterLoading || !studentRoster) {
+    if (isLoading || !studentRoster) {
         return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
     }
 
@@ -184,13 +199,13 @@ function ManualAttendance() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {isRosterLoading && Array.from({ length: 5 }).map((_, i) => (
+                            {isLoading && Array.from({ length: 5 }).map((_, i) => (
                                 <TableRow key={i}>
                                     <TableCell><Skeleton className="h-6 w-32" /></TableCell>
                                     <TableCell className="text-right"><Skeleton className="h-10 w-[180px] float-right" /></TableCell>
                                 </TableRow>
                             ))}
-                            {filteredStudentRoster.length === 0 && !isRosterLoading ? (
+                            {filteredStudentRoster.length === 0 && !isLoading ? (
                                 <TableRow>
                                     <TableCell colSpan={2} className="text-center text-muted-foreground h-24">
                                         No students found matching "{searchTerm}".
@@ -223,7 +238,7 @@ function ManualAttendance() {
                 </CardContent>
             </Card>
             <div className="mt-6 flex justify-end">
-                <Button onClick={handleSubmit} disabled={isSubmitting}>
+                <Button onClick={handleSubmit} disabled={isSubmitting || isLoading}>
                     {isSubmitting ? 'Submitting...' : 'Submit Attendance'}
                 </Button>
             </div>
@@ -239,5 +254,3 @@ export default function ManualAttendancePage() {
         </Suspense>
     )
 }
-
-    

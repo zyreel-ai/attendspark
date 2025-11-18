@@ -166,7 +166,8 @@ export function ClassFormDialog({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                  <Label htmlFor="day">Day of Week *</Label>                   <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
+                  <Label htmlFor="day">Day of Week *</Label>
+                  <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
                       <SelectTrigger id="day"><SelectValue placeholder="Select Day" /></SelectTrigger>
                       <SelectContent>
                           {daysOfWeek.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}

@@ -39,7 +39,7 @@ export interface Class {
     department?: string;
 }
 
-const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
     'qr-only': 'QR Only',
@@ -79,7 +79,7 @@ export default function FacultyTimetablePage() {
 
     const handleDeleteClass = (classId: string, className: string) => {
         if (!firestore) return;
-        if(window.confirm(`Are you sure you want to delete "${className}"? This action is permanent.`)) {
+        if(window.confirm(`Are you sure you want to archive "${className}"? This hides it but preserves past data.`)) {
             updateDocumentNonBlocking(doc(firestore, 'timetable', classId), { archived: true });
             toast.success(`Class "${className}" has been archived.`);
         }
@@ -151,7 +151,7 @@ export default function FacultyTimetablePage() {
                                     {isClassesLoading && <Skeleton className="h-32 w-full" />}
                                     {!isClassesLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
                                         classesByDay[day].map(c => (
-                                            <div key={c.id} className="flex flex-col justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors">
+                                            <div key={c.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors">
                                                 <div>
                                                     <h3 className="font-semibold">{c.subject}</h3>
                                                     <p className="text-sm text-muted-foreground">{c.courseCode} | Room: {c.room || 'N/A'}</p>
@@ -163,7 +163,7 @@ export default function FacultyTimetablePage() {
                                                         <Edit className="mr-2 h-4 w-4" /> Edit
                                                     </Button>
                                                     <Button size="sm" variant="destructive" className="w-full sm:w-auto" onClick={() => handleDeleteClass(c.id, c.subject)}>
-                                                        <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                                        <Trash2 className="mr-2 h-4 w-4" /> Archive
                                                     </Button>
                                                 </div>
                                             </div>
