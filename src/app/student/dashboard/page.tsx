@@ -32,7 +32,7 @@ const mockUser = {
 interface ProxyAlert {
     id: string;
     reason: string;
-    classSession: {
+    sessionInfo?: {
         subject: string;
         courseCode: string;
     };
@@ -45,9 +45,23 @@ export default function StudentDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
   const [isClient, setIsClient] = useState(false);
+  
+  // In a real app, this would come from the user's profile/auth state.
+  const [isDeviceBound, setIsDeviceBound] = useState(false);
+  const [isLoadingDeviceStatus, setIsLoadingDeviceStatus] = useState(true);
 
   useEffect(() => {
     setIsClient(true);
+    // Simulate checking if a device is bound. 
+    // In a real app, you'd check a user property or a specific document.
+    // For this demo, we'll assume the user needs to bind their device initially.
+    setTimeout(() => {
+        // To test the bound state, you could use localStorage:
+        // const bound = localStorage.getItem('deviceBound');
+        // setIsDeviceBound(bound === 'true');
+        setIsDeviceBound(false);
+        setIsLoadingDeviceStatus(false);
+    }, 1000);
   }, []);
 
   const attendanceQuery = useMemo(() => {
@@ -99,16 +113,18 @@ export default function StudentDashboard() {
         <div className="flex flex-col gap-4">
           <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
           
-          <Alert>
-              <ShieldCheck className="h-4 w-4" />
-              <AlertTitle>First-Time Setup Required!</AlertTitle>
-              <AlertDescription className="flex justify-between items-center">
-                  You must bind this device to your account to continue.
-                 <Link href="/student/onboarding" passHref>
-                    <Button size="sm">Start Setup</Button>
-                 </Link>
-              </AlertDescription>
-          </Alert>
+          {isLoadingDeviceStatus ? <Skeleton className="h-20 w-full" /> : !isDeviceBound && (
+             <Alert variant="destructive">
+                <ShieldAlert className="h-4 w-4" />
+                <AlertTitle>Action Required: Secure Your Account</AlertTitle>
+                <AlertDescription className="flex flex-col sm:flex-row justify-between items-start sm:items-center mt-1">
+                    You must bind this device to your account before you can mark attendance.
+                    <Link href="/student/onboarding" passHref>
+                        <Button size="sm" className="mt-2 sm:mt-0">Start Security Setup</Button>
+                    </Link>
+                </AlertDescription>
+            </Alert>
+          )}
 
           <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
@@ -131,7 +147,7 @@ export default function StudentDashboard() {
                                 <div>
                                     <p className="text-sm font-semibold text-red-800">{alert.reason}</p>
                                     <p className="text-xs text-red-600">
-                                        For class: {alert.classSession.subject} ({alert.classSession.courseCode}) on {alert.timestamp?.toDate().toLocaleDateString()}
+                                        For class: {alert.sessionInfo?.subject || 'N/A'} ({alert.sessionInfo?.courseCode || 'N/A'}) on {alert.timestamp?.toDate().toLocaleDateString()}
                                     </p>
                                 </div>
                             </div>

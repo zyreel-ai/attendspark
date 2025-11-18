@@ -95,7 +95,7 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
             </CardContent>
             <CardFooter className="flex justify-between items-center">
                  <Badge variant={statusVariant[alert.status]}>
-                    Status: {alert.status.replace('_', ' ')}
+                    Status: {alert.status.replace(/_/g, ' ')}
                 </Badge>
 
                 {isActionable && (
@@ -152,7 +152,7 @@ export default function ProxyAlertsPage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 pb-16 md:pb-8">
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-semibold">Proxy Alerts</h1>
                      <Button variant="outline" size="sm" onClick={() => router.push('/admin/anti-proxy')}>
