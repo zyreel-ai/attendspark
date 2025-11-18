@@ -80,15 +80,21 @@ export default function AnalyticsPage() {
     const statsByClass = useMemo(() => {
         if (!attendanceRecords || !classes) return [];
         const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string; facultyName: string }> = {};
+        const classInfoMap = new Map(classes.map(c => [c.id, c]));
 
         attendanceRecords.forEach(record => {
             if (!record.classSession || !isCountableStatus(record.status)) return;
-
             const { classId } = record.classSession;
-            const classInfo = classes.find(c => c.id === classId);
             
             if (!classStats[classId]) {
-                classStats[classId] = { present: 0, total: 0, subject: classInfo?.subject || record.classSession.subject, courseCode: classInfo?.courseCode || record.classSession.courseCode, facultyName: classInfo?.facultyName || record.classSession.facultyName };
+                const classInfo = classInfoMap.get(classId);
+                classStats[classId] = { 
+                    present: 0, 
+                    total: 0, 
+                    subject: classInfo?.subject || record.classSession.subject, 
+                    courseCode: classInfo?.courseCode || record.classSession.courseCode, 
+                    facultyName: classInfo?.facultyName || record.classSession.facultyName 
+                };
             }
             classStats[classId].total++;
             if (isPresentStatus(record.status)) {

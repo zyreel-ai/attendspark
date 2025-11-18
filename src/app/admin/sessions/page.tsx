@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, updateDocumentNonBlocking } from '@/firebase';
-import { collection, query, where, doc, getCountFromServer } from 'firebase/firestore';
+import { collection, query, where, doc, getCountFromServer, onSnapshot } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -50,22 +50,27 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
             where('sessionId', '==', session.id),
             where('status', 'in', ['accepted', 'present'])
         );
+
         const getAttendees = async () => {
              const snapshot = await getCountFromServer(attendanceQuery);
              setAttendeeCount(snapshot.data().count);
         };
         
-        const interval = setInterval(getAttendees, 5000); // Poll every 5 seconds for updates
         getAttendees(); // Initial fetch
+        
+        // Listen for real-time updates
+        const unsubscribe = onSnapshot(attendanceQuery, (snapshot) => {
+            setAttendeeCount(snapshot.size);
+        });
 
-        return () => clearInterval(interval);
+        return () => unsubscribe();
     }, [firestore, session.id]);
 
 
     return (
         <Card className="flex flex-col">
             <CardHeader>
-                <CardTitle className="text-lg">{session.subject}</CardTitle>
+                <CardTitle>{session.subject}</CardTitle>
                 <CardDescription>{session.courseCode} by {session.facultyName}</CardDescription>
             </CardHeader>
             <CardContent className="flex-grow space-y-3">
@@ -122,7 +127,7 @@ export default function SessionMonitoringPage() {
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <Monitor className="h-6 w-6" />
-                            <CardTitle className="text-xl">Active Sessions</CardTitle>
+                            <CardTitle>Active Sessions</CardTitle>
                         </div>
                         <CardDescription>
                             Oversee all active attendance sessions across the campus in real-time.
@@ -130,7 +135,7 @@ export default function SessionMonitoringPage() {
                     </CardHeader>
                     <CardContent>
                          <div className="flex items-center justify-between text-sm text-muted-foreground p-3 bg-muted/50 rounded-lg">
-                            <p>Total Active Sessions:</p>
+                            <div>Total Active Sessions:</div>
                             <div className="font-bold text-lg text-foreground">{isLoading ? <Skeleton className="h-6 w-8" /> : sessions?.length ?? 0}</div>
                          </div>
                     </CardContent>
