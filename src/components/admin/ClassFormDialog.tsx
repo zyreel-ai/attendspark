@@ -61,16 +61,16 @@ export function ClassFormDialog({
       setDayOfWeek(classData.dayOfWeek);
       setStartTime(classData.startTime);
       setEndTime(classData.endTime);
-    } else if (isOpen && !classData) {
+    } else if (isOpen) {
       // Reset for new class
       setSubject('');
       setCourseCode('');
-      setFacultyId('');
+      setFacultyId(faculty.length === 1 ? faculty[0].id : ''); // Auto-select if only one option
       setDayOfWeek('');
       setStartTime('');
       setEndTime('');
     }
-  }, [isOpen, classData]);
+  }, [isOpen, classData, faculty]);
 
   const handleSaveClick = () => {
     // Basic validation
@@ -110,15 +110,17 @@ export function ClassFormDialog({
                 <Label htmlFor="courseCode">Course Code</Label>
                 <Input id="courseCode" value={courseCode} onChange={e => setCourseCode(e.target.value)} placeholder="e.g., CS-301" />
             </div>
-            <div className="space-y-2">
-                <Label htmlFor="faculty">Faculty</Label>
-                 <Select onValueChange={setFacultyId} value={facultyId}>
-                    <SelectTrigger id="faculty"><SelectValue placeholder="Select Faculty" /></SelectTrigger>
-                    <SelectContent>
-                        {isFacultyLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
-                    </SelectContent>
-                </Select>
-            </div>
+             { faculty.length > 1 && (
+                <div className="space-y-2">
+                    <Label htmlFor="faculty">Faculty</Label>
+                    <Select onValueChange={setFacultyId} value={facultyId}>
+                        <SelectTrigger id="faculty"><SelectValue placeholder="Select Faculty" /></SelectTrigger>
+                        <SelectContent>
+                            {isFacultyLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </div>
+            )}
             <div className="space-y-2">
                 <Label htmlFor="day">Day of Week</Label>
                  <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
