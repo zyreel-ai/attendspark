@@ -1,60 +1,45 @@
 
 'use client';
 import { useMemo, useState } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, ShieldAlert, Info } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Slider } from '@/components/ui/slider';
+import { Input } from '@/components/ui/input';
 
-interface ProxyAlert {
-    id: string;
-    studentId: string;
-    sessionId: string;
-    timestamp: {
-        toDate: () => Date;
-    };
-    reason: string;
-    classSession?: {
-        subject: string;
-        courseCode: string;
-    };
-}
-
-interface User {
-    id: string;
-    name: string;
-}
+const SettingRow = ({ label, description, children }: { label: string, description: string, children: React.ReactNode }) => (
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 p-3 rounded-lg border hover:bg-muted/50">
+        <div className="space-y-1 pr-4">
+            <Label className="font-medium">{label}</Label>
+            <p className="text-xs text-muted-foreground leading-snug">{description}</p>
+        </div>
+        <div className="shrink-0 w-full sm:w-auto">{children}</div>
+    </div>
+);
 
 export default function AntiProxyPage() {
     const router = useRouter();
-    const firestore = useFirestore();
 
+    // QR Engine State
+    const [qrRefresh, setQrRefresh] = useState([15]);
+    const [sessionExpiry, setSessionExpiry] = useState("10");
+
+    // Ultrasonic Engine State
+    const [freqHopping, setFreqHopping] = useState(true);
+    const [encryptionLevel, setEncryptionLevel] = useState("aes-128");
+
+    // Device Binding State
     const [strictDeviceBinding, setStrictDeviceBinding] = useState(true);
-    const [qrRotationSpeed, setQrRotationSpeed] = useState("15");
+    const [autoBanRoot, setAutoBanRoot] = useState(true);
 
-    const alertsQuery = useMemo(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'Proxy_Alerts'), orderBy('timestamp', 'desc'));
-    }, [firestore]);
-    const { data: alerts, isLoading: areAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
-
-    const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
-    const { data: users, isLoading: areUsersLoading } = useCollection<User>(usersQuery);
-
-    const studentMap = useMemo(() => {
-        if (!users) return new Map();
-        return new Map(users.filter(u => u.role === 'student').map(u => [u.id, u.name]));
-    }, [users]);
-
-    const isLoading = areAlertsLoading || areUsersLoading;
+    // Thresholds State
+    const [qrOnlyFail, setQrOnlyFail] = useState(true);
+    const [ultrasonicDelay, setUltrasonicDelay] = useState(500);
 
     const handleSaveSettings = () => {
         toast.success("Anti-proxy settings have been updated.", {
@@ -65,97 +50,140 @@ export default function AntiProxyPage() {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-                 <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between">
                     <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="w-fit">
                         <ArrowLeft className="mr-2 h-4 w-4" />
                         Back to Dashboard
                     </Button>
                 </div>
+                
+                <Card>
+                    <CardHeader>
+                        <div className="flex items-center gap-3">
+                            <ShieldAlert className="h-6 w-6" />
+                            <CardTitle className="text-xl">Anti-Proxy Security Engine</CardTitle>
+                        </div>
+                        <CardDescription>
+                            Fine-tune the detection parameters for all attendance modes. 
+                            Changes will apply globally to new sessions.
+                        </CardDescription>
+                    </CardHeader>
+                </Card>
 
-                <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-                    <Card className="lg:col-span-1">
-                        <CardHeader>
-                            <CardTitle>Engine Configuration</CardTitle>
-                            <CardDescription>
-                                Fine-tune the anti-proxy detection parameters. Changes apply to new sessions.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                            <div className="flex items-center justify-between space-x-2 p-3 rounded-lg border">
-                                <Label htmlFor="strict-binding" className="flex flex-col space-y-1">
-                                    <span>Strict Device Binding</span>
-                                    <span className="font-normal leading-snug text-muted-foreground">
-                                        Prevent students from marking attendance on new, unbound devices.
-                                    </span>
-                                </Label>
-                                <Switch
-                                    id="strict-binding"
-                                    checked={strictDeviceBinding}
-                                    onCheckedChange={setStrictDeviceBinding}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="qr-speed">QR Code Rotation Speed</Label>
-                                <Select value={qrRotationSpeed} onValueChange={setQrRotationSpeed}>
-                                    <SelectTrigger id="qr-speed">
-                                        <SelectValue placeholder="Select speed" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="10">Fast (10 seconds)</SelectItem>
-                                        <SelectItem value="15">Normal (15 seconds)</SelectItem>
-                                        <SelectItem value="20">Slow (20 seconds)</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <p className="text-xs text-muted-foreground">Faster rotation increases security but may be harder to scan.</p>
-                            </div>
-                        </CardContent>
-                         <CardContent className="border-t pt-6">
-                             <Button onClick={handleSaveSettings} className="w-full">Save Settings</Button>
-                         </CardContent>
-                    </Card>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    {/* Column 1 */}
+                    <div className="space-y-8">
+                        {/* QR Engine */}
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>QR Engine</CardTitle>
+                                <CardDescription>Controls for QR code generation and validation.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <SettingRow label="Refresh Interval" description="How often the QR code regenerates. Shorter is more secure.">
+                                    <div className="flex items-center gap-2">
+                                        <Slider value={qrRefresh} onValueChange={setQrRefresh} max={30} min={5} step={1} className="w-full sm:w-48" />
+                                        <span className="text-sm font-medium w-12 text-center">{qrRefresh[0]}s</span>
+                                    </div>
+                                </SettingRow>
+                                 <SettingRow label="Session Expiry Fallback" description="Default session duration if not set by faculty.">
+                                     <Select value={sessionExpiry} onValueChange={setSessionExpiry}>
+                                        <SelectTrigger className="w-full sm:w-48">
+                                            <SelectValue placeholder="Select expiry" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="5">5 Minutes</SelectItem>
+                                            <SelectItem value="10">10 Minutes</SelectItem>
+                                            <SelectItem value="15">15 Minutes</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </SettingRow>
+                            </CardContent>
+                        </Card>
 
-                     <Card className="lg:col-span-2">
-                        <CardHeader>
-                            <div className="flex items-center gap-2">
-                                <ShieldAlert className="h-5 w-5 text-destructive" />
-                                <CardTitle>Proxy Alert Log</CardTitle>
-                            </div>
-                            <CardDescription>A real-time log of all flagged suspicious attendance attempts.</CardDescription>
-                        </CardHeader>
-                         <CardContent className="max-h-[500px] overflow-y-auto">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Student</TableHead>
-                                        <TableHead>Class</TableHead>
-                                        <TableHead>Reason</TableHead>
-                                        <TableHead className="text-right">Timestamp</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {isLoading && Array.from({length: 5}).map((_, i) => <TableRow key={i}><TableCell colSpan={4}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
-                                    {!isLoading && alerts?.length === 0 && (
-                                        <TableRow>
-                                            <TableCell colSpan={4} className="h-24 text-center">
-                                                No proxy alerts have been recorded yet.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                    {alerts?.map(alert => (
-                                        <TableRow key={alert.id}>
-                                            <TableCell className="font-medium">{studentMap.get(alert.studentId) || 'Unknown Student'}</TableCell>
-                                            <TableCell>{alert.classSession?.subject || 'N/A'}</TableCell>
-                                            <TableCell>{alert.reason}</TableCell>
-                                            <TableCell className="text-right text-xs text-muted-foreground">{alert.timestamp.toDate().toLocaleString()}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                         </CardContent>
-                     </Card>
+                        {/* Device Binding */}
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Device Binding</CardTitle>
+                                <CardDescription>Rules for linking students to specific hardware.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <SettingRow label="Strict Device Binding" description="Prevent students from marking attendance on new, unbound devices.">
+                                    <Switch checked={strictDeviceBinding} onCheckedChange={setStrictDeviceBinding} />
+                                </SettingRow>
+                                <SettingRow label="Device-Change Requires Approval" description="If a student changes device, require admin approval.">
+                                    <Switch />
+                                </SettingRow>
+                                <SettingRow label="Root/Jailbreak Auto-Ban" description="Automatically block attendance from compromised devices.">
+                                    <Switch checked={autoBanRoot} onCheckedChange={setAutoBanRoot} />
+                                </SettingRow>
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    {/* Column 2 */}
+                    <div className="space-y-8">
+                        {/* Ultrasonic Engine */}
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Ultrasonic Engine</CardTitle>
+                                <CardDescription>Configuration for proximity verification via audio.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <SettingRow label="Frequency Hopping" description="Periodically change the ultrasonic frequency to prevent recordings.">
+                                    <Switch checked={freqHopping} onCheckedChange={setFreqHopping} />
+                                </SettingRow>
+                                <SettingRow label="Encryption Level" description="Security level for the ultrasonic token payload.">
+                                    <Select value={encryptionLevel} onValueChange={setEncryptionLevel}>
+                                        <SelectTrigger className="w-full sm:w-48">
+                                            <SelectValue placeholder="Select level" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="none">None</SelectItem>
+                                            <SelectItem value="aes-128">AES-128</SelectItem>
+                                            <SelectItem value="aes-256">AES-256 (High CPU)</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </SettingRow>
+                            </CardContent>
+                        </Card>
+                        
+                        {/* Proxy Detection Thresholds */}
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Proxy Detection Thresholds</CardTitle>
+                                <CardDescription>Define automatic failure conditions for suspicious activity.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <SettingRow label="QR-Only Scan → Auto Fail" description="If Hybrid mode is active, fail any attempt that lacks an ultrasonic token.">
+                                    <Switch checked={qrOnlyFail} onCheckedChange={setQrOnlyFail} />
+                                </SettingRow>
+                                <SettingRow label="Ultrasonic Delay Limit (ms)" description="Maximum allowed delay between QR scan and ultrasonic detection.">
+                                      <div className="flex items-center gap-2">
+                                        <Slider value={[ultrasonicDelay]} onValueChange={(v) => setUltrasonicDelay(v[0])} max={2000} min={200} step={50} className="w-full sm:w-48" />
+                                        <span className="text-sm font-medium w-16 text-center">{ultrasonicDelay} ms</span>
+                                    </div>
+                                </SettingRow>
+                                <SettingRow label="Replay Detection" description="Analyze audio signals to detect pre-recorded tokens.">
+                                    <Select defaultValue="standard">
+                                        <SelectTrigger className="w-full sm:w-48">
+                                            <SelectValue placeholder="Select sensitivity" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="off">Off</SelectItem>
+                                            <SelectItem value="standard">Standard</SelectItem>
+                                            <SelectItem value="aggressive">Aggressive</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </SettingRow>
+                            </CardContent>
+                        </Card>
+                    </div>
                 </div>
+                 <div className="mt-8 flex justify-end">
+                     <Button onClick={handleSaveSettings} size="lg">Save All Settings</Button>
+                 </div>
             </main>
         </div>
     );
 }
-
