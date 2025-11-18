@@ -1,6 +1,5 @@
-
 'use client';
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore } from '@/firebase';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
@@ -23,17 +22,17 @@ function CodeVerificationPage() {
         }
 
         async function verifyCode() {
-            if (code.length !== 6) {
-                toast.error('Invalid code format.');
+            if (code.length !== 6 || !/^\d{6}$/.test(code)) {
+                toast.error('Invalid code format. Please enter a 6-digit number.');
                 router.push('/student/attendance?tab=code');
                 return;
             }
 
             const sessionsRef = collection(firestore, 'sessions');
-            // Query only by uniqueCode first to avoid needing a composite index
             const q = query(
                 sessionsRef,
                 where('uniqueCode', '==', code),
+                where('status', '==', 'active'),
                 limit(1)
             );
 
@@ -49,7 +48,6 @@ function CodeVerificationPage() {
                 const sessionDoc = querySnapshot.docs[0];
                 const sessionData = sessionDoc.data();
 
-                // Now, check for expiry on the client
                 const now = new Date();
                 const expiry = new Date(sessionData.expiryTimestamp);
 
@@ -58,14 +56,14 @@ function CodeVerificationPage() {
                     router.push('/student/attendance?tab=code');
                 } else {
                     localStorage.setItem('qrData', JSON.stringify(sessionData));
-                    // For code entry, we provide a placeholder audio token to flag it as a manual entry
+                    // For code entry, we provide a placeholder audio token to flag it as a manual entry for auditing.
                     localStorage.setItem('audioToken', `manual_code_entry_${sessionData.sessionId}`);
                     router.push('/student/attendance/confirm');
                 }
 
             } catch (error) {
                 console.error('Error verifying code:', error);
-                toast.error('An error occurred. Please try again.');
+                toast.error('An error occurred while verifying the code. Please try again.');
                 router.push('/student/attendance?tab=code');
             }
         }
@@ -90,5 +88,3 @@ export default function CodeVerificationSuspenseWrapper() {
         </Suspense>
     )
 }
-
-    

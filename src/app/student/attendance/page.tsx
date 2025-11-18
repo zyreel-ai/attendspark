@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useRef, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -126,9 +125,9 @@ function ScannerTab() {
   return (
     <Card className="shadow-xl">
       <CardHeader>
-        <CardTitle>Scan Attendance</CardTitle>
+        <CardTitle>Scan for Attendance</CardTitle>
         <CardDescription>
-          Align the QR code within the frame. You must be inside the classroom.
+          Align the QR code within the frame. Ensure your device can hear the ultrasonic signal from the speaker.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
@@ -139,8 +138,8 @@ function ScannerTab() {
             <div className="flex items-center gap-2">
                 <Camera className="h-4 w-4" /> <Mic className="h-4 w-4" />
             </div>
-            <AlertTitle>Camera and Microphone Access Required</AlertTitle>
-            <AlertDescription>Please enable camera and microphone permissions to use the scanner.</AlertDescription>
+            <AlertTitle>Permissions Required</AlertTitle>
+            <AlertDescription>Please enable camera and microphone permissions in your browser settings to mark attendance.</AlertDescription>
           </Alert>
         ) : (
           <div className="flex flex-col items-center gap-3">
@@ -174,7 +173,7 @@ function CodeEntryTab() {
         setIsLoading(true);
         router.push(`/student/attendance/code?code=${code}`);
     } else {
-        toast.error("Please enter a 6-digit code.")
+        toast.error("Please enter a valid 6-digit code.")
     }
   }
 
@@ -183,7 +182,7 @@ function CodeEntryTab() {
       <CardHeader>
         <CardTitle>Manual Code Entry</CardTitle>
         <CardDescription>
-          Enter the 6-digit code provided by your faculty.
+          As a fallback, enter the 6-digit code provided by your faculty.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
@@ -199,7 +198,7 @@ function CodeEntryTab() {
             />
         </div>
         <Button onClick={handleCodeSubmit} disabled={code.length !== 6 || isLoading} className="w-full max-w-sm">
-            {isLoading ? "Verifying..." : "Submit"}
+            {isLoading ? "Verifying..." : "Submit Code"}
         </Button>
       </CardContent>
     </Card>
@@ -225,8 +224,11 @@ function StatsTab() {
 
   const stats = useMemo(() => {
     if (!records) return { present: 0, absent: 0, percentage: 0, total: 0 };
-    const consideredRecords = records.filter(r => r.status === 'present' || r.status === 'absent' || r.status === 'accepted' || r.status === 'rejected');
-    const present = consideredRecords.filter(r => r.status === 'present' || r.status === 'accepted').length;
+    const isPresentStatus = (status: string) => status === 'present' || status === 'accepted';
+    const isCountableStatus = (status: string) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
+
+    const consideredRecords = records.filter(r => isCountableStatus(r.status));
+    const present = consideredRecords.filter(r => isPresentStatus(r.status)).length;
     const total = consideredRecords.length;
     const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
     return { present, absent: total - present, percentage, total };
@@ -241,7 +243,7 @@ function StatsTab() {
     <Card className="shadow-xl">
       <CardHeader>
         <CardTitle>Attendance Statistics</CardTitle>
-        <CardDescription>A summary of your attendance.</CardDescription>
+        <CardDescription>A summary of your attendance record.</CardDescription>
       </CardHeader>
       <CardContent className="text-center">
          {isLoading || !isClient ? (
