@@ -62,13 +62,14 @@ export default function AdminDashboard() {
       router.push('/signup');
       return;
     }
+    // FIX: Only redirect if role is loaded and it's not the correct one.
     if (user.role && user.role !== 'admin') {
       router.push(`/${user.role}/dashboard`);
     }
   }, [user, isUserLoading, router]);
 
 
-  if (isUserLoading || !user || user.status === 'incomplete' || (user.role && user.role !== 'admin')) {
+  if (isUserLoading || !user || !user.role || user.role !== 'admin') {
     return <DashboardSkeleton />;
   }
 
