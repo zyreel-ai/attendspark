@@ -100,7 +100,7 @@ export default function StudentDashboard() {
                 <CardDescription>
                   Your attendance summary so far. Click to see more details.
                 </CardDescription>
-              </Header>
+              </CardHeader>
               <CardContent className="flex justify-center p-4 pt-0 md:p-6 md:pt-0">
               {isAttendanceLoading || !isClient ? (
                   <div className="flex flex-col items-center gap-4">
