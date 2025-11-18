@@ -28,6 +28,7 @@ interface ClassSession {
     facultyName: string;
     generationTimestamp: string;
     classId: string;
+    sessionId: string;
 }
 
 interface AttendanceRecord {
