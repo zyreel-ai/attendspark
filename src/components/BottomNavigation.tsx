@@ -2,14 +2,13 @@
 'use client';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor, QrCode, Settings } from 'lucide-react';
+import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor, QrCode } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const studentNavItems = [
     { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
     { href: '/attendance?tab=scanner', icon: <QrCode className="h-5 w-5" />, label: 'Scanner' },
-    { href: '/settings', icon: <Settings className="h-5 w-5" />, label: 'Settings' },
     { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
@@ -30,6 +29,11 @@ const adminNavItems = [
 export default function BottomNavigation() {
   const pathname = usePathname();
   const role = pathname.split('/')[1];
+
+  // Do not render bottom nav on the consolidated profile page
+  if (pathname.startsWith('/student/profile')) {
+      return null;
+  }
 
   if (!['student', 'faculty', 'admin'].includes(role)) {
     return null;
