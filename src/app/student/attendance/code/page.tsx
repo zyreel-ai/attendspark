@@ -57,6 +57,8 @@ function CodeVerificationPage() {
                     router.push('/student/attendance?tab=code');
                 } else {
                     localStorage.setItem('qrData', JSON.stringify(sessionData));
+                    // For code entry, we provide a placeholder audio token
+                    localStorage.setItem('audioToken', `manual_code_entry_${sessionData.sessionId}`);
                     router.push('/student/attendance/confirm');
                 }
 
