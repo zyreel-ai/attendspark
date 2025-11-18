@@ -12,6 +12,7 @@ import { ArrowLeft, Settings, CheckCircle, XCircle, Loader2, RefreshCw, Smartpho
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
+import BottomNavigation from '@/components/BottomNavigation';
 
 // --- Types and Mock Data ---
 
@@ -163,7 +164,7 @@ export default function StudentProfileAndSettingsPage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/20">
-            <main className="flex-1 overflow-y-auto p-4 md:p-8 animate-fadeIn">
+            <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-20 animate-fadeIn">
                  <Button variant="outline" size="sm" onClick={() => router.push('/student/dashboard')} className="mb-4">
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to Dashboard
@@ -197,7 +198,7 @@ export default function StudentProfileAndSettingsPage() {
                                     <div className="space-y-4">
                                          <h4 className="font-semibold text-lg">Academic Details</h4>
                                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                            <div><span className="font-medium">College:</span> {studentProfile.collegeName || 'N/A'}</div>
+                                            <div><span className="font-medium">College:</span> {studentProfile.collegeName || 'NA'}</div>
                                             <div><span className="font-medium">Student ID:</span> {studentProfile.studentID || 'N/A'}</div>
                                             <div><span className="font-medium">Department:</span> {studentProfile.department || 'N/A'}</div>
                                             <div><span className="font-medium">Admission Year:</span> {studentProfile.admissionYear || 'N/A'}</div>
@@ -258,6 +259,7 @@ export default function StudentProfileAndSettingsPage() {
                     </Tabs>
                 </Card>
             </main>
+            <BottomNavigation />
         </div>
     );
 }
