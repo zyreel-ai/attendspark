@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, BarChart3, CalendarDays, User as UserIcon, GraduationCap, ArrowLeft, ShieldAlert, Wifi, Server, Shield, Settings } from 'lucide-react';
+import { Users, BarChart3, CalendarDays, User as UserIcon, GraduationCap, ArrowLeft, ShieldAlert, Wifi, Server, Shield, Settings, Monitor } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ export default function AdminDashboard() {
   
   const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
   const activeSessionsQuery = useMemo(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active')) : null, [firestore]);
-  const proxyAlertsQuery = useMemo(() => firestore ? collection(firestore, 'Proxy_Alerts') : null, [firestore]);
+  const proxyAlertsQuery = useMemo(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending')) : null, [firestore]);
   
   const { data: users, isLoading: isUsersLoading } = useCollection(usersQuery);
   const { data: activeSessions, isLoading: isSessionsLoading } = useCollection(activeSessionsQuery);
@@ -53,11 +53,12 @@ export default function AdminDashboard() {
 };
 
   const managementLinks = [
-    { href: "/admin/users", icon: <Users className="h-4 w-4 text-muted-foreground" />, title: "User Management", desc: "Oversee and assign roles to users.", delay: "300ms" },
-    { href: "/admin/timetable", icon: <CalendarDays className="h-4 w-4 text-muted-foreground" />, title: "Class Timetable", desc: "Create and manage the weekly class schedule.", delay: "400ms" },
-    { href: "/admin/analytics", icon: <BarChart3 className="h-4 w-4 text-muted-foreground" />, title: "Attendance Analytics", desc: "View campus-wide attendance statistics.", delay: "500ms" },
-    { href: "/admin/proxy-alerts", icon: <Shield className="h-4 w-4 text-muted-foreground" />, title: "Proxy Alerts & Security", desc: "Monitor alerts and configure security.", delay: "600ms" },
-    { href: "/admin/profile", icon: <UserIcon className="h-4 w-4 text-muted-foreground" />, title: "My Profile", desc: "View and edit your profile information.", delay: "700ms" },
+    { href: "/admin/users", icon: <Users className="h-4 w-4 text-muted-foreground" />, title: "User Management", desc: "Oversee all student, faculty, and admin accounts.", delay: "300ms" },
+    { href: "/admin/timetable", icon: <CalendarDays className="h-4 w-4 text-muted-foreground" />, title: "Master Timetable", desc: "Manage the weekly class schedule for the institution.", delay: "400ms" },
+    { href: "/admin/analytics", icon: <BarChart3 className="h-4 w-4 text-muted-foreground" />, title: "Campus Analytics", desc: "View campus-wide attendance statistics and trends.", delay: "500ms" },
+    { href: "/admin/proxy-alerts", icon: <Shield className="h-4 w-4 text-muted-foreground" />, title: "Proxy Alerts", desc: "Review and act on suspicious activity.", delay: "600ms" },
+    { href: "/admin/sessions", icon: <Monitor className="h-4 w-4 text-muted-foreground" />, title: "Live Session Monitoring", desc: "Oversee all active attendance sessions in real-time.", delay: "700ms" },
+    { href: "/admin/anti-proxy", icon: <Settings className="h-4 w-4 text-muted-foreground" />, title: "Anti-Proxy Engine", desc: "Fine-tune the security and detection parameters.", delay: "800ms" },
   ]
 
   return (
@@ -89,24 +90,28 @@ export default function AdminDashboard() {
                   <div className="text-2xl font-bold">{facultyCount}</div>
               </CardContent>
           </Card>
-          <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                  <CardTitle className="text-sm font-medium">Active Sessions</CardTitle>
-                  <Wifi className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent className="p-4 pt-0">
-                  <div className="text-2xl font-bold">{activeSessions?.length || 0}</div>
-              </CardContent>
-          </Card>
-           <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                  <CardTitle className="text-sm font-medium">Proxy Alerts</CardTitle>
-                  <ShieldAlert className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent className="p-4 pt-0">
-                  <div className="text-2xl font-bold">{proxyAlerts?.length || 0}</div>
-              </CardContent>
-          </Card>
+          <Link href="/admin/sessions">
+            <Card className="hover:bg-muted/50 transition-colors">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+                    <CardTitle className="text-sm font-medium">Active Sessions</CardTitle>
+                    <Wifi className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent className="p-4 pt-0">
+                    <div className="text-2xl font-bold">{activeSessions?.length || 0}</div>
+                </CardContent>
+            </Card>
+          </Link>
+          <Link href="/admin/proxy-alerts">
+             <Card className="hover:bg-muted/50 transition-colors">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+                    <CardTitle className="text-sm font-medium">Pending Alerts</CardTitle>
+                    <ShieldAlert className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent className="p-4 pt-0">
+                    <div className="text-2xl font-bold">{proxyAlerts?.length || 0}</div>
+                </CardContent>
+            </Card>
+          </Link>
         </div>
         
         <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '100ms'}}>
@@ -124,8 +129,8 @@ export default function AdminDashboard() {
           <h2 className="text-lg font-semibold tracking-tight my-4">Management</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {managementLinks.map(link => (
-              <Link href={link.href} key={link.href} className="block hover:bg-muted/50 rounded-lg transition-colors">
-                <Card className="animate-slideUpAndFade h-full" style={{animationDelay: link.delay}}>
+              <Link href={link.href} key={link.href} className="block">
+                <Card className="animate-slideUpAndFade h-full hover:bg-muted/50 transition-colors" style={{animationDelay: link.delay}}>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                     <CardTitle className="text-sm font-medium">{link.title}</CardTitle>
                     {link.icon}

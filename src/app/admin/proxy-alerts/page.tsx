@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, updateDocumentNonBlocking } from '@/firebase';
-import { collection, query, orderBy, doc } from 'firebase/firestore';
+import { collection, query, orderBy, doc, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -148,7 +148,7 @@ export default function ProxyAlertsPage() {
                     </Button>
                      <Button variant="outline" size="sm" onClick={() => router.push('/admin/anti-proxy')}>
                         <Settings className="mr-2 h-4 w-4" />
-                        Configure Settings
+                        Configure Engine
                     </Button>
                 </div>
                 
