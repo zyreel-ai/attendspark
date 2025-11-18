@@ -261,8 +261,10 @@ export default function LiveSession({ session }: { session: ClassSession }) {
         <ArrowLeft className="mr-2 h-4 w-4" />
         Exit Session
       </Button>
-      <h1 className="text-2xl font-bold mb-1">{session?.subject} ({session?.courseCode})</h1>
-      <CardDescription className="mb-4">Live Attendance Session</CardDescription>
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold">{session?.subject} ({session?.courseCode})</h1>
+        <CardDescription>Live Attendance Session</CardDescription>
+      </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-2">

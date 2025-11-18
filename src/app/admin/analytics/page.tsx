@@ -145,7 +145,7 @@ export default function AnalyticsPage() {
 
         attendanceRecords.forEach(record => {
             if (!record.classSession || !isCountableStatus(record.status)) return;
-            const { facultyId } = record.class_session;
+            const { facultyId } = record.classSession;
             const facultyName = facultyMap.get(facultyId) || record.classSession.facultyName;
 
             if (!facultyStats[facultyId]) {
