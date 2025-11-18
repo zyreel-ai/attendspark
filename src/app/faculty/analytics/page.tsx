@@ -74,7 +74,19 @@ export default function AnalyticsPage() {
         return query(collection(firestore, 'attendance'), where('classSession.facultyId', '==', user.uid));
     }, [firestore, user]);
     
-    const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+    const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+
+    const studentIdsFromAttendance = useMemo(() => {
+        if (!attendanceRecords) return [];
+        return [...new Set(attendanceRecords.map(r => r.studentId))];
+    }, [attendanceRecords]);
+    
+    const usersQuery = useMemo(() => {
+        if (!firestore || studentIdsFromAttendance.length === 0) return null;
+        // Fetch only the users (students) who have an attendance record with this faculty.
+        return query(collection(firestore, 'users'), where('id', 'in', studentIdsFromAttendance));
+    }, [firestore, studentIdsFromAttendance]);
+    const { data: users, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
     
     const classesQuery = useMemo(() => {
         if (!firestore || !user) return null;
@@ -91,8 +103,6 @@ export default function AnalyticsPage() {
     }, [firestore, user]);
 
 
-    const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
-    const { data: users, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
     const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
 
@@ -124,12 +134,8 @@ export default function AnalyticsPage() {
     
     const statsByStudent = useMemo(() => {
         if (!attendanceRecords || !users) return [];
-        const students = users.filter(u => u.role === 'student');
-        
-        const relevantStudentIds = new Set(attendanceRecords.map(r => r.studentId));
-        const relevantStudents = students.filter(s => relevantStudentIds.has(s.id));
-
-        return relevantStudents.map(s => {
+        // All users fetched by the query should be students
+        return users.map(s => {
             const recordsForStudent = attendanceRecords.filter(r => r.studentId === s.id && isCountableStatus(r.status));
             const present = recordsForStudent.filter(r => isPresentStatus(r.status)).length;
             const total = recordsForStudent.length;
@@ -157,7 +163,7 @@ export default function AnalyticsPage() {
             return;
         }
 
-        const studentMap = new Map(users.filter(u => u.role === 'student').map(u => [u.id, u.name]));
+        const studentMap = new Map(users.map(u => [u.id, u.name]));
         
         const headers = ["Date", "Student Name", "Class", "Course Code", "Status"];
         let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
