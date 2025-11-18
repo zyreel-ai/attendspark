@@ -69,6 +69,7 @@ const ClassCard = ({ classData, onStartSession }: { classData: Class, onStartSes
         };
 
         updateStatus();
+        // More frequent updates for a more 'real-time' feel
         const interval = setInterval(updateStatus, 30000); // Update every 30 seconds
         return () => clearInterval(interval);
     }, [classData]);

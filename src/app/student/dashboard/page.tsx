@@ -58,6 +58,8 @@ export default function StudentDashboard() {
   }, []);
   
   const handleBindDevice = () => {
+    // This function is just to update the UI state for the demo.
+    // The actual binding logic is on the onboarding page.
     localStorage.setItem('deviceBound', 'true');
     setIsDeviceBound(true);
   }
@@ -118,7 +120,7 @@ export default function StudentDashboard() {
                 <AlertDescription className="flex flex-col sm:flex-row justify-between items-start sm:items-center mt-1">
                     You must bind this device to mark attendance.
                     <Link href="/student/onboarding" passHref>
-                        <Button size="sm" className="mt-2 sm:mt-0" onClick={handleBindDevice}>Secure Device</Button>
+                        <Button size="sm" className="mt-2 sm:mt-0">Secure Device</Button>
                     </Link>
                 </AlertDescription>
             </Alert>

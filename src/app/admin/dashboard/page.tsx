@@ -16,6 +16,7 @@ export default function AdminDashboard() {
   const firestore = useFirestore();
   
   const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+  // Query for active sessions to get a live count
   const activeSessionsQuery = useMemo(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active')) : null, [firestore]);
   const proxyAlertsQuery = useMemo(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending')) : null, [firestore]);
   
@@ -84,7 +85,7 @@ export default function AdminDashboard() {
                     <Wifi className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
-                    {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{activeSessions?.length || 0}</div>}
+                    {isSessionsLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{activeSessions?.length || 0}</div>}
                 </CardContent>
             </Card>
           </Link>
@@ -95,7 +96,7 @@ export default function AdminDashboard() {
                     <ShieldAlert className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
-                     {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{proxyAlerts?.length || 0}</div>}
+                     {isAlertsLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{proxyAlerts?.length || 0}</div>}
                 </CardContent>
             </Card>
           </Link>
@@ -104,7 +105,7 @@ export default function AdminDashboard() {
         <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4">
             <div className="space-y-1">
-                <CardTitle className="text-lg">System Status</CardTitle>
+                <CardTitle>System Status</CardTitle>
                 <CardDescription>Real-time health of core application services.</CardDescription>
             </div>
             <Server className="h-5 w-5 text-muted-foreground" />
