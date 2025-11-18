@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, SlidersHorizontal } from 'lucide-react';
+import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, SlidersHorizontal, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
 
@@ -65,6 +65,16 @@ function DesktopSidebar() {
                     >
                     <SlidersHorizontal className="h-4 w-4" />
                     System Diagnostics
+                </Link>
+                 <Link
+                    href="/admin/security"
+                    className={cn(
+                        'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                        pathname.startsWith('/admin/security') && 'bg-muted text-primary'
+                    )}
+                    >
+                    <Lock className="h-4 w-4" />
+                    Privacy & Security
                 </Link>
                  <Link
                     href="/admin/profile"
