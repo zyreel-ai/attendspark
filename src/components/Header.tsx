@@ -3,20 +3,17 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth, useUser } from '@/firebase';
+import { useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
-import { Button } from './ui/button';
 
 export default function Header() {
-  const auth = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useUser();
 
   const getDashboardUrl = () => {
-      if (!user) return '/'; // If no user, link to landing page
-      if (!user.role) return '/guest/role-selection'; // Incomplete profile, go to guest selection
-      if (user.isAnonymous) return '/guest/role-selection';
+      if (!user) return '/login'; // If no user, link to login
+      if (!user.role) return '/signup'; // Incomplete profile, go to signup
       return `/${user.role}/dashboard`;
   }
   
@@ -24,10 +21,8 @@ export default function Header() {
     '/',
     '/login',
     '/signup',
-    '/verify-otp',
     '/forgot-password',
     '/reset-password',
-    '/guest/role-selection',
   ];
   
   const isAuthPage = noHeaderPaths.includes(pathname) || pathname.startsWith('/signup/');

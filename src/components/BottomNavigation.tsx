@@ -43,11 +43,14 @@ export default function BottomNavigation() {
     student: studentLinks,
     faculty: facultyLinks,
     admin: adminLinks,
-    guest: adminLinks, // Guests will see one of the three navs based on the session role override
   };
 
   const links = roleLinks[user.role] || [];
   
+  if (links.length === 0) {
+    return null; // Don't render anything if no links are applicable
+  }
+
   const getIsActive = (href: string) => {
     // Exact match for dashboard
     if (href.endsWith('/dashboard')) {

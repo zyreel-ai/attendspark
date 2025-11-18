@@ -4,8 +4,8 @@ import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useState } from 'react';
-import { useAuth, useRecaptchaVerifier } from '@/firebase';
-import { signInWithPhoneNumber, signInAnonymously } from 'firebase/auth';
+import { useAuth } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,111 +14,81 @@ import Link from 'next/link';
 export default function LoginPage() {
     const router = useRouter();
     const auth = useAuth();
-    const { verifier: recaptchaVerifier, isLoading: isRecaptchaLoading } = useRecaptchaVerifier();
     
-    const [phoneNumber, setPhoneNumber] = useState('');
-    const [isSendingOtp, setIsSendingOtp] = useState(false);
-    const [isGuestLoading, setIsGuestLoading] = useState(false);
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
 
-    const handleSendOtp = async () => {
-        if (!auth || !recaptchaVerifier) {
+    const handleLogin = async () => {
+        if (!auth) {
             toast.error("Authentication service not ready. Please try again.");
             return;
         }
-        if (phoneNumber.length < 10) {
-            toast.error("Please enter a valid 10-digit phone number.");
+        if (!email || !password) {
+            toast.error("Please enter both email and password.");
             return;
         }
 
-        setIsSendingOtp(true);
+        setIsLoading(true);
         
         try {
-            const fullPhoneNumber = `+91${phoneNumber}`;
-            const confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
-            
-            window.sessionStorage.setItem('firebaseVerificationId', confirmationResult.verificationId);
-
-            toast.success("OTP sent successfully!");
-            router.push('/verify-otp');
-
+            await signInWithEmailAndPassword(auth, email, password);
+            // The onAuthStateChanged listener in FirebaseClientProvider will handle redirection
+            toast.success("Login successful! Redirecting...");
         } catch (error: any) {
-            console.error("Error sending OTP:", error);
-            if (error.code === 'auth/invalid-phone-number') {
-                 toast.error("The phone number is not valid.");
+            console.error("Error signing in:", error);
+            if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+                 toast.error("Invalid email or password. Please try again.");
             } else {
-                toast.error(error.message || "Failed to send OTP. Please refresh and try again.");
+                toast.error(error.message || "Failed to sign in. Please try again.");
             }
         } finally {
-            setIsSendingOtp(false);
+            setIsLoading(false);
         }
     };
     
-     const handleGuestLogin = async () => {
-        if (!auth) {
-            toast.error("Authentication service is not ready.");
-            return;
-        }
-        setIsGuestLoading(true);
-        try {
-            await signInAnonymously(auth);
-            toast.success("Entering guest mode...");
-            router.push('/guest/role-selection');
-        } catch (error: any) {
-            console.error("Anonymous sign-in error:", error);
-            toast.error("Could not start guest session. Please try again.");
-        } finally {
-            setIsGuestLoading(false);
-        }
-    };
-    
-    const isAnyLoading = isSendingOtp || isRecaptchaLoading || isGuestLoading;
-
     return (
         <OnboardingStepLayout
             title="Sign In"
-            description="Enter your registered mobile number to receive a login OTP."
+            description="Enter your email and password to access your account."
             step={1}
             totalSteps={1}
         >
             <div className="space-y-4">
                 <div className="space-y-2">
-                    <Label htmlFor="phone">Phone Number</Label>
-                    <div className="flex items-center gap-2">
-                         <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-secondary text-sm h-10">
-                            +91
-                        </span>
-                        <Input
-                            id="phone"
-                            type="tel"
-                            placeholder="98765 43210"
-                            value={phoneNumber}
-                            onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                            disabled={isAnyLoading}
-                            className="rounded-l-none"
-                        />
-                    </div>
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                        id="email"
+                        type="email"
+                        placeholder="m@example.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        disabled={isLoading}
+                    />
                 </div>
-                <Button onClick={handleSendOtp} disabled={isAnyLoading || !phoneNumber} className="w-full">
-                    {isRecaptchaLoading ? 'Initializing...' : isSendingOtp ? 'Sending OTP...' : 'Send OTP'}
-                </Button>
-                
-                 <div className="relative my-4">
-                    <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t" />
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-card px-2 text-muted-foreground">Or</span>
-                    </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input
+                        id="password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={isLoading}
+                    />
                 </div>
-
-                <Button variant="outline" className="w-full" onClick={handleGuestLogin} disabled={isAnyLoading}>
-                    {isGuestLoading ? 'Starting...' : 'Explore as Guest'}
+                <Button onClick={handleLogin} disabled={isLoading} className="w-full">
+                    {isLoading ? 'Signing In...' : 'Sign In'}
                 </Button>
                 
                  <div className="mt-4 text-center text-sm text-muted-foreground">
                     Don't have an account?{' '}
                     <Link href="/signup" className="underline text-primary/90 hover:text-primary">
                         Create an account
+                    </Link>
+                </div>
+                 <div className="mt-2 text-center text-sm text-muted-foreground">
+                    <Link href="/forgot-password" className="underline text-primary/90 hover:text-primary">
+                        Forgot Password?
                     </Link>
                 </div>
             </div>

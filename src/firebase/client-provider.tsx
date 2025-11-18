@@ -3,12 +3,12 @@
 
 import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, useCallback } from 'react';
 import { FirebaseApp, initializeApp, getApp, getApps } from 'firebase/app';
-import { Firestore, getFirestore } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged, RecaptchaVerifier, getAuth, IdTokenResult } from 'firebase/auth';
+import { Firestore, getFirestore, doc, getDoc } from 'firebase/firestore';
+import { Auth, User, onAuthStateChanged, getAuth } from 'firebase/auth';
 import { firebaseConfig } from './config';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
-// Define a user type that includes the custom 'role' field from the auth token
+// Define a user type that includes the role from the Firestore document
 export type AppUser = {
   uid: string;
   email: string | null;
@@ -17,7 +17,7 @@ export type AppUser = {
   photoURL: string | null;
   providerId: string;
   isAnonymous: boolean;
-  role?: 'student' | 'faculty' | 'admin' | 'guest';
+  role?: 'student' | 'faculty' | 'admin';
   status?: 'complete' | 'incomplete';
 };
 
@@ -28,18 +28,12 @@ interface UserAuthState {
   userError: Error | null;
 }
 
-interface RecaptchaState {
-    verifier: RecaptchaVerifier | null;
-    isRecaptchaLoading: boolean;
-}
-
 // Combined state for the Firebase context
 export interface FirebaseContextState extends UserAuthState {
   areServicesAvailable: boolean;
   firebaseApp: FirebaseApp;
   firestore: Firestore;
   auth: Auth;
-  recaptcha: RecaptchaState;
   refreshUser: () => Promise<void>;
 }
 
@@ -70,45 +64,6 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
     userError: null,
   });
 
-  const [recaptcha, setRecaptcha] = useState<RecaptchaState>({
-      verifier: null,
-      isRecaptchaLoading: true,
-  });
-  
-  // Effect to manage the recaptcha verifier state
-  useEffect(() => {
-    if (recaptcha.verifier) {
-        return; // Already initialized
-    }
-    const initializeRecaptcha = () => {
-        const recaptchaContainer = document.getElementById('recaptcha-container');
-        if (recaptchaContainer) {
-            try {
-                const verifier = new RecaptchaVerifier(auth, recaptchaContainer, {
-                    size: 'invisible',
-                });
-
-                verifier.render().then(() => {
-                    setRecaptcha({ verifier: verifier, isRecaptchaLoading: false });
-                }).catch(err => {
-                    console.error("reCAPTCHA render error:", err);
-                    setRecaptcha({ verifier: null, isRecaptchaLoading: false });
-                });
-            } catch (e) {
-                console.error("Error creating RecaptchaVerifier", e);
-                setRecaptcha({ verifier: null, isRecaptchaLoading: false });
-            }
-        } else {
-            // Retry after a short delay if the container isn't in the DOM yet
-            setTimeout(initializeRecaptcha, 100);
-        }
-    };
-    
-    initializeRecaptcha();
-
-  }, [auth, recaptcha.verifier]);
-
-
   const fetchAndSetUser = useCallback(async (firebaseUser: User | null) => {
     if (!firebaseUser) {
       setUserAuthState({ user: null, isUserLoading: false, userError: null });
@@ -118,35 +73,41 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
     setUserAuthState(prevState => ({ ...prevState, isUserLoading: true }));
 
     try {
-      // Force a refresh of the ID token to get the latest custom claims.
-      const idTokenResult: IdTokenResult = await firebaseUser.getIdTokenResult(true);
-      
-      let effectiveRole = idTokenResult.claims.role as AppUser['role'] | undefined;
-      
-      if (firebaseUser.isAnonymous) {
-          const guestRole = sessionStorage.getItem('guestRole') as AppUser['role'];
-          effectiveRole = guestRole || 'guest';
+      // Fetch the user's document from Firestore to get their role.
+      const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+      const userDocSnap = await getDoc(userDocRef);
+
+      let effectiveRole: AppUser['role'] | undefined;
+      let status: AppUser['status'] = 'incomplete';
+
+      if (userDocSnap.exists()) {
+        effectiveRole = userDocSnap.data()?.role;
+        if(effectiveRole) {
+          status = 'complete';
+        }
       }
 
       const appUser: AppUser = {
         uid: firebaseUser.uid,
         email: firebaseUser.email,
-        displayName: firebaseUser.displayName || (firebaseUser.isAnonymous ? 'Guest' : 'User'),
+        displayName: firebaseUser.displayName || 'User',
         phoneNumber: firebaseUser.phoneNumber,
         photoURL: firebaseUser.photoURL,
         providerId: firebaseUser.providerId,
         isAnonymous: firebaseUser.isAnonymous,
         role: effectiveRole,
-        status: idTokenResult.claims.role ? 'complete' : 'incomplete',
+        status: status,
       };
       
       setUserAuthState({ user: appUser, isUserLoading: false, userError: null });
 
     } catch (error: any) {
         console.error("FirebaseProvider: User data fetch error:", error);
+        // If there's an error fetching the user doc, log them out to be safe
+        auth.signOut();
         setUserAuthState({ user: null, isUserLoading: false, userError: error });
     }
-  }, []);
+  }, [auth, firestore]);
 
 
   useEffect(() => {
@@ -165,7 +126,6 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     if (auth.currentUser) {
-        // The fetchAndSetUser function already forces a refresh, so we just call it.
         await fetchAndSetUser(auth.currentUser);
     }
   }, [auth, fetchAndSetUser]);
@@ -175,12 +135,11 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
       firebaseApp,
       firestore,
       auth,
-      recaptcha,
       user: userAuthState.user,
       isUserLoading: userAuthState.isUserLoading,
       userError: userAuthState.userError,
       refreshUser,
-  }), [firebaseApp, firestore, auth, userAuthState, recaptcha, refreshUser]);
+  }), [firebaseApp, firestore, auth, userAuthState, refreshUser]);
 
   return (
     <FirebaseContext.Provider value={contextValue}>
@@ -203,7 +162,6 @@ const useFirebaseContext = (): FirebaseContextState => {
 export const useAuth = (): Auth => useFirebaseContext().auth;
 export const useFirestore = (): Firestore => useFirebaseContext().firestore;
 export const useFirebaseApp = (): FirebaseApp => useFirebaseContext().firebaseApp;
-export const useRecaptchaVerifier = (): RecaptchaState => useFirebaseContext().recaptcha;
 export const useUser = (): UserHookResult => {
   const { user, isUserLoading, userError, refreshUser } = useFirebaseContext();
   return { user, isUserLoading, userError, refreshUser };
