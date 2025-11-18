@@ -1,7 +1,8 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useAuth } from '@/firebase';
+import { useFirestore, useAuth, useUser } from '@/firebase';
 import { PhoneAuthProvider, signInWithCredential } from 'firebase/auth';
 import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ export default function VerifyOtpPage() {
     const router = useRouter();
     const firestore = useFirestore();
     const auth = useAuth();
+    const { refreshUser } = useUser();
     
     const [otp, setOtp] = useState('');
     const [isVerifying, setIsVerifying] = useState(false);
@@ -54,6 +56,10 @@ export default function VerifyOtpPage() {
                 const signupData = JSON.parse(storedSignupData);
                 userRole = signupData.role; // get role from signup data
                 
+                // IMPORTANT: The backend that sets the custom claim should be triggered here.
+                // Since we can't do that from the frontend, we are only creating the user documents.
+                // The custom claim MUST be set on a backend for the roles to work.
+
                 const batch = writeBatch(firestore);
 
                 // 1. Main user record
@@ -61,7 +67,7 @@ export default function VerifyOtpPage() {
                 const userData: Record<string, any> = {
                     id: user.uid,
                     name: signupData.name,
-                    email: null,
+                    email: null, // email is not collected in this flow
                     role: signupData.role,
                     phoneNumber: signupData.phoneNumber,
                     createdAt: serverTimestamp(),
@@ -93,25 +99,19 @@ export default function VerifyOtpPage() {
                 window.sessionStorage.removeItem('pendingSignupData');
 
             } else {
-                // This is a login flow. We need to fetch the user's role.
-                const userDocRef = doc(firestore, 'users', user.uid);
-                const userDocSnap = await getDoc(userDocRef);
-                if(userDocSnap.exists()) {
-                    userRole = userDocSnap.data().role;
-                } else {
-                     // This is an edge case: user exists in Auth but not in Firestore.
-                    // Send them to the start of the sign-up flow to create their profile.
-                    toast.warning("Welcome back! Please complete your profile.");
-                    router.push('/signup');
-                    return;
-                }
                 toast.success("Login successful! Welcome back.");
             }
             
+            // Manually refresh the user to fetch the (hopefully) new custom claim
+            await refreshUser();
+            
             window.sessionStorage.removeItem('firebaseVerificationId');
 
-            // Redirect immediately after successful auth.
-            router.push(`/${userRole}/dashboard`);
+            // Find the user role from the fresh user object
+            const userDocSnap = await getDoc(doc(firestore, 'users', user.uid));
+            const finalRole = userDocSnap.exists() ? userDocSnap.data().role : 'student';
+
+            router.push(`/${finalRole}/dashboard`);
 
         } catch (error: any) {
              toast.error(error.message || "Invalid OTP or failed to verify.");
