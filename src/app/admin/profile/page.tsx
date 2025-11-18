@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -113,7 +114,7 @@ export default function AdminProfilePage() {
                         </div>
                     </CardContent>
                      <CardFooter className="flex justify-end">
-                        <Button variant="outline" onClick={() => router.push('/')}>Go to Role Selection</Button>
+                        <Button variant="outline" onClick={() => router.push('/')}>Logout</Button>
                     </CardFooter>
                 </Card>
             </main>
