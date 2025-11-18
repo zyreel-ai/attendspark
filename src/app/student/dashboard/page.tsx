@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, limit } from 'firebase/firestore';
+import { collection, query, where, limit, orderBy } from 'firebase/firestore';
 import {
   Card,
   CardContent,
@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
-import { Check, X, ArrowLeft, ShieldCheck } from 'lucide-react';
+import { Check, X, ArrowLeft, ShieldCheck, ShieldAlert, Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -28,6 +28,18 @@ const mockUser = {
   displayName: 'Student',
   role: 'student' as const,
 };
+
+interface ProxyAlert {
+    id: string;
+    reason: string;
+    classSession: {
+        subject: string;
+        courseCode: string;
+    };
+    timestamp: {
+        toDate: () => Date;
+    };
+}
 
 export default function StudentDashboard() {
   const router = useRouter();
@@ -47,6 +59,18 @@ export default function StudentDashboard() {
     );
   }, [firestore]);
   const { data: records, isLoading: isAttendanceLoading } = useCollection(attendanceQuery);
+
+  const alertsQuery = useMemo(() => {
+      if (!firestore) return null;
+      return query(
+          collection(firestore, 'Proxy_Alerts'),
+          where('studentId', '==', mockUser.uid),
+          orderBy('timestamp', 'desc'),
+          limit(5)
+      );
+  }, [firestore]);
+  const { data: alerts, isLoading: areAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
+
 
   const stats = useMemo(() => {
     if (!records) return { present: 0, absent: 0, percentage: 0, total: 0 };
@@ -85,6 +109,39 @@ export default function StudentDashboard() {
                  </Link>
               </AlertDescription>
           </Alert>
+
+          <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+                <CardTitle className="text-sm font-medium">Recent Notifications</CardTitle>
+                <Bell className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+                {areAlertsLoading ? (
+                    <div className="space-y-3">
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                    </div>
+                ) : alerts && alerts.length > 0 ? (
+                    <div className="space-y-3">
+                        {alerts.map(alert => (
+                            <div key={alert.id} className="flex items-start gap-3 p-2 rounded-lg bg-red-50 border border-red-200">
+                                <div className="bg-red-100 p-2 rounded-full">
+                                    <ShieldAlert className="h-5 w-5 text-red-600" />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-semibold text-red-800">{alert.reason}</p>
+                                    <p className="text-xs text-red-600">
+                                        For class: {alert.classSession.subject} ({alert.classSession.courseCode}) on {alert.timestamp?.toDate().toLocaleDateString()}
+                                    </p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="text-sm text-muted-foreground text-center py-4">No new notifications.</p>
+                )}
+            </CardContent>
+          </Card>
 
           <div className="grid gap-4 sm:grid-cols-2">
                 <Card>

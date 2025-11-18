@@ -123,6 +123,19 @@
         "isActive": { "type": "boolean" }
       },
       "required": ["deviceId", "deviceFingerprint", "bindDate", "isActive"]
+    },
+    "ProxyAlert": {
+      "title": "Proxy Alert",
+      "type": "object",
+      "description": "Logs a detected potential proxy attendance attempt.",
+      "properties": {
+        "studentId": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string" },
+        "checkinData": { "type": "object" }
+      },
+      "required": ["studentId", "sessionId", "timestamp", "reason"]
     }
   },
   "auth": {
@@ -154,6 +167,10 @@
     "/students/{studentId}/devices/{deviceId}": {
       "schema": { "$ref": "#/entities/DeviceBinding" },
       "description": "Stores device binding information for each student."
+    },
+    "/Proxy_Alerts/{alertId}": {
+        "schema": { "$ref": "#/entities/ProxyAlert" },
+        "description": "Stores logs of detected proxy attempts."
     }
   }
 }
