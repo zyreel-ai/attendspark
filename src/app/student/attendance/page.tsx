@@ -225,8 +225,8 @@ function StatsTab() {
 
   const stats = useMemo(() => {
     if (!records) return { present: 0, absent: 0, percentage: 0, total: 0 };
-    const consideredRecords = records.filter(r => r.status === 'present' || r.status === 'absent');
-    const present = consideredRecords.filter(r => r.status === 'present').length;
+    const consideredRecords = records.filter(r => r.status === 'present' || r.status === 'absent' || r.status === 'accepted' || r.status === 'rejected');
+    const present = consideredRecords.filter(r => r.status === 'present' || r.status === 'accepted').length;
     const total = consideredRecords.length;
     const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
     return { present, absent: total - present, percentage, total };
@@ -326,3 +326,5 @@ export default function AttendancePage() {
     </div>
   );
 }
+
+    
