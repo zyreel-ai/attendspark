@@ -154,10 +154,7 @@ export default function ProxyAlertsPage() {
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
                 <div className="flex items-center justify-between">
-                    <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="w-fit">
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        Back to Dashboard
-                    </Button>
+                    <h1 className="text-2xl font-semibold">Proxy Alerts</h1>
                      <Button variant="outline" size="sm" onClick={() => router.push('/admin/anti-proxy')}>
                         <Settings className="mr-2 h-4 w-4" />
                         Configure Engine
@@ -168,7 +165,7 @@ export default function ProxyAlertsPage() {
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <Shield className="h-6 w-6" />
-                            <CardTitle className="text-xl">Proxy Alerts Panel</CardTitle>
+                            <CardTitle className="text-xl">Alerts Panel</CardTitle>
                         </div>
                         <CardDescription>
                             Review and act on suspicious activities detected by the anti-proxy engine.

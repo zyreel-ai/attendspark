@@ -108,17 +108,14 @@ export default function SessionMonitoringPage() {
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
                 <div className="flex items-center justify-between">
-                    <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="w-fit">
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        Back to Dashboard
-                    </Button>
+                    <h1 className="text-2xl font-semibold">Live Session Monitoring</h1>
                 </div>
                 
                 <Card>
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <Monitor className="h-6 w-6" />
-                            <CardTitle className="text-xl">Live Session Monitoring</CardTitle>
+                            <CardTitle className="text-xl">Active Sessions</CardTitle>
                         </div>
                         <CardDescription>
                             Oversee all active attendance sessions across the campus in real-time.

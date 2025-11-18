@@ -77,14 +77,11 @@ export default function AdminProfilePage() {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
-                 <Button variant="outline" size="sm" onClick={() => router.push('/admin/dashboard')} className="mb-4">
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to Dashboard
-                </Button>
+                 <h1 className="text-2xl font-semibold mb-4">My Profile</h1>
                  <Card className="w-full max-w-lg mx-auto">
                     <CardHeader>
                         <div>
-                            <CardTitle>My Profile</CardTitle>
+                            <CardTitle>Admin Profile</CardTitle>
                             <CardDescription>Your personal and administrative information.</CardDescription>
                         </div>
                     </CardHeader>
