@@ -85,7 +85,7 @@ export default function LiveSession({ session }: { session: ClassSession }) {
       oscillatorRef.current = null;
     }
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close();
+        audioContextRef.current.close().catch(() => {}); // Ignore errors on close
         audioContextRef.current = null;
     }
     setIsBroadcasting(false);
@@ -126,7 +126,9 @@ export default function LiveSession({ session }: { session: ClassSession }) {
               if (change.type === "added" && !change.doc.metadata.hasPendingWrites) {
                   const studentId = change.doc.data().studentId;
                   const studentName = studentMap.get(studentId);
-                  toast.success(`${studentName || 'A student'} has marked their attendance.`);
+                  if (studentName) {
+                    toast.success(`${studentName} has marked their attendance.`);
+                  }
               }
           });
       });
@@ -260,7 +262,7 @@ export default function LiveSession({ session }: { session: ClassSession }) {
             <CardContent className="flex flex-col items-center justify-center gap-4 min-h-[350px]">
                 <div className="flex flex-col items-center gap-4 animate-fadeIn">
                   <div className="relative">
-                    <QRCode value={qrPayload} size={256} />
+                    {qrPayload ? <QRCode value={qrPayload} size={256} /> : null}
                     <p className="text-sm text-muted-foreground absolute -bottom-6 w-full text-center">QR resets in {qrCountdown}s</p>
                   </div>
                    <div className="text-center mt-8">
@@ -315,4 +317,3 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     </main>
   );
 }
-
