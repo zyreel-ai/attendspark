@@ -131,7 +131,7 @@ export default function SessionMonitoringPage() {
                     <CardContent>
                          <div className="flex items-center justify-between text-sm text-muted-foreground p-3 bg-muted/50 rounded-lg">
                             <p>Total Active Sessions:</p>
-                            <p className="font-bold text-lg text-foreground">{isLoading ? <Skeleton className="h-6 w-8" /> : sessions?.length ?? 0}</p>
+                            <div className="font-bold text-lg text-foreground">{isLoading ? <Skeleton className="h-6 w-8" /> : sessions?.length ?? 0}</div>
                          </div>
                     </CardContent>
                 </Card>
