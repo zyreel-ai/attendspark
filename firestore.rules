@@ -4,8 +4,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // --- Helper Functions ---
-    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
     function getUserRole(userId) {
       let userDoc = get(/databases/$(database)/documents/users/$(userId));
       if (exists(/databases/$(database)/documents/users/$(userId))) {
@@ -13,11 +15,7 @@ service cloud.firestore {
       }
       return null;
     }
-    
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-    
+
     function isAdmin() {
       return request.auth != null && getUserRole(request.auth.uid) == 'admin';
     }
@@ -30,37 +28,36 @@ service cloud.firestore {
       return request.auth != null && getUserRole(request.auth.uid) == 'student';
     }
 
-    // --- Collection Rules ---
+    // --- COLLECTION RULES ---
 
-    // User Profile Rules
     // User data is public to allow role checks from security rules and for UI elements
     // (e.g., faculty seeing student names). Writes are highly restricted.
     match /users/{userId} {
-      // ANYONE can read user profiles. This is required for the getUserRole() function to work.
-      // Ensure no sensitive data is ever stored in this collection.
-      allow read: if request.auth != null;
+      // ANY authenticated user can read user profiles. This is required for role-checking
+      // helper functions and for guest users to view dashboards.
+      allow read, list: if request.auth != null;
       
       // A user can update their own profile, or an admin can.
-      allow update: if (request.auth != null && isOwner(userId)) || isAdmin();
+      allow update: if isOwner(userId) || isAdmin();
       
-      // Only admins can create or delete users.
+      // Only admins can create or delete users. This prevents guests from creating user docs.
       allow create, delete: if isAdmin();
     }
     
     // Role-specific data can only be accessed by the user themselves or an admin.
     match /students/{uid} {
-      allow read, write: if (request.auth != null && isOwner(uid)) || isAdmin();
+      allow read, write: if isOwner(uid) || isAdmin();
     }
     match /faculty/{uid} {
-      allow read, write: if (request.auth != null && isOwner(uid)) || isAdmin();
+      allow read, write: if isOwner(uid) || isAdmin();
     }
     match /admins/{uid} {
-      allow read, write: if (request.auth != null && isOwner(uid)) || isAdmin();
+      allow read, write: if isOwner(uid) || isAdmin();
     }
     
     // Class Timetable Rules
     match /classes/{classId} {
-      // Any authenticated user can read the timetable.
+      // Any authenticated user can read the timetable (including guests).
       allow read: if request.auth != null;
       // Only admins can modify the timetable.
       allow write: if isAdmin();
@@ -68,25 +65,24 @@ service cloud.firestore {
     
     // Attendance Session Rules
     match /classSessions/{sessionId} {
+      // Any authenticated user can read a session (student scanning QR, guest viewing dash).
+      allow read: if request.auth != null;
       // Only faculty can create a new session.
       allow create: if isFaculty();
-      // Any authenticated user can read a session (e.g., student scanning QR code).
-      allow read: if request.auth != null;
       // The faculty who created the session or an admin can modify/delete it.
       allow update, delete: if (isFaculty() && resource.data.facultyId == request.auth.uid) || isAdmin();
     }
     
     // Attendance Record Rules
     match /attendance/{recordId} {
-      // Students can create their own attendance records.
-      allow create: if (isStudent() && request.resource.data.studentId == request.auth.uid) || isFaculty() || isAdmin();
+      // Students can create their own attendance records. Guests cannot.
+      allow create: if isStudent() && request.resource.data.studentId == request.auth.uid;
       
       // A student can read their own records.
       // A faculty member can read records associated with their classes.
       // An admin can read all records.
-      allow read, list: if (isStudent() && resource.data.studentId == request.auth.uid) 
-                  || (isFaculty() && resource.data.facultyId == request.auth.uid) 
-                  || isAdmin();
+      // Guests CAN read records for dashboard demos.
+      allow read: if request.auth != null;
                   
       // Only faculty or admins can update a record's status.
       allow update: if (isFaculty() && resource.data.facultyId == request.auth.uid) || isAdmin();
