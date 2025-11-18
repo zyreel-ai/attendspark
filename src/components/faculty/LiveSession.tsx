@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,6 +13,7 @@ import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const ULTRASONIC_FREQUENCY = 19000; // 19kHz, in the ultrasonic range for most humans
+const QR_ROTATION_INTERVAL = 15000; // 15 seconds
 
 interface Student {
     id: string;
@@ -45,6 +47,9 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   const [countdown, setCountdown] = useState('');
   const [isBroadcasting, setIsBroadcasting] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [qrPayload, setQrPayload] = useState('');
+  const [qrCountdown, setQrCountdown] = useState(QR_ROTATION_INTERVAL / 1000);
+
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const oscillatorRef = useRef<OscillatorNode | null>(null);
@@ -188,6 +193,36 @@ export default function LiveSession({ session }: { session: ClassSession }) {
 
   }, [session.expiryTimestamp, handleSubmitAttendance, sessionSubmitted]);
 
+  // Effect for QR code rotation
+  useEffect(() => {
+    const generateQrPayload = () => {
+        const payload = JSON.stringify({
+            sessionId: session.sessionId,
+            classId: session.classId,
+            subject: session.subject,
+            courseCode: session.courseCode,
+            facultyName: session.facultyName,
+            expiryTimestamp: session.expiryTimestamp,
+            ultrasonicToken: session.ultrasonicToken,
+            rotationNonce: Date.now() // Add a changing nonce
+        });
+        setQrPayload(payload);
+        setQrCountdown(QR_ROTATION_INTERVAL / 1000);
+    }
+    
+    generateQrPayload(); // Initial generation
+    const qrInterval = setInterval(generateQrPayload, QR_ROTATION_INTERVAL);
+
+    const countdownInterval = setInterval(() => {
+        setQrCountdown(prev => (prev > 1 ? prev - 1 : QR_ROTATION_INTERVAL / 1000));
+    }, 1000);
+
+    return () => {
+        clearInterval(qrInterval);
+        clearInterval(countdownInterval);
+    }
+  }, [session]);
+
 
   if (sessionSubmitted) {
     return (
@@ -205,16 +240,6 @@ export default function LiveSession({ session }: { session: ClassSession }) {
       </div>
     );
   }
-  
-  const qrPayload = JSON.stringify({
-      sessionId: session.sessionId,
-      classId: session.classId,
-      subject: session.subject,
-      courseCode: session.courseCode,
-      facultyName: session.facultyName,
-      expiryTimestamp: session.expiryTimestamp,
-      ultrasonicToken: session.ultrasonicToken,
-  });
 
   return (
     <main className="container mx-auto p-4 animate-fadeIn">
@@ -234,8 +259,11 @@ export default function LiveSession({ session }: { session: ClassSession }) {
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center gap-4 min-h-[350px]">
                 <div className="flex flex-col items-center gap-4 animate-fadeIn">
-                  <QRCode value={qrPayload} size={256} />
-                   <div className="text-center mt-2">
+                  <div className="relative">
+                    <QRCode value={qrPayload} size={256} />
+                    <p className="text-sm text-muted-foreground absolute -bottom-6 w-full text-center">QR resets in {qrCountdown}s</p>
+                  </div>
+                   <div className="text-center mt-8">
                         <p className="text-muted-foreground">Or enter this code:</p>
                         <p className="text-4xl font-bold tracking-widest">{session.uniqueCode}</p>
                     </div>
@@ -287,3 +315,4 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     </main>
   );
 }
+
