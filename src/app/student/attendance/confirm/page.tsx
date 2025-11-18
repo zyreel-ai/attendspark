@@ -89,7 +89,7 @@ function ConfirmAttendance() {
 
     try {
       // 3. Device Binding Check (Client-side version)
-      const deviceId = await getDeviceFingerprint();
+      const deviceFingerprint = await getDeviceFingerprint();
       const attendanceColRef = collection(firestore, 'attendance');
 
       // 4. Duplicate Check
@@ -104,22 +104,22 @@ function ConfirmAttendance() {
       
       const newRecordRef = doc(attendanceColRef);
       
-      const fullValidationPayload = {
-        qrToken: qrData,
-        audioToken: audioToken,
-        deviceId: deviceId,
-        scanTimestamp: now.toISOString(),
-      };
-      
+      // Corresponds to the `checkin` model
       const attendanceRecord = {
-        studentId: mockUser.uid,
+        checkinId: newRecordRef.id,
         sessionId: qrData.sessionId,
-        classId: qrData.classId,
-        facultyId: qrData.facultyId,
-        markedAt: serverTimestamp(),
-        status: 'present',
-        classSession: qrData,
-        validationPayload: fullValidationPayload,
+        studentId: mockUser.uid,
+        deviceId: deviceFingerprint,
+        timestamp: serverTimestamp(),
+        status: 'accepted', // Initially accepted, server could flag later
+        // Hashes would be generated server-side in a real app
+        qrBlobHash: `client_hash_${qrData.rotationNonce}`,
+        audioPacketHash: `client_hash_${audioToken}`,
+        // These would come from more advanced client-side analysis
+        motionScore: 0.95, 
+        cameraIntegrityScore: 1.0,
+        // For compatibility with existing queries/UI
+        classSession: qrData, 
       };
       
       setDocumentNonBlocking(newRecordRef, attendanceRecord);

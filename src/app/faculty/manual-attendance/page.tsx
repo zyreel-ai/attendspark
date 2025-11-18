@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 
 interface User {
   id: string;
@@ -77,32 +78,46 @@ function ManualAttendance() {
         const sessionDocRef = doc(collection(firestore, 'classSessions'));
         const newSessionId = sessionDocRef.id;
         const now = new Date();
+        const createdByDeviceFingerprint = await getDeviceFingerprint();
 
+        // Corresponds to the `session` model
         const sessionData = {
             sessionId: newSessionId,
             facultyId: user.uid,
-            facultyName: user.displayName || 'Faculty',
             classId: classId,
+            startAt: now.toISOString(),
+            endAt: now.toISOString(), // Manual sessions are instant
+            strictMode: false,
+            status: 'ended',
+            createdByDeviceFingerprint: createdByDeviceFingerprint,
+            type: 'manual', // Flag for auditing
+             // Legacy fields for UI compatibility
+            facultyName: user.displayName || 'Faculty',
             subject: subject,
             courseCode: courseCode,
             generationTimestamp: now.toISOString(),
             expiryTimestamp: now.toISOString(),
             createdAt: serverTimestamp(),
             uniqueCode: `manual_${newSessionId.substring(0,6)}`,
-            type: 'manual',
         };
         batch.set(sessionDocRef, sessionData);
 
         studentRoster.forEach(student => {
-            const status = studentRecords[student.id];
+            const status = studentRecords[student.id] === 'present' ? 'accepted' : 'rejected';
             const recordRef = doc(collection(firestore, 'attendance'));
+
+            // Corresponds to the `checkin` model
             batch.set(recordRef, {
-                studentId: student.id,
+                checkinId: recordRef.id,
                 sessionId: newSessionId,
-                classSession: sessionData, 
-                markedAt: serverTimestamp(),
+                studentId: student.id,
+                deviceId: 'manual_entry',
+                timestamp: serverTimestamp(),
                 status: status,
-                markedBy: user.uid,
+                rejectionReason: status === 'rejected' ? 'absent' : undefined,
+                auditBy: user.uid,
+                // For compatibility with existing queries/UI
+                classSession: sessionData, 
             });
         });
 

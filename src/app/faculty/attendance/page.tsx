@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { v4 as uuidv4 } from 'uuid';
 import { useEffect } from 'react';
+import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 
 const mockUser = {
   uid: 'mock_faculty_id',
@@ -33,6 +34,7 @@ function AttendanceProcessor() {
   const subject = searchParams.get('subject');
   const courseCode = searchParams.get('courseCode');
   const duration = searchParams.get('duration');
+  const mode = searchParams.get('mode') || 'standard';
 
   useEffect(() => {
     const startAttendanceSession = async () => {
@@ -48,11 +50,19 @@ function AttendanceProcessor() {
         const generationTimestamp = new Date();
         const expiryTimestamp = new Date(generationTimestamp.getTime() + parseInt(duration, 10) * 60 * 1000); 
 
+        const createdByDeviceFingerprint = await getDeviceFingerprint();
+
         const sessionData = {
           sessionId: newSessionId,
           facultyId: user.uid,
-          facultyName: user.displayName || 'Faculty',
           classId: classId,
+          startAt: generationTimestamp.toISOString(),
+          endAt: expiryTimestamp.toISOString(),
+          strictMode: mode === 'strict',
+          status: 'active',
+          createdByDeviceFingerprint: createdByDeviceFingerprint,
+          // Legacy fields for UI compatibility until full migration
+          facultyName: user.displayName || 'Faculty',
           subject: subject,
           courseCode: courseCode,
           generationTimestamp: generationTimestamp.toISOString(),
@@ -68,7 +78,7 @@ function AttendanceProcessor() {
     };
 
     startAttendanceSession();
-  }, [user, classId, subject, courseCode, duration, firestore, router]);
+  }, [user, classId, subject, courseCode, duration, firestore, router, mode]);
 
 
   return (
