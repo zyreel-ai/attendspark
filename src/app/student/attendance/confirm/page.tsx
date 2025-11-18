@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
@@ -88,11 +89,10 @@ function ConfirmAttendance() {
     }
 
     try {
-      // 3. Device Binding Check (Client-side version)
       const deviceFingerprint = await getDeviceFingerprint();
       const attendanceColRef = collection(firestore, 'attendance');
 
-      // 4. Duplicate Check
+      // 3. Duplicate Check
       const q = query(attendanceColRef, where('sessionId', '==', qrData.sessionId), where('studentId', '==', mockUser.uid), limit(1));
       const existingRecord = await getDocs(q);
 
@@ -104,21 +104,22 @@ function ConfirmAttendance() {
       
       const newRecordRef = doc(attendanceColRef);
       
-      // Corresponds to the `checkin` model
+      // Corresponds to the `checkin` model for detailed auditing
       const attendanceRecord = {
         checkinId: newRecordRef.id,
         sessionId: qrData.sessionId,
         studentId: mockUser.uid,
         deviceId: deviceFingerprint,
         timestamp: serverTimestamp(),
-        status: 'accepted', // Initially accepted, server could flag later
+        status: 'accepted', // Initially accepted, server could flag later for review
+        rejectionReason: null,
         // Hashes would be generated server-side in a real app
         qrBlobHash: `client_hash_${qrData.rotationNonce}`,
         audioPacketHash: `client_hash_${audioToken}`,
         // These would come from more advanced client-side analysis
         motionScore: 0.95, 
         cameraIntegrityScore: 1.0,
-        // For compatibility with existing queries/UI
+        // For compatibility with existing queries/UI that might use `classSession`
         classSession: qrData, 
       };
       

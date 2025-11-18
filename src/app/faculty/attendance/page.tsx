@@ -1,3 +1,4 @@
+
 'use client';
 import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -34,7 +35,7 @@ function AttendanceProcessor() {
   const subject = searchParams.get('subject');
   const courseCode = searchParams.get('courseCode');
   const duration = searchParams.get('duration');
-  const mode = searchParams.get('mode') || 'standard';
+  const mode = searchParams.get('mode') || 'qr+ultrasonic';
 
   useEffect(() => {
     const startAttendanceSession = async () => {
@@ -55,14 +56,8 @@ function AttendanceProcessor() {
         const sessionData = {
           sessionId: newSessionId,
           facultyId: user.uid,
-          classId: classId,
-          startAt: generationTimestamp.toISOString(),
-          endAt: expiryTimestamp.toISOString(),
-          strictMode: mode === 'strict',
-          status: 'active',
-          createdByDeviceFingerprint: createdByDeviceFingerprint,
-          // Legacy fields for UI compatibility until full migration
           facultyName: user.displayName || 'Faculty',
+          classId: classId,
           subject: subject,
           courseCode: courseCode,
           generationTimestamp: generationTimestamp.toISOString(),
@@ -70,6 +65,9 @@ function AttendanceProcessor() {
           createdAt: serverTimestamp(),
           uniqueCode: generateUniqueCode(),
           ultrasonicToken: generateUltrasonicToken(),
+          mode: mode,
+          status: 'active',
+          createdByDeviceFingerprint: createdByDeviceFingerprint,
         };
         
         setDocumentNonBlocking(sessionDocRef, sessionData);

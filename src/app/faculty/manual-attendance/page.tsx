@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect, Suspense } from 'react';
@@ -85,20 +86,16 @@ function ManualAttendance() {
             sessionId: newSessionId,
             facultyId: user.uid,
             classId: classId,
-            startAt: now.toISOString(),
-            endAt: now.toISOString(), // Manual sessions are instant
-            strictMode: false,
-            status: 'ended',
-            createdByDeviceFingerprint: createdByDeviceFingerprint,
-            type: 'manual', // Flag for auditing
-             // Legacy fields for UI compatibility
-            facultyName: user.displayName || 'Faculty',
             subject: subject,
             courseCode: courseCode,
+            facultyName: user.displayName || 'Faculty',
             generationTimestamp: now.toISOString(),
             expiryTimestamp: now.toISOString(),
             createdAt: serverTimestamp(),
             uniqueCode: `manual_${newSessionId.substring(0,6)}`,
+            status: 'ended',
+            type: 'manual', // Flag for auditing
+            createdByDeviceFingerprint: createdByDeviceFingerprint,
         };
         batch.set(sessionDocRef, sessionData);
 

@@ -23,7 +23,7 @@ interface Student {
 interface AttendanceRecord {
     id: string;
     studentId: string;
-    status: 'present' | 'absent';
+    status: 'accepted' | 'rejected' | 'present' | 'absent';
 }
 
 interface ClassSession {
@@ -114,12 +114,12 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   const { data: attendanceRecords } = useCollection<AttendanceRecord>(attendanceQuery);
 
   const presentStudentIds = useMemo(() => {
-    return new Set(attendanceRecords?.filter(r => r.status === 'present').map((rec) => rec.studentId));
+    return new Set(attendanceRecords?.filter(r => r.status === 'accepted' || r.status === 'present').map((rec) => rec.studentId));
   }, [attendanceRecords]);
   
   useEffect(() => {
       if (!firestore || !session.sessionId || !studentRoster) return;
-      const q = query(collection(firestore, 'attendance'), where('sessionId', '==', session.sessionId), where('status', '==', 'present'));
+      const q = query(collection(firestore, 'attendance'), where('sessionId', '==', session.sessionId), where('status', '==', 'accepted'));
       const studentMap = new Map(studentRoster.map(s => [s.id, s.name]));
       const unsubscribe = onSnapshot(q, (snapshot) => {
           snapshot.docChanges().forEach((change) => {
@@ -144,17 +144,20 @@ export default function LiveSession({ session }: { session: ClassSession }) {
 
     const batch = writeBatch(firestore);
     const sessionRef = doc(firestore, 'classSessions', session.sessionId);
-    batch.update(sessionRef, { expiryTimestamp: new Date().toISOString() });
+    batch.update(sessionRef, { expiryTimestamp: new Date().toISOString(), status: 'ended' });
     
     studentRoster.forEach((student) => {
       if (!presentStudentIds.has(student.id)) {
         const absentRecordRef = doc(collection(firestore, 'attendance'));
         batch.set(absentRecordRef, {
+          checkinId: absentRecordRef.id,
           studentId: student.id,
           sessionId: session.sessionId,
+          deviceId: 'auto_system',
           classSession: session,
-          markedAt: serverTimestamp(),
-          status: 'absent',
+          timestamp: serverTimestamp(),
+          status: 'rejected',
+          rejectionReason: 'absent',
           markedBy: 'auto_system'
         });
       }
@@ -200,13 +203,13 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     const generateQrPayload = () => {
         const payload = JSON.stringify({
             sessionId: session.sessionId,
-            classId: session.classId,
+            classId: (session as any).classId, // Maintain classId if present
             subject: session.subject,
             courseCode: session.courseCode,
             facultyName: session.facultyName,
             expiryTimestamp: session.expiryTimestamp,
             ultrasonicToken: session.ultrasonicToken,
-            rotationNonce: Date.now() // Add a changing nonce
+            rotationNonce: new Date().toISOString() // Use ISO string for cross-platform consistency
         });
         setQrPayload(payload);
         setQrCountdown(QR_ROTATION_INTERVAL / 1000);
