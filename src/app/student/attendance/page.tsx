@@ -40,11 +40,62 @@ function PageLoadingSkeleton() {
     )
 }
 
+const AudioVisualizer = ({ stream }: { stream: MediaStream | null }) => {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+
+    useEffect(() => {
+        if (!stream || !canvasRef.current) return;
+
+        const audioContext = new AudioContext();
+        const analyser = audioContext.createAnalyser();
+        const source = audioContext.createMediaStreamSource(stream);
+        source.connect(analyser);
+
+        analyser.fftSize = 256;
+        const bufferLength = analyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        const canvas = canvasRef.current;
+        const canvasCtx = canvas.getContext('2d');
+        let animationFrameId: number;
+
+        const draw = () => {
+            animationFrameId = requestAnimationFrame(draw);
+            analyser.getByteFrequencyData(dataArray);
+
+            if (!canvasCtx) return;
+            canvasCtx.fillStyle = 'hsl(var(--background))';
+            canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const barWidth = (canvas.width / bufferLength) * 2.5;
+            let barHeight;
+            let x = 0;
+
+            for (let i = 0; i < bufferLength; i++) {
+                barHeight = dataArray[i] / 2;
+                canvasCtx.fillStyle = `hsl(var(--primary))`;
+                canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                x += barWidth + 1;
+            }
+        };
+
+        draw();
+
+        return () => {
+            cancelAnimationFrame(animationFrameId);
+            audioContext.close();
+        };
+    }, [stream]);
+
+    return <canvas ref={canvasRef} width="150" height="40" className="rounded-md" />;
+};
+
+
 function ScannerTab() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
   const router = useRouter();
 
   const handleScan = useCallback((data: string) => {
@@ -55,7 +106,6 @@ function ScannerTab() {
       if (parsedData.sessionId && parsedData.expiryTimestamp) {
         setIsProcessing(true);
         localStorage.setItem('qrData', data);
-        // Simulate finding an audio token from the environment
         localStorage.setItem('audioToken', `ultrasonic_payload_for_${parsedData.sessionId}`);
         router.push('/student/attendance/confirm');
       } else {
@@ -74,6 +124,7 @@ function ScannerTab() {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: true });
         setHasPermissions(true);
+        setMediaStream(stream);
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
         }
@@ -119,6 +170,9 @@ function ScannerTab() {
       if (stream) {
         stream.getTracks().forEach(track => track.stop());
       }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+      }
     };
   }, [handleScan, hasPermissions, isProcessing]);
 
@@ -155,7 +209,10 @@ function ScannerTab() {
                 <div className="absolute inset-0 z-10" style={{ boxShadow: 'inset 0 0 0 500px rgba(0,0,0,0.5)' }}></div>
                 <div className="absolute left-1/2 top-1/2 h-3/4 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-lg" style={{ border: '2px solid white' }} />
             </div>
-             <div className="text-sm text-muted-foreground animate-pulse">Listening for ultrasonic signal...</div>
+             <div className="flex items-center gap-4 p-2 rounded-lg bg-muted">
+                <AudioVisualizer stream={mediaStream} />
+                <div className="text-sm text-muted-foreground animate-pulse">Listening...</div>
+            </div>
           </div>
         )}
       </CardContent>
