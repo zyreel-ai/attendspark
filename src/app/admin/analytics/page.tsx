@@ -2,7 +2,7 @@
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, doc, getDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -73,16 +73,18 @@ export default function AnalyticsPage() {
     }, [attendanceRecords]);
 
     const statsByClass = useMemo(() => {
-        if (!attendanceRecords) return [];
+        if (!attendanceRecords || !classes) return [];
         const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string; facultyName: string }> = {};
 
         attendanceRecords.forEach(record => {
-            // FIX: Add a null check for classSession to prevent crashes
             if (!record.classSession || (record.status !== 'present' && record.status !== 'absent')) return;
 
             const { classId, subject, courseCode, facultyName } = record.classSession;
+            
+            const classInfo = classes.find(c => c.id === classId);
+
             if (!classStats[classId]) {
-                classStats[classId] = { present: 0, total: 0, subject, courseCode, facultyName };
+                classStats[classId] = { present: 0, total: 0, subject: classInfo?.subject || subject, courseCode: classInfo?.courseCode || courseCode, facultyName: classInfo?.facultyName || facultyName };
             }
             classStats[classId].total++;
             if (record.status === 'present') {
@@ -95,15 +97,18 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         }));
-    }, [attendanceRecords]);
+    }, [attendanceRecords, classes]);
     
     const statsByFaculty = useMemo(() => {
-        if (!attendanceRecords) return [];
+        if (!attendanceRecords || !users) return [];
         const facultyStats: Record<string, { present: number; total: number; name: string }> = {};
+        const facultyMap = new Map(users.filter(u => u.role === 'faculty').map(u => [u.id, u.name]));
 
         attendanceRecords.forEach(record => {
             if (!record.classSession || (record.status !== 'present' && record.status !== 'absent')) return;
-            const { facultyId, facultyName } = record.classSession;
+            const { facultyId } = record.classSession;
+            const facultyName = facultyMap.get(facultyId) || record.classSession.facultyName;
+
             if (!facultyStats[facultyId]) {
                 facultyStats[facultyId] = { present: 0, total: 0, name: facultyName };
             }
@@ -119,7 +124,7 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         }));
-    }, [attendanceRecords]);
+    }, [attendanceRecords, users]);
 
     const statsByStudent = useMemo(() => {
         if (!attendanceRecords || !users) return [];

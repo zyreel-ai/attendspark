@@ -6,8 +6,6 @@ service cloud.firestore {
     
     // --- Helper Functions ---
     
-    // Function to get a user's role from their document in the /users collection.
-    // This relies on the /users/{userId} collection being readable.
     function getUserRole(userId) {
       let userDoc = get(/databases/$(database)/documents/users/$(userId));
       if (exists(/databases/$(database)/documents/users/$(userId))) {
@@ -40,7 +38,7 @@ service cloud.firestore {
     match /users/{userId} {
       // ANYONE can read user profiles. This is required for the getUserRole() function to work.
       // Ensure no sensitive data is ever stored in this collection.
-      allow read, list: if true;
+      allow read: if request.auth != null;
       
       // A user can update their own profile, or an admin can.
       allow update: if (request.auth != null && isOwner(userId)) || isAdmin();
