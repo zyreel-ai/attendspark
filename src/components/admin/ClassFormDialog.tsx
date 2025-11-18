@@ -50,6 +50,7 @@ export function ClassFormDialog({
   const [dayOfWeek, setDayOfWeek] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
+  const [mode, setMode] = useState<Class['mode']>('qr-only');
 
   const isEditing = !!classData;
 
@@ -61,6 +62,7 @@ export function ClassFormDialog({
       setDayOfWeek(classData.dayOfWeek);
       setStartTime(classData.startTime);
       setEndTime(classData.endTime);
+      setMode(classData.mode || 'qr-only');
     } else if (isOpen) {
       // Reset for new class
       setSubject('');
@@ -69,13 +71,14 @@ export function ClassFormDialog({
       setDayOfWeek('');
       setStartTime('');
       setEndTime('');
+      setMode('qr-only');
     }
   }, [isOpen, classData, faculty]);
 
   const handleSaveClick = () => {
     // Basic validation
-    if (!subject || !courseCode || !facultyId || !dayOfWeek || !startTime || !endTime) {
-        toast.error("Please fill out all fields.");
+    if (!subject || !courseCode || !facultyId || !dayOfWeek || !startTime || !endTime || !mode) {
+        toast.error("Please fill out all fields, including attendance mode.");
         return;
     }
     onSave({
@@ -85,6 +88,7 @@ export function ClassFormDialog({
         dayOfWeek,
         startTime,
         endTime,
+        mode,
     });
   };
   
@@ -121,14 +125,27 @@ export function ClassFormDialog({
                     </Select>
                 </div>
             )}
-            <div className="space-y-2">
-                <Label htmlFor="day">Day of Week</Label>
-                 <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
-                    <SelectTrigger id="day"><SelectValue placeholder="Select Day" /></SelectTrigger>
-                    <SelectContent>
-                        {daysOfWeek.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
-                    </SelectContent>
-                </Select>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                  <Label htmlFor="day">Day of Week</Label>
+                   <Select onValueChange={setDayOfWeek} value={dayOfWeek}>
+                      <SelectTrigger id="day"><SelectValue placeholder="Select Day" /></SelectTrigger>
+                      <SelectContent>
+                          {daysOfWeek.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
+                      </SelectContent>
+                  </Select>
+              </div>
+               <div className="space-y-2">
+                  <Label htmlFor="mode">Attendance Mode</Label>
+                   <Select onValueChange={(v) => setMode(v as Class['mode'])} value={mode}>
+                      <SelectTrigger id="mode"><SelectValue placeholder="Select Mode" /></SelectTrigger>
+                      <SelectContent>
+                          <SelectItem value="qr-only">QR Only</SelectItem>
+                          <SelectItem value="qr+ultrasonic">QR + Ultrasonic</SelectItem>
+                          <SelectItem value="ultrasonic-only">Ultrasonic Only</SelectItem>
+                      </SelectContent>
+                  </Select>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">

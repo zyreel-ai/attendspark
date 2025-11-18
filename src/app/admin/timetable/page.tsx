@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { ClassFormDialog } from '@/components/admin/ClassFormDialog';
+import { Badge } from '@/components/ui/badge';
 
 interface User {
   id: string;
@@ -28,6 +29,7 @@ export interface Class {
     startTime: string;
     endTime: string;
     archived?: boolean;
+    mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
 }
 
 export const daysOfWeek = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -94,6 +96,12 @@ export default function TimetablePage() {
         setIsDialogOpen(false);
         setEditingClass(null);
     };
+    
+    const attendanceModeMap = {
+        'qr-only': 'QR',
+        'qr+ultrasonic': 'QR + Ultrasonic',
+        'ultrasonic-only': 'Ultrasonic'
+    };
 
 
     return (
@@ -123,18 +131,19 @@ export default function TimetablePage() {
                                     <TableHead>Subject</TableHead>
                                     <TableHead className="hidden sm:table-cell">Faculty</TableHead>
                                     <TableHead className="hidden md:table-cell">Day & Time</TableHead>
+                                    <TableHead className="hidden lg:table-cell">Mode</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {isClassesLoading && Array.from({ length: 3 }).map((_, i) => (
                                     <TableRow key={i}>
-                                        <TableCell colSpan={4}><Skeleton className="h-8 w-full" /></TableCell>
+                                        <TableCell colSpan={5}><Skeleton className="h-8 w-full" /></TableCell>
                                     </TableRow>
                                 ))}
                                 {!isClassesLoading && classes?.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">No classes scheduled yet.</TableCell>
+                                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No classes scheduled yet.</TableCell>
                                     </TableRow>
                                 ) : (
                                     classes?.map(c => (
@@ -146,6 +155,9 @@ export default function TimetablePage() {
                                             </TableCell>
                                             <TableCell className="hidden sm:table-cell">{c.facultyName}</TableCell>
                                             <TableCell className="hidden md:table-cell">{c.dayOfWeek}, {c.startTime} - {c.endTime}</TableCell>
+                                            <TableCell className="hidden lg:table-cell">
+                                                {c.mode ? <Badge variant="secondary">{attendanceModeMap[c.mode] || c.mode}</Badge> : <Badge variant="outline">Not Set</Badge>}
+                                            </TableCell>
                                             <TableCell className="text-right">
                                                 <Button variant="ghost" size="icon" onClick={() => handleEditClass(c)} title="Edit Class">
                                                     <Edit className="h-4 w-4" />
