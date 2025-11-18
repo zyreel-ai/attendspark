@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,7 +13,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { CheckCircle, Loader2, Mic, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -21,6 +21,7 @@ interface Class {
     id: string;
     subject: string;
     courseCode: string;
+    mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
 }
 
 interface StartSessionDialogProps {
@@ -40,7 +41,7 @@ export function StartSessionDialog({
   
   // Config state
   const [duration, setDuration] = useState('10');
-  const [antiProxyMode, setAntiProxyMode] = useState<'qr+ultrasonic' | 'qr-only' | 'ultrasonic-only'>('qr+ultrasonic');
+  const [attendanceMode, setAttendanceMode] = useState<Class['mode']>('qr+ultrasonic');
 
   // Validation state
   const [micPermission, setMicPermission] = useState<ValidationStatus>('checking');
@@ -54,6 +55,12 @@ export function StartSessionDialog({
         setIsStarting(false);
         return;
     }
+
+    if (classData?.mode) {
+        setAttendanceMode(classData.mode);
+    } else {
+        setAttendanceMode('qr+ultrasonic');
+    }
     
     // Reset states on open
     setMicPermission('checking');
@@ -63,7 +70,7 @@ export function StartSessionDialog({
     // --- Perform Pre-start Validations ---
 
     // 1. Microphone Check
-    if (antiProxyMode.includes('ultrasonic')) {
+    if (attendanceMode?.includes('ultrasonic')) {
         navigator.permissions.query({ name: 'microphone' as PermissionName }).then((permissionStatus) => {
             setMicPermission(permissionStatus.state === 'granted' ? 'ok' : 'error');
         }).catch(() => setMicPermission('error'));
@@ -77,9 +84,9 @@ export function StartSessionDialog({
     // 3. Mock Time Sync Check
     setTimeout(() => setTimeSync('ok'), 800);
 
-  }, [isOpen, antiProxyMode]);
+  }, [isOpen, attendanceMode, classData]);
 
-  const isStrictButMicDenied = antiProxyMode.includes('ultrasonic') && micPermission === 'error';
+  const isStrictButMicDenied = !!attendanceMode?.includes('ultrasonic') && micPermission === 'error';
   const validationsComplete = micPermission !== 'checking' && deviceBound !== 'checking' && timeSync !== 'checking';
   const canStart = validationsComplete && !isStrictButMicDenied;
 
@@ -94,7 +101,7 @@ export function StartSessionDialog({
         subject: classData.subject,
         courseCode: classData.courseCode,
         duration: duration,
-        mode: antiProxyMode
+        mode: attendanceMode || 'qr+ultrasonic'
     });
     router.push(`/faculty/attendance?${params.toString()}`);
   };
@@ -125,7 +132,7 @@ export function StartSessionDialog({
   );
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if(!isStarting) onOpenChange(open)}}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Start Attendance Session</DialogTitle>
@@ -156,7 +163,7 @@ export function StartSessionDialog({
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="mode">Attendance Mode</Label>
-                        <Select value={antiProxyMode} onValueChange={(v) => setAntiProxyMode(v as any)}>
+                        <Select value={attendanceMode} onValueChange={(v) => setAttendanceMode(v as any)}>
                             <SelectTrigger id="mode">
                                 <SelectValue placeholder="Select mode" />
                             </SelectTrigger>
@@ -176,7 +183,7 @@ export function StartSessionDialog({
                 <div className="space-y-2 rounded-lg border p-3">
                     <ValidationItem status={deviceBound} label="Device is bound" />
                     <ValidationItem status={timeSync} label="Local time is synced" />
-                    {antiProxyMode.includes('ultrasonic') && <ValidationItem status={micPermission} label="Microphone access granted" />}
+                    {attendanceMode?.includes('ultrasonic') && <ValidationItem status={micPermission} label="Microphone access granted" />}
                 </div>
             </div>
             
@@ -193,15 +200,20 @@ export function StartSessionDialog({
         </div>
         
         {/* Footer */}
-        <DialogFooter className="grid grid-cols-2 gap-2 sm:flex sm:grid-cols-none">
-          <Button variant="outline" onClick={handleManualEntry} disabled={isStarting}>
+        <DialogFooter className="grid grid-cols-2 gap-2 sm:flex sm:grid-cols-none sm:justify-between">
+          <Button variant="secondary" onClick={handleManualEntry} disabled={isStarting}>
             Manual Entry
           </Button>
-          <Button onClick={handleStartSession} disabled={!canStart || isStarting}>
-            {isStarting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Starting...</> : 'Start Live Session'}
-          </Button>
+          <div className="flex gap-2 justify-end">
+            <Button variant="ghost" onClick={handleCancel} disabled={isStarting}>Cancel</Button>
+            <Button onClick={handleStartSession} disabled={!canStart || isStarting}>
+                {isStarting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Starting...</> : 'Start Live Session'}
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+    
