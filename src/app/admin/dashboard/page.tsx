@@ -36,9 +36,9 @@ export default function AdminDashboard() {
   
   const StatusIndicator = ({ status, label }: { status: 'Operational' | 'Degraded' | 'Offline', label: string }) => {
     const statusConfig = {
-      Operational: { color: 'bg-green-500', text: 'Operational' },
-      Degraded: { color: 'bg-yellow-500', text: 'Degraded' },
-      Offline: { color: 'bg-red-500', text: 'Offline' },
+      Operational: { color: 'bg-green-500', textColor: 'text-green-700', text: 'Operational' },
+      Degraded: { color: 'bg-yellow-400', textColor: 'text-yellow-700', text: 'Degraded' },
+      Offline: { color: 'bg-red-500', textColor: 'text-red-700', text: 'Offline' },
     };
     const config = statusConfig[status];
     return (
@@ -47,7 +47,7 @@ export default function AdminDashboard() {
                 <div className={`h-2.5 w-2.5 rounded-full ${config.color}`} />
                 <span className="text-sm font-medium">{label}</span>
             </div>
-            <span className="text-sm text-muted-foreground">{config.text}</span>
+            <span className={`text-sm font-semibold ${config.textColor}`}>{config.text}</span>
         </div>
     );
   };
