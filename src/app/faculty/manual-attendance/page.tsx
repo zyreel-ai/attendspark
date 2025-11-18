@@ -126,11 +126,11 @@ function ManualAttendance() {
             <Button
                 variant="outline"
                 size="sm"
-                onClick={() => router.push('/faculty/timetable')}
+                onClick={() => router.push('/faculty/dashboard')}
                 className="mb-4"
             >
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Timetable
+                Back to Dashboard
             </Button>
             <Card>
                 <CardHeader>
@@ -193,5 +193,3 @@ export default function ManualAttendancePage() {
         </Suspense>
     )
 }
-
-    
