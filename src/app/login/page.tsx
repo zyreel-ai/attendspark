@@ -81,7 +81,6 @@ export default function LoginPage() {
             description="Enter your registered mobile number to receive a login OTP."
             step={1}
             totalSteps={1}
-            onBack={() => router.push('/')}
         >
             <div className="space-y-4">
                 <div className="space-y-2">
@@ -110,7 +109,7 @@ export default function LoginPage() {
                         <span className="w-full border-t" />
                     </div>
                     <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+                        <span className="bg-card px-2 text-muted-foreground">Or</span>
                     </div>
                 </div>
 

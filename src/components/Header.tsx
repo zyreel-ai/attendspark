@@ -1,3 +1,4 @@
+
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
@@ -14,7 +15,8 @@ export default function Header() {
 
   const getDashboardUrl = () => {
       if (!user) return '/'; // If no user, link to landing page
-      if (!user.role) return '/signup'; // Incomplete profile, go to signup
+      if (!user.role) return '/guest/role-selection'; // Incomplete profile, go to guest selection
+      if (user.isAnonymous) return '/guest/role-selection';
       return `/${user.role}/dashboard`;
   }
   
