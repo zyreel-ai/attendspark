@@ -27,7 +27,7 @@ interface Class {
     facultyName: string;
     dayOfWeek: string;
     startTime: string;
-    endTime: string;
+    endTime:string;
     archived?: boolean;
     room?: string;
     mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
@@ -45,6 +45,13 @@ const mockUser = {
 };
 
 const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
+    'qr-only': 'QR',
+    'qr+ultrasonic': 'QR + Ultrasonic',
+    'ultrasonic-only': 'Ultrasonic'
+};
+
 
 const ClassCard = ({ classData }: { classData: Class }) => {
     const router = useRouter();
@@ -90,14 +97,14 @@ const ClassCard = ({ classData }: { classData: Class }) => {
     }, [classData]);
 
     const statusColors = {
-        upcoming: 'border-blue-500/50',
+        upcoming: 'border-blue-500',
         live: 'border-green-500',
-        completed: 'border-gray-400/50',
+        completed: 'border-red-500',
     };
 
     const getButtonState = () => {
-        if (classData.dayOfWeek !== daysOfWeek[new Date().getDay()]) {
-            return { disabled: true, label: `Scheduled for ${classData.dayOfWeek}`};
+         if (classData.dayOfWeek !== daysOfWeek[new Date().getDay()]) {
+            return { disabled: true, label: `On ${classData.dayOfWeek}`};
         }
         switch (status) {
             case 'upcoming':
@@ -105,7 +112,7 @@ const ClassCard = ({ classData }: { classData: Class }) => {
             case 'live':
                 return { disabled: false, label: 'Mark Attendance' };
             case 'completed':
-                return { disabled: true, label: 'Session Finished' };
+                return { disabled: true, label: 'Class Over' };
             default:
                 return { disabled: true, label: 'Session Closed' };
         }
@@ -115,7 +122,10 @@ const ClassCard = ({ classData }: { classData: Class }) => {
     return (
         <div className={cn("flex flex-col justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors", statusColors[status])}>
             <div>
-                <h3 className="font-semibold">{classData.subject}</h3>
+                <div className="flex justify-between items-start">
+                    <h3 className="font-semibold">{classData.subject}</h3>
+                    {classData.mode && <Badge variant="outline">{attendanceModeMap[classData.mode] || classData.mode}</Badge>}
+                </div>
                 <p className="text-sm text-muted-foreground">{classData.courseCode} | {classData.facultyName}</p>
                 <p className="text-sm text-muted-foreground mt-1">{classData.startTime} - {classData.endTime} | Room: {classData.room || 'N/A'}</p>
             </div>
@@ -165,7 +175,7 @@ export default function StudentTimetablePage() {
 
     const studentDocRef = useMemo(() => {
         if (!firestore) return null;
-        return doc(firestore, 'students', mockUser.uid);
+        return doc(firestore, 'users', mockUser.uid);
     }, [firestore]);
 
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);

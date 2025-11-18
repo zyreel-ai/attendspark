@@ -15,7 +15,7 @@ interface StudentProfile {
     collegeName?: string;
     studentID?: string;
     department?: string;
-    year?: number;
+    year?: string;
     semester?: number;
     section?: string;
     admissionYear?: number;
@@ -67,7 +67,7 @@ export default function StudentProfilePage() {
 
     const studentDocRef = useMemo(() => {
         if (!firestore) return null;
-        return doc(firestore, 'students', mockUser.uid);
+        return doc(firestore, 'users', mockUser.uid);
     }, [firestore]);
 
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
