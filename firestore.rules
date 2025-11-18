@@ -4,7 +4,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // --- Helper Functions ---
+    
     // Safely gets a user's role from their document in the /users collection.
+    // This is the source of truth for user roles.
     function getUserRole(userId) {
       let userDoc = get(/databases/$(database)/documents/users/$(userId));
       if (exists(/databases/$(database)/documents/users/$(userId))) {
@@ -13,7 +15,7 @@ service cloud.firestore {
       return null;
     }
     
-    // Checks if the requesting user is the owner of the resource.
+    // Checks if the requesting user is the owner of the resource via their UID.
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
@@ -37,9 +39,12 @@ service cloud.firestore {
 
     // User Profile Rules
     match /users/{userId} {
-      // ANY authenticated user can view the list of users and individual profiles.
-      // This is necessary for various parts of the app (e.g., faculty seeing student lists).
-      allow read, list: if request.auth != null;
+      // ANY authenticated user can view user profiles.
+      // This is necessary for various parts of the app (e.g., faculty seeing student lists, analytics).
+      allow read: if request.auth != null;
+      
+      // Admins can list all users for the management dashboard.
+      allow list: if isAdmin();
       
       // Users can update their own profile, or an admin can update any profile.
       allow update: if isOwner(userId) || isAdmin();
@@ -77,22 +82,35 @@ service cloud.firestore {
       allow read, list: if request.auth != null;
       
       // Only the faculty who created the session or an admin can modify/delete it.
-      allow update, delete: if (resource.data.facultyId == request.auth.uid) || isAdmin();
+      // The `resource` variable refers to the document *before* the update.
+      allow update, delete: if (isFaculty() && resource.data.facultyId == request.auth.uid) || isAdmin();
     }
     
     // Attendance Record Rules
     match /attendance/{recordId} {
       // Students can create their own record. Faculty/admins can also create records (e.g. manual entry).
+      // `request.resource.data` refers to the data of the document being created.
       allow create: if (isStudent() && request.resource.data.studentId == request.auth.uid) || isFaculty() || isAdmin();
 
       // Users can read their own records. Faculty can read all records for their classes. Admins can read all records.
-      allow read, list: if isOwner(request.resource.data.studentId) || (isFaculty() && request.resource.data.facultyId == request.auth.uid) || isAdmin();
+      allow read, list: if (isStudent() && resource.data.studentId == request.auth.uid) 
+                  || (isFaculty() && resource.data.classSession.facultyId == request.auth.uid) 
+                  || isAdmin();
       
       // Admins/faculty can update attendance (e.g., to mark as 'excused').
       allow update: if isFaculty() || isAdmin();
       
       // Records should generally not be deleted to maintain a history. Only admins can delete.
       allow delete: if isAdmin();
+    }
+    
+    // Audio Logs & Device Bindings are currently not used in the app, but should be secured.
+    match /audioLogs/{logId} {
+        allow read, write: if false; // Lock down until feature is implemented
+    }
+    
+    match /students/{studentId}/devices/{deviceId} {
+        allow read, write: if false; // Lock down until feature is implemented
     }
   }
 }
