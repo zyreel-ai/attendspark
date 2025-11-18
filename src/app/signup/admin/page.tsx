@@ -56,7 +56,6 @@ export default function AdminSignupPage() {
                 email: email,
                 role: 'admin',
                 adminId: adminId,
-                createdAt: serverTimestamp(),
             };
             batch.set(userDocRef, userData);
 

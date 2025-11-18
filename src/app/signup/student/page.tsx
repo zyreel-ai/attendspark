@@ -53,7 +53,6 @@ export default function StudentSignupPage() {
                 email: email,
                 role: 'student',
                 studentId: studentId,
-                createdAt: serverTimestamp(),
             };
             batch.set(userDocRef, userData);
 

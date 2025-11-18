@@ -53,7 +53,6 @@ export default function FacultySignupPage() {
                 email: email,
                 role: 'faculty',
                 facultyId: facultyId,
-                createdAt: serverTimestamp(),
             };
             batch.set(userDocRef, userData);
 
