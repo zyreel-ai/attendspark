@@ -181,7 +181,7 @@ export default function StudentTimetablePage() {
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
 
      const classesQuery = useMemo(() => {
-        if (!firestore || !studentProfile) return null;
+        if (!firestore || !studentProfile || !studentProfile.department || !studentProfile.year || !studentProfile.section) return null;
         
         return query(
             collection(firestore, 'classes'), 
