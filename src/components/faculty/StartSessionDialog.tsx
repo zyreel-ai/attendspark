@@ -40,7 +40,7 @@ export function StartSessionDialog({
   
   // Config state
   const [duration, setDuration] = useState('10');
-  const [antiProxyMode, setAntiProxyMode] = useState<'standard' | 'strict'>('standard');
+  const [antiProxyMode, setAntiProxyMode] = useState<'standard' | 'strict'>('strict');
   const [enableBle, setEnableBle] = useState(false);
   const [gradientQr, setGradientQr] = useState(true);
 

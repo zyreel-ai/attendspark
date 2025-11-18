@@ -8,8 +8,8 @@ type Status = 'checking' | 'ok' | 'error';
 
 export default function DeviceStatusWidget() {
     const [micStatus, setMicStatus] = useState<Status>('checking');
-    const [timeStatus, setTimeStatus] = useState<Status>('ok');
-    const [deviceBound, setDeviceBound] = useState<Status>('ok');
+    const [timeStatus, setTimeStatus] = useState<Status>('checking');
+    const [deviceBound, setDeviceBound] = useState<Status>('checking');
 
     useEffect(() => {
         // Check Microphone Permissions
@@ -24,9 +24,9 @@ export default function DeviceStatusWidget() {
         });
         
         // In a real app, you would check time sync against a server and device binding status
-        // For this demo, we'll just mock them as 'ok'
-        setTimeStatus('ok');
-        setDeviceBound('ok');
+        // For this demo, we'll just mock them as 'ok' after a short delay
+        setTimeout(() => setTimeStatus('ok'), 500);
+        setTimeout(() => setDeviceBound('ok'), 800);
 
     }, []);
 
