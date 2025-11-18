@@ -78,13 +78,13 @@ export default function AnalyticsPage() {
     
     const classesQuery = useMemo(() => {
         if (!firestore || !user) return null;
-        return query(collection(firestore, 'classes'), where('facultyId', '==', user.uid));
+        return query(collection(firestore, 'timetable'), where('facultyId', '==', user.uid));
     }, [firestore, user]);
 
     const sessionsQuery = useMemo(() => {
         if (!firestore || !user) return null;
         return query(
-            collection(firestore, 'classSessions'), 
+            collection(firestore, 'sessions'), 
             where('facultyId', '==', user.uid),
             orderBy('createdAt', 'desc')
         );

@@ -60,7 +60,7 @@ export default function TimetablePage() {
 
     const classesQuery = useMemo(() => {
         if (!firestore) return null;
-        return query(collection(firestore, 'classes'), where('archived', '!=', true));
+        return query(collection(firestore, 'timetable'), where('archived', '!=', true));
     }, [firestore]);
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
     
@@ -77,7 +77,7 @@ export default function TimetablePage() {
     const handleDeleteClass = (classId: string, className: string) => {
         if (!firestore) return;
         if(window.confirm('Are you sure you want to archive this class? This will hide it from all timetables but preserve analytics data.')) {
-            updateDocumentNonBlocking(doc(firestore, 'classes', classId), { archived: true });
+            updateDocumentNonBlocking(doc(firestore, 'timetable', classId), { archived: true });
             toast.success(`Class "${className}" has been archived.`);
         }
     };
@@ -97,11 +97,11 @@ export default function TimetablePage() {
         };
 
         if (editingClass) { // Update existing class
-            const classDocRef = doc(firestore, 'classes', editingClass.id);
+            const classDocRef = doc(firestore, 'timetable', editingClass.id);
             updateDocumentNonBlocking(classDocRef, finalClassData);
             toast.success(`Class "${classData.subject}" has been updated.`);
         } else { // Create new class
-            addDocumentNonBlocking(collection(firestore, 'classes'), { ...finalClassData, archived: false });
+            addDocumentNonBlocking(collection(firestore, 'timetable'), { ...finalClassData, archived: false });
             toast.success(`Class "${classData.subject}" has been added.`);
         }
         setIsDialogOpen(false);

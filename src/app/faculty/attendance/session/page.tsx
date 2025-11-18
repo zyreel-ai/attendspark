@@ -40,7 +40,7 @@ function LiveSessionPage() {
 
   const sessionDocRef = useMemo(() => {
       if (!firestore || !sessionId) return null;
-      return doc(firestore, 'classSessions', sessionId);
+      return doc(firestore, 'sessions', sessionId);
   }, [firestore, sessionId]);
 
   const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);

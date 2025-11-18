@@ -16,7 +16,7 @@ export default function AdminDashboard() {
   const firestore = useFirestore();
   
   const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
-  const classesQuery = useMemo(() => firestore ? collection(firestore, 'classes') : null, [firestore]);
+  const classesQuery = useMemo(() => firestore ? collection(firestore, 'timetable') : null, [firestore]);
   
   const { data: users } = useCollection(usersQuery);
   const { data: classes } = useCollection(classesQuery);

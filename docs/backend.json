@@ -41,10 +41,10 @@
             "description": "The admin's unique ID. Only for admins."
         }
       },
-      "required": ["id", "name", "role", "phoneNumber"]
+      "required": ["id", "name", "role", "email"]
     },
-    "Class": {
-        "title": "Class",
+    "TimetableEntry": {
+        "title": "Timetable Entry",
         "type": "object",
         "description": "Represents a scheduled class in the timetable.",
         "properties": {
@@ -59,8 +59,8 @@
         },
         "required": ["subject", "courseCode", "facultyId", "facultyName", "dayOfWeek", "startTime", "endTime"]
     },
-    "ClassSession": {
-      "title": "Class Session",
+    "Session": {
+      "title": "Session",
       "type": "object",
       "description": "Represents a single class session for which attendance is taken.",
       "properties": {
@@ -135,16 +135,16 @@
       "schema": { "$ref": "#/entities/User" },
       "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
     },
-     "/classes/{classId}": {
-      "schema": { "$ref": "#/entities/Class" },
+     "/timetable/{classId}": {
+      "schema": { "$ref": "#/entities/TimetableEntry" },
       "description": "Stores the weekly class timetable."
     },
     "/attendance/{recordId}": {
       "schema": { "$ref": "#/entities/AttendanceRecord"},
       "description": "Stores all final attendance records."
     },
-    "/classSessions/{sessionId}": {
-        "schema": { "$ref": "#/entities/ClassSession"},
+    "/sessions/{sessionId}": {
+        "schema": { "$ref": "#/entities/Session"},
         "description": "Stores details for each attendance session."
     },
     "/audioLogs/{logId}": {

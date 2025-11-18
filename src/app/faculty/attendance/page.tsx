@@ -45,7 +45,7 @@ function AttendanceProcessor() {
             return;
         }
         
-        const sessionDocRef = doc(collection(firestore, 'classSessions'));
+        const sessionDocRef = doc(collection(firestore, 'sessions'));
         const newSessionId = sessionDocRef.id;
 
         const generationTimestamp = new Date();

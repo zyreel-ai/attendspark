@@ -55,7 +55,7 @@ export default function AnalyticsPage() {
 
     const attendanceQuery = useMemo(() => firestore ? collection(firestore, 'attendance') : null, [firestore]);
     const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
-    const classesQuery = useMemo(() => firestore ? collection(firestore, 'classes') : null, [firestore]);
+    const classesQuery = useMemo(() => firestore ? collection(firestore, 'timetable') : null, [firestore]);
 
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     const { data: users, isLoading: isUsersLoading } = useCollection<User>(usersQuery);

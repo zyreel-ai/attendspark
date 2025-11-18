@@ -42,7 +42,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 
     const sessionDocRef = useMemo(() => {
         if (!firestore || !sessionId) return null;
-        return doc(firestore, 'classSessions', sessionId);
+        return doc(firestore, 'sessions', sessionId);
     }, [firestore, sessionId]);
 
     const attendanceQuery = useMemo(() => {

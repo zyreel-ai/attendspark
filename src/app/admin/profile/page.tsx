@@ -63,7 +63,8 @@ export default function AdminProfilePage() {
     
     const adminDocRef = useMemo(() => {
         if (!firestore) return null;
-        return doc(firestore, 'admins', mockUser.uid);
+        // Fetching from the main users collection now
+        return doc(firestore, 'users', mockUser.uid);
     }, [firestore]);
 
     const { data: adminProfile, isLoading: isProfileLoading } = useDoc<AdminProfile>(adminDocRef);

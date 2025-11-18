@@ -77,7 +77,7 @@ function ManualAttendance() {
 
         const batch = writeBatch(firestore);
         
-        const sessionDocRef = doc(collection(firestore, 'classSessions'));
+        const sessionDocRef = doc(collection(firestore, 'sessions'));
         const newSessionId = sessionDocRef.id;
         const now = new Date();
         const createdByDeviceFingerprint = await getDeviceFingerprint();

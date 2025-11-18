@@ -143,7 +143,7 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     toast.info("Submitting final attendance...");
 
     const batch = writeBatch(firestore);
-    const sessionRef = doc(firestore, 'classSessions', session.sessionId);
+    const sessionRef = doc(firestore, 'sessions', session.sessionId);
     batch.update(sessionRef, { expiryTimestamp: new Date().toISOString(), status: 'ended' });
     
     studentRoster.forEach((student) => {

@@ -74,7 +74,7 @@ export default function FacultyProfilePage() {
 
     const facultyDocRef = useMemo(() => {
         if (!user || !firestore) return null;
-        return doc(firestore, 'faculty', user.uid);
+        return doc(firestore, 'users', user.uid);
     }, [user, firestore]);
 
     const { data: facultyProfile, isLoading: isProfileLoading } = useDoc<FacultyProfile>(facultyDocRef);
@@ -90,10 +90,9 @@ export default function FacultyProfilePage() {
         setIsSaving(true);
         try {
             const userDocRef = doc(firestore, 'users', user.uid);
-            const facultyProfileDocRef = doc(firestore, 'faculty', user.uid);
-
-            updateDocumentNonBlocking(userDocRef, { name: displayName });
-            updateDocumentNonBlocking(facultyProfileDocRef, { fullName: displayName });
+            
+            // In a real app, this might need a cloud function to update a separate faculty profile doc
+            updateDocumentNonBlocking(userDocRef, { name: displayName, fullName: displayName });
 
             toast.success("Profile updated successfully!");
         } catch(error) {

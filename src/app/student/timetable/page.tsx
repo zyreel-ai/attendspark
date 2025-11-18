@@ -184,7 +184,7 @@ export default function StudentTimetablePage() {
         if (!firestore || !studentProfile || !studentProfile.department || !studentProfile.year || !studentProfile.section) return null;
         
         return query(
-            collection(firestore, 'classes'), 
+            collection(firestore, 'timetable'), 
             where('archived', '!=', true),
             where('department', '==', studentProfile.department),
             where('year', '==', studentProfile.year),

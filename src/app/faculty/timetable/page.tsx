@@ -59,7 +59,7 @@ export default function FacultyTimetablePage() {
     const classesQuery = useMemo(() => {
         if (!firestore || !user) return null;
         return query(
-            collection(firestore, 'classes'), 
+            collection(firestore, 'timetable'), 
             where('facultyId', '==', user.uid),
             where('archived', '!=', true)
         );
@@ -80,7 +80,7 @@ export default function FacultyTimetablePage() {
     const handleDeleteClass = (classId: string, className: string) => {
         if (!firestore) return;
         if(window.confirm(`Are you sure you want to delete "${className}"? This action is permanent.`)) {
-            updateDocumentNonBlocking(doc(firestore, 'classes', classId), { archived: true });
+            updateDocumentNonBlocking(doc(firestore, 'timetable', classId), { archived: true });
             toast.success(`Class "${className}" has been archived.`);
         }
     };
@@ -95,11 +95,11 @@ export default function FacultyTimetablePage() {
         };
 
         if (editingClass) {
-            const classDocRef = doc(firestore, 'classes', editingClass.id);
+            const classDocRef = doc(firestore, 'timetable', editingClass.id);
             updateDocumentNonBlocking(classDocRef, finalClassData);
             toast.success(`Class "${classData.subject}" has been updated.`);
         } else {
-            addDocumentNonBlocking(collection(firestore, 'classes'), { ...finalClassData, archived: false });
+            addDocumentNonBlocking(collection(firestore, 'timetable'), { ...finalClassData, archived: false });
             toast.success(`Class "${classData.subject}" has been added.`);
         }
         setIsDialogOpen(false);

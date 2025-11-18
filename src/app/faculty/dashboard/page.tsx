@@ -137,7 +137,7 @@ export default function FacultyDashboard() {
   const todaysClassesQuery = useMemo(() => {
       if (!firestore) return null;
       return query(
-          collection(firestore, 'classes'),
+          collection(firestore, 'timetable'),
           where('facultyId', '==', mockUser.uid),
           where('archived', '!=', true),
           where('dayOfWeek', '==', today)

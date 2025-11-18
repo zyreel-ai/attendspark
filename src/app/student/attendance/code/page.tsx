@@ -28,7 +28,7 @@ function CodeVerificationPage() {
                 return;
             }
 
-            const sessionsRef = collection(firestore, 'classSessions');
+            const sessionsRef = collection(firestore, 'sessions');
             // Query only by uniqueCode first to avoid needing a composite index
             const q = query(
                 sessionsRef,
