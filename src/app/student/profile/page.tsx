@@ -8,8 +8,8 @@ import { doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft } from 'lucide-react';
-import BottomNavigation from '@/components/BottomNavigation';
+import { ArrowLeft, Settings } from 'lucide-react';
+import Link from 'next/link';
 
 interface StudentProfile {
     collegeName?: string;
@@ -57,7 +57,6 @@ function ProfileSkeleton() {
                     </CardFooter>
                 </Card>
             </main>
-             <BottomNavigation />
         </div>
     )
 }
@@ -79,18 +78,23 @@ export default function StudentProfilePage() {
     }
 
     return (
-        <div className="flex min-h-screen w-full flex-col">
+        <div className="flex min-h-screen w-full flex-col bg-muted/20">
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
                  <Button variant="outline" size="sm" onClick={() => router.push('/student/dashboard')} className="mb-4">
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to Dashboard
                 </Button>
                 <Card className="w-full max-w-lg mx-auto animate-slideUpAndFade">
-                    <CardHeader>
+                    <CardHeader className="flex flex-row items-start justify-between">
                         <div>
                             <CardTitle className="text-xl font-semibold">My Profile</CardTitle>
                             <CardDescription>Your personal and academic information.</CardDescription>
                         </div>
+                         <Link href="/student/settings" passHref>
+                            <Button variant="ghost" size="icon">
+                                <Settings className="h-5 w-5" />
+                            </Button>
+                        </Link>
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-6">
@@ -123,7 +127,6 @@ export default function StudentProfilePage() {
                     </CardFooter>
                 </Card>
             </main>
-            <BottomNavigation />
         </div>
     );
 }
