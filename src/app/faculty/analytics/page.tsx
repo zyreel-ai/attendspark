@@ -193,10 +193,7 @@ export default function AnalyticsPage() {
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 pb-20 animate-fadeIn">
                  <div className="flex items-center justify-between">
-                    <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')} className="w-fit">
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        Back to Dashboard
-                    </Button>
+                    <h1 className="text-2xl font-semibold">My Analytics</h1>
                     <Button onClick={exportToCsv} size="sm" disabled={isLoading}>
                         <Download className="mr-2 h-4 w-4" />
                         Export All to CSV
