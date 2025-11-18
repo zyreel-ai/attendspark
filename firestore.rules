@@ -29,8 +29,8 @@ service cloud.firestore {
     // User data is public to allow role checks from security rules and for UI elements
     // (e.g., faculty seeing student names). Writes are highly restricted.
     match /users/{userId} {
-      // ANY authenticated user can read user profiles. This is required for role-checking
-      // helper functions and for guest users to view dashboards.
+      // ANY authenticated user (including guests) can read/list user profiles. This is required for
+      // role-checking helper functions and for dashboards to display user counts.
       allow read, list: if request.auth != null;
       
       // A user can update their own profile, or an admin can.
@@ -74,10 +74,10 @@ service cloud.firestore {
       // Students can create their own attendance records. Guests cannot.
       allow create: if isStudent() && request.resource.data.studentId == request.auth.uid;
       
+      // Guests CAN read records for dashboard demos.
       // A student can read their own records.
       // A faculty member can read records associated with their classes.
       // An admin can read all records.
-      // Guests CAN read records for dashboard demos.
       allow read: if request.auth != null;
                   
       // Only faculty or admins can update a record's status.
