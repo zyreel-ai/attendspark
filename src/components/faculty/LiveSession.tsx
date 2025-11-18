@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const ULTRASONIC_FREQUENCY = 19000; // 19kHz, in the ultrasonic range for most humans
-const QR_ROTATION_INTERVAL = 15000; // 15 seconds
+const QR_ROTATION_INTERVAL = 2000; // 2 seconds for high security
 
 interface Student {
     id: string;
@@ -321,4 +321,3 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   );
 }
 
-    

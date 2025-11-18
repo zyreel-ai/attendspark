@@ -21,7 +21,7 @@ const mockUser = {
   uid: 'mock_student_id',
 };
 
-const QR_LIFETIME_SECONDS = 20; // Allow a 20-second window for the QR code
+const QR_LIFETIME_SECONDS = 5; // Allow a 5-second window for the QR code
 
 function ConfirmAttendance() {
   const router = useRouter();
