@@ -3,10 +3,10 @@
 
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection } from '@/firebase';
 import Link from 'next/link';
+import { useFirestore, useCollection } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, BarChart3, CalendarDays, User as UserIcon, GraduationCap, ArrowLeft, ShieldAlert, BadgeHelp, Wifi, Server, Shield } from 'lucide-react';
+import { Users, BarChart3, CalendarDays, User as UserIcon, GraduationCap, ArrowLeft, ShieldAlert, Wifi, Server, Shield, Settings } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -51,6 +51,14 @@ export default function AdminDashboard() {
         </div>
     );
 };
+
+  const managementLinks = [
+    { href: "/admin/users", icon: <Users className="h-4 w-4 text-muted-foreground" />, title: "User Management", desc: "Oversee and assign roles to users.", delay: "300ms" },
+    { href: "/admin/timetable", icon: <CalendarDays className="h-4 w-4 text-muted-foreground" />, title: "Class Timetable", desc: "Create and manage the weekly class schedule.", delay: "400ms" },
+    { href: "/admin/analytics", icon: <BarChart3 className="h-4 w-4 text-muted-foreground" />, title: "Attendance Analytics", desc: "View campus-wide attendance statistics.", delay: "500ms" },
+    { href: "/admin/anti-proxy", icon: <Shield className="h-4 w-4 text-muted-foreground" />, title: "Anti-Proxy Settings", desc: "Monitor alerts and configure security.", delay: "600ms" },
+    { href: "/admin/profile", icon: <UserIcon className="h-4 w-4 text-muted-foreground" />, title: "My Profile", desc: "View and edit your profile information.", delay: "700ms" },
+  ]
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -101,96 +109,36 @@ export default function AdminDashboard() {
           </Card>
         </div>
         
-        <div className="grid gap-4 md:grid-cols-2">
-            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '100ms'}}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-sm font-medium">System Status</CardTitle>
-                <Server className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent className="p-4 pt-0 space-y-2">
-                    <StatusIndicator status="Operational" label="QR Engine" />
-                    <StatusIndicator status="Operational" label="Ultrasonic Engine" />
-              </CardContent>
-            </Card>
-             <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '200ms'}}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-sm font-medium">Management Actions</CardTitle>
-                <BadgeHelp className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent className="p-4 pt-0">
-                <CardDescription>
-                  Manage users, schedules, and view analytics.
-                </CardDescription>
-              </CardContent>
-            </Card>
-        </div>
+        <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '100ms'}}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+            <CardTitle className="text-sm font-medium">System Status</CardTitle>
+            <Server className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent className="p-4 pt-0 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                <StatusIndicator status="Operational" label="QR Engine" />
+                <StatusIndicator status="Operational" label="Ultrasonic Engine" />
+          </CardContent>
+        </Card>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Link href="/admin/users" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '300ms'}}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-sm font-medium">User Management</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent className="p-4 pt-0">
-                <CardDescription>
-                  Oversee and assign roles to users.
-                </CardDescription>
-              </CardContent>
-            </Card>
-          </Link>
-          <Link href="/admin/timetable" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '400ms'}}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-sm font-medium">Class Timetable</CardTitle>
-                <CalendarDays className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent className="p-4 pt-0">
-                <CardDescription>
-                  Create and manage the weekly class schedule.
-                </CardDescription>
-              </CardContent>
-            </Card>
-          </Link>
-           <Link href="/admin/analytics" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '500ms'}}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-sm font-medium">Attendance Analytics</CardTitle>
-                <BarChart3 className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent className="p-4 pt-0">
-                <CardDescription>
-                  View campus-wide attendance statistics.
-                </CardDescription>
-              </CardContent>
-            </Card>
-          </Link>
-          <Link href="/admin/anti-proxy" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '600ms'}}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-sm font-medium">Anti-Proxy Settings</CardTitle>
-                <Shield className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent className="p-4 pt-0">
-                <CardDescription>
-                  Monitor alerts and configure security parameters.
-                </CardDescription>
-              </CardContent>
-            </Card>
-          </Link>
-          <Link href="/admin/profile" className="block hover:bg-muted/50 rounded-lg transition-colors">
-            <Card className="animate-slideUpAndFade h-full" style={{animationDelay: '700ms'}}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-sm font-medium">My Profile</CardTitle>
-                <UserIcon className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent className="p-4 pt-0">
-                <CardDescription>
-                  View and edit your profile information.
-                </CardDescription>
-              </CardContent>
-            </Card>
-          </Link>
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight my-4">Management</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {managementLinks.map(link => (
+              <Link href={link.href} key={link.href} className="block hover:bg-muted/50 rounded-lg transition-colors">
+                <Card className="animate-slideUpAndFade h-full" style={{animationDelay: link.delay}}>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+                    <CardTitle className="text-sm font-medium">{link.title}</CardTitle>
+                    {link.icon}
+                  </CardHeader>
+                  <CardContent className="p-4 pt-0">
+                    <CardDescription>
+                      {link.desc}
+                    </CardDescription>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
         </div>
         </div>
       </main>
