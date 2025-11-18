@@ -56,7 +56,7 @@ export default function AdminDashboard() {
     { href: "/admin/users", icon: <Users className="h-4 w-4 text-muted-foreground" />, title: "User Management", desc: "Oversee and assign roles to users.", delay: "300ms" },
     { href: "/admin/timetable", icon: <CalendarDays className="h-4 w-4 text-muted-foreground" />, title: "Class Timetable", desc: "Create and manage the weekly class schedule.", delay: "400ms" },
     { href: "/admin/analytics", icon: <BarChart3 className="h-4 w-4 text-muted-foreground" />, title: "Attendance Analytics", desc: "View campus-wide attendance statistics.", delay: "500ms" },
-    { href: "/admin/anti-proxy", icon: <Shield className="h-4 w-4 text-muted-foreground" />, title: "Anti-Proxy Settings", desc: "Monitor alerts and configure security.", delay: "600ms" },
+    { href: "/admin/proxy-alerts", icon: <Shield className="h-4 w-4 text-muted-foreground" />, title: "Proxy Alerts & Security", desc: "Monitor alerts and configure security.", delay: "600ms" },
     { href: "/admin/profile", icon: <UserIcon className="h-4 w-4 text-muted-foreground" />, title: "My Profile", desc: "View and edit your profile information.", delay: "700ms" },
   ]
 

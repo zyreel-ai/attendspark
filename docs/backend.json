@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -133,9 +134,11 @@
         "sessionId": { "type": "string" },
         "timestamp": { "type": "string", "format": "date-time" },
         "reason": { "type": "string" },
-        "checkinData": { "type": "object" }
+        "checkinData": { "type": "object" },
+        "level": { "type": "string", "enum": ["Low", "Medium", "Critical"] },
+        "status": { "type": "string", "enum": ["pending", "approved", "denied"]}
       },
-      "required": ["studentId", "sessionId", "timestamp", "reason"]
+      "required": ["studentId", "sessionId", "timestamp", "reason", "level", "status"]
     }
   },
   "auth": {
