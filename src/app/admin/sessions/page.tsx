@@ -48,13 +48,17 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
         const attendanceQuery = query(
             collection(firestore, 'attendance'), 
             where('sessionId', '==', session.id),
-            where('status', '==', 'accepted')
+            where('status', 'in', ['accepted', 'present'])
         );
         const getAttendees = async () => {
              const snapshot = await getCountFromServer(attendanceQuery);
              setAttendeeCount(snapshot.data().count);
         };
-        getAttendees();
+        
+        const interval = setInterval(getAttendees, 5000); // Poll every 5 seconds for updates
+        getAttendees(); // Initial fetch
+
+        return () => clearInterval(interval);
     }, [firestore, session.id]);
 
 

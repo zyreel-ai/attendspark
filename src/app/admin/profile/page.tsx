@@ -18,7 +18,7 @@ const mockUser = {
 
 interface AdminProfile {
     collegeName?: string;
-    adminID?: string;
+    adminId?: string;
     department?: string;
     designation?: string;
     officeContact?: string;
@@ -27,6 +27,7 @@ interface AdminProfile {
     dateOfBirth?: string;
     gender?: string;
     fullName?: string;
+    name?: string;
 }
 
 function ProfileSkeleton() {
@@ -90,7 +91,7 @@ export default function AdminProfilePage() {
                             <div className="space-y-4">
                                 <h4 className="font-semibold text-lg">Personal Details</h4>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                    <div><span className="font-medium">Name:</span> {adminProfile.fullName || mockUser.displayName}</div>
+                                    <div><span className="font-medium">Name:</span> {adminProfile.name || mockUser.displayName}</div>
                                     <div><span className="font-medium">Email:</span> {adminProfile.officialEmail || mockUser.email}</div>
                                     <div><span className="font-medium">Date of Birth:</span> {adminProfile.dateOfBirth || 'N/A'}</div>
                                     <div><span className="font-medium">Gender:</span> {adminProfile.gender || 'N/A'}</div>
@@ -101,7 +102,7 @@ export default function AdminProfilePage() {
                                  <h4 className="font-semibold text-lg">Administrative Details</h4>
                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                     <div><span className="font-medium">College:</span> {adminProfile.collegeName || 'N/A'}</div>
-                                    <div><span className="font-medium">Admin ID:</span> {adminProfile.adminID || 'N/A'}</div>
+                                    <div><span className="font-medium">Admin ID:</span> {adminProfile.adminId || 'N/A'}</div>
                                     <div><span className="font-medium">Department:</span> {adminProfile.department || 'N/A'}</div>
                                     <div><span className="font-medium">Designation:</span> {adminProfile.designation || 'N/A'}</div>
                                     <div><span className="font-medium">Office Contact:</span> {adminProfile.officeContact || 'N/A'}</div>

@@ -7,6 +7,7 @@ import {
   useCollection,
   updateDocumentNonBlocking,
   addDocumentNonBlocking,
+  setDocumentNonBlocking,
 } from '@/firebase';
 import { collection, doc, query, writeBatch } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -18,7 +19,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PlusCircle, ArrowLeft } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { UserTable } from '@/components/admin/UserTable';
 import { UserFormDialog, type NewUserPayload } from '@/components/admin/UserFormDialog';
@@ -29,6 +30,9 @@ export interface User {
   name: string;
   email: string;
   role: 'student' | 'faculty' | 'admin';
+  studentId?: string;
+  facultyId?: string;
+  adminId?: string;
 }
 
 export default function UserManagementPage() {
@@ -61,14 +65,11 @@ export default function UserManagementPage() {
         try {
             const batch = writeBatch(firestore);
 
-            // Main user document
             const userDocRef = doc(firestore, 'users', userToDelete.id);
             batch.delete(userDocRef);
 
-            // Delete from role-specific collection if it exists
-            const roleCollectionPath = `${userToDelete.role}s`;
-            const roleDocRef = doc(firestore, roleCollectionPath, userToDelete.id);
-            batch.delete(roleDocRef);
+            // In a real app with more complex relationships, you'd use a cloud function to cascade deletes.
+            // This is a simplified client-side batch for demo purposes.
 
             await batch.commit();
             toast.success(`All database records for ${userToDelete.name} have been deleted.`);
@@ -85,31 +86,33 @@ export default function UserManagementPage() {
     try {
         if (editingUser) { // Update existing user
             const userDocRef = doc(firestore, 'users', editingUser.id);
-            // In a real app, you might need a cloud function to handle role changes
-            // Here, we just update the name. Role/email changes are disabled in the UI.
+            // Only name can be updated in this simplified form. Role/email/ID changes are complex.
             await updateDocumentNonBlocking(userDocRef, { name: payload.name });
             toast.success("User updated successfully.");
         } else { // Create new user
-            const { email, role, name, studentId, facultyId, adminId } = payload;
-            if (!email || !role || !name) {
+            const { email, role, name, id: roleId } = payload;
+            if (!email || !role || !name || !roleId) {
                 toast.error("Please fill all required fields for the new user.");
                 return;
             }
             
-            const newUserId = payload.studentId || payload.facultyId || payload.adminId || `mock_${role}_${new Date().getTime()}`;
+            // The document ID should be the unique studentId, facultyId, etc.
+            const newUserId = roleId;
 
-            const newUserData: any = {
+            const newUserData: User = {
                 id: newUserId,
                 name: name,
                 email: email,
                 role: role,
             };
-            if(role === 'student') newUserData.studentId = studentId;
-            if(role === 'faculty') newUserData.facultyId = facultyId;
-            if(role === 'admin') newUserData.adminId = adminId;
+
+            if(role === 'student') newUserData.studentId = newUserId;
+            if(role === 'faculty') newUserData.facultyId = newUserId;
+            if(role === 'admin') newUserData.adminId = newUserId;
             
             const userDocRef = doc(firestore, 'users', newUserId);
-            await addDocumentNonBlocking(userDocRef, newUserData);
+            // Using setDoc here because we are defining the document ID.
+            await setDocumentNonBlocking(userDocRef, newUserData); 
             toast.success("New mock user created successfully.");
         }
         setIsDialogOpen(false);

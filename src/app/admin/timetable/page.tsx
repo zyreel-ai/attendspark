@@ -7,7 +7,7 @@ import { collection, query, where, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Trash2, PlusCircle, ArrowLeft, Edit } from 'lucide-react';
+import { Trash2, PlusCircle, Edit } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
@@ -37,7 +37,7 @@ export interface Class {
     department?: string;
 }
 
-export const daysOfWeek = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export const daysOfWeek = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
     'qr-only': 'QR Only',
@@ -121,7 +121,7 @@ export default function TimetablePage() {
                 
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                     <CardHeader>
-                        <CardTitle>All Classes</CardTitle>
+                        <CardTitle>All Scheduled Classes</CardTitle>
                         <CardDescription>View, create, edit, and manage all scheduled classes for the institution.</CardDescription>
                     </CardHeader>
                     <CardContent className="pt-2">
@@ -132,7 +132,7 @@ export default function TimetablePage() {
                                     <TableHead>Subject</TableHead>
                                     <TableHead className="hidden sm:table-cell">Faculty</TableHead>
                                     <TableHead className="hidden md:table-cell">Schedule</TableHead>
-                                    <TableHead className="hidden lg:table-cell">Details</TableHead>
+                                    <TableHead className="hidden lg:table-cell">Audience</TableHead>
                                     <TableHead>Mode</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
@@ -148,7 +148,7 @@ export default function TimetablePage() {
                                         <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No classes scheduled yet.</TableCell>
                                     </TableRow>
                                 ) : (
-                                    classes?.map(c => (
+                                    classes?.sort((a,b) => a.dayOfWeek.localeCompare(b.dayOfWeek) || a.startTime.localeCompare(b.startTime)).map(c => (
                                         <TableRow key={c.id}>
                                             <TableCell>
                                                 <div className="font-medium">{c.subject}</div>
@@ -157,9 +157,9 @@ export default function TimetablePage() {
                                             <TableCell className="hidden sm:table-cell">{c.facultyName}</TableCell>
                                             <TableCell className="hidden md:table-cell">{c.dayOfWeek}, {c.startTime} - {c.endTime}</TableCell>
                                             <TableCell className="hidden lg:table-cell">
-                                                <div className="text-sm">Dept: {c.department || 'N/A'}</div>
+                                                <div className="text-sm font-medium">{c.department || 'N/A'}</div>
                                                 <div className="text-sm text-muted-foreground">Yr: {c.year || 'N/A'}, Sec: {c.section || 'N/A'}</div>
-                                                <div className="text-sm text-muted-foreground">Room: {c.room || 'N/A'}</div>
+                                                <div className="text-xs text-muted-foreground">Room: {c.room || 'N/A'}</div>
                                             </TableCell>
                                              <TableCell>
                                                 {c.mode ? <Badge variant="secondary">{attendanceModeMap[c.mode] || c.mode}</Badge> : <Badge variant="outline">Not Set</Badge>}

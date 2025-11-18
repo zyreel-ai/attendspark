@@ -2,7 +2,7 @@
 'use client';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Home, CalendarCheck, UserCircle, Users, BarChart3, ShieldAlert } from 'lucide-react';
+import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor } from 'lucide-react';
 
 const studentNavItems = [
     { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
@@ -19,8 +19,8 @@ const facultyNavItems = [
 const adminNavItems = [
     { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/users', icon: <Users className="h-5 w-5" />, label: 'Users' },
+    { href: '/sessions', icon: <Monitor className="h-5 w-5" />, label: 'Sessions'},
     { href: '/proxy-alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
-    { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
 
@@ -52,9 +52,11 @@ export default function BottomNavigation() {
       href: `/${role}${item.href}`
   }));
   
+  const gridColsClass = `grid-cols-${roleNavItems.length}`;
+
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur-sm md:hidden">
-      <div className="grid h-16 grid-cols-4 items-center justify-around">
+      <div className={`grid ${gridColsClass} h-16 items-center justify-around`}>
         {roleNavItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== `/${role}/dashboard` && pathname.startsWith(item.href));
 

@@ -22,11 +22,11 @@ import {
 import type { User } from '@/app/admin/users/page';
 import { toast } from 'sonner';
 
-export interface NewUserPayload extends Partial<User> {
-  password?: string;
-  studentId?: string;
-  facultyId?: string;
-  adminId?: string;
+export interface NewUserPayload {
+  id: string; // The unique role-specific ID (studentId, facultyId, etc.)
+  name: string;
+  email: string;
+  role: 'student' | 'faculty' | 'admin';
 }
 
 interface UserFormDialogProps {
@@ -49,8 +49,8 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
       setName(user.name);
       setEmail(user.email);
       setRole(user.role);
-      // In a real app, you'd fetch the specific ID, here we just show a placeholder
-      setRoleId(`(ID: ${user.id})`);
+      // For editing, the ID is fixed.
+      setRoleId(user.id);
     } else if (isOpen && !user) {
       // Reset for new user
       setName('');
@@ -65,24 +65,17 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
         toast.error("Name, email, and role are required.");
         return;
     }
-    if (!isEditing && !roleId) {
-        toast.error("Role-specific ID is required for a new user.");
+    if (!roleId) {
+        toast.error("A unique ID for the user is required.");
         return;
     }
     
     const payload: NewUserPayload = {
+      id: roleId, // This is the main ID now
       name,
       email,
       role: role as User['role'],
     };
-    
-    if (role === 'student') payload.studentId = roleId;
-    if (role === 'faculty') payload.facultyId = roleId;
-    if (role === 'admin') payload.adminId = roleId;
-
-    if (isEditing) {
-        payload.id = user.id;
-    }
     
     onSave(payload);
   };
@@ -106,7 +99,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
         <DialogHeader>
           <DialogTitle>{isEditing ? 'Edit User' : 'Add New User'}</DialogTitle>
           <DialogDescription>
-            {isEditing ? "Update the user's details below. Role and email cannot be changed." : "Enter details for the new user."}
+            {isEditing ? "Update the user's details below. Role, email and ID cannot be changed." : "Enter details for the new user."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
@@ -134,7 +127,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
             </div>
             <div className="space-y-2">
                 <Label htmlFor="roleId">{getRoleIdLabel()}</Label>
-                <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} disabled={isEditing || !role} placeholder={!role ? "Select a role first" : "Enter unique ID"}/>
+                <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} disabled={isEditing || !role} placeholder={!role ? "Select role first" : "Enter unique ID"}/>
             </div>
           </div>
         </div>

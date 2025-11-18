@@ -13,6 +13,7 @@ const navItems = [
   { href: '/admin/timetable', icon: Calendar, label: 'Timetable' },
   { href: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
   { href: '/admin/proxy-alerts', icon: ShieldAlert, label: 'Alerts' },
+  { href: '/admin/sessions', icon: Monitor, label: 'Live Sessions' },
 ];
 
 function DesktopSidebar() {
