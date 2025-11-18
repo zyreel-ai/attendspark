@@ -7,11 +7,12 @@ import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { QrCode, CalendarDays, BarChart3, Edit, GraduationCap, BookOpen, ArrowLeft } from 'lucide-react';
+import { QrCode, CalendarDays, BarChart3, Edit, GraduationCap, BookOpen, ArrowLeft, Bell } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import { StartSessionDialog } from '@/components/faculty/StartSessionDialog';
+import DeviceStatusWidget from '@/components/faculty/DeviceStatusWidget';
 
 interface Class {
     id: string;
@@ -80,6 +81,18 @@ export default function FacultyDashboard() {
         </Button>
         <div className="flex flex-col gap-4">
           <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
+
+          <DeviceStatusWidget />
+
+           <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+                <CardTitle className="text-sm font-medium">Alerts</CardTitle>
+                <Bell className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent className="p-4 pt-0">
+                  <p className="text-sm text-muted-foreground">No new proxy flags this week.</p>
+              </CardContent>
+          </Card>
           
            <div className="grid gap-4 sm:grid-cols-2">
                 <Card>
