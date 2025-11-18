@@ -1,40 +1,64 @@
 'use client';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Home, CalendarCheck, UserCircle } from 'lucide-react';
+import { Home, CalendarCheck, UserCircle, Users, BarChart3, ShieldAlert } from 'lucide-react';
 
-const navItems = [
+const studentNavItems = [
     { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
     { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
+const facultyNavItems = [
+    { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
+    { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
+    { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
+];
+
+const adminNavItems = [
+    { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
+    { href: '/users', icon: <Users className="h-5 w-5" />, label: 'Users' },
+    { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable'},
+    { href: '/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics'},
+    { href: '/proxy-alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
+];
+
+
 export default function BottomNavigation() {
   const pathname = usePathname();
   const router = useRouter();
 
-  // Determine the base path (e.g., /student, /faculty)
   const role = pathname.split('/')[1];
 
   if (!['student', 'faculty', 'admin'].includes(role)) {
-    return null; // Don't render if not in a role-specific section
+    return null;
   }
+  
+  let navItems;
+  switch (role) {
+    case 'student':
+      navItems = studentNavItems;
+      break;
+    case 'faculty':
+      navItems = facultyNavItems;
+      break;
+    case 'admin':
+        navItems = adminNavItems;
+        break;
+    default:
+      return null;
+  }
+
 
   const roleNavItems = navItems.map(item => ({
       ...item,
-      href: `/${role}${item.href.replace('/dashboard', '/dashboard')}` // Adjust paths for roles
+      href: `/${role}${item.href}`
   }));
   
-  if (role === 'admin') {
-      return null; // Admin has no bottom nav
-  }
-
-
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur-sm">
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur-sm md:hidden">
       <div className="flex h-16 items-center justify-around">
         {roleNavItems.map((item) => {
-          // A more robust active check
           const isActive = (item.href === `/${role}/dashboard` && pathname === item.href) || 
                            (item.href !== `/${role}/dashboard` && pathname.startsWith(item.href));
 

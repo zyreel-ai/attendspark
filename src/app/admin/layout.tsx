@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import BottomNavigation from '@/components/BottomNavigation';
 
 const navItems = [
   { href: '/admin/dashboard', icon: Home, label: 'Dashboard' },
@@ -64,8 +65,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </div>
       <div className="flex flex-col">
-        {/* Mobile header could go here if needed */}
-        <main className="flex-1 overflow-y-auto">{children}</main>
+        <main className="flex-1 overflow-y-auto pb-16 md:pb-0">{children}</main>
+        <BottomNavigation />
       </div>
     </div>
   );
