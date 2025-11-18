@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, writeBatch, serverTimestamp, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getDeviceFingerprint } from '@/lib/device-fingerprint';
+import { Input } from '@/components/ui/input';
 
 interface User {
   id: string;
@@ -40,6 +41,7 @@ function ManualAttendance() {
 
     const [studentRecords, setStudentRecords] = useState<Record<string, AttendanceStatus>>({});
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
 
     const usersQuery = useMemo(() => {
         if (!firestore) return null;
@@ -48,6 +50,14 @@ function ManualAttendance() {
         return query(collection(firestore, 'users'), where('role', '==', 'student'));
     }, [firestore]);
     const { data: studentRoster, isLoading: isRosterLoading } = useCollection<User>(usersQuery);
+
+    const filteredStudentRoster = useMemo(() => {
+        if (!studentRoster) return [];
+        if (!searchTerm) return studentRoster;
+        return studentRoster.filter(student => 
+            student.name.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+    }, [studentRoster, searchTerm]);
 
     useEffect(() => {
         if (!classId || !subject || !courseCode) {
@@ -148,8 +158,22 @@ function ManualAttendance() {
             </Button>
             <Card>
                 <CardHeader>
-                    <CardTitle>Manual Attendance Entry</CardTitle>
-                    <CardDescription>Mark attendance for {subject} ({courseCode}). Unmarked students will be counted as absent.</CardDescription>
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div>
+                            <CardTitle>Manual Attendance Entry</CardTitle>
+                            <CardDescription>Mark attendance for {subject} ({courseCode}). Unmarked students will be counted as absent.</CardDescription>
+                        </div>
+                        <div className="relative">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input 
+                                type="search"
+                                placeholder="Search students..."
+                                className="pl-8 sm:w-[200px] md:w-[250px]"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -166,26 +190,34 @@ function ManualAttendance() {
                                     <TableCell className="text-right"><Skeleton className="h-10 w-[180px] float-right" /></TableCell>
                                 </TableRow>
                             ))}
-                            {studentRoster.map(student => (
-                                <TableRow key={student.id}>
-                                    <TableCell className="font-medium">{student.name}</TableCell>
-                                    <TableCell className="text-right">
-                                        <Select 
-                                            onValueChange={(value) => handleStatusChange(student.id, value as AttendanceStatus)}
-                                            value={studentRecords[student.id]}
-                                            disabled={isSubmitting}
-                                        >
-                                            <SelectTrigger className="w-[180px] float-right">
-                                                <SelectValue placeholder="Select Status" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="present">Present</SelectItem>
-                                                <SelectItem value="absent">Absent</SelectItem>
-                                            </SelectContent>
-                                        </Select>
+                            {filteredStudentRoster.length === 0 && !isRosterLoading ? (
+                                <TableRow>
+                                    <TableCell colSpan={2} className="text-center text-muted-foreground h-24">
+                                        No students found matching "{searchTerm}".
                                     </TableCell>
                                 </TableRow>
-                            ))}
+                            ) : (
+                                filteredStudentRoster.map(student => (
+                                    <TableRow key={student.id}>
+                                        <TableCell className="font-medium">{student.name}</TableCell>
+                                        <TableCell className="text-right">
+                                            <Select 
+                                                onValueChange={(value) => handleStatusChange(student.id, value as AttendanceStatus)}
+                                                value={studentRecords[student.id]}
+                                                disabled={isSubmitting}
+                                            >
+                                                <SelectTrigger className="w-[180px] float-right">
+                                                    <SelectValue placeholder="Select Status" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="present">Present</SelectItem>
+                                                    <SelectItem value="absent">Absent</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
                         </TableBody>
                     </Table>
                 </CardContent>
@@ -207,3 +239,5 @@ export default function ManualAttendancePage() {
         </Suspense>
     )
 }
+
+    
