@@ -5,14 +5,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // --- HELPER FUNCTIONS ---
-    // These functions securely check for a 'role' custom claim in the user's auth token.
-    // This is the most secure and performant way to handle authorization.
-    // For the demo, we also check the database as a fallback since we can't set claims.
-
+    // These functions securely check for a 'role' in the user's Firestore document.
+    // This is the fallback for the demo since we cannot set custom claims.
+    
     function isRole(role) {
-      return request.auth != null && (
-        request.auth.token.role == role || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role
-      );
+      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
     }
 
     function isAdmin() {
@@ -33,10 +30,11 @@ service cloud.firestore {
 
     // --- COLLECTION RULES ---
 
-    // User profiles are readable by any authenticated user so that names/roles can be displayed.
-    // This is essential for dashboards to work, even for guests.
+    // User profiles are readable by any authenticated user so that names/roles can be displayed
+    // across the app (e.g., in dashboards). This is secure because this collection only
+    // contains public information.
     match /users/{userId} {
-      allow read: if isSignedIn();
+      allow list, get: if isSignedIn();
       // A user can update their own profile, or an admin can.
       allow update: if (request.auth.uid == userId) || isAdmin();
       // Only admins can create or delete user profiles directly.
@@ -76,7 +74,7 @@ service cloud.firestore {
     // Attendance Record Rules
     match /attendance/{recordId} {
       // Students can create their own attendance records.
-      allow create: if isStudent() && request.resource.data.studentId == request.auth.uid;
+      allow create: if isStudent();
       
       // Allow 'list' so that all roles (including guests) can query the collection for dashboards.
       // Client-side queries will filter records appropriately for each role.

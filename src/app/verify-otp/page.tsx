@@ -49,25 +49,20 @@ export default function VerifyOtpPage() {
             const user = userCredential.user;
 
             const storedSignupData = window.sessionStorage.getItem('pendingSignupData');
+            let finalRole = 'student'; // Default role
             
             if (storedSignupData) {
                 // This is a new user sign-up
                 const signupData = JSON.parse(storedSignupData);
-                
-                // IMPORTANT: In a real production app, a backend function (e.g., Cloud Function)
-                // should be triggered on user creation to set custom claims.
-                // Since we don't have a backend, the roles will rely on the Firestore document,
-                // and the security rules are written to accommodate this for the demo.
-                // The `setCustomUserClaims` logic shown in comments would live in that backend function.
+                finalRole = signupData.role;
                 
                 const batch = writeBatch(firestore);
 
-                // 1. Main user record in 'users' collection
                 const userDocRef = doc(firestore, 'users', user.uid);
                 const userData: Record<string, any> = {
                     id: user.uid,
                     name: signupData.name,
-                    email: null, // email is not collected in this flow
+                    email: null,
                     role: signupData.role,
                     phoneNumber: signupData.phoneNumber,
                     createdAt: serverTimestamp(),
@@ -75,10 +70,8 @@ export default function VerifyOtpPage() {
                  if (signupData.role === 'student') userData.studentId = signupData.studentId;
                  if (signupData.role === 'faculty') userData.facultyId = signupData.facultyId;
                  if (signupData.role === 'admin') userData.adminId = signupData.adminId;
-
                 batch.set(userDocRef, userData);
 
-                // 2. Role-specific record in 'students', 'faculty', or 'admins' collection
                 const roleCollection = `${signupData.role}s`;
                 const roleDocRef = doc(firestore, roleCollection, user.uid);
                 const roleData: Record<string, any> = {
@@ -91,7 +84,6 @@ export default function VerifyOtpPage() {
                 if (signupData.role === 'student') roleData.studentID = signupData.studentId;
                 if (signupData.role === 'faculty') roleData.facultyID = signupData.facultyId;
                 if (signupData.role === 'admin') roleData.adminID = signupData.adminId;
-
                 batch.set(roleDocRef, roleData);
                 
                 await batch.commit();
@@ -100,18 +92,17 @@ export default function VerifyOtpPage() {
                 window.sessionStorage.removeItem('pendingSignupData');
 
             } else {
+                // This is an existing user logging in. We need to fetch their role.
+                const userDocSnap = await getDoc(doc(firestore, 'users', user.uid));
+                if (userDocSnap.exists()) {
+                    finalRole = userDocSnap.data().role;
+                }
                 toast.success("Login successful! Welcome back.");
             }
             
-            // Manually refresh the user to fetch the new token with claims (if they were set by a backend)
-            // and to get the latest user profile data.
             await refreshUser();
             
             window.sessionStorage.removeItem('firebaseVerificationId');
-
-            // Determine role from Firestore as a fallback for the demo, since we can't set claims.
-            const userDocSnap = await getDoc(doc(firestore, 'users', user.uid));
-            const finalRole = userDocSnap.exists() ? userDocSnap.data().role : 'student';
 
             router.push(`/${finalRole}/dashboard`);
 

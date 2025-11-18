@@ -36,7 +36,6 @@ export default function LoginPage() {
             const fullPhoneNumber = `+91${phoneNumber}`;
             const confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifier);
             
-            // Store verificationId in session storage to be used on the next page
             window.sessionStorage.setItem('firebaseVerificationId', confirmationResult.verificationId);
 
             toast.success("OTP sent successfully!");
@@ -44,7 +43,6 @@ export default function LoginPage() {
 
         } catch (error: any) {
             console.error("Error sending OTP:", error);
-            // This can happen if the phone number is not registered for the project (e.g. test numbers)
             if (error.code === 'auth/invalid-phone-number') {
                  toast.error("The phone number is not valid.");
             } else {
