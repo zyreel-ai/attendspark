@@ -40,9 +40,7 @@ export function StartSessionDialog({
   
   // Config state
   const [duration, setDuration] = useState('10');
-  const [antiProxyMode, setAntiProxyMode] = useState<'standard' | 'strict'>('strict');
-  const [enableBle, setEnableBle] = useState(false);
-  const [gradientQr, setGradientQr] = useState(true);
+  const [antiProxyMode, setAntiProxyMode] = useState<'qr+ultrasonic' | 'qr-only' | 'ultrasonic-only'>('qr+ultrasonic');
 
   // Validation state
   const [micPermission, setMicPermission] = useState<ValidationStatus>('checking');
@@ -65,9 +63,13 @@ export function StartSessionDialog({
     // --- Perform Pre-start Validations ---
 
     // 1. Microphone Check
-    navigator.permissions.query({ name: 'microphone' as PermissionName }).then((permissionStatus) => {
-        setMicPermission(permissionStatus.state === 'granted' ? 'ok' : 'error');
-    }).catch(() => setMicPermission('error'));
+    if (antiProxyMode.includes('ultrasonic')) {
+        navigator.permissions.query({ name: 'microphone' as PermissionName }).then((permissionStatus) => {
+            setMicPermission(permissionStatus.state === 'granted' ? 'ok' : 'error');
+        }).catch(() => setMicPermission('error'));
+    } else {
+        setMicPermission('ok'); // Not needed for QR-only
+    }
 
     // 2. Mock Device Binding Check
     setTimeout(() => setDeviceBound('ok'), 500);
@@ -75,9 +77,9 @@ export function StartSessionDialog({
     // 3. Mock Time Sync Check
     setTimeout(() => setTimeSync('ok'), 800);
 
-  }, [isOpen]);
+  }, [isOpen, antiProxyMode]);
 
-  const isStrictButMicDenied = antiProxyMode === 'strict' && micPermission === 'error';
+  const isStrictButMicDenied = antiProxyMode.includes('ultrasonic') && micPermission === 'error';
   const validationsComplete = micPermission !== 'checking' && deviceBound !== 'checking' && timeSync !== 'checking';
   const canStart = validationsComplete && !isStrictButMicDenied;
 
@@ -96,6 +98,18 @@ export function StartSessionDialog({
     });
     router.push(`/faculty/attendance?${params.toString()}`);
   };
+
+  const handleManualEntry = () => {
+    setIsStarting(true);
+    toast.info("Opening manual attendance sheet...");
+
+    const params = new URLSearchParams({
+        classId: classData.id,
+        subject: classData.subject,
+        courseCode: classData.courseCode,
+    });
+    router.push(`/faculty/manual-attendance?${params.toString()}`);
+  }
   
   const handleCancel = () => {
     onOpenChange(false);
@@ -114,9 +128,9 @@ export function StartSessionDialog({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Start Secure Session</DialogTitle>
+          <DialogTitle>Start Attendance Session</DialogTitle>
           <DialogDescription>
-            Configure and start a new attendance session for {classData.subject} ({classData.courseCode}).
+            Configure and start a new session for {classData.subject} ({classData.courseCode}).
           </DialogDescription>
         </DialogHeader>
         
@@ -141,32 +155,18 @@ export function StartSessionDialog({
                         </Select>
                     </div>
                      <div className="space-y-2">
-                        <Label htmlFor="mode">Anti-Proxy Mode</Label>
+                        <Label htmlFor="mode">Attendance Mode</Label>
                         <Select value={antiProxyMode} onValueChange={(v) => setAntiProxyMode(v as any)}>
                             <SelectTrigger id="mode">
                                 <SelectValue placeholder="Select mode" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="standard">Standard</SelectItem>
-                                <SelectItem value="strict">Strict (Ultrasonic)</SelectItem>
+                                <SelectItem value="qr+ultrasonic">Hybrid (QR + Ultrasonic)</SelectItem>
+                                <SelectItem value="qr-only">QR Only</SelectItem>
+                                <SelectItem value="ultrasonic-only">Ultrasonic Only</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
-                </div>
-
-                <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
-                    <div className="space-y-0.5">
-                        <Label>Enable BLE Ping</Label>
-                        <p className="text-xs text-muted-foreground">Optional proximity layer.</p>
-                    </div>
-                    <Switch checked={enableBle} onCheckedChange={setEnableBle} />
-                </div>
-                 <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
-                    <div className="space-y-0.5">
-                        <Label>Gradient QR Animation</Label>
-                        <p className="text-xs text-muted-foreground">For visual flair.</p>
-                    </div>
-                    <Switch checked={gradientQr} onCheckedChange={setGradientQr} />
                 </div>
             </div>
 
@@ -176,7 +176,7 @@ export function StartSessionDialog({
                 <div className="space-y-2 rounded-lg border p-3">
                     <ValidationItem status={deviceBound} label="Device is bound" />
                     <ValidationItem status={timeSync} label="Local time is synced" />
-                    <ValidationItem status={micPermission} label="Microphone access granted" />
+                    {antiProxyMode.includes('ultrasonic') && <ValidationItem status={micPermission} label="Microphone access granted" />}
                 </div>
             </div>
             
@@ -185,7 +185,7 @@ export function StartSessionDialog({
                     <Mic className="h-4 w-4" />
                     <AlertTitle>Microphone Access Required</AlertTitle>
                     <AlertDescription>
-                        Strict mode requires microphone access to emit ultrasonic sound. Please grant permission in your browser settings.
+                        This mode requires microphone access to emit ultrasonic sound. Please grant permission in your browser settings.
                     </AlertDescription>
                 </Alert>
             )}
@@ -193,8 +193,10 @@ export function StartSessionDialog({
         </div>
         
         {/* Footer */}
-        <DialogFooter>
-          <Button variant="ghost" onClick={handleCancel} disabled={isStarting}>Cancel</Button>
+        <DialogFooter className="grid grid-cols-2 gap-2 sm:flex sm:grid-cols-none">
+          <Button variant="outline" onClick={handleManualEntry} disabled={isStarting}>
+            Manual Entry
+          </Button>
           <Button onClick={handleStartSession} disabled={!canStart || isStarting}>
             {isStarting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Starting...</> : 'Start Live Session'}
           </Button>

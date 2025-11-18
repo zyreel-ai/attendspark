@@ -67,8 +67,9 @@ function ManualAttendance() {
         }
         
         if (Object.keys(studentRecords).length !== studentRoster.length) {
-            toast.error("Please mark attendance for all students before submitting.");
-            return;
+            if (!confirm("Not all students have been marked. Unmarked students will be recorded as absent. Continue?")) {
+                return;
+            }
         }
 
         setIsSubmitting(true);
@@ -81,26 +82,27 @@ function ManualAttendance() {
         const now = new Date();
         const createdByDeviceFingerprint = await getDeviceFingerprint();
 
-        // Corresponds to the `session` model
         const sessionData = {
             sessionId: newSessionId,
             facultyId: user.uid,
+            facultyName: user.displayName || 'Faculty',
             classId: classId,
             subject: subject,
             courseCode: courseCode,
-            facultyName: user.displayName || 'Faculty',
             generationTimestamp: now.toISOString(),
             expiryTimestamp: now.toISOString(),
             createdAt: serverTimestamp(),
             uniqueCode: `manual_${newSessionId.substring(0,6)}`,
             status: 'ended',
-            type: 'manual', // Flag for auditing
+            mode: 'manual', // Flag for auditing
             createdByDeviceFingerprint: createdByDeviceFingerprint,
         };
         batch.set(sessionDocRef, sessionData);
 
         studentRoster.forEach(student => {
             const status = studentRecords[student.id] === 'present' ? 'accepted' : 'rejected';
+            const reason = status === 'rejected' ? 'absent' : undefined;
+
             const recordRef = doc(collection(firestore, 'attendance'));
 
             // Corresponds to the `checkin` model
@@ -111,7 +113,7 @@ function ManualAttendance() {
                 deviceId: 'manual_entry',
                 timestamp: serverTimestamp(),
                 status: status,
-                rejectionReason: status === 'rejected' ? 'absent' : undefined,
+                rejectionReason: reason,
                 auditBy: user.uid,
                 // For compatibility with existing queries/UI
                 classSession: sessionData, 
@@ -147,7 +149,7 @@ function ManualAttendance() {
             <Card>
                 <CardHeader>
                     <CardTitle>Manual Attendance Entry</CardTitle>
-                    <CardDescription>Mark attendance for {subject} ({courseCode}).</CardDescription>
+                    <CardDescription>Mark attendance for {subject} ({courseCode}). Unmarked students will be counted as absent.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -189,7 +191,7 @@ function ManualAttendance() {
                 </CardContent>
             </Card>
             <div className="mt-6 flex justify-end">
-                <Button onClick={handleSubmit} disabled={isSubmitting || Object.keys(studentRecords).length < studentRoster.length}>
+                <Button onClick={handleSubmit} disabled={isSubmitting}>
                     {isSubmitting ? 'Submitting...' : 'Submit Attendance'}
                 </Button>
             </div>
