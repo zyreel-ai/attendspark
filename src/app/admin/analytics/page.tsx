@@ -1,3 +1,4 @@
+
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection } from '@/firebase';
@@ -76,6 +77,7 @@ export default function AnalyticsPage() {
         const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string; facultyName: string }> = {};
 
         attendanceRecords.forEach(record => {
+            // FIX: Add a null check for classSession to prevent crashes
             if (!record.classSession || (record.status !== 'present' && record.status !== 'absent')) return;
 
             const { classId, subject, courseCode, facultyName } = record.classSession;
@@ -322,5 +324,3 @@ export default function AnalyticsPage() {
         </div>
     );
 }
-
-    
