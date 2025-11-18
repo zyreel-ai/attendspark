@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, useCallback } from 'react';
@@ -115,6 +116,7 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
     }
 
     if (firebaseUser.isAnonymous) {
+        const guestRole = sessionStorage.getItem('guestRole') as AppUser['role'];
         const guestUser: AppUser = {
             uid: firebaseUser.uid,
             email: null,
@@ -123,7 +125,7 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
             photoURL: null,
             providerId: 'anonymous',
             isAnonymous: true,
-            role: 'guest',
+            role: guestRole || 'guest',
             status: 'complete'
         };
         setUserAuthState({ user: guestUser, isUserLoading: false, userError: null });
@@ -191,6 +193,7 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     if (auth.currentUser) {
+        await auth.currentUser.reload();
         await fetchAndSetUser(auth.currentUser);
     }
   }, [auth, fetchAndSetUser]);

@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -42,6 +43,7 @@ export default function BottomNavigation() {
     student: studentLinks,
     faculty: facultyLinks,
     admin: adminLinks,
+    guest: adminLinks, // Guests will see one of the three navs based on the session role override
   };
 
   const links = roleLinks[user.role] || [];

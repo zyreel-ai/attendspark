@@ -23,6 +23,7 @@ export default function GuestRoleSelectionPage() {
     }, [user, isUserLoading, router]);
 
     const handleRoleSelection = (role: string) => {
+        sessionStorage.setItem('guestRole', role);
         router.push(`/${role}/dashboard`);
     };
 
