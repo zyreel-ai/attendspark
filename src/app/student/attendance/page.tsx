@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useRef, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -19,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Mic, Camera, ArrowLeft } from 'lucide-react';
+import BottomNavigation from '@/components/BottomNavigation';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -320,6 +322,7 @@ export default function AttendancePage() {
             <AttendancePageContent />
         </Suspense>
       </main>
+      <BottomNavigation />
     </div>
   );
 }

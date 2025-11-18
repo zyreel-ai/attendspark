@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo } from 'react';
@@ -13,6 +14,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
+import BottomNavigation from '@/components/BottomNavigation';
 
 interface Class {
     id: string;
@@ -99,6 +101,7 @@ export default function StudentTimetablePage() {
                     </Card>
                 </div>
             </main>
+            <BottomNavigation />
         </div>
     );
 }

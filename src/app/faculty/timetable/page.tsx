@@ -36,6 +36,7 @@ export interface Class {
     room?: string;
     year?: string;
     section?: string;
+    department?: string;
 }
 
 const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

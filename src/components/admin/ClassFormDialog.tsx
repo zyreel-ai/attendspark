@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import {
@@ -51,6 +52,10 @@ export function ClassFormDialog({
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [mode, setMode] = useState<Class['mode']>('qr-only');
+  const [room, setRoom] = useState('');
+  const [year, setYear] = useState('');
+  const [section, setSection] = useState('');
+  const [department, setDepartment] = useState('');
 
   const isEditing = !!classData;
 
@@ -63,6 +68,10 @@ export function ClassFormDialog({
       setStartTime(classData.startTime);
       setEndTime(classData.endTime);
       setMode(classData.mode || 'qr-only');
+      setRoom(classData.room || '');
+      setYear(classData.year || '');
+      setSection(classData.section || '');
+      setDepartment(classData.department || '');
     } else if (isOpen) {
       // Reset for new class
       setSubject('');
@@ -72,6 +81,10 @@ export function ClassFormDialog({
       setStartTime('');
       setEndTime('');
       setMode('qr-only');
+      setRoom('');
+      setYear('');
+      setSection('');
+      setDepartment('');
     }
   }, [isOpen, classData, faculty]);
 
@@ -89,6 +102,10 @@ export function ClassFormDialog({
         startTime,
         endTime,
         mode,
+        room,
+        year,
+        section,
+        department,
     });
   };
   
@@ -105,7 +122,7 @@ export function ClassFormDialog({
             {isEditing ? "Update the class details below." : "Enter details for the new class."}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
             <div className="space-y-2">
                 <Label htmlFor="subject">Subject Name</Label>
                 <Input id="subject" value={subject} onChange={e => setSubject(e.target.value)} placeholder="e.g., Computer Networks" />
@@ -125,6 +142,26 @@ export function ClassFormDialog({
                     </Select>
                 </div>
             )}
+            <div className="grid grid-cols-2 gap-4">
+               <div className="space-y-2">
+                  <Label htmlFor="department">Department</Label>
+                  <Input id="department" value={department} onChange={e => setDepartment(e.target.value)} placeholder="e.g., Computer Science" />
+              </div>
+               <div className="space-y-2">
+                  <Label htmlFor="year">Year</Label>
+                  <Input id="year" value={year} onChange={e => setYear(e.target.value)} placeholder="e.g., 3rd" />
+              </div>
+            </div>
+             <div className="grid grid-cols-2 gap-4">
+               <div className="space-y-2">
+                  <Label htmlFor="section">Section</Label>
+                  <Input id="section" value={section} onChange={e => setSection(e.target.value)} placeholder="e.g., A" />
+              </div>
+               <div className="space-y-2">
+                  <Label htmlFor="room">Room</Label>
+                  <Input id="room" value={room} onChange={e => setRoom(e.target.value)} placeholder="e.g., D-201" />
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                   <Label htmlFor="day">Day of Week</Label>

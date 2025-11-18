@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -30,6 +31,10 @@ export interface Class {
     endTime: string;
     archived?: boolean;
     mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
+    room?: string;
+    year?: string;
+    section?: string;
+    department?: string;
 }
 
 export const daysOfWeek = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -8,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription }
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft } from 'lucide-react';
+import BottomNavigation from '@/components/BottomNavigation';
 
 interface StudentProfile {
     collegeName?: string;
@@ -119,6 +121,7 @@ export default function StudentProfilePage() {
                     </CardFooter>
                 </Card>
             </main>
+            <BottomNavigation />
         </div>
     );
 }
