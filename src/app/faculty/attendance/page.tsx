@@ -70,7 +70,7 @@ function AttendanceProcessor() {
           createdByDeviceFingerprint: createdByDeviceFingerprint,
         };
         
-        setDocumentNonBlocking(sessionDocRef, sessionData);
+        await setDoc(sessionDocRef, sessionData);
 
         router.push(`/faculty/attendance/session?sessionId=${newSessionId}`);
     };
