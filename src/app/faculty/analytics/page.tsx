@@ -207,7 +207,7 @@ export default function AnalyticsPage() {
                 </div>
                 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <Card>
+                    <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Total Records</CardTitle>
                         </CardHeader>
@@ -215,7 +215,7 @@ export default function AnalyticsPage() {
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.total}</div>}
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Overall Present Rate</CardTitle>
                         </CardHeader>
@@ -223,7 +223,7 @@ export default function AnalyticsPage() {
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.percentage}%</div>}
                         </CardContent>
                     </Card>
-                     <Card>
+                     <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">My Classes</CardTitle>
                         </CardHeader>
@@ -234,7 +234,7 @@ export default function AnalyticsPage() {
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                    <Card className="lg:col-span-2">
+                    <Card className="lg:col-span-2 animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
                         <CardHeader>
                             <CardTitle>Attendance Breakdown</CardTitle>
                         </CardHeader>
@@ -254,7 +254,7 @@ export default function AnalyticsPage() {
                              )}
                         </CardContent>
                     </Card>
-                     <Card className="lg:col-span-5">
+                     <Card className="lg:col-span-5 animate-slideUpAndFade" style={{animationDelay: '500ms'}}>
                         <CardHeader>
                             <CardTitle>Detailed Breakdown</CardTitle>
                              <CardDescription>View attendance data for your classes and students.</CardDescription>
@@ -304,7 +304,7 @@ export default function AnalyticsPage() {
                          </CardContent>
                      </Card>
                 </div>
-                 <Card>
+                 <Card className="animate-slideUpAndFade" style={{animationDelay: '600ms'}}>
                     <CardHeader>
                         <CardTitle>Recent Sessions</CardTitle>
                         <CardDescription>Review analytics for individual past sessions.</CardDescription>
@@ -355,5 +355,3 @@ export default function AnalyticsPage() {
         </div>
     );
 }
-
-    

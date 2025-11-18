@@ -136,7 +136,7 @@ export default function FacultyTimetablePage() {
                     </Button>
                 </div>
 
-                <Card>
+                <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <CardTitle>My Weekly Timetable</CardTitle>
                         <CardDescription>Add, edit, or remove your class schedules.</CardDescription>
@@ -149,7 +149,7 @@ export default function FacultyTimetablePage() {
                             {daysOfWeek.slice(1,7).map(day => (
                                 <TabsContent key={day} value={day} className="mt-4">
                                     <div className="space-y-3">
-                                    {isClassesLoading && <Skeleton className="h-32 w-full" />}
+                                    {isClassesLoading && <Skeleton className="h-32 w-full animate-pulse" />}
                                     {!isClassesLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
                                         classesByDay[day].map(c => (
                                             <div key={c.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors">

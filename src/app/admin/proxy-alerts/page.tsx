@@ -76,7 +76,7 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
     const isActionable = alert.status === 'pending';
 
     return (
-        <Card>
+        <Card className="animate-slideUpAndFade">
             <CardHeader className="flex flex-row items-start justify-between">
                 <div>
                     <CardTitle>{alert.reason}</CardTitle>
@@ -152,7 +152,7 @@ export default function ProxyAlertsPage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 pb-16 md:pb-8">
+            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-semibold">Proxy Alerts</h1>
                      <Button variant="outline" size="sm" onClick={() => router.push('/admin/anti-proxy')}>
@@ -161,7 +161,7 @@ export default function ProxyAlertsPage() {
                     </Button>
                 </div>
                 
-                <Card>
+                <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <Shield className="h-6 w-6" />
@@ -175,14 +175,14 @@ export default function ProxyAlertsPage() {
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
                     {isLoading && Array.from({length: 6}).map((_, i) => (
-                        <Card key={i}>
+                        <Card key={i} className="animate-pulse">
                             <CardHeader><Skeleton className="h-6 w-3/4" /><Skeleton className="h-4 w-1/2 mt-2" /></CardHeader>
                             <CardContent><Skeleton className="h-8 w-full" /></CardContent>
                             <CardFooter><Skeleton className="h-10 w-full" /></CardFooter>
                         </Card>
                     ))}
                     {!isLoading && enrichedAlerts.length === 0 && (
-                        <div className="lg:col-span-3 text-center text-muted-foreground py-16">
+                        <div className="lg:col-span-3 text-center text-muted-foreground py-16 animate-fadeIn">
                             No proxy alerts found. The system is clean.
                         </div>
                     )}
@@ -194,5 +194,3 @@ export default function ProxyAlertsPage() {
         </div>
     );
 }
-
-    

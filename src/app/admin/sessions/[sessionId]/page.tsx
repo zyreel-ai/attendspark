@@ -67,7 +67,8 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
             where('section', '==', classDetails.section)
         );
     }, [firestore, classDetails]);
-    const { data: studentRoster, isLoading: isRosterLoading } = useCollection<User>(studentRosterQuery);
+    const { data: studentRosterData, isLoading: isRosterLoading } = useCollection<User>(studentRosterQuery);
+    const studentRoster = useMemo(() => studentRosterData || [], [studentRosterData]);
 
     // Fetch real-time attendance records for this session
     const attendanceQuery = useMemo(() => firestore ? query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId)) : null, [firestore, sessionId]);
@@ -97,7 +98,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     if (!session && !isLoading) {
         return (
             <div className="flex min-h-screen flex-col items-center justify-center p-4">
-                <Card className="w-full max-w-md text-center p-6">
+                <Card className="w-full max-w-md text-center p-6 animate-fadeIn">
                     <CardTitle>Session Not Found</CardTitle>
                     <CardDescription className="mt-2">The session details could not be found.</CardDescription>
                     <Button onClick={() => router.push('/admin/sessions')} className="mt-4">
@@ -115,7 +116,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to All Sessions
                 </Button>
-                <Card>
+                <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                     <CardHeader>
                         <CardTitle>Live Session Details</CardTitle>
                         <CardDescription>
@@ -155,7 +156,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                 </Card>
 
                 <div className="grid md:grid-cols-2 gap-6 mt-6">
-                    <Card>
+                    <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                         <CardHeader><CardTitle className="text-green-600">Present Students</CardTitle></CardHeader>
                         <CardContent className="max-h-[400px] overflow-y-auto">
                              <Table>
@@ -182,7 +183,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                             </Table>
                         </CardContent>
                     </Card>
-                     <Card>
+                     <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                         <CardHeader><CardTitle className="text-red-600">Absent Students</CardTitle></CardHeader>
                         <CardContent className="max-h-[400px] overflow-y-auto">
                             <Table>

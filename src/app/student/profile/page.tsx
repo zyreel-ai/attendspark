@@ -35,7 +35,7 @@ const mockUser = {
 function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex-1 p-4 md:p-8">
+            <main className="flex-1 p-4 md:p-8 animate-pulse">
                 <Card className="w-full max-w-lg mx-auto">
                     <CardHeader>
                         <Skeleton className="h-8 w-32" />
@@ -84,7 +84,7 @@ export default function StudentProfilePage() {
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to Dashboard
                 </Button>
-                <Card className="w-full max-w-lg mx-auto">
+                <Card className="w-full max-w-lg mx-auto animate-slideUpAndFade">
                     <CardHeader>
                         <div>
                             <CardTitle>My Profile</CardTitle>

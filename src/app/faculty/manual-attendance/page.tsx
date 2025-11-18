@@ -175,7 +175,7 @@ function ManualAttendance() {
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back to Dashboard
             </Button>
-            <Card>
+            <Card className="animate-slideUpAndFade">
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>

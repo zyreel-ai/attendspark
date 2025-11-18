@@ -119,7 +119,7 @@ export default function TimetablePage() {
                     </Button>
                 </div>
                 
-                <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+                <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <CardTitle>All Scheduled Classes</CardTitle>
                         <CardDescription>View, create, edit, and manage all scheduled classes for the institution.</CardDescription>
@@ -139,7 +139,7 @@ export default function TimetablePage() {
                             </TableHeader>
                             <TableBody>
                                 {isClassesLoading && Array.from({ length: 3 }).map((_, i) => (
-                                    <TableRow key={i}>
+                                    <TableRow key={i} className="animate-pulse">
                                         <TableCell colSpan={6}><Skeleton className="h-8 w-full" /></TableCell>
                                     </TableRow>
                                 ))}

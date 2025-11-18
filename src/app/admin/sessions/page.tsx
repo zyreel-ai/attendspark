@@ -51,16 +51,12 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
             where('status', 'in', ['accepted', 'present'])
         );
 
-        const getAttendees = async () => {
-             const snapshot = await getCountFromServer(attendanceQuery);
-             setAttendeeCount(snapshot.data().count);
-        };
-        
-        getAttendees(); // Initial fetch
-        
         // Listen for real-time updates
         const unsubscribe = onSnapshot(attendanceQuery, (snapshot) => {
             setAttendeeCount(snapshot.size);
+        }, (error) => {
+            console.error("Error fetching attendee count:", error);
+            setAttendeeCount(0); // Set to 0 on error
         });
 
         return () => unsubscribe();
@@ -68,7 +64,7 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
 
 
     return (
-        <Card className="flex flex-col">
+        <Card className="flex flex-col animate-slideUpAndFade">
             <CardHeader>
                 <CardTitle>{session.subject}</CardTitle>
                 <CardDescription>{session.courseCode} by {session.facultyName}</CardDescription>
@@ -80,7 +76,7 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
                 </div>
                  <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground flex items-center gap-2"><Users className="h-4 w-4" /> Attendees</span>
-                    <div>{attendeeCount ?? <Skeleton className="h-4 w-6 inline-block" />}</div>
+                    <div>{attendeeCount === null ? <Skeleton className="h-4 w-6 inline-block" /> : attendeeCount}</div>
                 </div>
             </CardContent>
             <CardFooter className="flex gap-2">
@@ -118,12 +114,12 @@ export default function SessionMonitoringPage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-semibold">Live Session Monitoring</h1>
                 </div>
                 
-                <Card>
+                <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <Monitor className="h-6 w-6" />
@@ -143,14 +139,14 @@ export default function SessionMonitoringPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {isLoading && Array.from({length: 4}).map((_, i) => (
-                        <Card key={i}>
+                        <Card key={i} className="animate-pulse">
                             <CardHeader><Skeleton className="h-6 w-3/4" /><Skeleton className="h-4 w-1/2 mt-2" /></CardHeader>
                             <CardContent className="space-y-4"><Skeleton className="h-8 w-full" /><Skeleton className="h-8 w-full" /></CardContent>
                             <CardFooter><Skeleton className="h-10 w-full" /></CardFooter>
                         </Card>
                     ))}
                     {!isLoading && sessions && sessions.length === 0 && (
-                        <div className="md:col-span-2 lg:col-span-3 xl:col-span-4 text-center text-muted-foreground py-16">
+                        <div className="md:col-span-2 lg:col-span-3 xl:col-span-4 text-center text-muted-foreground py-16 animate-fadeIn">
                             <Wifi className="mx-auto h-12 w-12" />
                             <p className="mt-4">No active sessions right now.</p>
                         </div>

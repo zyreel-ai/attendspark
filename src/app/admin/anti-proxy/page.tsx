@@ -72,7 +72,7 @@ export default function AntiProxyPage() {
     }
 
     if (isLoading) {
-        return <div className="p-8 space-y-4">
+        return <div className="p-8 space-y-4 animate-pulse">
             <Skeleton className="h-10 w-64" />
             <Card><CardHeader><Skeleton className="h-8 w-48" /></CardHeader><CardContent><Skeleton className="h-32 w-full" /></CardContent></Card>
              <Card><CardHeader><Skeleton className="h-8 w-48" /></CardHeader><CardContent><Skeleton className="h-32 w-full" /></CardContent></Card>
@@ -81,12 +81,12 @@ export default function AntiProxyPage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-semibold">Anti-Proxy Engine</h1>
                 </div>
                 
-                <Card>
+                <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <ShieldAlert className="h-6 w-6" />
@@ -103,7 +103,7 @@ export default function AntiProxyPage() {
                     {/* Column 1 */}
                     <div className="space-y-8">
                         {/* QR Engine */}
-                        <Card>
+                        <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                             <CardHeader>
                                 <CardTitle>QR Engine</CardTitle>
                                 <CardDescription>Controls for QR code generation and validation.</CardDescription>
@@ -131,7 +131,7 @@ export default function AntiProxyPage() {
                         </Card>
 
                         {/* Device Binding */}
-                        <Card>
+                        <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                             <CardHeader>
                                 <CardTitle>Device Binding</CardTitle>
                                 <CardDescription>Rules for linking students to specific hardware.</CardDescription>
@@ -153,7 +153,7 @@ export default function AntiProxyPage() {
                     {/* Column 2 */}
                     <div className="space-y-8">
                         {/* Ultrasonic Engine */}
-                        <Card>
+                        <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                             <CardHeader>
                                 <CardTitle>Ultrasonic Engine</CardTitle>
                                 <CardDescription>Configuration for proximity verification via audio.</CardDescription>
@@ -178,7 +178,7 @@ export default function AntiProxyPage() {
                         </Card>
                         
                         {/* Proxy Detection Thresholds */}
-                        <Card>
+                        <Card className="animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
                             <CardHeader>
                                 <CardTitle>Proxy Detection Thresholds</CardTitle>
                                 <CardDescription>Define automatic failure conditions for suspicious activity.</CardDescription>
@@ -216,7 +216,3 @@ export default function AntiProxyPage() {
         </div>
     );
 }
-
-    
-
-    

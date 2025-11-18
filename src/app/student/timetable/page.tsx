@@ -147,7 +147,7 @@ const ClassCard = ({ classData }: { classData: Class }) => {
 function PageLoadingSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8">
+            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-pulse">
                  <div className="flex flex-col gap-4">
                     <Card>
                         <CardHeader>
@@ -240,7 +240,7 @@ export default function StudentTimetablePage() {
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to Dashboard
                 </Button>
-                <Card>
+                <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <CardTitle>My Weekly Timetable</CardTitle>
                         <CardDescription>Your schedule for the week. Live classes will be highlighted.</CardDescription>
@@ -252,7 +252,7 @@ export default function StudentTimetablePage() {
                             </TabsList>
                             {daysOfWeek.slice(1,7).map(day => (
                                 <TabsContent key={day} value={day} className="mt-4 space-y-3">
-                                    {isLoading && <Skeleton className="h-32 w-full" />}
+                                    {isLoading && <Skeleton className="h-32 w-full animate-pulse" />}
                                     {!isLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
                                         classesByDay[day].map(c => (
                                             <ClassCard key={c.id} classData={c} />

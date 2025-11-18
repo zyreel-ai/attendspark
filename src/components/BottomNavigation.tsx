@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const studentNavItems = [
     { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
@@ -55,8 +56,7 @@ export default function BottomNavigation() {
   const gridColsClass = `grid-cols-${roleNavItems.length}`;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur-sm md:hidden">
-      <div className={`grid ${gridColsClass} h-16 items-center justify-around`}>
+    <div className={cn("fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur-sm md:hidden", `grid ${gridColsClass}`)}>
         {roleNavItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== `/${role}/dashboard` && pathname.startsWith(item.href));
 
@@ -64,16 +64,16 @@ export default function BottomNavigation() {
             <Link
               key={item.label}
               href={item.href}
-              className={`flex flex-col items-center justify-center gap-1 p-2 transition-colors ${
+              className={cn(
+                'flex flex-col items-center justify-center gap-1 p-2 h-16 transition-colors',
                 isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-              }`}
+              )}
             >
               {item.icon}
               <span className="text-xs font-medium">{item.label}</span>
             </Link>
           );
         })}
-      </div>
     </div>
   );
 }

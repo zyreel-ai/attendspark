@@ -126,7 +126,7 @@ export default function StudentDashboard() {
             </CardHeader>
             <CardContent className="p-4 pt-0">
                 {areAlertsLoading ? (
-                    <div className="space-y-3">
+                    <div className="space-y-3 animate-pulse">
                         <Skeleton className="h-12 w-full" />
                     </div>
                 ) : alerts && alerts.length > 0 ? (
@@ -182,7 +182,7 @@ export default function StudentDashboard() {
               </CardHeader>
               <CardContent className="flex justify-center p-4 pt-0 md:p-6 md:pt-0">
               {isAttendanceLoading || !isClient ? (
-                  <div className="flex flex-col items-center gap-4">
+                  <div className="flex flex-col items-center gap-4 animate-pulse">
                       <Skeleton className="h-48 w-48 rounded-full" />
                       <Skeleton className="h-8 w-40 mt-2" />
                   </div>
@@ -226,5 +226,3 @@ export default function StudentDashboard() {
     </div>
   );
 }
-
-    

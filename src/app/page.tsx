@@ -38,10 +38,10 @@ export default function RoleSelectionPage() {
     return (
         <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
              <div className="absolute inset-0 aurora-background"></div>
-            <Card className="w-full max-w-md animate-slideUpAndFade z-10 shadow-lg">
+            <Card className="w-full max-w-md animate-slideUpAndFade z-10 shadow-2xl bg-card/80 backdrop-blur-sm">
                 <CardHeader className="text-center">
-                    <CardTitle className="text-2xl pt-2">AttendSpark Demo</CardTitle>
-                    <CardDescription>Choose a role to explore the application.</CardDescription>
+                    <CardTitle className="text-2xl pt-2">AttendSpark</CardTitle>
+                    <CardDescription>The Modern Attendance Platform</CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4">
                     {roles.map((roleInfo) => (

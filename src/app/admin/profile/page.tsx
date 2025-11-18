@@ -33,7 +33,7 @@ interface AdminProfile {
 function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex-1 p-4 md:p-8">
+            <main className="flex-1 p-4 md:p-8 animate-pulse">
                 <Card className="w-full max-w-lg mx-auto">
                     <CardHeader>
                         <Skeleton className="h-8 w-32" />
@@ -79,7 +79,7 @@ export default function AdminProfilePage() {
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
                  <h1 className="text-2xl font-semibold mb-4">My Profile</h1>
-                 <Card className="w-full max-w-lg mx-auto">
+                 <Card className="w-full max-w-lg mx-auto animate-slideUpAndFade">
                     <CardHeader>
                         <div>
                             <CardTitle>Admin Profile</CardTitle>

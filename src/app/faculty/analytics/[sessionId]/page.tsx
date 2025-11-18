@@ -50,6 +50,8 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
         return query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId));
     }, [firestore, sessionId]);
     
+    const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+
     const studentIdsFromAttendance = useMemo(() => {
         if (!attendanceRecords) return [];
         return [...new Set(attendanceRecords.map(r => r.studentId))];
@@ -62,15 +64,15 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 
 
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
-    const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     const { data: users, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
 
     const isLoading = isSessionLoading || isAttendanceLoading || isUsersLoading;
 
     const summaryStats = useMemo(() => {
         if (!attendanceRecords) return { present: 0, absent: 0, total: 0 };
-        const present = attendanceRecords.filter(r => isPresentStatus(r.status)).length;
-        const total = attendanceRecords.length;
+        const countableRecords = attendanceRecords.filter(r => r.status === 'accepted' || r.status === 'rejected' || r.status === 'present' || r.status === 'absent');
+        const present = countableRecords.filter(r => isPresentStatus(r.status)).length;
+        const total = countableRecords.length;
         const absent = total - present;
         return { present, absent, total };
     }, [attendanceRecords]);
@@ -81,7 +83,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
     }, [users]);
 
     const combinedRoster = useMemo(() => {
-        if (!attendanceRecords || studentMap.size === 0) return [];
+        if (!attendanceRecords || !studentMap.size) return [];
         return attendanceRecords.map(record => ({
             ...record,
             studentName: studentMap.get(record.studentId) || 'Unknown Student',
@@ -134,7 +136,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
     if (!session && !isLoading) {
          return (
             <div className="flex min-h-screen flex-col items-center justify-center p-4">
-                <Card className="w-full max-w-md text-center p-6">
+                <Card className="w-full max-w-md text-center p-6 animate-fadeIn">
                     <CardTitle>Session Not Found</CardTitle>
                     <CardDescription className="mt-2">The analytics for this session could not be found.</CardDescription>
                     <Button onClick={() => router.push('/faculty/analytics')} className="mt-4">
@@ -159,7 +161,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
                     </Button>
                 </div>
                 
-                 <Card>
+                 <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                     <CardHeader>
                         <CardTitle>Session Summary</CardTitle>
                         <CardDescription>
@@ -196,7 +198,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
                     </CardContent>
                 </Card>
 
-                 <Card>
+                 <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                         <CardHeader>
                             <CardTitle>Detailed Roster</CardTitle>
                             <CardDescription>Status of each student for this session.</CardDescription>
@@ -233,5 +235,3 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default SessionAnalyticsPage;
-
-    

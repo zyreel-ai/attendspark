@@ -133,7 +133,7 @@ export default function UserManagementPage() {
                 Add New User
            </Button>
         </div>
-        <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+        <Card className="animate-slideUpAndFade">
           <CardHeader>
             <CardTitle>All Users</CardTitle>
             <CardDescription>
@@ -142,7 +142,7 @@ export default function UserManagementPage() {
           </CardHeader>
           <CardContent>
             {isLoading ? (
-                <div className="space-y-2">
+                <div className="space-y-2 animate-pulse">
                   <Skeleton className="h-12 w-full" />
                   <Skeleton className="h-12 w-full" />
                   <Skeleton className="h-12 w-full" />

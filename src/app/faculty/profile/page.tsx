@@ -39,7 +39,7 @@ interface FacultyProfile {
 function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex-1 p-4 md:p-8 pb-20">
+            <main className="flex-1 p-4 md:p-8 pb-20 animate-pulse">
                 <Card className="w-full max-w-lg mx-auto">
                      <CardHeader>
                         <Skeleton className="h-8 w-32" />
@@ -120,7 +120,7 @@ export default function FacultyProfilePage() {
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to Dashboard
                 </Button>
-                 <Card className="w-full max-w-lg mx-auto">
+                 <Card className="w-full max-w-lg mx-auto animate-slideUpAndFade">
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
                             <CardTitle>My Profile</CardTitle>
