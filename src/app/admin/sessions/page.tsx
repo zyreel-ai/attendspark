@@ -2,7 +2,7 @@
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, updateDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useCollection, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -74,7 +74,7 @@ export default function SessionMonitoringPage() {
     const router = useRouter();
     const firestore = useFirestore();
 
-    const sessionsQuery = useMemo(() => {
+    const sessionsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(collection(firestore, 'sessions'), where('status', '==', 'active'));
     }, [firestore]);

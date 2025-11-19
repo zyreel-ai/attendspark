@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode.react';
-import { useFirestore, useCollection, useDoc } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, doc, query, where, writeBatch, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -112,14 +112,14 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   }, [startBroadcasting, stopBroadcasting]);
 
   // Fetch the class details to determine which students to show in the roster
-  const classDocRef = useMemo(() => {
+  const classDocRef = useMemoFirebase(() => {
       if (!firestore || !session.classId) return null;
       return doc(firestore, 'timetable', session.classId);
   }, [firestore, session.classId]);
   const { data: classDetails } = useDoc<ClassTimetableEntry>(classDocRef);
 
 
-  const studentRosterQuery = useMemo(() => {
+  const studentRosterQuery = useMemoFirebase(() => {
     if (!firestore || !classDetails || !classDetails.department || !classDetails.year || !classDetails.section) return null;
     return query(
         collection(firestore, 'users'), 
@@ -131,7 +131,7 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   }, [firestore, classDetails]);
   const { data: studentRoster } = useCollection<Student>(studentRosterQuery);
 
-  const attendanceQuery = useMemo(() => {
+  const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !session.sessionId) return null;
     return query(collection(firestore, 'attendance'), where('sessionId', '==', session.sessionId));
   }, [firestore, session.sessionId]);

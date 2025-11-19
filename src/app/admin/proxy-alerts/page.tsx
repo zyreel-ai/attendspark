@@ -2,7 +2,7 @@
 'use client';
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, updateDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useCollection, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, doc, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -124,10 +124,10 @@ export default function ProxyAlertsPage() {
     const router = useRouter();
     const firestore = useFirestore();
 
-    const alertsQuery = useMemo(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), orderBy('timestamp', 'desc')) : null, [firestore]);
+    const alertsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), orderBy('timestamp', 'desc')) : null, [firestore]);
     const { data: alerts, isLoading: isAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
 
-    const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+    const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
     const { data: users, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
 
     const userMap = useMemo(() => {

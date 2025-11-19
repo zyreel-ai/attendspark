@@ -10,7 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { useFirestore, useDoc, updateDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useDoc, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -41,7 +41,7 @@ export default function AntiProxyPage() {
     const router = useRouter();
     const firestore = useFirestore();
     
-    const configDocRef = useMemo(() => firestore ? doc(firestore, 'config', 'anti-proxy') : null, [firestore]);
+    const configDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'config', 'anti-proxy') : null, [firestore]);
     const { data: savedConfig, isLoading } = useDoc<AntiProxyConfig>(configDocRef);
     
     const [config, setConfig] = useState<AntiProxyConfig>({});

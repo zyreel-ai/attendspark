@@ -1,7 +1,7 @@
 
 'use client';
 import { useMemo, useState } from 'react';
-import { useFirestore, useCollection, useDoc } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download, CheckCircle2, XCircle } from 'lucide-react';
@@ -40,12 +40,12 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
     const firestore = useFirestore();
     const sessionId = params.sessionId;
 
-    const sessionDocRef = useMemo(() => {
+    const sessionDocRef = useMemoFirebase(() => {
         if (!firestore || !sessionId) return null;
         return doc(firestore, 'sessions', sessionId);
     }, [firestore, sessionId]);
 
-    const attendanceQuery = useMemo(() => {
+    const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !sessionId) return null;
         return query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId));
     }, [firestore, sessionId]);
@@ -57,9 +57,9 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
         return [...new Set(attendanceRecords.map(r => r.studentId))];
     }, [attendanceRecords]);
 
-    const usersQuery = useMemo(() => {
+    const usersQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsFromAttendance.length === 0) return null;
-        return query(collection(firestore, 'users'), where('id', 'in', studentIdsFromAttendance));
+        return query(collection(firestore, 'users'), where('__name__', 'in', studentIdsFromAttendance));
     }, [firestore, studentIdsFromAttendance]);
 
 

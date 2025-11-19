@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useState, useEffect, Suspense, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useDoc, updateDocumentNonBlocking, useUser } from '@/firebase';
+import { useFirestore, useDoc, useUser, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, query, where, getDocs, limit, doc, runTransaction, increment } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
@@ -68,7 +69,7 @@ function ConfirmAttendance() {
     }
   }, [router]);
   
-  const sessionDocRef = useMemo(() => {
+  const sessionDocRef = useMemoFirebase(() => {
       if (!firestore || !qrData) return null;
       return doc(firestore, 'sessions', qrData.sessionId);
   }, [firestore, qrData]);

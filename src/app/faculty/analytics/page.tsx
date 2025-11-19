@@ -1,3 +1,4 @@
+
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
@@ -78,7 +79,7 @@ export default function AnalyticsPage() {
     
     const usersQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsFromAttendance.length === 0) return null;
-        return query(collection(firestore, 'users'), where('id', 'in', studentIdsFromAttendance));
+        return query(collection(firestore, 'users'), where('__name__', 'in', studentIdsFromAttendance));
     }, [firestore, studentIdsFromAttendance]);
     const { data: users, isLoading: isUsersLoading } = useCollection<UserProfile>(usersQuery);
     
@@ -121,7 +122,7 @@ export default function AnalyticsPage() {
             const recordsForClass = attendanceRecords.filter(r => r.classSession?.classId === c.id && isCountableStatus(r.status));
             const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
             const total = recordsForClass.length;
-            const percentage = total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
+            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
             return { ...c, present, total, percentage };
         });
     }, [attendanceRecords, classes]);

@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, useUser } from '@/firebase';
+import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit, orderBy } from 'firebase/firestore';
 import {
   Card,
@@ -50,7 +51,7 @@ export default function StudentDashboard() {
     setIsLoadingDeviceStatus(false);
   }, []);
   
-  const attendanceQuery = useMemo(() => {
+  const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
         collection(firestore, 'attendance'),
@@ -60,7 +61,7 @@ export default function StudentDashboard() {
   }, [firestore, user]);
   const { data: records, isLoading: isAttendanceLoading } = useCollection(attendanceQuery);
 
-  const alertsQuery = useMemo(() => {
+  const alertsQuery = useMemoFirebase(() => {
       if (!firestore || !user) return null;
       return query(
           collection(firestore, 'Proxy_Alerts'),

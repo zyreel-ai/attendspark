@@ -8,6 +8,7 @@ import {
   updateDocumentNonBlocking,
   addDocumentNonBlocking,
   setDocumentNonBlocking,
+  useMemoFirebase,
 } from '@/firebase';
 import { collection, doc, query, writeBatch } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ export default function UserManagementPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
-  const usersQuery = useMemo(() => {
+  const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'users'));
   }, [firestore]);

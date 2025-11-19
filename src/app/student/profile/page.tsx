@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useDoc, useUser, useAuth } from '@/firebase';
+import { useFirestore, useDoc, useUser, useAuth, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -61,7 +62,7 @@ export default function StudentProfilePage() {
     const { user, isUserLoading } = useUser();
     const auth = useAuth();
 
-    const studentDocRef = useMemo(() => {
+    const studentDocRef = useMemoFirebase(() => {
         if (!firestore || !user) return null;
         return doc(firestore, 'users', user.uid);
     }, [firestore, user]);
@@ -123,7 +124,7 @@ export default function StudentProfilePage() {
                                  <h4 className="font-semibold text-lg">Academic Details</h4>
                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                     <div><span className="font-medium">College:</span> {studentProfile.collegeName || 'N/A'}</div>
-                                    <div><span className="font-medium">Student ID:</span> {studentProfile.studentID || 'N/A'}</div>
+                                    <div><span className="font-medium">Student ID:</span> {studentProfile.studentID || user.uid}</div>
                                     <div><span className="font-medium">Department:</span> {studentProfile.department || 'N/A'}</div>
                                     <div><span className="font-medium">Admission Year:</span> {studentProfile.admissionYear || 'N/A'}</div>
                                     <div><span className="font-medium">Year:</span> {studentProfile.year || 'N/A'}</div>

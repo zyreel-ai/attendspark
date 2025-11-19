@@ -2,7 +2,7 @@
 'use client';
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, useDoc } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, CheckCircle2, XCircle, UserCheck, UserX } from 'lucide-react';
@@ -49,15 +49,15 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     const sessionId = params.sessionId;
 
     // Fetch session details
-    const sessionDocRef = useMemo(() => firestore ? doc(firestore, 'sessions', sessionId) : null, [firestore, sessionId]);
+    const sessionDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'sessions', sessionId) : null, [firestore, sessionId]);
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
     
     // Fetch class details to get expected roster
-    const classDocRef = useMemo(() => firestore && session?.classId ? doc(firestore, 'timetable', session.classId) : null, [firestore, session]);
+    const classDocRef = useMemoFirebase(() => firestore && session?.classId ? doc(firestore, 'timetable', session.classId) : null, [firestore, session]);
     const { data: classDetails, isLoading: isClassLoading } = useDoc<ClassDetails>(classDocRef);
     
     // Fetch all students belonging to the class's department/year/section
-    const studentRosterQuery = useMemo(() => {
+    const studentRosterQuery = useMemoFirebase(() => {
         if (!firestore || !classDetails || !classDetails.department || !classDetails.year || !classDetails.section) return null;
         return query(
             collection(firestore, 'users'),
@@ -71,7 +71,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     const studentRoster = useMemo(() => studentRosterData || [], [studentRosterData]);
 
     // Fetch real-time attendance records for this session
-    const attendanceQuery = useMemo(() => firestore ? query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId)) : null, [firestore, sessionId]);
+    const attendanceQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId)) : null, [firestore, sessionId]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
     const isLoading = isSessionLoading || isClassLoading || isRosterLoading || isAttendanceLoading;
