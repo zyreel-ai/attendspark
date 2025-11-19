@@ -10,7 +10,7 @@ interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
 }
 
-const publicRoutes = ['/login', '/signup', '/'];
+const publicRoutes = ['/login', '/signup'];
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isUserLoading } = useUser();
@@ -26,7 +26,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
-    const isAuthRelatedPage = publicRoutes.some(route => pathname.startsWith(route));
+    const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
     
     if (isUserLoading || (user && isProfileLoading)) {
       return; // Wait until authentication and profile loading are complete
@@ -39,7 +39,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         // User has a role, they are fully authenticated.
         const dashboardPath = `/${role}/dashboard`;
         // If they are on a public page (like login/signup) or the root, redirect to their dashboard.
-        if (isAuthRelatedPage) {
+        if (isPublicRoute) {
           router.replace(dashboardPath);
         }
         // If they are on a page for another role, redirect them to their own dashboard.
@@ -55,17 +55,18 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       }
     } else {
       // User is not logged in.
-      // If they are trying to access a protected page, redirect to landing.
-      if (!isAuthRelatedPage) {
-        router.replace('/');
+      // If they are trying to access a protected page, redirect to login page.
+      if (!isPublicRoute) {
+        router.replace('/login');
       }
     }
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
   const isLoading = isUserLoading || (user && isProfileLoading);
+  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
 
   // Show a loading spinner for all routes while checking authentication state.
-  if (isLoading) {
+  if (isLoading && !isPublicRoute) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />
