@@ -40,7 +40,10 @@
         "adminId": {
             "type": "string",
             "description": "The admin's unique ID. Only for admins."
-        }
+        },
+        "department": { "type": "string" },
+        "year": { "type": "string" },
+        "section": { "type": "string" }
       },
       "required": ["id", "name", "role", "email"]
     },
@@ -77,7 +80,8 @@
         "generationTimestamp": { "type": "string", "format": "date-time" },
         "expiryTimestamp": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" },
-        "uniqueCode": { "type": "string" }
+        "uniqueCode": { "type": "string" },
+        "attendeeCount": { "type": "number" }
       },
       "required": ["sessionId", "classId", "subject", "courseCode", "facultyId", "facultyName", "createdAt", "expiryTimestamp", "uniqueCode"]
     },

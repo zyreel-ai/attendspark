@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, Suspense, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, setDocumentNonBlocking, useDoc } from '@/firebase';
-import { collection, serverTimestamp, query, where, getDocs, limit, doc } from 'firebase/firestore';
+import { useFirestore, useDoc, updateDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp, query, where, getDocs, limit, doc, runTransaction, increment } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -84,7 +84,7 @@ function ConfirmAttendance() {
     setIsLoading(true);
     setError(null);
 
-    if (!qrData || !audioToken || !firestore) {
+    if (!qrData || !audioToken || !firestore || !sessionDocRef) {
       setError("Missing required data. Please scan the QR code again.");
       setIsLoading(false);
       return;
@@ -164,7 +164,13 @@ function ConfirmAttendance() {
         }
       };
       
-      setDocumentNonBlocking(newRecordRef, attendanceRecord);
+      // Use a transaction to update both documents atomically
+      await runTransaction(firestore, async (transaction) => {
+        // 1. Write the new attendance record
+        transaction.set(newRecordRef, attendanceRecord);
+        // 2. Increment the attendee count on the session document
+        transaction.update(sessionDocRef, { attendeeCount: increment(1) });
+      });
 
       localStorage.setItem('attendanceStatus', JSON.stringify({ success: true, message: `Verified for ${qrData.subject}!` }));
       router.push('/student/attendance/status');
@@ -221,5 +227,3 @@ export default function ConfirmAttendancePage() {
         </Suspense>
     )
 }
-
-    

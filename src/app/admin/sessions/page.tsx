@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, updateDocumentNonBlocking } from '@/firebase';
-import { collection, query, where, doc, getCountFromServer, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,12 +17,11 @@ interface ActiveSession {
     subject: string;
     courseCode: string;
     expiryTimestamp: string;
+    attendeeCount: number;
 }
 
 const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForceStop: (id: string) => void }) => {
-    const firestore = useFirestore();
     const [countdown, setCountdown] = useState('');
-    const [attendeeCount, setAttendeeCount] = useState<number | null>(null);
 
     useEffect(() => {
         const interval = setInterval(() => {
@@ -43,26 +42,6 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
         return () => clearInterval(interval);
     }, [session.expiryTimestamp]);
 
-    useEffect(() => {
-        if (!firestore) return;
-        const attendanceQuery = query(
-            collection(firestore, 'attendance'), 
-            where('sessionId', '==', session.id),
-            where('status', 'in', ['accepted', 'present'])
-        );
-
-        // Listen for real-time updates
-        const unsubscribe = onSnapshot(attendanceQuery, (snapshot) => {
-            setAttendeeCount(snapshot.size);
-        }, (error) => {
-            console.error("Error fetching attendee count:", error);
-            setAttendeeCount(0); // Set to 0 on error
-        });
-
-        return () => unsubscribe();
-    }, [firestore, session.id]);
-
-
     return (
         <Card className="flex flex-col animate-slideUpAndFade">
             <CardHeader>
@@ -76,7 +55,7 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
                 </div>
                  <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground flex items-center gap-2"><Users className="h-4 w-4" /> Attendees</span>
-                    <div>{attendeeCount === null ? <Skeleton className="h-4 w-6 inline-block" /> : attendeeCount}</div>
+                    <div>{session.attendeeCount ?? <Skeleton className="h-4 w-6 inline-block" />}</div>
                 </div>
             </CardContent>
             <CardFooter className="flex gap-2">

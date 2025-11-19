@@ -67,6 +67,7 @@ export default function AttendanceProcessor() {
           mode: mode,
           status: 'active',
           createdByDeviceFingerprint: createdByDeviceFingerprint,
+          attendeeCount: 0, // Initialize attendee count
         };
         
         await setDocumentNonBlocking(sessionDocRef, sessionData);
