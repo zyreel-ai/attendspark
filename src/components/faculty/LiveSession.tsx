@@ -60,6 +60,7 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   const [audioError, setAudioError] = useState<string | null>(null);
   const [qrPayload, setQrPayload] = useState('');
   const [qrCountdown, setQrCountdown] = useState(QR_ROTATION_INTERVAL / 1000);
+  const [presentStudentIds, setPresentStudentIds] = useState<Set<string>>(new Set());
 
 
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -130,34 +131,39 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     );
   }, [firestore, classDetails]);
   const { data: studentRoster } = useCollection<Student>(studentRosterQuery);
-
-  const attendanceQuery = useMemoFirebase(() => {
-    if (!firestore || !session.sessionId) return null;
-    return query(collection(firestore, 'attendance'), where('sessionId', '==', session.sessionId));
-  }, [firestore, session.sessionId]);
-  const { data: attendanceRecords } = useCollection<AttendanceRecord>(attendanceQuery);
-
-  const presentStudentIds = useMemo(() => {
-    return new Set(attendanceRecords?.filter(r => r.status === 'accepted' || r.status === 'present').map((rec) => rec.studentId));
-  }, [attendanceRecords]);
   
   useEffect(() => {
-      if (!firestore || !session.sessionId || !studentRoster) return;
-      const q = query(collection(firestore, 'attendance'), where('sessionId', '==', session.sessionId), where('status', '==', 'accepted'));
-      const studentMap = new Map(studentRoster.map(s => [s.id, s.name]));
-      const unsubscribe = onSnapshot(q, (snapshot) => {
-          snapshot.docChanges().forEach((change) => {
-              if (change.type === "added" && !change.doc.metadata.hasPendingWrites) {
-                  const studentId = change.doc.data().studentId;
-                  const studentName = studentMap.get(studentId);
-                  if (studentName) {
-                    toast.success(`${studentName} has marked their attendance.`);
-                  }
-              }
-          });
-      });
-      return () => unsubscribe();
-  }, [firestore, session.sessionId, studentRoster]);
+    if (!firestore || !session.sessionId) return;
+
+    const q = query(collection(firestore, "attendance"), where("sessionId", "==", session.sessionId));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+        const newPresentIds = new Set<string>();
+        snapshot.docs.forEach(doc => {
+            const data = doc.data() as AttendanceRecord;
+            if (data.status === 'accepted' || data.status === 'present') {
+                newPresentIds.add(data.studentId);
+            }
+        });
+        setPresentStudentIds(newPresentIds);
+
+        // Toast for new arrivals
+        const studentMap = studentRoster ? new Map(studentRoster.map(s => [s.id, s.name])) : new Map();
+        snapshot.docChanges().forEach((change) => {
+            if (change.type === "added" && !change.doc.metadata.hasPendingWrites) {
+                const studentId = change.doc.data().studentId;
+                if (!presentStudentIds.has(studentId)) { // Only toast for newly added ones
+                    const studentName = studentMap.get(studentId);
+                    if (studentName) {
+                        toast.success(`${studentName} has marked their attendance.`);
+                    }
+                }
+            }
+        });
+    });
+
+    return () => unsubscribe();
+}, [firestore, session.sessionId, studentRoster]);
+
 
   const handleSubmitAttendance = useCallback(async () => {
     if (!firestore || !session.sessionId || !studentRoster || sessionSubmitted) return;

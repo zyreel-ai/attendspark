@@ -71,7 +71,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
     }
     
     const payload: NewUserPayload = {
-      id: isEditing ? user.id : roleId, // Use existing ID if editing, new one if creating
+      id: roleId,
       name,
       email,
       role: role as User['role'],
