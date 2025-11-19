@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useRef, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -10,7 +11,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useFirestore, useCollection, useUser } from '@/firebase';
+import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
@@ -273,7 +274,7 @@ function StatsTab() {
       setIsClient(true);
   }, []);
 
-  const attendanceQuery = useMemo(() => {
+  const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
         collection(firestore, 'attendance'),
@@ -389,3 +390,5 @@ export default function AttendancePage() {
     </div>
   );
 }
+
+    

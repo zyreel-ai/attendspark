@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, updateDocumentNonBlocking, addDocumentNonBlocking, useUser } from '@/firebase';
+import { useFirestore, useCollection, updateDocumentNonBlocking, addDocumentNonBlocking, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -50,7 +51,7 @@ export default function FacultyTimetablePage() {
     const [editingClass, setEditingClass] = useState<Class | null>(null);
     const today = useMemo(() => daysOfWeek[new Date().getDay()], []);
 
-    const classesQuery = useMemo(() => {
+    const classesQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
         return query(
             collection(firestore, 'timetable'), 
@@ -192,3 +193,5 @@ export default function FacultyTimetablePage() {
         </div>
     );
 }
+
+    

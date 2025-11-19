@@ -111,7 +111,7 @@ export default function AnalyticsPage() {
     }, [attendanceRecords, classes]);
     
     const statsByDepartment = useMemo(() => {
-        if (!attendanceRecords || !classes || !users) return [];
+        if (!attendanceRecords || !users) return [];
         const deptStats: Record<string, { present: number; total: number; name: string }> = {};
         
         // Create a map of studentId -> department
@@ -138,7 +138,7 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         }));
-    }, [attendanceRecords, classes, users]);
+    }, [attendanceRecords, users]);
 
     const statsByFaculty = useMemo(() => {
         if (!attendanceRecords || !users) return [];

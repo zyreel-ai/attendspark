@@ -73,8 +73,7 @@ export default function DeviceBindingPage() {
         };
 
         try {
-            // This is a non-blocking call, but we'll await it here since it's a critical setup step.
-            await setDoc(deviceDocRef, deviceData, { merge: true });
+            setDocumentNonBlocking(deviceDocRef, deviceData, { merge: true });
             toast.success("Device successfully bound!");
             localStorage.setItem('deviceBound', 'true');
             router.push('/student/dashboard');
@@ -132,3 +131,5 @@ export default function DeviceBindingPage() {
         </OnboardingStepLayout>
     );
 }
+
+    
