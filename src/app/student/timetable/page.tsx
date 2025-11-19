@@ -3,7 +3,7 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, useDoc } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import {
   Card,
@@ -38,11 +38,6 @@ interface StudentProfile {
     year?: string;
     section?: string;
 }
-
-
-const mockUser = {
-    uid: 'mock_student_id',
-};
 
 const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -171,16 +166,17 @@ function PageLoadingSkeleton() {
 export default function StudentTimetablePage() {
     const router = useRouter();
     const firestore = useFirestore();
+    const { user } = useUser();
     const today = useMemo(() => daysOfWeek[new Date().getDay()], []);
 
-    const studentDocRef = useMemo(() => {
-        if (!firestore) return null;
-        return doc(firestore, 'users', mockUser.uid);
-    }, [firestore]);
+    const studentDocRef = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return doc(firestore, 'users', user.uid);
+    }, [firestore, user]);
 
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
 
-     const classesQuery = useMemo(() => {
+     const classesQuery = useMemoFirebase(() => {
         if (!firestore || !studentProfile || !studentProfile.department || !studentProfile.year || !studentProfile.section) return null;
         
         return query(

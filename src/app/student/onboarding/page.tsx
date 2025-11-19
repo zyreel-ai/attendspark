@@ -6,15 +6,11 @@ import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
 import { Button } from '@/components/ui/button';
 import { Loader2, ShieldCheck, ShieldAlert, Fingerprint } from 'lucide-react';
 import { getDeviceFingerprint } from '@/lib/device-fingerprint';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, setDocumentNonBlocking, useUser } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { toast } from 'sonner';
 
 type CheckStatus = 'checking' | 'ok' | 'failed';
-
-const mockUser = {
-  uid: 'mock_student_id',
-};
 
 const StatusIcon = ({ status }: { status: CheckStatus }) => {
     if (status === 'checking') return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;
@@ -36,6 +32,7 @@ const CheckItem = ({ status, label, description }: { status: CheckStatus, label:
 export default function DeviceBindingPage() {
     const router = useRouter();
     const firestore = useFirestore();
+    const { user } = useUser();
 
     const [rootCheck, setRootCheck] = useState<CheckStatus>('checking');
     const [emulatorCheck, setEmulatorCheck] = useState<CheckStatus>('checking');
@@ -56,12 +53,12 @@ export default function DeviceBindingPage() {
     const allChecksPassed = rootCheck === 'ok' && emulatorCheck === 'ok' && !!fingerprint;
 
     const handleBindDevice = async () => {
-        if (!allChecksPassed || !firestore || !fingerprint) return;
+        if (!allChecksPassed || !firestore || !fingerprint || !user) return;
 
         setIsBinding(true);
         toast.info("Binding device to your account...");
 
-        const deviceDocRef = doc(firestore, 'students', mockUser.uid, 'devices', fingerprint);
+        const deviceDocRef = doc(firestore, 'users', user.uid, 'devices', fingerprint);
 
         const deviceData = {
             deviceId: fingerprint,
@@ -73,7 +70,7 @@ export default function DeviceBindingPage() {
         };
 
         try {
-            await setDocumentNonBlocking(deviceDocRef, deviceData);
+            await setDocumentNonBlocking(deviceDocRef, deviceData, { merge: true });
             toast.success("Device successfully bound!");
             localStorage.setItem('deviceBound', 'true');
             router.push('/student/dashboard');

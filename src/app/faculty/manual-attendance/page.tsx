@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useFirestore, useCollection, useDoc } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, where, writeBatch, serverTimestamp, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Search } from 'lucide-react';
@@ -28,18 +28,13 @@ interface ClassDetails {
     section?: string;
 }
 
-const mockUser = {
-  uid: 'mock_faculty_id',
-  displayName: 'Faculty Member',
-};
-
 type AttendanceStatus = 'present' | 'absent';
 
 function ManualAttendance() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const firestore = useFirestore();
-    const user = mockUser;
+    const { user } = useUser();
     
     const classId = searchParams.get('classId');
     const subject = searchParams.get('subject');
@@ -49,10 +44,10 @@ function ManualAttendance() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
 
-    const classDocRef = useMemo(() => firestore && classId ? doc(firestore, 'timetable', classId) : null, [firestore, classId]);
+    const classDocRef = useMemoFirebase(() => firestore && classId ? doc(firestore, 'timetable', classId) : null, [firestore, classId]);
     const { data: classDetails, isLoading: isClassLoading } = useDoc<ClassDetails>(classDocRef);
 
-    const studentRosterQuery = useMemo(() => {
+    const studentRosterQuery = useMemoFirebase(() => {
         if (!firestore || !classDetails || !classDetails.department || !classDetails.year || !classDetails.section) return null;
         return query(
             collection(firestore, 'users'), 

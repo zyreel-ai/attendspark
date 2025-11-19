@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState, useEffect } from 'react';
-import { useFirestore, useCollection, useUser } from '@/firebase';
+import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, BarChart2, Download } from 'lucide-react';
@@ -64,7 +64,7 @@ export default function AnalyticsPage() {
         setIsClient(true);
     }, []);
 
-    const attendanceQuery = useMemo(() => {
+    const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
         return query(collection(firestore, 'attendance'), where('classSession.facultyId', '==', user.uid));
     }, [firestore, user]);
@@ -72,23 +72,22 @@ export default function AnalyticsPage() {
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
     const studentIdsFromAttendance = useMemo(() => {
-        if (!attendanceRecords) return [];
+        if (!attendanceRecords || attendanceRecords.length === 0) return [];
         return [...new Set(attendanceRecords.map(r => r.studentId))];
     }, [attendanceRecords]);
     
-    const usersQuery = useMemo(() => {
+    const usersQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsFromAttendance.length === 0) return null;
-        // Fetch only the users (students) who have an attendance record with this faculty.
         return query(collection(firestore, 'users'), where('id', 'in', studentIdsFromAttendance));
     }, [firestore, studentIdsFromAttendance]);
     const { data: users, isLoading: isUsersLoading } = useCollection<UserProfile>(usersQuery);
     
-    const classesQuery = useMemo(() => {
+    const classesQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
         return query(collection(firestore, 'timetable'), where('facultyId', '==', user.uid));
     }, [firestore, user]);
 
-    const sessionsQuery = useMemo(() => {
+    const sessionsQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
         return query(
             collection(firestore, 'sessions'), 
@@ -122,14 +121,13 @@ export default function AnalyticsPage() {
             const recordsForClass = attendanceRecords.filter(r => r.classSession?.classId === c.id && isCountableStatus(r.status));
             const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
             const total = recordsForClass.length;
-            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+            const percentage = total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
             return { ...c, present, total, percentage };
         });
     }, [attendanceRecords, classes]);
     
     const statsByStudent = useMemo(() => {
         if (!attendanceRecords || !users) return [];
-        // All users fetched by the query should be students
         return users.map(s => {
             const recordsForStudent = attendanceRecords.filter(r => r.studentId === s.id && isCountableStatus(r.status));
             const present = recordsForStudent.filter(r => isPresentStatus(r.status)).length;
