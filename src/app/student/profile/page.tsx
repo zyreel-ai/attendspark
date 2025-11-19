@@ -31,12 +31,13 @@ function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex-1 p-4 md:p-8 animate-pulse">
+                <Skeleton className="h-9 w-40 mb-4" />
                 <Card className="w-full max-w-lg mx-auto">
                     <CardHeader>
                         <Skeleton className="h-8 w-32" />
                         <Skeleton className="h-4 w-48" />
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-4 pt-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                              <Skeleton className="h-10 w-full" />
                              <Skeleton className="h-10 w-full" />
@@ -46,11 +47,12 @@ function ProfileSkeleton() {
                              <Skeleton className="h-10 w-full" />
                         </div>
                     </CardContent>
-                     <CardFooter>
-                        <Skeleton className="h-10 w-24 ml-auto" />
+                     <CardFooter className="flex justify-end pt-6">
+                        <Skeleton className="h-10 w-24" />
                     </CardFooter>
                 </Card>
             </main>
+             <BottomNavigation />
         </div>
     )
 }
@@ -67,12 +69,12 @@ export default function StudentProfilePage() {
     }, [firestore, user]);
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
     
-    // This is a mock value. The real check is on the settings page.
-    const isDeviceSecure = true; 
+    const [isDeviceSecure, setIsDeviceSecure] = useState(true); // Mock value
 
     const handleLogout = () => {
         if (!auth) return;
         signOut(auth).then(() => {
+            localStorage.removeItem('deviceBound'); // Clear device binding status on logout
             router.push('/login');
         });
     }
@@ -114,7 +116,7 @@ export default function StudentProfilePage() {
                                 <h4 className="font-semibold text-lg">Personal Details</h4>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                     <div><span className="font-medium">Name:</span> {studentProfile.name || user?.displayName}</div>
-                                    <div><span className="font-medium">Email:</span> {user?.email}</div>
+                                    <div><span className="font-medium">Email:</span> {studentProfile.email || user?.email}</div>
                                     <div><span className="font-medium">Date of Birth:</span> {studentProfile.dateOfBirth || 'N/A'}</div>
                                     <div><span className="font-medium">Gender:</span> {studentProfile.gender || 'N/A'}</div>
                                     <div className="col-span-2"><span className="font-medium">Address:</span> {studentProfile.address || 'N/A'}</div>

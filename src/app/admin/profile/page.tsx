@@ -22,29 +22,43 @@ interface AdminProfile {
     gender?: string;
     fullName?: string;
     name?: string;
+    email?: string;
 }
 
 function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex-1 p-4 md:p-8 animate-pulse">
-                <Card className="w-full max-w-lg mx-auto">
+                <Card className="w-full max-w-2xl mx-auto">
                     <CardHeader>
-                        <Skeleton className="h-8 w-32" />
-                        <Skeleton className="h-4 w-48" />
+                        <Skeleton className="h-8 w-48" />
+                        <Skeleton className="h-5 w-64 mt-2" />
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
+                    <CardContent className="space-y-8 pt-6">
+                        <div className="space-y-4">
+                            <Skeleton className="h-7 w-32" />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <Skeleton className="h-6 w-full" />
+                                <Skeleton className="h-6 w-full" />
+                                <Skeleton className="h-6 w-full" />
+                                <Skeleton className="h-6 w-full" />
+                                <Skeleton className="h-6 w-full col-span-2" />
+                            </div>
+                        </div>
+                        <div className="space-y-4">
+                            <Skeleton className="h-7 w-40" />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <Skeleton className="h-6 w-full" />
+                                <Skeleton className="h-6 w-full" />
+                                <Skeleton className="h-6 w-full" />
+                                <Skeleton className="h-6 w-full" />
+                                <Skeleton className="h-6 w-full" />
+                                <Skeleton className="h-6 w-full" />
+                            </div>
                         </div>
                     </CardContent>
-                     <CardFooter>
-                        <Skeleton className="h-10 w-24 ml-auto" />
+                     <CardFooter className="flex justify-end pt-6">
+                        <Skeleton className="h-10 w-24" />
                     </CardFooter>
                 </Card>
             </main>
@@ -57,7 +71,7 @@ export default function AdminProfilePage() {
     const router = useRouter();
     const firestore = useFirestore();
     const auth = useAuth();
-    const { user } = useUser();
+    const { user, isUserLoading } = useUser();
     
     const adminDocRef = useMemoFirebase(() => {
         if (!firestore || !user) return null;
@@ -73,7 +87,7 @@ export default function AdminProfilePage() {
         });
     }
 
-    if (isProfileLoading || !adminProfile) {
+    if (isUserLoading || isProfileLoading || !adminProfile) {
         return <ProfileSkeleton />;
     }
 
@@ -94,7 +108,7 @@ export default function AdminProfilePage() {
                                 <h4 className="font-semibold text-lg">Personal Details</h4>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                     <div><span className="font-medium">Name:</span> {adminProfile.name || user?.displayName}</div>
-                                    <div><span className="font-medium">Email:</span> {adminProfile.officialEmail || user?.email}</div>
+                                    <div><span className="font-medium">Email:</span> {adminProfile.email || user?.email}</div>
                                     <div><span className="font-medium">Date of Birth:</span> {adminProfile.dateOfBirth || 'N/A'}</div>
                                     <div><span className="font-medium">Gender:</span> {adminProfile.gender || 'N/A'}</div>
                                     <div className="col-span-2"><span className="font-medium">Address:</span> {adminProfile.address || 'N/A'}</div>

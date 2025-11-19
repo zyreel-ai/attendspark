@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, updateDocumentNonBlocking, useDoc, useUser, useAuth } from '@/firebase';
+import { useFirestore, updateDocumentNonBlocking, useDoc, useUser, useAuth, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
@@ -34,12 +34,13 @@ function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex-1 p-4 md:p-8 pb-20 animate-pulse">
+                 <Skeleton className="h-9 w-40 mb-4" />
                 <Card className="w-full max-w-lg mx-auto">
                      <CardHeader>
                         <Skeleton className="h-8 w-32" />
                          <Skeleton className="h-4 w-48" />
                     </CardHeader>
-                    <CardContent className="space-y-6">
+                    <CardContent className="space-y-6 pt-6">
                         <div className="space-y-4">
                              <Skeleton className="h-6 w-24" />
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -55,8 +56,8 @@ function ProfileSkeleton() {
                             </div>
                         </div>
                     </CardContent>
-                     <CardFooter>
-                        <Skeleton className="h-10 w-24 ml-auto" />
+                     <CardFooter className="flex justify-end pt-6">
+                        <Skeleton className="h-10 w-24" />
                     </CardFooter>
                 </Card>
             </main>
@@ -69,13 +70,13 @@ export default function FacultyProfilePage() {
     const router = useRouter();
     const firestore = useFirestore();
     const auth = useAuth();
-    const { user } = useUser();
+    const { user, isUserLoading } = useUser();
     
     const [isEditing, setIsEditing] = useState(false);
-    const [displayName, setDisplayName] = useState(user?.displayName || '');
+    const [name, setName] = useState('');
     const [isSaving, setIsSaving] = useState(false);
 
-    const facultyDocRef = useMemo(() => {
+    const facultyDocRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return doc(firestore, 'users', user.uid);
     }, [user, firestore]);
@@ -84,16 +85,16 @@ export default function FacultyProfilePage() {
 
     useEffect(() => {
         if (facultyProfile?.name) {
-            setDisplayName(facultyProfile.name);
+            setName(facultyProfile.name);
         }
-    }, [facultyProfile]);
+    }, [facultyProfile?.name]);
     
     const handleSave = async () => {
         if (!user || !firestore) return;
         setIsSaving(true);
         try {
             const userDocRef = doc(firestore, 'users', user.uid);
-            await updateDocumentNonBlocking(userDocRef, { name: displayName });
+            await updateDocumentNonBlocking(userDocRef, { name });
             toast.success("Profile updated successfully!");
         } catch(error) {
             console.error("Error updating profile:", error);
@@ -105,12 +106,13 @@ export default function FacultyProfilePage() {
     };
 
     const handleLogout = () => {
+        if(!auth) return;
         signOut(auth).then(() => {
             router.push('/login');
         });
     }
 
-    if (isProfileLoading || !facultyProfile) {
+    if (isUserLoading || isProfileLoading || !facultyProfile) {
         return <ProfileSkeleton />;
     }
 
@@ -138,8 +140,8 @@ export default function FacultyProfilePage() {
                                     <Label htmlFor="displayName">Display Name</Label>
                                     <Input
                                         id="displayName"
-                                        value={displayName}
-                                        onChange={(e) => setDisplayName(e.target.value)}
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
                                         disabled={isSaving}
                                     />
                                 </div>
@@ -150,7 +152,7 @@ export default function FacultyProfilePage() {
                                 <div className="space-y-4">
                                     <h4 className="font-semibold text-lg">Personal Details</h4>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                        <div><span className="font-medium">Name:</span> {displayName}</div>
+                                        <div><span className="font-medium">Name:</span> {facultyProfile.name || user.displayName}</div>
                                         <div><span className="font-medium">Email:</span> {user?.email || 'N/A'}</div>
                                         <div><span className="font-medium">Date of Birth:</span> {facultyProfile.dateOfBirth || 'N/A'}</div>
                                         <div><span className="font-medium">Gender:</span> {facultyProfile.gender || 'N/A'}</div>
@@ -182,8 +184,11 @@ export default function FacultyProfilePage() {
                     </CardContent>
                     {isEditing ? (
                         <CardFooter className="flex justify-end gap-2">
-                            <Button variant="ghost" onClick={() => {setIsEditing(false); setDisplayName(facultyProfile?.name || '')}} disabled={isSaving}>Cancel</Button>
-                            <Button onClick={handleSave} disabled={isSaving || !displayName}>
+                            <Button variant="ghost" onClick={() => {
+                                setIsEditing(false); 
+                                setName(facultyProfile?.name || ''); // Reset name on cancel
+                            }} disabled={isSaving}>Cancel</Button>
+                            <Button onClick={handleSave} disabled={isSaving || !name}>
                                 {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Changes'}
                             </Button>
                         </CardFooter>
