@@ -25,6 +25,7 @@ interface StudentProfile {
     gender?: string;
     name?: string;
     email?: string;
+    deviceBound?: boolean;
 }
 
 function ProfileSkeleton() {
@@ -69,12 +70,9 @@ export default function StudentProfilePage() {
     }, [firestore, user]);
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
     
-    const [isDeviceSecure, setIsDeviceSecure] = useState(true); // Mock value
-
     const handleLogout = () => {
         if (!auth) return;
         signOut(auth).then(() => {
-            localStorage.removeItem('deviceBound'); // Clear device binding status on logout
             router.push('/login');
         });
     }
@@ -101,13 +99,13 @@ export default function StudentProfilePage() {
                             
                              <div className="space-y-4">
                                 <h4 className="font-semibold text-lg">Device Security</h4>
-                                 <div className={`flex items-center justify-between gap-3 p-3 rounded-lg text-center ${isDeviceSecure ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                 <div className={`flex items-center justify-between gap-3 p-3 rounded-lg text-center ${studentProfile.deviceBound ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                                     <div className="flex items-center gap-2">
-                                        {isDeviceSecure ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
-                                        <h3 className="font-semibold">{isDeviceSecure ? 'Device Ready' : 'Device Insecure'}</h3>
+                                        {studentProfile.deviceBound ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
+                                        <h3 className="font-semibold">{studentProfile.deviceBound ? 'Device Ready & Bound' : 'Device Not Bound'}</h3>
                                     </div>
                                     <Button size="sm" variant="outline" className="bg-white/50" onClick={() => router.push('/student/settings')}>
-                                        <Shield className="mr-2 h-4 w-4"/> View Security
+                                        <Shield className="mr-2 h-4 w-4"/> View Status
                                     </Button>
                                 </div>
                             </div>

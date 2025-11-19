@@ -52,21 +52,24 @@ export default function StudentSettingsPage() {
         checks.forEach(check => {
             check.setter('checking');
         });
+        setTrustScore(0);
 
-        // Use a function to update the score after all checks are done
-        const updateAllScores = () => {
-            let okCount = 0;
-            checks.forEach(check => {
-                const isOk = Math.random() < check.successRate;
-                if(isOk) okCount++;
-                check.setter(isOk ? 'ok' : 'failed');
-            });
+        let okCount = 0;
+        const promises = checks.map(check => 
+            new Promise<void>(resolve => {
+                setTimeout(() => {
+                    const isOk = Math.random() < check.successRate;
+                    if(isOk) okCount++;
+                    check.setter(isOk ? 'ok' : 'failed');
+                    resolve();
+                }, check.delay);
+            })
+        );
+        
+        Promise.all(promises).then(() => {
             const newScore = Math.round((okCount / checks.length) * 100);
             setTrustScore(newScore);
-        };
-        
-        // Wait for the longest check to finish before updating score
-        setTimeout(updateAllScores, 1000);
+        });
 
     }, []);
 
@@ -86,7 +89,7 @@ export default function StudentSettingsPage() {
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <Shield className="h-6 w-6" />
-                            <CardTitle>Device & Security</CardTitle>
+                            <CardTitle>Device & Security Status</CardTitle>
                         </div>
                         <CardDescription>
                             Run manual checks to ensure your device is ready for secure attendance marking.
