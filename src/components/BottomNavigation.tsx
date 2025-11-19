@@ -2,7 +2,7 @@
 'use client';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor, QrCode, Settings } from 'lucide-react';
+import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor, QrCode, Settings, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const studentNavItems = [
@@ -10,12 +10,13 @@ const studentNavItems = [
     { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
     { href: '/attendance?tab=scanner', icon: <QrCode className="h-5 w-5" />, label: 'Scanner' },
     { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
+    { href: '/settings', icon: <Settings className="h-5 w-5" />, label: 'Settings' },
 ];
 
 const facultyNavItems = [
     { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
-    { href: '/analytics', icon: <Home className="h-5 w-5" />, label: 'Analytics' },
+    { href: '/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics' },
     { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 

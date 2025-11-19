@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -80,8 +80,6 @@ export default function StudentProfilePage() {
     }, [firestore]);
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
     
-    // For simplicity, trust score is now a static mock value on the profile.
-    // The detailed checks are on the settings page.
     const [trustScore, setTrustScore] = useState(95); 
     const isEligible = trustScore > 70;
 
