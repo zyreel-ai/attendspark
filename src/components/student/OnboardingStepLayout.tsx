@@ -11,7 +11,6 @@ interface OnboardingStepLayoutProps {
     step: number;
     totalSteps: number;
     children: React.ReactNode;
-    onBack?: () => void;
 }
 
 export default function OnboardingStepLayout({
@@ -20,11 +19,10 @@ export default function OnboardingStepLayout({
     step,
     totalSteps,
     children,
-    onBack,
 }: OnboardingStepLayoutProps) {
     const router = useRouter();
 
-    const handleBack = onBack || (() => router.back());
+    const handleBack = () => router.back();
     const canGoBack = step > 1;
 
     return (

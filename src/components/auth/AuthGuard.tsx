@@ -2,7 +2,7 @@
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { doc } from 'firebase/firestore';
 
@@ -12,13 +12,21 @@ interface UserProfile {
 }
 
 const publicRoutes = ['/login', '/signup'];
-const onboardingRoutes = ['/signup', '/onboarding', '/onboarding/details'];
+const onboardingRoutes = ['/signup', '/onboarding', '/onboarding/details', '/student/onboarding'];
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   const pathname = usePathname();
+  const [isDeviceBound, setIsDeviceBound] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+        const boundStatus = localStorage.getItem('deviceBound');
+        setIsDeviceBound(boundStatus === 'true');
+    }
+  }, [pathname]);
 
   const userDocRef = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -31,17 +39,26 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
     const isOnboardingRoute = onboardingRoutes.some(route => pathname.startsWith(route));
     
-    if (isUserLoading || (user && isProfileLoading)) {
-      return; // Wait until authentication and profile loading are complete
+    // Wait until auth, profile, and device binding status are all resolved
+    if (isUserLoading || (user && isProfileLoading) || isDeviceBound === null) {
+      return; 
     }
 
     if (user) {
       // User is logged in
       const role = userProfile?.role;
-      const isOnboarded = !!userProfile?.department;
+      const hasProfileDetails = !!userProfile?.department;
 
       if (role) {
-        if (isOnboarded) {
+         if (hasProfileDetails) {
+            // Student-specific check for device binding
+            if (role === 'student' && !isDeviceBound) {
+                if (!pathname.startsWith('/student/onboarding')) {
+                    router.replace('/student/onboarding');
+                }
+                return;
+            }
+            
             // User is fully authenticated and onboarded.
             const dashboardPath = `/${role}/dashboard`;
             if (isPublicRoute || isOnboardingRoute) {
@@ -52,7 +69,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
                 router.replace(dashboardPath);
             }
         } else {
-            // User has a role but hasn't completed onboarding details.
+            // User has a role but hasn't completed profile details.
             if (!pathname.startsWith('/onboarding/details')) {
                 router.replace('/onboarding/details');
             }
@@ -70,9 +87,9 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         router.replace('/login');
       }
     }
-  }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
+  }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname, isDeviceBound]);
 
-  const isLoading = isUserLoading || (user && isProfileLoading);
+  const isLoading = isUserLoading || (user && isProfileLoading) || isDeviceBound === null;
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
   const isOnboardingRoute = onboardingRoutes.some(route => pathname.startsWith(route));
 
@@ -88,5 +105,3 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AuthGuard;
-
-    

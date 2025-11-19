@@ -86,11 +86,10 @@ export default function DeviceBindingPage() {
 
     return (
         <OnboardingStepLayout
-            title="Device Security Check"
-            description="To prevent proxy attendance, we need to link this device to your account. This is a one-time setup per device."
-            step={1}
-            totalSteps={1}
-            onBack={() => router.push('/student/dashboard')}
+            title="Final Step: Secure Your Device"
+            description="To prevent proxy attendance, we must link this device to your account. This is a one-time setup per device."
+            step={2}
+            totalSteps={2}
         >
             <div className="space-y-4">
                 <CheckItem 
@@ -125,7 +124,7 @@ export default function DeviceBindingPage() {
                         <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Binding Device...
                         </>
-                    ) : 'Bind Device and Continue'}
+                    ) : 'Bind Device and Finish'}
                  </Button>
             </div>
         </OnboardingStepLayout>
