@@ -10,7 +10,7 @@ interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
 }
 
-const unprotectedRoutes = ['/login', '/signup'];
+const publicRoutes = ['/login', '/signup', '/'];
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isUserLoading } = useUser();
@@ -26,38 +26,46 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
-    const isAuthLoading = isUserLoading || (user && isProfileLoading);
-    if (isAuthLoading) return;
+    const isAuthRelatedPage = publicRoutes.some(route => pathname.startsWith(route));
+    
+    if (isUserLoading || (user && isProfileLoading)) {
+      return; // Wait until authentication and profile loading are complete
+    }
 
-    const isUnprotected = unprotectedRoutes.some(route => pathname.startsWith(route));
-
-    if (!user) {
-      // Not logged in. If not on landing page or an auth page, redirect to landing.
-      if (pathname !== '/') {
-        router.replace('/');
-      }
-    } else {
-      // Logged in
-      if (!userProfile?.role) {
-        // Needs onboarding (role selection). If not already in signup flow, redirect.
-        if (!pathname.startsWith('/signup')) {
-          router.replace('/signup');
+    if (user) {
+      // User is logged in
+      const role = userProfile?.role;
+      if (role) {
+        // User has a role, they are fully authenticated.
+        const dashboardPath = `/${role}/dashboard`;
+        // If they are on a public page (like login/signup) or the root, redirect to their dashboard.
+        if (isAuthRelatedPage) {
+          router.replace(dashboardPath);
+        }
+        // If they are on a page for another role, redirect them to their own dashboard.
+        else if (!pathname.startsWith(`/${role}`)) {
+            router.replace(dashboardPath);
         }
       } else {
-        // Has a role, completed onboarding.
-        // If they are on a public/auth page, redirect them to their dashboard.
-        if (isUnprotected || pathname === '/' || pathname.startsWith('/signup')) {
-          router.replace(`/${userProfile.role}/dashboard`);
+        // User is logged in but has no role (needs onboarding).
+        // If not already in the signup/onboarding flow, redirect them.
+        if (!pathname.startsWith('/signup')) {
+            router.replace('/signup');
         }
+      }
+    } else {
+      // User is not logged in.
+      // If they are trying to access a protected page, redirect to landing.
+      if (!isAuthRelatedPage) {
+        router.replace('/');
       }
     }
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
   const isLoading = isUserLoading || (user && isProfileLoading);
-  const isAuthPage = unprotectedRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
 
-  // Show loading spinner for protected routes, but render auth pages immediately for non-logged-in users.
-  if (isLoading && !(!user && isAuthPage)) {
+  // Show a loading spinner for all routes while checking authentication state.
+  if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />

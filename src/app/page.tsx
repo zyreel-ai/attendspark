@@ -1,47 +1,27 @@
 
 'use client';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
-interface UserProfile {
-  role?: 'student' | 'faculty' | 'admin';
-}
-
 export default function RootPage() {
   const { user, isUserLoading } = useUser();
-  const firestore = useFirestore();
   const router = useRouter();
 
-  const userDocRef = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [user, firestore]);
-
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
-
   useEffect(() => {
-    const isAuthLoading = isUserLoading || (user && isProfileLoading);
-    if (isAuthLoading) return;
-
-    if (user) {
-        if (userProfile?.role) {
-            router.replace(`/${userProfile.role}/dashboard`);
-        } else {
-            // This is an edge case. If a user is created but the firestore doc fails,
-            // they will be logged in but have no role.
-            // The signup flow should handle this, but as a fallback, we send them to re-do role selection.
-            router.replace('/signup');
-        }
+    // If a user is logged in, AuthGuard will handle redirection.
+    // This page is only for non-authenticated users.
+    if (!isUserLoading && user) {
+        // This might flash briefly before AuthGuard takes over, but it's a fallback.
+        router.replace(`/${user.photoURL || 'student'}/dashboard`);
     }
-    // If no user, they stay on the landing page, no redirect needed.
-  }, [user, isUserLoading, userProfile, isProfileLoading, router]);
+  }, [user, isUserLoading, router]);
 
-  if (isUserLoading || (user && isProfileLoading)) {
+  // Show a spinner while checking auth state, so the landing page doesn't flash for logged-in users.
+  if (isUserLoading || user) {
       return (
         <div className="flex min-h-screen items-center justify-center">
           <LoadingSpinner />
