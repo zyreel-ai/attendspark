@@ -123,7 +123,7 @@ function ManualAttendance() {
 
         studentRoster.forEach(student => {
             const status = studentRecords[student.id] === 'present' ? 'accepted' : 'rejected';
-            const reason = status === 'rejected' ? 'absent' : undefined;
+            const reason = studentRecords[student.id] !== 'present' ? 'absent' : undefined;
 
             const recordRef = doc(collection(firestore, 'attendance'));
 

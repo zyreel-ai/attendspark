@@ -69,7 +69,7 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   const startBroadcasting = useCallback(() => {
     if (typeof window === 'undefined') return;
     try {
-        if (!audioContextRef.current) {
+        if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
             audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
         }
         if (oscillatorRef.current) {
@@ -148,12 +148,11 @@ export default function LiveSession({ session }: { session: ClassSession }) {
 
         const studentMap = studentRoster ? new Map(studentRoster.map(s => [s.id, s.name])) : new Map();
         
-        // Check for new arrivals
         snapshot.docChanges().forEach((change) => {
             if (change.type === "added") {
                 const studentId = change.doc.data().studentId;
                 setPresentStudentIds(prevIds => {
-                    if (!prevIds.has(studentId)) { // Only toast for newly added ones
+                    if (!prevIds.has(studentId)) {
                         const studentName = studentMap.get(studentId);
                         if (studentName) {
                             toast.success(`${studentName} has marked their attendance.`);
@@ -164,7 +163,6 @@ export default function LiveSession({ session }: { session: ClassSession }) {
             }
         });
 
-        // Fallback for initial load
         setPresentStudentIds(prevIds => {
             if (prevIds.size !== currentPresentIds.size) {
                 return currentPresentIds;
@@ -188,7 +186,7 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     const sessionRef = doc(firestore, 'sessions', session.sessionId);
     batch.update(sessionRef, { expiryTimestamp: new Date().toISOString(), status: 'ended' });
     
-    const finalPresentIds = presentStudentIds; // Capture the state at submission time
+    const finalPresentIds = new Set(presentStudentIds);
 
     studentRoster.forEach((student) => {
       if (!finalPresentIds.has(student.id)) {
@@ -209,7 +207,6 @@ export default function LiveSession({ session }: { session: ClassSession }) {
           timestamp: serverTimestamp(),
           status: 'rejected',
           reason: 'absent',
-          markedBy: 'auto_system'
         });
       }
     });
@@ -220,7 +217,7 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     } catch (e) {
       console.error('Failed to submit final attendance:', e);
       toast.error('There was an error submitting attendance.');
-      setSessionSubmitted(false); // Allow retry
+      setSessionSubmitted(false);
     }
   }, [firestore, session, studentRoster, presentStudentIds, sessionSubmitted, stopBroadcasting]);
   
@@ -235,7 +232,7 @@ export default function LiveSession({ session }: { session: ClassSession }) {
           if (distance < 0) {
               clearInterval(interval);
               setCountdown("EXPIRED");
-              if (!sessionSubmitted) { // Check state again before auto-submitting
+              if (!sessionSubmitted) {
                 handleSubmitAttendance();
               }
               return;
@@ -249,7 +246,6 @@ export default function LiveSession({ session }: { session: ClassSession }) {
 
   }, [session.expiryTimestamp, handleSubmitAttendance, sessionSubmitted]);
 
-  // Effect for QR code rotation
   useEffect(() => {
     const generateQrPayload = () => {
         const payload = JSON.stringify({
@@ -261,13 +257,13 @@ export default function LiveSession({ session }: { session: ClassSession }) {
             facultyName: session.facultyName,
             expiryTimestamp: session.expiryTimestamp,
             ultrasonicToken: session.ultrasonicToken,
-            rotationNonce: new Date().toISOString() // Use ISO string for cross-platform consistency
+            rotationNonce: new Date().toISOString()
         });
         setQrPayload(payload);
         setQrCountdown(QR_ROTATION_INTERVAL / 1000);
     }
     
-    generateQrPayload(); // Initial generation
+    generateQrPayload();
     const qrInterval = setInterval(generateQrPayload, QR_ROTATION_INTERVAL);
 
     const countdownInterval = setInterval(() => {

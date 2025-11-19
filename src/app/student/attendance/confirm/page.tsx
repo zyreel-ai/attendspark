@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, Suspense, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useDoc, useUser, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, query, where, getDocs, limit, doc, runTransaction, increment } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -38,7 +38,7 @@ interface SessionDoc {
 
 function setAndRedirect(message: string, success: boolean, router: ReturnType<typeof useRouter>) {
     localStorage.setItem('attendanceStatus', JSON.stringify({ success, message }));
-    router.push('/student/attendance/status');
+    router.replace('/student/attendance/status');
 }
 
 function ConfirmAttendance() {
@@ -68,7 +68,7 @@ function ConfirmAttendance() {
       }
     } else {
       // If data is missing, it's not a valid confirmation attempt.
-      router.push('/student/attendance');
+      router.replace('/student/attendance');
     }
   }, [router]);
   
@@ -84,8 +84,7 @@ function ConfirmAttendance() {
     setError(null);
 
     if (!qrData || !audioToken || !firestore || !sessionDocRef || !user) {
-      setError("Missing required data. Please scan the QR code again.");
-      setIsLoading(false);
+      setAndRedirect("Missing required data. Please scan again.", false, router);
       return;
     }
 
@@ -204,3 +203,5 @@ export default function ConfirmAttendancePage() {
         </Suspense>
     )
 }
+
+    

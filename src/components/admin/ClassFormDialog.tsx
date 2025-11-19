@@ -94,7 +94,7 @@ export function ClassFormDialog({
         toast.error("Please fill out all required fields.");
         return;
     }
-    if (new Date(`1970-01-01T${endTime}`) <= new Date(`1970-01-01T${startTime}`)) {
+    if (endTime <= startTime) {
         toast.error("End time must be after start time.");
         return;
     }
@@ -205,3 +205,5 @@ export function ClassFormDialog({
     </Dialog>
   );
 }
+
+    
