@@ -67,8 +67,8 @@ export default function StudentProfilePage() {
     }, [firestore, user]);
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
     
-    const [trustScore, setTrustScore] = useState(95); 
-    const isEligible = trustScore > 70;
+    // This is a mock value. The real check is on the settings page.
+    const isDeviceSecure = true; 
 
     const handleLogout = () => {
         if (!auth) return;
@@ -99,10 +99,10 @@ export default function StudentProfilePage() {
                             
                              <div className="space-y-4">
                                 <h4 className="font-semibold text-lg">Device Security</h4>
-                                 <div className={`flex items-center justify-between gap-3 p-3 rounded-lg text-center ${isEligible ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                 <div className={`flex items-center justify-between gap-3 p-3 rounded-lg text-center ${isDeviceSecure ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                                     <div className="flex items-center gap-2">
-                                        {isEligible ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
-                                        <h3 className="font-semibold">{isEligible ? 'Attendance Eligible' : 'Attendance Blocked'}</h3>
+                                        {isDeviceSecure ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
+                                        <h3 className="font-semibold">{isDeviceSecure ? 'Device Ready' : 'Device Insecure'}</h3>
                                     </div>
                                     <Button size="sm" variant="outline" className="bg-white/50" onClick={() => router.push('/student/settings')}>
                                         <Shield className="mr-2 h-4 w-4"/> View Security
@@ -143,5 +143,3 @@ export default function StudentProfilePage() {
         </div>
     );
 }
-
-    

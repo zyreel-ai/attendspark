@@ -40,13 +40,6 @@ export default function StudentSettingsPage() {
     const [proxyRisk, setProxyRisk] = useState<CheckStatus>('checking');
     const [trustScore, setTrustScore] = useState(0);
 
-    const calculateTrustScore = useCallback(() => {
-        const statuses = [ultrasonicHealth, cameraIntegrity, deviceBound, tokenStatus, proxyRisk];
-        const okCount = statuses.filter(s => s === 'ok').length;
-        const newScore = Math.round((okCount / statuses.length) * 100);
-        setTrustScore(newScore);
-    }, [ultrasonicHealth, cameraIntegrity, deviceBound, tokenStatus, proxyRisk]);
-
     const runAllChecks = useCallback(() => {
         const checks = [
             { setter: setUltrasonicHealth, delay: 500, successRate: 0.9 },
@@ -58,10 +51,22 @@ export default function StudentSettingsPage() {
         
         checks.forEach(check => {
             check.setter('checking');
-            setTimeout(() => {
-                check.setter(Math.random() < check.successRate ? 'ok' : 'failed');
-            }, check.delay);
         });
+
+        // Use a function to update the score after all checks are done
+        const updateAllScores = () => {
+            let okCount = 0;
+            checks.forEach(check => {
+                const isOk = Math.random() < check.successRate;
+                if(isOk) okCount++;
+                check.setter(isOk ? 'ok' : 'failed');
+            });
+            const newScore = Math.round((okCount / checks.length) * 100);
+            setTrustScore(newScore);
+        };
+        
+        // Wait for the longest check to finish before updating score
+        setTimeout(updateAllScores, 1000);
 
     }, []);
 
@@ -69,9 +74,6 @@ export default function StudentSettingsPage() {
         runAllChecks();
     }, [runAllChecks]);
 
-    useEffect(() => {
-        calculateTrustScore();
-    }, [calculateTrustScore]);
 
     return (
         <div className="flex min-h-screen w-full flex-col">
