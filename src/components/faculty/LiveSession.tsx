@@ -132,37 +132,49 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   }, [firestore, classDetails]);
   const { data: studentRoster } = useCollection<Student>(studentRosterQuery);
   
+  // Real-time listener for attendance
   useEffect(() => {
     if (!firestore || !session.sessionId) return;
 
     const q = query(collection(firestore, "attendance"), where("sessionId", "==", session.sessionId));
     const unsubscribe = onSnapshot(q, (snapshot) => {
-        const newPresentIds = new Set<string>();
+        const currentPresentIds = new Set<string>();
         snapshot.docs.forEach(doc => {
             const data = doc.data() as AttendanceRecord;
             if (data.status === 'accepted' || data.status === 'present') {
-                newPresentIds.add(data.studentId);
+                currentPresentIds.add(data.studentId);
             }
         });
-        setPresentStudentIds(newPresentIds);
 
-        // Toast for new arrivals
         const studentMap = studentRoster ? new Map(studentRoster.map(s => [s.id, s.name])) : new Map();
+        
+        // Check for new arrivals
         snapshot.docChanges().forEach((change) => {
-            if (change.type === "added" && !change.doc.metadata.hasPendingWrites) {
+            if (change.type === "added") {
                 const studentId = change.doc.data().studentId;
-                if (!presentStudentIds.has(studentId)) { // Only toast for newly added ones
-                    const studentName = studentMap.get(studentId);
-                    if (studentName) {
-                        toast.success(`${studentName} has marked their attendance.`);
+                setPresentStudentIds(prevIds => {
+                    if (!prevIds.has(studentId)) { // Only toast for newly added ones
+                        const studentName = studentMap.get(studentId);
+                        if (studentName) {
+                            toast.success(`${studentName} has marked their attendance.`);
+                        }
                     }
-                }
+                    return new Set(prevIds).add(studentId);
+                });
             }
+        });
+
+        // Fallback for initial load
+        setPresentStudentIds(prevIds => {
+            if (prevIds.size !== currentPresentIds.size) {
+                return currentPresentIds;
+            }
+            return prevIds;
         });
     });
 
     return () => unsubscribe();
-}, [firestore, session.sessionId, studentRoster]);
+  }, [firestore, session.sessionId, studentRoster]);
 
 
   const handleSubmitAttendance = useCallback(async () => {
@@ -176,8 +188,10 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     const sessionRef = doc(firestore, 'sessions', session.sessionId);
     batch.update(sessionRef, { expiryTimestamp: new Date().toISOString(), status: 'ended' });
     
+    const finalPresentIds = presentStudentIds; // Capture the state at submission time
+
     studentRoster.forEach((student) => {
-      if (!presentStudentIds.has(student.id)) {
+      if (!finalPresentIds.has(student.id)) {
         const absentRecordRef = doc(collection(firestore, 'attendance'));
         batch.set(absentRecordRef, {
           id: absentRecordRef.id,
@@ -221,8 +235,7 @@ export default function LiveSession({ session }: { session: ClassSession }) {
           if (distance < 0) {
               clearInterval(interval);
               setCountdown("EXPIRED");
-              // Check sessionSubmitted again inside the closure to get the latest state
-              if (!sessionSubmitted) {
+              if (!sessionSubmitted) { // Check state again before auto-submitting
                 handleSubmitAttendance();
               }
               return;
@@ -361,3 +374,5 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     </main>
   );
 }
+
+    

@@ -20,6 +20,9 @@ interface User {
   id: string;
   name: string;
   role: 'student' | 'faculty' | 'admin';
+  department: string;
+  year: string;
+  section: string;
 }
 
 interface ClassDetails {
@@ -256,3 +259,5 @@ export default function ManualAttendancePage() {
         </Suspense>
     )
 }
+
+    

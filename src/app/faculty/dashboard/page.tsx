@@ -47,7 +47,10 @@ const ClassCard = ({ classData, onStartSession, isSessionActive }: { classData: 
             const now = new Date();
             const today = daysOfWeek[now.getDay()];
 
-            if (classData.dayOfWeek !== today) return;
+            if (classData.dayOfWeek !== today) {
+                setStatus('upcoming'); // Default for non-today classes
+                return;
+            }
 
             const [startHour, startMinute] = classData.startTime.split(':').map(Number);
             const [endHour, endMinute] = classData.endTime.split(':').map(Number);
@@ -83,6 +86,7 @@ const ClassCard = ({ classData, onStartSession, isSessionActive }: { classData: 
     if (isSessionActive) {
         label = 'In Progress';
         disabled = true;
+        color = 'border-green-500';
     }
     
     const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
@@ -233,3 +237,5 @@ export default function FacultyDashboard() {
     </div>
   );
 }
+
+    

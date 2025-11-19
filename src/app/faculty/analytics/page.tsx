@@ -276,12 +276,12 @@ export default function AnalyticsPage() {
                                         </TableHeader>
                                         <TableBody>
                                             {isLoading && Array.from({length: 3}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
-                                            {statsByClass.map(c => (
+                                            {statsByClass.length > 0 ? statsByClass.map(c => (
                                                 <TableRow key={c.id}>
                                                     <TableCell>{c.subject} ({c.courseCode})</TableCell>
                                                     <TableCell className="text-right">{c.percentage}% ({c.present}/{c.total})</TableCell>
                                                 </TableRow>
-                                            ))}
+                                            )) : <TableRow><TableCell colSpan={2} className="text-center h-24">No class data yet.</TableCell></TableRow>}
                                         </TableBody>
                                     </Table>
                                 </TabsContent>
@@ -290,12 +290,12 @@ export default function AnalyticsPage() {
                                         <TableHeader><TableRow><TableHead>Student</TableHead><TableHead className="text-right">Attendance Rate</TableHead></TableRow></TableHeader>
                                         <TableBody>
                                             {isLoading && Array.from({length: 5}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
-                                            {statsByStudent.map(s => (
+                                            {statsByStudent.length > 0 ? statsByStudent.map(s => (
                                                 <TableRow key={s.id}>
                                                     <TableCell>{s.name}</TableCell>
                                                     <TableCell className="text-right">{s.percentage}% ({s.present}/{s.total})</TableCell>
                                                 </TableRow>
-                                            ))}
+                                            )) : <TableRow><TableCell colSpan={2} className="text-center h-24">No student data yet.</TableCell></TableRow>}
                                         </TableBody>
                                     </Table>
                                 </TabsContent>

@@ -12,7 +12,7 @@ interface UserProfile {
 }
 
 const publicRoutes = ['/login', '/signup'];
-const onboardingRoutes = ['/signup', '/onboarding'];
+const onboardingRoutes = ['/signup', '/onboarding', '/onboarding/details'];
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isUserLoading } = useUser();
@@ -53,7 +53,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
             }
         } else {
             // User has a role but hasn't completed onboarding details.
-            if (!isOnboardingRoute) {
+            if (!pathname.startsWith('/onboarding/details')) {
                 router.replace('/onboarding/details');
             }
         }
@@ -74,8 +74,9 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   const isLoading = isUserLoading || (user && isProfileLoading);
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
+  const isOnboardingRoute = onboardingRoutes.some(route => pathname.startsWith(route));
 
-  if (isLoading && !isPublicRoute) {
+  if (isLoading && !isPublicRoute && !isOnboardingRoute) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />
@@ -87,3 +88,5 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AuthGuard;
+
+    

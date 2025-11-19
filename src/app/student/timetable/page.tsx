@@ -219,8 +219,8 @@ export default function StudentTimetablePage() {
                     <Card className="max-w-md text-center">
                         <CardHeader><CardTitle>Profile Incomplete</CardTitle></CardHeader>
                         <CardContent>
-                            <p className="text-muted-foreground">Your academic details are missing. Please contact administration to have your profile updated before you can view your timetable.</p>
-                            <Button className="mt-4" onClick={() => router.push('/student/dashboard')}>Back to Dashboard</Button>
+                            <p className="text-muted-foreground">Your academic details are missing. Please complete your onboarding or contact administration to have your profile updated before you can view your timetable.</p>
+                            <Button className="mt-4" onClick={() => router.push('/onboarding/details')}>Complete Profile</Button>
                         </CardContent>
                     </Card>
                  </main>
@@ -254,7 +254,7 @@ export default function StudentTimetablePage() {
                                             <ClassCard key={c.id} classData={c} />
                                         ))
                                     ) : (
-                                        <div className="text-center text-muted-foreground py-10">
+                                        <div className="text-center text-muted-foreground py-16">
                                             You have no classes scheduled for {day}.
                                         </div>
                                     )}
@@ -268,3 +268,5 @@ export default function StudentTimetablePage() {
         </div>
     );
 }
+
+    

@@ -1,9 +1,9 @@
 
 'use client';
-import { useMemo } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { collection, query, where, doc, onSnapshot } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, CheckCircle2, XCircle, UserCheck, UserX } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -48,6 +48,8 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     const firestore = useFirestore();
     const sessionId = params.sessionId;
 
+    const [presentStudentIds, setPresentStudentIds] = useState<Set<string>>(new Set());
+
     // Fetch session details
     const sessionDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'sessions', sessionId) : null, [firestore, sessionId]);
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
@@ -70,18 +72,27 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     const { data: studentRosterData, isLoading: isRosterLoading } = useCollection<User>(studentRosterQuery);
     const studentRoster = useMemo(() => studentRosterData || [], [studentRosterData]);
 
-    // Fetch real-time attendance records for this session
-    const attendanceQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId)) : null, [firestore, sessionId]);
-    const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
-    
-    const isLoading = isSessionLoading || isClassLoading || isRosterLoading || isAttendanceLoading;
+    // Listen for real-time attendance records for this session
+    useEffect(() => {
+        if (!firestore || !sessionId) return;
+        
+        const q = query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId));
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+            const newPresentIds = new Set<string>();
+            const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
+            querySnapshot.forEach((doc) => {
+                const record = doc.data() as AttendanceRecord;
+                if (isPresentStatus(record.status)) {
+                    newPresentIds.add(record.studentId);
+                }
+            });
+            setPresentStudentIds(newPresentIds);
+        });
 
-    // Create a set of IDs for students who are present
-    const presentStudentIds = useMemo(() => {
-        if (!attendanceRecords) return new Set();
-        const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
-        return new Set(attendanceRecords.filter(r => isPresentStatus(r.status)).map(r => r.studentId));
-    }, [attendanceRecords]);
+        return () => unsubscribe();
+    }, [firestore, sessionId]);
+
+    const isLoading = isSessionLoading || isClassLoading || isRosterLoading;
     
     const presentStudents = useMemo(() => {
         return studentRoster?.filter(s => presentStudentIds.has(s.id)) || [];
@@ -217,3 +228,5 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default AdminSessionDetailPage;
+
+    

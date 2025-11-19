@@ -50,7 +50,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
       setEmail(user.email);
       setRole(user.role);
       // For editing, the ID is fixed and is the main document ID.
-      setRoleId(user.id);
+      setRoleId(user.studentId || user.facultyId || user.adminId || user.id);
     } else if (isOpen) {
       // Reset for new user
       setName('');
@@ -140,3 +140,5 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
     </Dialog>
   );
 }
+
+    

@@ -42,9 +42,11 @@ const AudioVisualizer = ({ stream }: { stream: MediaStream | null }) => {
         if (!stream || !canvasRef.current) return;
 
         let animationFrameId: number;
-        const audioContext = new AudioContext();
-        const analyser = audioContext.createAnalyser();
+        let audioContext: AudioContext;
+
         try {
+            audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+            const analyser = audioContext.createAnalyser();
             const source = audioContext.createMediaStreamSource(stream);
             source.connect(analyser);
 
@@ -81,8 +83,8 @@ const AudioVisualizer = ({ stream }: { stream: MediaStream | null }) => {
 
         return () => {
             cancelAnimationFrame(animationFrameId);
-            if(audioContext.state !== 'closed') {
-                audioContext.close();
+            if(audioContext && audioContext.state !== 'closed') {
+                audioContext.close().catch(() => {});
             }
         };
     }, [stream]);
@@ -159,9 +161,11 @@ function ScannerTab() {
       animationFrameId = requestAnimationFrame(tick);
     };
 
-    setupMedia();
+    if (hasPermissions === null) {
+      setupMedia();
+    }
     
-    if(hasPermissions !== false) {
+    if(hasPermissions) {
       animationFrameId = requestAnimationFrame(tick);
     }
     
@@ -385,3 +389,5 @@ export default function AttendancePage() {
     </div>
   );
 }
+
+    
