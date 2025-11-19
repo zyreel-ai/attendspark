@@ -1,18 +1,15 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useDoc } from '@/firebase';
+import { useFirestore, useDoc, useUser, useAuth } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, CheckCircle, XCircle, Shield } from 'lucide-react';
-import { Progress } from '@/components/ui/progress';
 import BottomNavigation from '@/components/BottomNavigation';
-
-// --- Types and Mock Data ---
+import { signOut } from 'firebase/auth';
 
 interface StudentProfile {
     collegeName?: string;
@@ -29,15 +26,6 @@ interface StudentProfile {
     email?: string;
     name?: string;
 }
-
-const mockUser = {
-    uid: 'mock_student_id',
-    displayName: 'Student',
-    email: 'student@example.com',
-};
-
-
-// --- Skeleton Component ---
 
 function ProfileSkeleton() {
     return (
@@ -67,25 +55,28 @@ function ProfileSkeleton() {
     )
 }
 
-// --- Main Page Component ---
-
 export default function StudentProfilePage() {
     const router = useRouter();
     const firestore = useFirestore();
+    const { user, isUserLoading } = useUser();
+    const auth = useAuth();
 
-    // --- Profile State & Logic ---
     const studentDocRef = useMemo(() => {
-        if (!firestore) return null;
-        return doc(firestore, 'users', mockUser.uid);
-    }, [firestore]);
+        if (!firestore || !user) return null;
+        return doc(firestore, 'users', user.uid);
+    }, [firestore, user]);
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
     
     const [trustScore, setTrustScore] = useState(95); 
     const isEligible = trustScore > 70;
 
-    // --- Loading and Rendering ---
+    const handleLogout = () => {
+        signOut(auth).then(() => {
+            router.push('/login');
+        });
+    }
 
-    if (isProfileLoading || !studentProfile) {
+    if (isUserLoading || isProfileLoading || !studentProfile) {
         return <ProfileSkeleton />;
     }
 
@@ -105,7 +96,6 @@ export default function StudentProfilePage() {
                     <CardContent>
                         <div className="space-y-8">
                             
-                            {/* Security Section */}
                              <div className="space-y-4">
                                 <h4 className="font-semibold text-lg">Device Security</h4>
                                  <div className={`flex items-center justify-between gap-3 p-3 rounded-lg text-center ${isEligible ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
@@ -119,12 +109,11 @@ export default function StudentProfilePage() {
                                 </div>
                             </div>
 
-                            {/* Profile Section */}
                             <div className="space-y-4">
                                 <h4 className="font-semibold text-lg">Personal Details</h4>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                    <div><span className="font-medium">Name:</span> {studentProfile.name || mockUser.displayName}</div>
-                                    <div><span className="font-medium">Email:</span> {studentProfile.email || mockUser.email}</div>
+                                    <div><span className="font-medium">Name:</span> {studentProfile.name || user?.displayName}</div>
+                                    <div><span className="font-medium">Email:</span> {studentProfile.email || user?.email}</div>
                                     <div><span className="font-medium">Date of Birth:</span> {studentProfile.dateOfBirth || 'N/A'}</div>
                                     <div><span className="font-medium">Gender:</span> {studentProfile.gender || 'N/A'}</div>
                                     <div className="col-span-2"><span className="font-medium">Address:</span> {studentProfile.address || 'N/A'}</div>
@@ -145,7 +134,7 @@ export default function StudentProfilePage() {
                         </div>
                     </CardContent>
                      <CardFooter className="flex justify-end">
-                        <Button variant="outline" onClick={() => router.push('/')}>Logout</Button>
+                        <Button variant="outline" onClick={handleLogout}>Logout</Button>
                     </CardFooter>
                 </Card>
             </main>

@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useRef, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -11,7 +10,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
@@ -23,12 +22,6 @@ import { Mic, Camera, ArrowLeft, Loader2 } from 'lucide-react';
 import BottomNavigation from '@/components/BottomNavigation';
 
 const COLORS = ['#4CAF50', '#F44336'];
-
-const mockUser = {
-  uid: 'mock_student_id',
-  displayName: 'Student',
-  role: 'student' as const,
-};
 
 function PageLoadingSkeleton() {
     return (
@@ -273,6 +266,7 @@ function CodeEntryTab() {
 
 function StatsTab() {
   const firestore = useFirestore();
+  const { user } = useUser();
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -280,12 +274,12 @@ function StatsTab() {
   }, []);
 
   const attendanceQuery = useMemo(() => {
-    if (!firestore) return null;
+    if (!firestore || !user) return null;
     return query(
         collection(firestore, 'attendance'),
-        where('studentId', '==', mockUser.uid)
+        where('studentId', '==', user.uid)
     );
-  }, [firestore]);
+  }, [firestore, user]);
   const { data: records, isLoading } = useCollection(attendanceQuery);
 
   const stats = useMemo(() => {

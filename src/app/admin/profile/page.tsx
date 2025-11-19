@@ -1,20 +1,13 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useDoc } from '@/firebase';
+import { useAuth, useFirestore, useDoc, useUser } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft } from 'lucide-react';
-
-const mockUser = {
-    uid: 'mock_admin_id',
-    displayName: 'Admin',
-    email: 'admin@example.com',
-};
+import { signOut } from 'firebase/auth';
 
 interface AdminProfile {
     collegeName?: string;
@@ -62,14 +55,21 @@ function ProfileSkeleton() {
 export default function AdminProfilePage() {
     const router = useRouter();
     const firestore = useFirestore();
+    const auth = useAuth();
+    const { user } = useUser();
     
     const adminDocRef = useMemo(() => {
-        if (!firestore) return null;
-        // Fetching from the main users collection now
-        return doc(firestore, 'users', mockUser.uid);
-    }, [firestore]);
+        if (!firestore || !user) return null;
+        return doc(firestore, 'users', user.uid);
+    }, [firestore, user]);
 
     const { data: adminProfile, isLoading: isProfileLoading } = useDoc<AdminProfile>(adminDocRef);
+
+    const handleLogout = () => {
+        signOut(auth).then(() => {
+            router.push('/login');
+        });
+    }
 
     if (isProfileLoading || !adminProfile) {
         return <ProfileSkeleton />;
@@ -91,8 +91,8 @@ export default function AdminProfilePage() {
                             <div className="space-y-4">
                                 <h4 className="font-semibold text-lg">Personal Details</h4>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                    <div><span className="font-medium">Name:</span> {adminProfile.name || mockUser.displayName}</div>
-                                    <div><span className="font-medium">Email:</span> {adminProfile.officialEmail || mockUser.email}</div>
+                                    <div><span className="font-medium">Name:</span> {adminProfile.name || user?.displayName}</div>
+                                    <div><span className="font-medium">Email:</span> {adminProfile.officialEmail || user?.email}</div>
                                     <div><span className="font-medium">Date of Birth:</span> {adminProfile.dateOfBirth || 'N/A'}</div>
                                     <div><span className="font-medium">Gender:</span> {adminProfile.gender || 'N/A'}</div>
                                     <div className="col-span-2"><span className="font-medium">Address:</span> {adminProfile.address || 'N/A'}</div>
@@ -112,7 +112,7 @@ export default function AdminProfilePage() {
                         </div>
                     </CardContent>
                      <CardFooter className="flex justify-end">
-                        <Button variant="outline" onClick={() => router.push('/')}>Logout</Button>
+                        <Button variant="outline" onClick={handleLogout}>Logout</Button>
                     </CardFooter>
                 </Card>
             </main>

@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, updateDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useCollection, updateDocumentNonBlocking, addDocumentNonBlocking, useUser } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,11 +15,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 
 export const dynamic = 'force-dynamic';
-
-const mockUser = {
-  uid: 'mock_faculty_id',
-  displayName: 'Faculty Member',
-};
 
 export interface Class {
     id: string;
@@ -50,7 +44,7 @@ const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
 export default function FacultyTimetablePage() {
     const router = useRouter();
     const firestore = useFirestore();
-    const user = mockUser;
+    const { user } = useUser();
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingClass, setEditingClass] = useState<Class | null>(null);
@@ -91,7 +85,7 @@ export default function FacultyTimetablePage() {
         const finalClassData = {
             ...classData,
             facultyId: user.uid,
-            facultyName: user.displayName,
+            facultyName: user.displayName || 'Faculty',
         };
 
         if (editingClass) {
@@ -121,6 +115,8 @@ export default function FacultyTimetablePage() {
       }
       return grouped;
     }, [classes]);
+
+    if (!user) return null;
 
     return (
         <div className="flex min-h-screen w-full flex-col">
@@ -189,7 +185,7 @@ export default function FacultyTimetablePage() {
                     setIsDialogOpen(isOpen);
                 }}
                 classData={editingClass}
-                faculty={[{ id: user.uid, name: user.displayName }]} 
+                faculty={[{ id: user.uid, name: user.displayName || 'Me' }]} 
                 isFacultyLoading={false}
                 onSave={handleSaveClass}
             />

@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -36,12 +35,6 @@ interface ActiveSession {
     id: string;
     classId: string;
 }
-
-const mockUser = {
-  uid: 'mock_faculty_id', // A stable mock ID
-  displayName: 'Faculty Member',
-  role: 'faculty' as const,
-};
 
 const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -123,6 +116,7 @@ const ClassCard = ({ classData, onStartSession, isSessionActive }: { classData: 
 export default function FacultyDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
+  const { user } = useUser();
 
   const [isSessionDialogOpen, setIsSessionDialogOpen] = useState(false);
   const [selectedClass, setSelectedClass] = useState<Class | null>(null);
@@ -132,25 +126,25 @@ export default function FacultyDashboard() {
   }, []);
 
   const todaysClassesQuery = useMemo(() => {
-      if (!firestore) return null;
+      if (!firestore || !user) return null;
       return query(
           collection(firestore, 'timetable'),
-          where('facultyId', '==', mockUser.uid),
+          where('facultyId', '==', user.uid),
           where('archived', '!=', true),
           where('dayOfWeek', '==', today)
       );
-  }, [firestore, today]);
+  }, [firestore, today, user]);
   
   const { data: todaysClasses, isLoading: areClassesLoading } = useCollection<Class>(todaysClassesQuery);
 
   const activeSessionsQuery = useMemo(() => {
-    if (!firestore) return null;
+    if (!firestore || !user) return null;
     return query(
         collection(firestore, 'sessions'),
-        where('facultyId', '==', mockUser.uid),
+        where('facultyId', '==', user.uid),
         where('status', '==', 'active')
     );
-  }, [firestore]);
+  }, [firestore, user]);
 
   const { data: activeSessions } = useCollection<ActiveSession>(activeSessionsQuery);
 
@@ -170,12 +164,12 @@ export default function FacultyDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-6 animate-fadeIn">
-        <Button variant="outline" size="sm" onClick={() => router.push('/')} className="mb-4">
+        <Button variant="outline" size="sm" onClick={() => router.push('/role-selector')} className="mb-4">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Role Selection
         </Button>
         <div className="flex flex-col gap-6">
-          <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
+          <WelcomeCard userName={user?.displayName} userRole='faculty' />
 
            <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
             <CardHeader className="p-4 md:p-6">

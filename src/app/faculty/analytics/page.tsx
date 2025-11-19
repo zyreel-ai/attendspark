@@ -1,7 +1,6 @@
-
 'use client';
 import { useMemo, useState, useEffect } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, BarChart2, Download } from 'lucide-react';
@@ -13,13 +12,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { toast } from 'sonner';
 import BottomNavigation from '@/components/BottomNavigation';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
 
 const COLORS = ['#4CAF50', '#F44336']; // Green for present, Red for absent
-
-const mockUser = {
-  uid: 'mock_faculty_id',
-  displayName: 'Faculty Member',
-};
 
 interface AttendanceRecord {
     id: string;
@@ -45,7 +41,7 @@ interface ClassSession {
     }
 }
 
-interface User {
+interface UserProfile {
     id: string;
     name: string;
     role: 'student' | 'faculty' | 'admin';
@@ -61,7 +57,7 @@ interface Class {
 export default function AnalyticsPage() {
     const router = useRouter();
     const firestore = useFirestore();
-    const user = mockUser;
+    const { user } = useUser();
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -85,7 +81,7 @@ export default function AnalyticsPage() {
         // Fetch only the users (students) who have an attendance record with this faculty.
         return query(collection(firestore, 'users'), where('id', 'in', studentIdsFromAttendance));
     }, [firestore, studentIdsFromAttendance]);
-    const { data: users, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
+    const { data: users, isLoading: isUsersLoading } = useCollection<UserProfile>(usersQuery);
     
     const classesQuery = useMemo(() => {
         if (!firestore || !user) return null;

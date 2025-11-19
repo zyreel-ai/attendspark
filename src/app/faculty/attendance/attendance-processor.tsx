@@ -1,18 +1,12 @@
-
 'use client';
 import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, setDocumentNonBlocking, useUser } from '@/firebase';
 import { collection, doc, serverTimestamp } from 'firebase/firestore';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { v4 as uuidv4 } from 'uuid';
 import { getDeviceFingerprint } from '@/lib/device-fingerprint';
-
-const mockUser = {
-  uid: 'mock_faculty_id',
-  displayName: 'Faculty Member',
-};
 
 function generateUniqueCode() {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -28,7 +22,7 @@ export default function AttendanceProcessor() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
-  const user = mockUser;
+  const { user } = useUser();
   
   const classId = searchParams.get('classId');
   const subject = searchParams.get('subject');

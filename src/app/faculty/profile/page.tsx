@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, updateDocumentNonBlocking, useDoc } from '@/firebase';
+import { useFirestore, updateDocumentNonBlocking, useDoc, useUser, useAuth } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
@@ -14,13 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import BottomNavigation from '@/components/BottomNavigation';
 import { ArrowLeft, Loader2 } from 'lucide-react';
-
-const mockUser = {
-  uid: 'mock_faculty_id',
-  displayName: 'Faculty Member',
-  email: 'faculty@example.com',
-  role: 'faculty' as const,
-};
+import { signOut } from 'firebase/auth';
 
 interface FacultyProfile {
     collegeName?: string;
@@ -33,7 +26,7 @@ interface FacultyProfile {
     address?: string;
     dateOfBirth?: string;
     gender?: string;
-    name?: string; // Use 'name' to align with user document
+    name?: string;
 }
 
 function ProfileSkeleton() {
@@ -74,10 +67,11 @@ function ProfileSkeleton() {
 export default function FacultyProfilePage() {
     const router = useRouter();
     const firestore = useFirestore();
-    const user = mockUser;
+    const auth = useAuth();
+    const { user } = useUser();
     
     const [isEditing, setIsEditing] = useState(false);
-    const [displayName, setDisplayName] = useState(user.displayName || '');
+    const [displayName, setDisplayName] = useState(user?.displayName || '');
     const [isSaving, setIsSaving] = useState(false);
 
     const facultyDocRef = useMemo(() => {
@@ -108,6 +102,12 @@ export default function FacultyProfilePage() {
             setIsEditing(false);
         }
     };
+
+    const handleLogout = () => {
+        signOut(auth).then(() => {
+            router.push('/login');
+        });
+    }
 
     if (isProfileLoading || !facultyProfile) {
         return <ProfileSkeleton />;
@@ -150,7 +150,7 @@ export default function FacultyProfilePage() {
                                     <h4 className="font-semibold text-lg">Personal Details</h4>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                         <div><span className="font-medium">Name:</span> {displayName}</div>
-                                        <div><span className="font-medium">Email:</span> {user.email || 'N/A'}</div>
+                                        <div><span className="font-medium">Email:</span> {user?.email || 'N/A'}</div>
                                         <div><span className="font-medium">Date of Birth:</span> {facultyProfile.dateOfBirth || 'N/A'}</div>
                                         <div><span className="font-medium">Gender:</span> {facultyProfile.gender || 'N/A'}</div>
                                         <div className="col-span-2"><span className="font-medium">Address:</span> {facultyProfile.address || 'N/A'}</div>
@@ -188,7 +188,7 @@ export default function FacultyProfilePage() {
                         </CardFooter>
                     ) : (
                          <CardFooter className="flex justify-end">
-                            <Button variant="outline" onClick={() => router.push('/')}>Logout</Button>
+                            <Button variant="outline" onClick={handleLogout}>Logout</Button>
                         </CardFooter>
                     )}
                 </Card>

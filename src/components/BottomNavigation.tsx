@@ -1,16 +1,15 @@
-
 'use client';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor, QrCode, Settings, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useUser } from '@/firebase';
 
 const studentNavItems = [
     { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
     { href: '/attendance?tab=scanner', icon: <QrCode className="h-5 w-5" />, label: 'Scanner' },
     { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
-    { href: '/settings', icon: <Settings className="h-5 w-5" />, label: 'Settings' },
 ];
 
 const facultyNavItems = [
@@ -30,9 +29,10 @@ const adminNavItems = [
 
 export default function BottomNavigation() {
   const pathname = usePathname();
+  const { user } = useUser();
   const role = pathname.split('/')[1];
 
-  if (!['student', 'faculty', 'admin'].includes(role)) {
+  if (!user || !['student', 'faculty', 'admin'].includes(role)) {
     return null;
   }
   

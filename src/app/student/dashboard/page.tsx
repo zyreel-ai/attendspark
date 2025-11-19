@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, where, limit, orderBy } from 'firebase/firestore';
 import {
   Card,
@@ -23,12 +22,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
-const mockUser = {
-  uid: 'mock_student_id',
-  displayName: 'Student',
-  role: 'student' as const,
-};
-
 interface ProxyAlert {
     id: string;
     reason: string;
@@ -44,6 +37,7 @@ interface ProxyAlert {
 export default function StudentDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
+  const { user } = useUser();
   const [isClient, setIsClient] = useState(false);
   
   const [isDeviceBound, setIsDeviceBound] = useState(true); // Assume bound by default
@@ -51,31 +45,30 @@ export default function StudentDashboard() {
 
   useEffect(() => {
     setIsClient(true);
-    // Simulate checking if a device is bound.
     const boundStatus = localStorage.getItem('deviceBound');
     setIsDeviceBound(boundStatus === 'true');
     setIsLoadingDeviceStatus(false);
   }, []);
   
   const attendanceQuery = useMemo(() => {
-    if (!firestore) return null;
+    if (!firestore || !user) return null;
     return query(
         collection(firestore, 'attendance'),
-        where('studentId', '==', mockUser.uid),
-        limit(50) // Limit query for performance in demo
+        where('studentId', '==', user.uid),
+        limit(50)
     );
-  }, [firestore]);
+  }, [firestore, user]);
   const { data: records, isLoading: isAttendanceLoading } = useCollection(attendanceQuery);
 
   const alertsQuery = useMemo(() => {
-      if (!firestore) return null;
+      if (!firestore || !user) return null;
       return query(
           collection(firestore, 'Proxy_Alerts'),
-          where('studentId', '==', mockUser.uid),
+          where('studentId', '==', user.uid),
           orderBy('timestamp', 'desc'),
           limit(3)
       );
-  }, [firestore]);
+  }, [firestore, user]);
   const { data: alerts, isLoading: areAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
 
 
@@ -99,12 +92,12 @@ export default function StudentDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-6 animate-fadeIn">
-         <Button variant="outline" size="sm" onClick={() => router.push('/')} className="mb-4">
+         <Button variant="outline" size="sm" onClick={() => router.push('/role-selector')} className="mb-4">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Role Selection
         </Button>
         <div className="flex flex-col gap-6">
-          <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
+          <WelcomeCard userName={user?.displayName} userRole='student' />
           
           {isLoadingDeviceStatus ? <Skeleton className="h-24 w-full" /> : !isDeviceBound && (
              <Alert variant="destructive" className="animate-slideUpAndFade">

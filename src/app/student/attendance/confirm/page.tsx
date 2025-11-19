@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useState, useEffect, Suspense, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useDoc, updateDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useDoc, updateDocumentNonBlocking, useUser } from '@/firebase';
 import { collection, serverTimestamp, query, where, getDocs, limit, doc, runTransaction, increment } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,11 +16,6 @@ import {
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 import { toast } from 'sonner';
-
-
-const mockUser = {
-  uid: 'mock_student_id',
-};
 
 const QR_LIFETIME_SECONDS = 5; // Allow a 5-second window for the QR code
 
@@ -44,6 +38,7 @@ interface SessionDoc {
 function ConfirmAttendance() {
   const router = useRouter();
   const firestore = useFirestore();
+  const { user } = useUser();
   
   const [qrData, setQrData] = useState<QrData | null>(null);
   const [audioToken, setAudioToken] = useState<string | null>(null);
@@ -84,7 +79,7 @@ function ConfirmAttendance() {
     setIsLoading(true);
     setError(null);
 
-    if (!qrData || !audioToken || !firestore || !sessionDocRef) {
+    if (!qrData || !audioToken || !firestore || !sessionDocRef || !user) {
       setError("Missing required data. Please scan the QR code again.");
       setIsLoading(false);
       return;
@@ -97,17 +92,14 @@ function ConfirmAttendance() {
         return;
     }
     
-    // --- Validation Checks ---
     const now = new Date();
 
-    // 0. Session Status Check
     if (sessionDoc.status !== 'active') {
         localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'This attendance session is no longer active.' }));
         router.push('/student/attendance/status');
         return;
     }
 
-    // 1. Session Expiry Check
     const expiresAt = new Date(qrData.expiryTimestamp);
     if (now > expiresAt) {
       localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'This attendance session has expired.' }));
@@ -115,7 +107,6 @@ function ConfirmAttendance() {
       return;
     }
 
-    // 2. QR Code Freshness Check
     if (qrData.rotationNonce) {
         const qrTimestamp = new Date(qrData.rotationNonce);
         const secondsDiff = (now.getTime() - qrTimestamp.getTime()) / 1000;
@@ -130,8 +121,7 @@ function ConfirmAttendance() {
       const deviceFingerprint = await getDeviceFingerprint();
       const attendanceColRef = collection(firestore, 'attendance');
 
-      // 3. Duplicate Check
-      const q = query(attendanceColRef, where('sessionId', '==', qrData.sessionId), where('studentId', '==', mockUser.uid), limit(1));
+      const q = query(attendanceColRef, where('sessionId', '==', qrData.sessionId), where('studentId', '==', user.uid), limit(1));
       const existingRecord = await getDocs(q);
 
       if (!existingRecord.empty) {
@@ -145,7 +135,7 @@ function ConfirmAttendance() {
       const attendanceRecord = {
         id: newRecordRef.id,
         sessionId: qrData.sessionId,
-        studentId: mockUser.uid,
+        studentId: user.uid,
         deviceId: deviceFingerprint,
         timestamp: serverTimestamp(),
         status: 'accepted',
@@ -164,11 +154,8 @@ function ConfirmAttendance() {
         }
       };
       
-      // Use a transaction to update both documents atomically
       await runTransaction(firestore, async (transaction) => {
-        // 1. Write the new attendance record
         transaction.set(newRecordRef, attendanceRecord);
-        // 2. Increment the attendee count on the session document
         transaction.update(sessionDocRef, { attendeeCount: increment(1) });
       });
 
