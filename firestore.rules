@@ -49,7 +49,7 @@ service cloud.firestore {
       allow list: if isAdmin(); // Only admins can list all users
     }
     
-    match /timetable/{classId} {
+    match /timetable/{docId} {
       allow read: if request.auth != null; // Any authenticated user can read timetables
       allow write: if isAdmin() || isFaculty(); // Only admin/faculty can manage timetables
     }
