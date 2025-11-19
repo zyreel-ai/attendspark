@@ -10,13 +10,6 @@
  * - /users/{userId}: Stores user profile information. Only the user can manage their own profile.
  * - /notes/{noteId}: Stores note documents. Readable by all roles, but write access is controlled.
  * - /users/{userId}/favoriteNotes/{favoriteNoteId}: Stores favorite notes. Managed by students.
- *
- * Key Security Decisions:
- * - User profiles are private to the user.
- * - Any authenticated user can read notes to facilitate discovery and sharing.
- * - Only authenticated users (students/faculty) can create notes.
- * - Note modification/deletion is restricted to the owner or an admin.
- * - Favorite notes can only be managed by students for their own accounts.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -52,9 +45,31 @@ service cloud.firestore {
      * @principle Enforces strict document ownership.
      */
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
-      allow list: if false; // Disallow listing all users
+      allow read, write: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin(); // Only admins can list all users
     }
+    
+    match /timetable/{classId} {
+      allow read: if request.auth != null; // Any authenticated user can read timetables
+      allow write: if isAdmin() || isFaculty(); // Only admin/faculty can manage timetables
+    }
+
+    match /sessions/{sessionId} {
+      allow read, write: if isAdmin() || isFaculty();
+    }
+    
+    match /attendance/{attendanceId} {
+        allow read, write: if request.auth != null; // Broad access for now, tighten if needed
+    }
+
+    match /Proxy_Alerts/{alertId} {
+        allow read, write: if isAdmin();
+    }
+
+    match /config/{configId} {
+        allow read, write: if isAdmin();
+    }
+
 
     /**
      * @description Manages notes data.
