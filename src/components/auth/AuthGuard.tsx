@@ -1,7 +1,8 @@
+
 'use client';
-import { useUser, useFirestore, useDoc } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { doc } from 'firebase/firestore';
 
@@ -10,7 +11,6 @@ interface UserProfile {
 }
 
 const unprotectedRoutes = ['/login', '/signup'];
-const onboardingRoutes = ['/onboarding/role', '/onboarding/details'];
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isUserLoading } = useUser();
@@ -18,7 +18,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
   const pathname = usePathname();
 
-  const userDocRef = useMemo(() => {
+  const userDocRef = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return doc(firestore, 'users', user.uid);
   }, [user, firestore]);
@@ -30,23 +30,23 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     if (isAuthLoading) return;
 
     const isUnprotected = unprotectedRoutes.some(route => pathname.startsWith(route));
-    const isOnboarding = onboardingRoutes.some(route => pathname.startsWith(route));
 
     if (!user) {
-      // Not logged in
-      if (!isUnprotected) {
-        router.replace('/login');
+      // Not logged in. If not on landing page or an auth page, redirect to landing.
+      if (pathname !== '/') {
+        router.replace('/');
       }
     } else {
       // Logged in
       if (!userProfile?.role) {
-        // Needs onboarding
-        if (!isOnboarding) {
-          router.replace('/onboarding/role');
+        // Needs onboarding (role selection). If not already in signup flow, redirect.
+        if (!pathname.startsWith('/signup')) {
+          router.replace('/signup');
         }
       } else {
-        // Has a role, completed onboarding
-        if (isUnprotected || isOnboarding) {
+        // Has a role, completed onboarding.
+        // If they are on a public/auth page, redirect them to their dashboard.
+        if (isUnprotected || pathname === '/' || pathname.startsWith('/signup')) {
           router.replace(`/${userProfile.role}/dashboard`);
         }
       }
@@ -54,8 +54,10 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
   const isLoading = isUserLoading || (user && isProfileLoading);
+  const isAuthPage = unprotectedRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
 
-  if (isLoading) {
+  // Show loading spinner for protected routes, but render auth pages immediately for non-logged-in users.
+  if (isLoading && !(!user && isAuthPage)) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />

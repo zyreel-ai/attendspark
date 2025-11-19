@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useFirestore, useDoc, useUser } from '@/firebase';
+import { useAuth, useFirestore, useDoc, useUser, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -58,7 +58,7 @@ export default function AdminProfilePage() {
     const auth = useAuth();
     const { user } = useUser();
     
-    const adminDocRef = useMemo(() => {
+    const adminDocRef = useMemoFirebase(() => {
         if (!firestore || !user) return null;
         return doc(firestore, 'users', user.uid);
     }, [firestore, user]);
@@ -66,6 +66,7 @@ export default function AdminProfilePage() {
     const { data: adminProfile, isLoading: isProfileLoading } = useDoc<AdminProfile>(adminDocRef);
 
     const handleLogout = () => {
+        if (!auth) return;
         signOut(auth).then(() => {
             router.push('/login');
         });

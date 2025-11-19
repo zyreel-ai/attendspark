@@ -72,6 +72,7 @@ export default function StudentProfilePage() {
     const isEligible = trustScore > 70;
 
     const handleLogout = () => {
+        if (!auth) return;
         signOut(auth).then(() => {
             router.push('/login');
         });

@@ -53,7 +53,10 @@ export default function DeviceBindingPage() {
     const allChecksPassed = rootCheck === 'ok' && emulatorCheck === 'ok' && !!fingerprint;
 
     const handleBindDevice = async () => {
-        if (!allChecksPassed || !firestore || !fingerprint || !user) return;
+        if (!allChecksPassed || !firestore || !fingerprint || !user) {
+            toast.error("Security checks did not pass or user not found.");
+            return;
+        }
 
         setIsBinding(true);
         toast.info("Binding device to your account...");
@@ -70,7 +73,8 @@ export default function DeviceBindingPage() {
         };
 
         try {
-            await setDocumentNonBlocking(deviceDocRef, deviceData, { merge: true });
+            // This is a non-blocking call, but we'll await it here since it's a critical setup step.
+            await setDoc(deviceDocRef, deviceData, { merge: true });
             toast.success("Device successfully bound!");
             localStorage.setItem('deviceBound', 'true');
             router.push('/student/dashboard');

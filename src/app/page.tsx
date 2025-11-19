@@ -32,13 +32,13 @@ export default function RootPage() {
         if (userProfile?.role) {
             router.replace(`/${userProfile.role}/dashboard`);
         } else {
-            // User is logged in but has no role, needs onboarding.
-            // The signup flow will handle redirection to onboarding.
-            // If they land here, it's an edge case, send to role selection.
+            // This is an edge case. If a user is created but the firestore doc fails,
+            // they will be logged in but have no role.
+            // The signup flow should handle this, but as a fallback, we send them to re-do role selection.
             router.replace('/signup');
         }
     }
-    // If no user, stay on the landing page.
+    // If no user, they stay on the landing page, no redirect needed.
   }, [user, isUserLoading, userProfile, isProfileLoading, router]);
 
   if (isUserLoading || (user && isProfileLoading)) {
@@ -63,9 +63,6 @@ export default function RootPage() {
         <div className="mt-10 flex items-center justify-center gap-x-6">
           <Link href="/login" passHref>
             <Button size="lg">Get Started</Button>
-          </Link>
-          <Link href="/signup" passHref>
-             <Button size="lg" variant="outline">Sign Up Now</Button>
           </Link>
         </div>
       </div>

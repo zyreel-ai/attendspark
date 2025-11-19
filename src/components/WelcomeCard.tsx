@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
@@ -33,14 +34,14 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
         // This code now runs only on the client, after the component has mounted.
         // This prevents server-client mismatch (hydration error).
         setCurrentTime(new Date());
-        const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+        const timer = setInterval(() => setCurrentTime(new Date()), 60000); // Update every minute
         return () => clearInterval(timer);
     }, []); // Empty dependency array ensures this runs once on mount.
 
     const dailyQuote = useMemo(() => {
+        // This logic is safe now because it depends on `currentTime`, which is only set on the client.
         if (!userRole || !currentTime) return "";
         
-        // The logic is safe here because it depends on currentTime, which is only set on the client.
         const dayOfYear = Math.floor((currentTime.getTime() - new Date(currentTime.getFullYear(), 0, 0).getTime()) / (1000 * 60 * 60 * 24));
 
         let quoteList: string[] = [];
@@ -65,10 +66,6 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
         });
     };
 
-    const formatTime = (date: Date) => {
-        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    };
-
     return (
         <Card className="animate-slideUpAndFade">
             <CardHeader className="p-4 md:p-6">
@@ -86,20 +83,13 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
                     <RoleBadge role={userRole} />
                 </div>
             </CardHeader>
-            <CardContent className="p-4 md:p-6 pt-0 md:pt-0">
-                <div className="flex flex-col items-end gap-2 text-right">
-                     {dailyQuote && (
-                        <blockquote className="w-full text-sm md:text-base italic text-muted-foreground">
-                            &ldquo;{dailyQuote}&rdquo;
-                        </blockquote>
-                    )}
-                     {currentTime ? (
-                        <p className="text-xs md:text-sm text-muted-foreground">{formatTime(currentTime)}</p>
-                    ) : (
-                        <Skeleton className="h-6 w-24" />
-                    )}
-                </div>
-            </CardContent>
+            {dailyQuote && (
+                <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
+                    <blockquote className="w-full text-sm italic text-muted-foreground border-l-2 pl-4">
+                        &ldquo;{dailyQuote}&rdquo;
+                    </blockquote>
+                </CardContent>
+            )}
         </Card>
     );
 }
