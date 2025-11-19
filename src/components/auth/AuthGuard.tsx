@@ -8,9 +8,11 @@ import { doc } from 'firebase/firestore';
 
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
+  department?: string; // Add department to check for onboarding completion
 }
 
 const publicRoutes = ['/login', '/signup'];
+const onboardingRoutes = ['/signup', '/onboarding'];
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isUserLoading } = useUser();
@@ -27,6 +29,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
+    const isOnboardingRoute = onboardingRoutes.some(route => pathname.startsWith(route));
     
     if (isUserLoading || (user && isProfileLoading)) {
       return; // Wait until authentication and profile loading are complete
@@ -35,20 +38,27 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     if (user) {
       // User is logged in
       const role = userProfile?.role;
+      const isOnboarded = !!userProfile?.department;
+
       if (role) {
-        // User has a role, they are fully authenticated.
-        const dashboardPath = `/${role}/dashboard`;
-        // If they are on a public page (like login/signup) or the root, redirect to their dashboard.
-        if (isPublicRoute) {
-          router.replace(dashboardPath);
-        }
-        // If they are on a page for another role, redirect them to their own dashboard.
-        else if (!pathname.startsWith(`/${role}`)) {
-            router.replace(dashboardPath);
+        if (isOnboarded) {
+            // User is fully authenticated and onboarded.
+            const dashboardPath = `/${role}/dashboard`;
+            if (isPublicRoute || isOnboardingRoute) {
+                router.replace(dashboardPath);
+            }
+            // If they are on a page for another role, redirect them to their own dashboard.
+            else if (!pathname.startsWith(`/${role}`)) {
+                router.replace(dashboardPath);
+            }
+        } else {
+            // User has a role but hasn't completed onboarding details.
+            if (!isOnboardingRoute) {
+                router.replace('/onboarding/details');
+            }
         }
       } else {
-        // User is logged in but has no role (needs onboarding).
-        // If not already in the signup/onboarding flow, redirect them.
+        // User is logged in but has no role (needs to do role selection).
         if (!pathname.startsWith('/signup')) {
             router.replace('/signup');
         }
@@ -56,7 +66,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     } else {
       // User is not logged in.
       // If they are trying to access a protected page, redirect to login page.
-      if (!isPublicRoute) {
+      if (!isPublicRoute && !isOnboardingRoute) {
         router.replace('/login');
       }
     }
@@ -65,7 +75,6 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const isLoading = isUserLoading || (user && isProfileLoading);
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
 
-  // Show a loading spinner for all routes while checking authentication state.
   if (isLoading && !isPublicRoute) {
     return (
       <div className="flex min-h-screen items-center justify-center">

@@ -1,3 +1,4 @@
+
 'use client';
     
 import {
@@ -8,16 +9,19 @@ import {
   CollectionReference,
   DocumentReference,
   SetOptions,
+  writeBatch,
+  WriteBatch,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
 
 /**
  * Initiates a setDoc operation for a document reference.
- * Does NOT await the write operation internally.
+ * Returns a promise that resolves on success or rejects on failure.
  */
-export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions) {
-  setDoc(docRef, data, options).catch(error => {
+export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions): Promise<void> {
+  const promise = setDoc(docRef, data, options);
+  promise.catch(error => {
     errorEmitter.emit(
       'permission-error',
       new FirestorePermissionError({
@@ -26,19 +30,18 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
         requestResourceData: data,
       })
     )
-  })
-  // Execution continues immediately
+  });
+  return promise;
 }
 
 
 /**
  * Initiates an addDoc operation for a collection reference.
- * Does NOT await the write operation internally.
- * Returns the Promise for the new doc ref, but typically not awaited by caller.
+ * Returns the Promise for the new doc ref.
  */
-export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
-  const promise = addDoc(colRef, data)
-    .catch(error => {
+export function addDocumentNonBlocking(colRef: CollectionReference, data: any): Promise<DocumentReference> {
+  const promise = addDoc(colRef, data);
+  promise.catch(error => {
       errorEmitter.emit(
         'permission-error',
         new FirestorePermissionError({
@@ -54,11 +57,11 @@ export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
 
 /**
  * Initiates an updateDoc operation for a document reference.
- * Does NOT await the write operation internally.
+ * Returns a promise that resolves on success or rejects on failure.
  */
-export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) {
-  updateDoc(docRef, data)
-    .catch(error => {
+export function updateDocumentNonBlocking(docRef: DocumentReference, data: any): Promise<void> {
+  const promise = updateDoc(docRef, data);
+  promise.catch(error => {
       errorEmitter.emit(
         'permission-error',
         new FirestorePermissionError({
@@ -68,16 +71,17 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
         })
       )
     });
+  return promise;
 }
 
 
 /**
  * Initiates a deleteDoc operation for a document reference.
- * Does NOT await the write operation internally.
+ * Returns a promise that resolves on success or rejects on failure.
  */
-export function deleteDocumentNonBlocking(docRef: DocumentReference) {
-  deleteDoc(docRef)
-    .catch(error => {
+export function deleteDocumentNonBlocking(docRef: DocumentReference): Promise<void> {
+  const promise = deleteDoc(docRef);
+  promise.catch(error => {
       errorEmitter.emit(
         'permission-error',
         new FirestorePermissionError({
@@ -86,4 +90,19 @@ export function deleteDocumentNonBlocking(docRef: DocumentReference) {
         })
       )
     });
+  return promise;
+}
+
+/**
+ * Commits a write batch.
+ * Returns a promise that resolves on success or rejects on failure.
+ */
+export function commitBatchNonBlocking(batch: WriteBatch): Promise<void> {
+    const promise = batch.commit();
+    promise.catch(error => {
+        // Batch errors are generic and don't easily map to a single path.
+        // A more sophisticated error handler could be implemented here if needed.
+        console.error("Firestore batch commit failed:", error);
+    });
+    return promise;
 }
