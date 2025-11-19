@@ -41,7 +41,6 @@ export default function RoleSelectionPage() {
 
     useEffect(() => {
         if (!isUserLoading && user) {
-            // If user is already logged in, redirect them away from signup.
             router.replace('/');
         }
     }, [user, isUserLoading, router]);
@@ -54,13 +53,12 @@ export default function RoleSelectionPage() {
         return <div className="flex h-screen items-center justify-center"><LoadingSpinner /></div>
     }
     
-    // This is a special case. The signup page can be considered the first step of onboarding.
     return (
         <OnboardingStepLayout
             title="Join AttendSpark"
             description="First, tell us who you are. This helps us tailor your experience."
             step={1}
-            totalSteps={2}
+            totalSteps={4}
         >
             <div className="space-y-4">
                 {roles.map((role) => (

@@ -28,7 +28,7 @@ export default function OnboardingStepLayout({
     return (
         <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
              <div className="absolute inset-0 aurora-background"></div>
-            <Card className="w-full max-w-md animate-slideUpAndFade z-10 shadow-sm">
+            <Card className="w-full max-w-lg animate-slideUpAndFade z-10 shadow-sm">
                 <CardHeader>
                     <div className="flex justify-between items-center mb-2">
                         <Button variant="ghost" size="sm" onClick={handleBack} disabled={!canGoBack} className={!canGoBack ? 'opacity-0' : ''}>

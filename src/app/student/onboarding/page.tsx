@@ -1,132 +1,21 @@
-
+// This file is deprecated and will be removed.
+// The new onboarding flow uses /onboarding/security.
+// This file is kept to prevent breaking changes during transition, but it should be deleted.
 'use client';
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import OnboardingStepLayout from '@/components/student/OnboardingStepLayout';
-import { Button } from '@/components/ui/button';
-import { Loader2, ShieldCheck, ShieldAlert, Fingerprint } from 'lucide-react';
-import { getDeviceFingerprint } from '@/lib/device-fingerprint';
-import { useFirestore, setDocumentNonBlocking, useUser } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { toast } from 'sonner';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
-type CheckStatus = 'checking' | 'ok' | 'failed';
-
-const StatusIcon = ({ status }: { status: CheckStatus }) => {
-    if (status === 'checking') return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;
-    if (status === 'ok') return <ShieldCheck className="h-5 w-5 text-green-500" />;
-    if (status === 'failed') return <ShieldAlert className="h-5 w-5 text-red-500" />;
-    return null;
-};
-
-const CheckItem = ({ status, label, description }: { status: CheckStatus, label: string, description: string }) => (
-    <div className="flex items-start space-x-4 p-3 rounded-lg transition-colors hover:bg-muted/50">
-        <StatusIcon status={status} />
-        <div>
-            <p className="font-medium">{label}</p>
-            <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
-    </div>
-);
-
-export default function DeviceBindingPage() {
+export default function DeprecatedStudentOnboardingPage() {
     const router = useRouter();
-    const firestore = useFirestore();
-    const { user } = useUser();
-
-    const [rootCheck, setRootCheck] = useState<CheckStatus>('checking');
-    const [emulatorCheck, setEmulatorCheck] = useState<CheckStatus>('checking');
-    const [fingerprint, setFingerprint] = useState<string | null>(null);
-    const [isBinding, setIsBinding] = useState(false);
-
     useEffect(() => {
-        // Simulate security checks
-        setTimeout(() => setRootCheck('ok'), 500);
-        setTimeout(() => setEmulatorCheck('ok'), 1000);
-
-        // Generate device fingerprint
-        getDeviceFingerprint().then(fp => {
-            setFingerprint(fp);
-        });
-    }, []);
-
-    const allChecksPassed = rootCheck === 'ok' && emulatorCheck === 'ok' && !!fingerprint;
-
-    const handleBindDevice = async () => {
-        if (!allChecksPassed || !firestore || !fingerprint || !user) {
-            toast.error("Security checks did not pass or user not found.");
-            return;
-        }
-
-        setIsBinding(true);
-        toast.info("Binding device to your account...");
-
-        const deviceDocRef = doc(firestore, 'users', user.uid, 'devices', fingerprint);
-
-        const deviceData = {
-            deviceId: fingerprint,
-            deviceFingerprint: fingerprint,
-            hardwareHash: 'simulated_web_hash',
-            bindDate: new Date().toISOString(),
-            lastUsed: new Date().toISOString(),
-            isActive: true,
-        };
-
-        try {
-            await setDocumentNonBlocking(deviceDocRef, deviceData, { merge: true });
-            toast.success("Device successfully bound!");
-            localStorage.setItem('deviceBound', 'true');
-            router.push('/student/dashboard');
-        } catch (e) {
-            console.error("Error binding device:", e);
-            toast.error("Could not bind device. Please try again.");
-            setIsBinding(false);
-        }
-    };
+        router.replace('/onboarding/security');
+    }, [router]);
 
     return (
-        <OnboardingStepLayout
-            title="Final Step: Secure Your Device"
-            description="To prevent proxy attendance, we must link this device to your account. This is a one-time setup per device."
-            step={2}
-            totalSteps={2}
-        >
-            <div className="space-y-4">
-                <CheckItem 
-                    status={rootCheck} 
-                    label="Root/Jailbreak Detection"
-                    description="Ensuring your device's operating system is secure."
-                />
-                <CheckItem 
-                    status={emulatorCheck} 
-                    label="Emulator Detection"
-                    description="Verifying you are using a real physical device."
-                />
-                
-                 <div className="flex items-start space-x-4 p-3 rounded-lg transition-colors hover:bg-muted/50">
-                    {fingerprint ? <Fingerprint className="h-5 w-5 text-blue-500 mt-0.5" /> : <Loader2 className="h-5 w-5 animate-spin text-muted-foreground mt-0.5" />}
-                    <div>
-                        <p className="font-medium">Unique Device ID</p>
-                        <p className="text-sm text-muted-foreground break-all">
-                            {fingerprint ? `ID: ${fingerprint}` : 'Generating unique device identifier...'}
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            <div className="mt-8">
-                 <Button 
-                    className="w-full" 
-                    onClick={handleBindDevice}
-                    disabled={!allChecksPassed || isBinding}
-                 >
-                    {isBinding ? (
-                        <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Binding Device...
-                        </>
-                    ) : 'Bind Device and Finish'}
-                 </Button>
-            </div>
-        </OnboardingStepLayout>
-    );
+        <div className="flex min-h-screen w-full items-center justify-center">
+            <LoadingSpinner />
+            <p className="mt-4 text-muted-foreground">Redirecting to the new security setup...</p>
+        </div>
+    )
 }
