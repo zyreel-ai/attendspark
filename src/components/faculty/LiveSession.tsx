@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode.react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useDoc } from '@/firebase';
 import { collection, doc, query, where, writeBatch, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -18,12 +18,22 @@ const QR_ROTATION_INTERVAL = 2000; // 2 seconds for high security
 interface Student {
     id: string;
     name: string;
+    role: 'student';
+    department: string;
+    year: string;
+    section: string;
 }
 
 interface AttendanceRecord {
     id: string;
     studentId: string;
     status: 'accepted' | 'rejected' | 'present' | 'absent';
+}
+
+interface ClassTimetableEntry {
+    department?: string;
+    year?: string;
+    section?: string;
 }
 
 interface ClassSession {
@@ -101,12 +111,25 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     };
   }, [startBroadcasting, stopBroadcasting]);
 
+  // Fetch the class details to determine which students to show in the roster
+  const classDocRef = useMemo(() => {
+      if (!firestore || !session.classId) return null;
+      return doc(firestore, 'timetable', session.classId);
+  }, [firestore, session.classId]);
+  const { data: classDetails } = useDoc<ClassTimetableEntry>(classDocRef);
 
-  const usersQuery = useMemo(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'users'), where('role', '==', 'student'));
-  }, [firestore]);
-  const { data: studentRoster } = useCollection<Student>(usersQuery);
+
+  const studentRosterQuery = useMemo(() => {
+    if (!firestore || !classDetails || !classDetails.department || !classDetails.year || !classDetails.section) return null;
+    return query(
+        collection(firestore, 'users'), 
+        where('role', '==', 'student'),
+        where('department', '==', classDetails.department),
+        where('year', '==', classDetails.year),
+        where('section', '==', classDetails.section)
+    );
+  }, [firestore, classDetails]);
+  const { data: studentRoster } = useCollection<Student>(studentRosterQuery);
 
   const attendanceQuery = useMemo(() => {
     if (!firestore || !session.sessionId) return null;
