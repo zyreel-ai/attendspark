@@ -4,21 +4,20 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Users, GraduationCap, Wifi, ShieldAlert, Server } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AdminDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
   
-  const usersQuery = useMemo(() => firestore ? collection(firestore, 'users') : null, [firestore]);
-  // Query for active sessions to get a live count
-  const activeSessionsQuery = useMemo(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active')) : null, [firestore]);
-  const proxyAlertsQuery = useMemo(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending')) : null, [firestore]);
+  const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+  const activeSessionsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active')) : null, [firestore]);
+  const proxyAlertsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending')) : null, [firestore]);
   
   const { data: users, isLoading: isUsersLoading } = useCollection(usersQuery);
   const { data: activeSessions, isLoading: isSessionsLoading } = useCollection(activeSessionsQuery);
