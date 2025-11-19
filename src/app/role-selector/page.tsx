@@ -34,9 +34,12 @@ export default function RoleSelectionPage() {
         if (!isProfileLoading && userProfile?.role) {
             router.push(`/${userProfile.role}/dashboard`);
         }
+         if (!isProfileLoading && !userProfile) {
+            router.push('/onboarding/role');
+        }
     }, [user, isUserLoading, router, userProfile, isProfileLoading]);
 
-    if (isUserLoading || isProfileLoading || userProfile?.role) {
+    if (isUserLoading || isProfileLoading || !userProfile || userProfile.role) {
         return <div className="flex h-screen items-center justify-center"><LoadingSpinner /></div>
     }
 
@@ -67,7 +70,7 @@ export default function RoleSelectionPage() {
     return (
         <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
              <div className="absolute inset-0 aurora-background"></div>
-            <Card className="w-full max-w-md animate-slideUpAndFade z-10 shadow-2xl bg-card/80 backdrop-blur-sm">
+            <Card className="w-full max-w-md animate-slideUpAndFade z-10 shadow-lg bg-card/80 backdrop-blur-sm">
                 <CardHeader className="text-center">
                     <CardTitle className="text-2xl pt-2">AttendSpark</CardTitle>
                     <CardDescription>Select your role to continue.</CardDescription>

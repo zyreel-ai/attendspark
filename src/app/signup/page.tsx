@@ -43,7 +43,7 @@ export default function SignupPage() {
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
       <div className="absolute inset-0 aurora-background"></div>
-      <Card className="w-full max-w-sm animate-slideUpAndFade z-10 shadow-2xl bg-card/80 backdrop-blur-sm">
+      <Card className="w-full max-w-sm animate-slideUpAndFade z-10 shadow-lg bg-card/80 backdrop-blur-sm">
         <form onSubmit={handleSignup}>
           <CardHeader className="text-center">
             <CardTitle className="text-2xl pt-2">Create an Account</CardTitle>
