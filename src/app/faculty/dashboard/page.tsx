@@ -3,7 +3,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useFirestore, useCollection, useUser } from '@/firebase';
+import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -125,7 +125,7 @@ export default function FacultyDashboard() {
     return daysOfWeek[new Date().getDay()];
   }, []);
 
-  const todaysClassesQuery = useMemo(() => {
+  const todaysClassesQuery = useMemoFirebase(() => {
       if (!firestore || !user) return null;
       return query(
           collection(firestore, 'timetable'),
@@ -137,7 +137,7 @@ export default function FacultyDashboard() {
   
   const { data: todaysClasses, isLoading: areClassesLoading } = useCollection<Class>(todaysClassesQuery);
 
-  const activeSessionsQuery = useMemo(() => {
+  const activeSessionsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
         collection(firestore, 'sessions'),
