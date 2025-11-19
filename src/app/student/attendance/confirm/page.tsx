@@ -3,7 +3,7 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, setDocumentNonBlocking, useDoc } from '@/firebase';
 import { collection, serverTimestamp, query, where, getDocs, limit, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,6 +16,8 @@ import {
 } from '@/components/ui/card';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { getDeviceFingerprint } from '@/lib/device-fingerprint';
+import { toast } from 'sonner';
+
 
 const mockUser = {
   uid: 'mock_student_id',
@@ -23,11 +25,27 @@ const mockUser = {
 
 const QR_LIFETIME_SECONDS = 5; // Allow a 5-second window for the QR code
 
+interface QrData {
+    sessionId: string;
+    classId: string;
+    subject: string;
+    courseCode: string;
+    facultyId: string;
+    facultyName: string;
+    expiryTimestamp: string;
+    rotationNonce?: string;
+    generationTimestamp: string;
+}
+
+interface SessionDoc {
+    status: 'active' | 'ended';
+}
+
 function ConfirmAttendance() {
   const router = useRouter();
   const firestore = useFirestore();
   
-  const [qrData, setQrData] = useState<any>(null);
+  const [qrData, setQrData] = useState<QrData | null>(null);
   const [audioToken, setAudioToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +73,12 @@ function ConfirmAttendance() {
     }
   }, [router]);
   
+  const sessionDocRef = useMemo(() => {
+      if (!firestore || !qrData) return null;
+      return doc(firestore, 'sessions', qrData.sessionId);
+  }, [firestore, qrData]);
+
+  const { data: sessionDoc, isLoading: isSessionLoading } = useDoc<SessionDoc>(sessionDocRef);
 
   const handleConfirm = async () => {
     setIsLoading(true);
@@ -65,9 +89,23 @@ function ConfirmAttendance() {
       setIsLoading(false);
       return;
     }
+
+    if (!sessionDoc) {
+        toast.error("Session not found or has expired.");
+        setIsLoading(false);
+        router.push('/student/attendance/status');
+        return;
+    }
     
     // --- Validation Checks ---
     const now = new Date();
+
+    // 0. Session Status Check
+    if (sessionDoc.status !== 'active') {
+        localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'This attendance session is no longer active.' }));
+        router.push('/student/attendance/status');
+        return;
+    }
 
     // 1. Session Expiry Check
     const expiresAt = new Date(qrData.expiryTimestamp);
@@ -104,22 +142,18 @@ function ConfirmAttendance() {
       
       const newRecordRef = doc(attendanceColRef);
       
-      // Corresponds to the `checkin` model for detailed auditing
       const attendanceRecord = {
         id: newRecordRef.id,
         sessionId: qrData.sessionId,
         studentId: mockUser.uid,
         deviceId: deviceFingerprint,
         timestamp: serverTimestamp(),
-        status: 'accepted', // Initially accepted, server could flag later for review
+        status: 'accepted',
         reason: null,
-        // Hashes would be generated server-side in a real app
         qrBlobHash: `client_hash_${qrData.rotationNonce}`,
         audioPacketHash: `client_hash_${audioToken}`,
-        // These would come from more advanced client-side analysis
         motionScore: 0.95, 
         cameraIntegrityScore: 1.0,
-        // For compatibility with existing queries/UI that might use `classSession`
         classSession: {
           classId: qrData.classId,
           subject: qrData.subject,
@@ -145,7 +179,7 @@ function ConfirmAttendance() {
     }
   };
   
-  if (!qrData) {
+  if (!qrData || isSessionLoading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <LoadingSpinner />
@@ -187,3 +221,5 @@ export default function ConfirmAttendancePage() {
         </Suspense>
     )
 }
+
+    

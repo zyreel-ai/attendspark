@@ -49,7 +49,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
       setName(user.name);
       setEmail(user.email);
       setRole(user.role);
-      // For editing, the ID is fixed.
+      // For editing, the ID is fixed and is the main document ID.
       setRoleId(user.id);
     } else if (isOpen && !user) {
       // Reset for new user
@@ -71,7 +71,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
     }
     
     const payload: NewUserPayload = {
-      id: roleId, // This is the main ID now
+      id: roleId, // This is the main document ID
       name,
       email,
       role: role as User['role'],
@@ -89,7 +89,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
           case 'student': return 'Student ID *';
           case 'faculty': return 'Faculty ID *';
           case 'admin': return 'Admin ID *';
-          default: return 'Role-Specific ID *';
+          default: return 'Unique User ID *';
       }
   }
 
@@ -127,9 +127,10 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
             </div>
             <div className="space-y-2">
                 <Label htmlFor="roleId">{getRoleIdLabel()}</Label>
-                <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} disabled={isEditing || !role} placeholder={!role ? "Select role first" : "Enter unique ID"}/>
+                <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} disabled={isEditing} placeholder={!role ? "Select role first" : "Enter unique ID"}/>
             </div>
           </div>
+           <p className="text-xs text-muted-foreground pt-2">The Unique User ID will be used as the document ID in the database and should correspond to a student, faculty, or admin number.</p>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={handleCancel}>Cancel</Button>
@@ -139,3 +140,5 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
     </Dialog>
   );
 }
+
+    

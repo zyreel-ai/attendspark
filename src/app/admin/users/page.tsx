@@ -96,16 +96,17 @@ export default function UserManagementPage() {
                 return;
             }
             
-            // The document ID should be the unique studentId, facultyId, etc.
+            // The document ID will be the unique role-specific ID
             const newUserId = roleId;
 
-            const newUserData: User = {
+            const newUserData: Omit<User, 'id'> & { id: string } = {
                 id: newUserId,
                 name: name,
                 email: email,
                 role: role,
             };
 
+            // Also set the role-specific ID field for easier querying.
             if(role === 'student') newUserData.studentId = newUserId;
             if(role === 'faculty') newUserData.facultyId = newUserId;
             if(role === 'admin') newUserData.adminId = newUserId;
@@ -169,3 +170,5 @@ export default function UserManagementPage() {
     </div>
   );
 }
+
+    

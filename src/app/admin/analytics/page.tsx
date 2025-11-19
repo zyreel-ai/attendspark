@@ -34,6 +34,7 @@ interface User {
     id: string;
     name: string;
     role: 'student' | 'faculty' | 'admin';
+    department?: string;
 }
 
 interface Class {
@@ -110,15 +111,16 @@ export default function AnalyticsPage() {
     }, [attendanceRecords, classes]);
     
     const statsByDepartment = useMemo(() => {
-        if (!attendanceRecords || !classes) return [];
+        if (!attendanceRecords || !classes || !users) return [];
         const deptStats: Record<string, { present: number; total: number; name: string }> = {};
-        const classDeptMap = new Map(classes.map(c => [c.id, c.department || 'Unassigned']));
+        
+        // Create a map of studentId -> department
+        const studentDeptMap = new Map(users.filter(u => u.role === 'student' && u.department).map(u => [u.id, u.department!]));
 
         attendanceRecords.forEach(record => {
-            if (!record.classSession || !isCountableStatus(record.status)) return;
+            if (!isCountableStatus(record.status)) return;
 
-            const { classId } = record.classSession;
-            const department = classDeptMap.get(classId);
+            const department = studentDeptMap.get(record.studentId);
             
             if (department) {
                  if (!deptStats[department]) {
@@ -136,7 +138,7 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         }));
-    }, [attendanceRecords, classes]);
+    }, [attendanceRecords, classes, users]);
 
     const statsByFaculty = useMemo(() => {
         if (!attendanceRecords || !users) return [];
@@ -388,3 +390,5 @@ export default function AnalyticsPage() {
         </div>
     );
 }
+
+    
