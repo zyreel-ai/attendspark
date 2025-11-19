@@ -228,5 +228,3 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default AdminSessionDetailPage;
-
-    

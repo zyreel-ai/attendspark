@@ -73,7 +73,7 @@ export default function DeviceBindingPage() {
         };
 
         try {
-            setDocumentNonBlocking(deviceDocRef, deviceData, { merge: true });
+            await setDocumentNonBlocking(deviceDocRef, deviceData, { merge: true });
             toast.success("Device successfully bound!");
             localStorage.setItem('deviceBound', 'true');
             router.push('/student/dashboard');
@@ -131,5 +131,3 @@ export default function DeviceBindingPage() {
         </OnboardingStepLayout>
     );
 }
-
-    

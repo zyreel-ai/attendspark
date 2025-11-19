@@ -96,7 +96,8 @@ export default function UserManagementPage() {
                 return;
             }
             
-            // The document ID will be the unique role-specific ID
+            // For this demo, we'll use a placeholder UID. In a real app, this would
+            // be the actual Firebase Auth UID after creating the auth user.
             const newUserId = roleId;
 
             const newUserData: Omit<User, 'id'> & { id: string } = {
@@ -170,5 +171,3 @@ export default function UserManagementPage() {
     </div>
   );
 }
-
-    
