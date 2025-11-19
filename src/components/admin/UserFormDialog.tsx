@@ -51,7 +51,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
       setRole(user.role);
       // For editing, the ID is fixed and is the main document ID.
       setRoleId(user.id);
-    } else if (isOpen && !user) {
+    } else if (isOpen) {
       // Reset for new user
       setName('');
       setEmail('');
@@ -65,13 +65,13 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
         toast.error("Name, email, and role are required.");
         return;
     }
-    if (!roleId) {
-        toast.error("A unique ID for the user is required.");
+    if (!roleId && !isEditing) {
+        toast.error("A unique ID for the new user is required.");
         return;
     }
     
     const payload: NewUserPayload = {
-      id: roleId, // This is the main document ID
+      id: isEditing ? user.id : roleId, // Use existing ID if editing, new one if creating
       name,
       email,
       role: role as User['role'],
@@ -130,7 +130,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
                 <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} disabled={isEditing} placeholder={!role ? "Select role first" : "Enter unique ID"}/>
             </div>
           </div>
-           <p className="text-xs text-muted-foreground pt-2">The Unique User ID will be used as the document ID in the database and should correspond to a student, faculty, or admin number.</p>
+           <p className="text-xs text-muted-foreground pt-2">For new users, the Unique ID will be used to create the account. This cannot be changed later.</p>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={handleCancel}>Cancel</Button>
@@ -140,5 +140,3 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
     </Dialog>
   );
 }
-
-    

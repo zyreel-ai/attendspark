@@ -215,7 +215,8 @@ export default function LiveSession({ session }: { session: ClassSession }) {
           if (distance < 0) {
               clearInterval(interval);
               setCountdown("EXPIRED");
-              if(!sessionSubmitted) {
+              // Check sessionSubmitted again inside the closure to get the latest state
+              if (!sessionSubmitted) {
                 handleSubmitAttendance();
               }
               return;

@@ -137,8 +137,6 @@ function ScannerTab() {
     };
     
     const tick = () => {
-      if (isProcessing) return;
-
       if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
         const canvas = canvasRef.current;
         const video = videoRef.current;
@@ -172,11 +170,8 @@ function ScannerTab() {
       if (stream) {
         stream.getTracks().forEach(track => track.stop());
       }
-      if (mediaStream) {
-        mediaStream.getTracks().forEach(track => track.stop());
-      }
     };
-  }, [handleScan, hasPermissions, isProcessing]);
+  }, [handleScan, hasPermissions]);
 
   return (
     <Card className="shadow-lg">
@@ -390,5 +385,3 @@ export default function AttendancePage() {
     </div>
   );
 }
-
-    

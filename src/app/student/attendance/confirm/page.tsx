@@ -36,6 +36,11 @@ interface SessionDoc {
     status: 'active' | 'ended';
 }
 
+function setAndRedirect(message: string, success: boolean, router: ReturnType<typeof useRouter>) {
+    localStorage.setItem('attendanceStatus', JSON.stringify({ success, message }));
+    router.push('/student/attendance/status');
+}
+
 function ConfirmAttendance() {
   const router = useRouter();
   const firestore = useFirestore();
@@ -56,12 +61,10 @@ function ConfirmAttendance() {
             setQrData(parsedData);
             setAudioToken(token);
         } else {
-             localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'Invalid QR Code content.' }));
-             router.push('/student/attendance/status');
+             setAndRedirect('Invalid QR Code content.', false, router);
         }
       } catch {
-         localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'Invalid QR Code data.' }));
-         router.push('/student/attendance/status');
+         setAndRedirect('Malformed QR Code data.', false, router);
       }
     } else {
       // If data is missing, it's not a valid confirmation attempt.
@@ -86,25 +89,15 @@ function ConfirmAttendance() {
       return;
     }
 
-    if (!sessionDoc) {
-        toast.error("Session not found or has expired.");
-        setIsLoading(false);
-        router.push('/student/attendance/status');
+    if (sessionDoc?.status !== 'active') {
+        setAndRedirect('This attendance session is no longer active.', false, router);
         return;
     }
     
     const now = new Date();
-
-    if (sessionDoc.status !== 'active') {
-        localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'This attendance session is no longer active.' }));
-        router.push('/student/attendance/status');
-        return;
-    }
-
     const expiresAt = new Date(qrData.expiryTimestamp);
     if (now > expiresAt) {
-      localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'This attendance session has expired.' }));
-      router.push('/student/attendance/status');
+      setAndRedirect('This attendance session has expired.', false, router);
       return;
     }
 
@@ -112,8 +105,7 @@ function ConfirmAttendance() {
         const qrTimestamp = new Date(qrData.rotationNonce);
         const secondsDiff = (now.getTime() - qrTimestamp.getTime()) / 1000;
         if (secondsDiff > QR_LIFETIME_SECONDS) {
-            localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: 'Stale QR code. Please scan the live code.' }));
-            router.push('/student/attendance/status');
+            setAndRedirect('Stale QR code. Please scan the live code.', false, router);
             return;
         }
     }
@@ -126,8 +118,7 @@ function ConfirmAttendance() {
       const existingRecord = await getDocs(q);
 
       if (!existingRecord.empty) {
-        localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: `You have already marked attendance for ${qrData.subject}.` }));
-        router.push('/student/attendance/status');
+        setAndRedirect(`You have already marked attendance for ${qrData.subject}.`, false, router);
         return;
       }
       
@@ -160,13 +151,11 @@ function ConfirmAttendance() {
         transaction.update(sessionDocRef, { attendeeCount: increment(1) });
       });
 
-      localStorage.setItem('attendanceStatus', JSON.stringify({ success: true, message: `Verified for ${qrData.subject}!` }));
-      router.push('/student/attendance/status');
+      setAndRedirect(`Verified for ${qrData.subject}!`, true, router);
 
     } catch (e: any) {
       console.error("Error writing document: ", e);
-      localStorage.setItem('attendanceStatus', JSON.stringify({ success: false, message: e.message || 'Failed to record attendance.' }));
-      router.push('/student/attendance/status');
+      setAndRedirect(e.message || 'Failed to record attendance.', false, router);
     } finally {
         localStorage.removeItem('qrData');
         localStorage.removeItem('audioToken');
@@ -199,7 +188,7 @@ function ConfirmAttendance() {
           {error && <p className="text-sm text-red-500">{error}</p>}
         </CardContent>
         <CardFooter>
-          <Button onClick={handleConfirm} className="w-full" disabled={isLoading}>
+          <Button onClick={handleConfirm} className="w-full" disabled={isLoading || isSessionLoading}>
             {isLoading ? 'Marking...' : 'Mark My Attendance'}
           </Button>
         </CardFooter>
