@@ -1,3 +1,4 @@
+
 'use client';
 import { useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -6,7 +7,7 @@ import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { toast } from 'sonner';
 
-function CodeVerificationPage() {
+function CodeVerificationPageContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const firestore = useFirestore();
@@ -81,10 +82,10 @@ function CodeVerificationPage() {
     );
 }
 
-export default function CodeVerificationSuspenseWrapper() {
+export default function CodeVerificationPage() {
     return (
         <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>}>
-            <CodeVerificationPage />
+            <CodeVerificationPageContent />
         </Suspense>
     )
 }

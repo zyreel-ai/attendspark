@@ -33,7 +33,7 @@ interface ClassDetails {
 
 type AttendanceStatus = 'present' | 'absent';
 
-function ManualAttendance() {
+function ManualAttendanceContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const firestore = useFirestore();
@@ -255,7 +255,7 @@ function ManualAttendance() {
 export default function ManualAttendancePage() {
     return (
         <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>}>
-            <ManualAttendance />
+            <ManualAttendanceContent />
         </Suspense>
     )
 }

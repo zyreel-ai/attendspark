@@ -1,7 +1,8 @@
+
 'use client';
 import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useFirestore, useDoc } from '@/firebase';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import LiveSession from '@/components/faculty/LiveSession';
@@ -19,6 +20,7 @@ interface ClassSession {
     uniqueCode: string;
     ultrasonicToken: string;
     createdAt: any;
+    classId: string;
 }
 
 function PageLoadingSkeleton() {
@@ -32,13 +34,13 @@ function PageLoadingSkeleton() {
     )
 }
 
-function LiveSessionPage() {
+function LiveSessionPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
   const sessionId = searchParams.get('sessionId');
 
-  const sessionDocRef = useMemo(() => {
+  const sessionDocRef = useMemoFirebase(() => {
       if (!firestore || !sessionId) return null;
       return doc(firestore, 'sessions', sessionId);
   }, [firestore, sessionId]);
@@ -66,10 +68,10 @@ function LiveSessionPage() {
   return <LiveSession session={session} />;
 }
 
-export default function LiveSessionSuspenseWrapper() {
+export default function LiveSessionPage() {
     return (
         <Suspense fallback={<PageLoadingSkeleton />}>
-            <LiveSessionPage />
+            <LiveSessionPageContent />
         </Suspense>
     )
 }

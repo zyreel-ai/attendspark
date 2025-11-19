@@ -77,9 +77,10 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
         if (!firestore || !sessionId) return;
         
         const q = query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId));
+        const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
+        
         const unsubscribe = onSnapshot(q, (querySnapshot) => {
             const newPresentIds = new Set<string>();
-            const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
             querySnapshot.forEach((doc) => {
                 const record = doc.data() as AttendanceRecord;
                 if (isPresentStatus(record.status)) {
