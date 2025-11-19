@@ -10,7 +10,6 @@ const studentNavItems = [
     { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
     { href: '/attendance?tab=scanner', icon: <QrCode className="h-5 w-5" />, label: 'Scanner' },
     { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
-    { href: '/settings', icon: <Settings className="h-5 w-5" />, label: 'Settings' },
 ];
 
 const facultyNavItems = [

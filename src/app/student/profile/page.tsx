@@ -135,7 +135,7 @@ export default function StudentProfilePage() {
                             <div className="space-y-4">
                                  <h4 className="font-semibold text-lg">Academic Details</h4>
                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                    <div><span className="font-medium">College:</span> {studentProfile.collegeName || 'NA'}</div>
+                                    <div><span className="font-medium">College:</span> {studentProfile.collegeName || 'N/A'}</div>
                                     <div><span className="font-medium">Student ID:</span> {studentProfile.studentID || 'N/A'}</div>
                                     <div><span className="font-medium">Department:</span> {studentProfile.department || 'N/A'}</div>
                                     <div><span className="font-medium">Admission Year:</span> {studentProfile.admissionYear || 'N/A'}</div>
