@@ -1,186 +1,187 @@
-
 {
   "entities": {
     "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the application.",
+      "description": "Represents a user of the NoteShare application.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the User entity, corresponding to the Firebase Auth UID."
+          "description": "Unique identifier for the user entity."
         },
         "name": {
           "type": "string",
-          "description": "The user's full name."
+          "description": "User's full name."
         },
         "email": {
           "type": "string",
-          "description": "The user's email address.",
+          "description": "User's email address.",
           "format": "email"
         },
-        "phoneNumber": {
-            "type": "string",
-            "description": "The user's mobile phone number."
-        },
-        "role": {
+        "college": {
           "type": "string",
-          "enum": ["student", "faculty", "admin"],
-          "description": "The role of the user within the application."
+          "description": "User's college or institution."
         },
-        "studentId": {
-            "type": "string",
-            "description": "The student's unique ID / roll number. Only for students."
+        "joinedDate": {
+          "type": "string",
+          "description": "Date when the user joined the application.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "college",
+        "joinedDate"
+      ]
+    },
+    "Note": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Note",
+      "type": "object",
+      "description": "Represents a single note document uploaded by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the note entity."
         },
-        "facultyId": {
-            "type": "string",
-            "description": "The faculty's unique ID. Only for faculty."
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Note)"
         },
-        "adminId": {
-            "type": "string",
-            "description": "The admin's unique ID. Only for admins."
+        "subjectName": {
+          "type": "string",
+          "description": "Name of the subject the note belongs to."
         },
-        "department": { "type": "string" },
-        "year": { "type": "string" },
-        "section": { "type": "string" }
-      },
-      "required": ["id", "name", "role", "email"]
-    },
-    "TimetableEntry": {
-        "title": "Timetable Entry",
-        "type": "object",
-        "description": "Represents a scheduled class in the timetable.",
-        "properties": {
-            "id": { "type": "string", "description": "The unique identifier for the class document." },
-            "subject": { "type": "string" },
-            "courseCode": { "type": "string" },
-            "facultyId": { "type": "string" },
-            "facultyName": { "type": "string" },
-            "dayOfWeek": { "type": "string" },
-            "startTime": { "type": "string" },
-            "endTime": { "type": "string" },
-            "department": { "type": "string" },
-            "year": { "type": "string" },
-            "section": { "type": "string" }
+        "semester": {
+          "type": "string",
+          "description": "Semester the note is relevant to."
         },
-        "required": ["subject", "courseCode", "facultyId", "facultyName", "dayOfWeek", "startTime", "endTime", "department", "year", "section"]
-    },
-    "Session": {
-      "title": "Session",
-      "type": "object",
-      "description": "Represents a single class session for which attendance is taken.",
-      "properties": {
-        "sessionId": { "type": "string" },
-        "classId": { "type": "string" },
-        "subject": { "type": "string" },
-        "courseCode": { "type": "string" },
-        "facultyId": { "type": "string" },
-        "facultyName": { "type": "string" },
-        "generationTimestamp": { "type": "string", "format": "date-time" },
-        "expiryTimestamp": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "uniqueCode": { "type": "string" },
-        "attendeeCount": { "type": "number" }
+        "shortDescription": {
+          "type": "string",
+          "description": "A brief description of the note's content."
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "URL of the uploaded note file (PDF, image, etc.).",
+          "format": "uri"
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "Date when the note was uploaded.",
+          "format": "date-time"
+        },
+        "downloadCount": {
+          "type": "number",
+          "description": "Number of times the note has been downloaded."
+        }
       },
-      "required": ["sessionId", "classId", "subject", "courseCode", "facultyId", "facultyName", "createdAt", "expiryTimestamp", "uniqueCode"]
+      "required": [
+        "id",
+        "userId",
+        "subjectName",
+        "semester",
+        "shortDescription",
+        "fileUrl",
+        "uploadDate",
+        "downloadCount"
+      ]
     },
-    "AttendanceRecord": {
-      "title": "Attendance Record",
+    "FavoriteNote": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FavoriteNote",
       "type": "object",
-      "description": "Represents a student's final attendance status for a specific class session.",
+      "description": "Represents a user's saved (favorite) note.",
       "properties": {
-        "classId": { "type": "string" },
-        "facultyId": { "type": "string" },
-        "studentId": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "qrTokenHash": { "type": "string" },
-        "audioTokenHash": { "type": "string" },
-        "deviceId": { "type": "string" },
-        "status": { "type": "string", "enum": ["present", "proxy", "invalid"] },
-        "proximityConfirmed": { "type": "boolean" },
-        "reason": { "type": "string", "description": "Reason for proxy or invalid status." }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the favorite note entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N FavoriteNote)"
+        },
+        "noteId": {
+          "type": "string",
+          "description": "Reference to Note. (Relationship: Note 1:N FavoriteNote)"
+        },
+        "saveDate": {
+          "type": "string",
+          "description": "Date when the note was saved as a favorite.",
+          "format": "date-time"
+        }
       },
-      "required": ["classId", "facultyId", "studentId", "timestamp", "deviceId", "status"]
-    },
-     "AudioVerificationLog": {
-      "title": "Audio Verification Log",
-      "type": "object",
-      "description": "Logs the details of each ultrasonic verification attempt.",
-      "properties": {
-        "studentId": { "type": "string" },
-        "sessionId": { "type": "string" },
-        "signalStrength": { "type": "number" },
-        "frequencyDetected": { "type": "number" },
-        "pulseHash": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["success", "failure"]}
-      },
-      "required": ["studentId", "sessionId", "timestamp", "status"]
-    },
-     "DeviceBinding": {
-      "title": "Device Binding",
-      "type": "object",
-      "description": "Represents a student's bound device for anti-proxy measures.",
-      "properties": {
-        "deviceId": { "type": "string" },
-        "deviceFingerprint": { "type": "string" },
-        "hardwareHash": { "type": "string" },
-        "bindDate": { "type": "string", "format": "date-time" },
-        "lastUsed": { "type": "string", "format": "date-time" },
-        "isActive": { "type": "boolean" }
-      },
-      "required": ["deviceId", "deviceFingerprint", "bindDate", "isActive"]
-    },
-    "ProxyAlert": {
-      "title": "Proxy Alert",
-      "type": "object",
-      "description": "Logs a detected potential proxy attendance attempt.",
-      "properties": {
-        "studentId": { "type": "string" },
-        "sessionId": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "reason": { "type": "string" },
-        "checkinData": { "type": "object" },
-        "level": { "type": "string", "enum": ["Low", "Medium", "Critical"] },
-        "status": { "type": "string", "enum": ["pending", "approved", "denied", "device_blocked", "account_suspended"]}
-      },
-      "required": ["studentId", "sessionId", "timestamp", "reason", "level", "status"]
+      "required": [
+        "id",
+        "userId",
+        "noteId",
+        "saveDate"
+      ]
     }
   },
   "auth": {
     "providers": [
-      "phone"
+      "password",
+      "anonymous"
     ]
   },
   "firestore": {
-    "/users/{userId}": {
-      "schema": { "$ref": "#/entities/User" },
-      "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID."
-    },
-     "/timetable/{classId}": {
-      "schema": { "$ref": "#/entities/TimetableEntry" },
-      "description": "Stores the weekly class timetable."
-    },
-    "/attendance/{recordId}": {
-      "schema": { "$ref": "#/entities/AttendanceRecord"},
-      "description": "Stores all final attendance records."
-    },
-    "/sessions/{sessionId}": {
-        "schema": { "$ref": "#/entities/Session"},
-        "description": "Stores details for each attendance session."
-    },
-    "/audioLogs/{logId}": {
-      "schema": { "$ref": "#/entities/AudioVerificationLog" },
-      "description": "Stores detailed logs for every ultrasonic verification attempt."
-    },
-    "/students/{studentId}/devices/{deviceId}": {
-      "schema": { "$ref": "#/entities/DeviceBinding" },
-      "description": "Stores device binding information for each student."
-    },
-    "/Proxy_Alerts/{alertId}": {
-        "schema": { "$ref": "#/entities/ProxyAlert" },
-        "description": "Stores logs of detected proxy attempts."
-    }
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. Uses path-based ownership; only the user can read/write their own profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/notes/{noteId}",
+        "definition": {
+          "entityName": "Note",
+          "schema": {
+            "$ref": "#/backend/entities/Note"
+          },
+          "description": "Stores note documents. Includes `userId` for authorization, ensuring only the uploader can modify the note.",
+          "params": [
+            {
+              "name": "noteId",
+              "description": "The unique identifier of the note."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/favoriteNotes/{favoriteNoteId}",
+        "definition": {
+          "entityName": "FavoriteNote",
+          "schema": {
+            "$ref": "#/backend/entities/FavoriteNote"
+          },
+          "description": "Stores favorite notes for each user. Uses path-based ownership, allowing only the user to manage their favorites. Includes denormalized `noteId`.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "favoriteNoteId",
+              "description": "The unique identifier of the favorite note."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the NoteShare application's core features, focusing on security, scalability, and maintainability. It adheres to the principles of Authorization Independence, Structural Segregation, and Access Modeling.  \n\n**Authorization Independence:** Achieved through denormalization. Specifically, the `userId` is included in the `/notes/{noteId}` document, eliminating the need for security rules to perform `get()` operations to verify ownership.  For `/favoriteNotes/{favoriteNoteId}`, the `userId` and `noteId` are included, enforcing path-based ownership.  \n\n**Structural Segregation:**  The structure separates user data and notes, ensuring clear access patterns. User profiles are stored under `/users/{userId}`, and notes are stored in a top-level `/notes` collection to optimize searchability. Favorite notes are stored under `/users/{userId}/favoriteNotes/{favoriteNoteId}`.\n\n**Access Modeling:** Utilizes path-based ownership for user-specific data (e.g., `/users/{userId}/favoriteNotes/{favoriteNoteId}`) and a top-level collection for notes accessible by all users.\n\n**QAPs Support:**\n*   Secure `list` operations for notes are supported because the `/notes` collection contains all notes, and rules can filter based on document content without relying on parent document reads.  Access to `/users/{userId}/favoriteNotes` is restricted to the specific user.\n\nThis structure promotes clear, debuggable security rules and efficient data retrieval for the application's features."
   }
 }
