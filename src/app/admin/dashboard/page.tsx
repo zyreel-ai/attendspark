@@ -61,7 +61,7 @@ export default function AdminDashboard() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+                  <CardTitle className="text-sm">Total Students</CardTitle>
                   <GraduationCap className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent className="p-4 pt-0">
@@ -70,7 +70,7 @@ export default function AdminDashboard() {
           </Card>
            <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Faculty</CardTitle>
+                  <CardTitle className="text-sm">Total Faculty</CardTitle>
                   <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent className="p-4 pt-0">
@@ -80,7 +80,7 @@ export default function AdminDashboard() {
           <Link href="/admin/sessions">
             <Card className="hover:bg-muted/50 transition-colors animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                    <CardTitle className="text-sm font-medium">Active Sessions</CardTitle>
+                    <CardTitle className="text-sm">Active Sessions</CardTitle>
                     <Wifi className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
@@ -91,7 +91,7 @@ export default function AdminDashboard() {
           <Link href="/admin/proxy-alerts">
              <Card className="hover:bg-muted/50 transition-colors animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                    <CardTitle className="text-sm font-medium">Pending Alerts</CardTitle>
+                    <CardTitle className="text-sm">Pending Alerts</CardTitle>
                     <ShieldAlert className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">

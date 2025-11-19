@@ -14,7 +14,7 @@ import { signOut } from 'firebase/auth';
 
 interface StudentProfile {
     collegeName?: string;
-    studentID?: string;
+    studentId?: string;
     department?: string;
     year?: string;
     semester?: number;
@@ -90,7 +90,7 @@ export default function StudentProfilePage() {
                 </Button>
                 <Card className="w-full max-w-lg mx-auto animate-slideUpAndFade">
                     <CardHeader>
-                        <CardTitle className="text-xl font-semibold">My Account</CardTitle>
+                        <CardTitle className="text-xl">My Account</CardTitle>
                         <CardDescription>Your personal, academic, and device security information.</CardDescription>
                     </CardHeader>
                     
@@ -124,7 +124,7 @@ export default function StudentProfilePage() {
                                  <h4 className="font-semibold text-lg">Academic Details</h4>
                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                     <div><span className="font-medium">College:</span> {studentProfile.collegeName || 'N/A'}</div>
-                                    <div><span className="font-medium">Student ID:</span> {studentProfile.studentID || user.uid}</div>
+                                    <div><span className="font-medium">Student ID:</span> {studentProfile.studentId || user.uid}</div>
                                     <div><span className="font-medium">Department:</span> {studentProfile.department || 'N/A'}</div>
                                     <div><span className="font-medium">Admission Year:</span> {studentProfile.admissionYear || 'N/A'}</div>
                                     <div><span className="font-medium">Year:</span> {studentProfile.year || 'N/A'}</div>

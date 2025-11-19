@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -7,7 +8,7 @@ import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebas
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BarChart3, Edit, ArrowLeft } from 'lucide-react';
+import { BarChart3, Edit } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
@@ -164,10 +165,6 @@ export default function FacultyDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-6 animate-fadeIn">
-        <Button variant="outline" size="sm" onClick={() => router.push('/role-selector')} className="mb-4">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Role Selection
-        </Button>
         <div className="flex flex-col gap-6">
           <WelcomeCard userName={user?.displayName} userRole='faculty' />
 
@@ -211,7 +208,7 @@ export default function FacultyDashboard() {
             <Link href="/faculty/analytics" className="block">
                 <Card className="animate-slideUpAndFade h-full hover:bg-muted/50 transition-colors" style={{animationDelay: '200ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                    <CardTitle className="text-sm font-medium">Attendance Overview</CardTitle>
+                    <CardTitle className="text-sm">Attendance Overview</CardTitle>
                     <BarChart3 className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">

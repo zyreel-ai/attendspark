@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
-import { Check, X, ArrowLeft, ShieldCheck, ShieldAlert, Bell } from 'lucide-react';
+import { Check, X, ShieldAlert, Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -93,10 +93,6 @@ export default function StudentDashboard() {
   return (
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-6 animate-fadeIn">
-         <Button variant="outline" size="sm" onClick={() => router.push('/role-selector')} className="mb-4">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Role Selection
-        </Button>
         <div className="flex flex-col gap-6">
           <WelcomeCard userName={user?.displayName} userRole='student' />
           
@@ -115,7 +111,7 @@ export default function StudentDashboard() {
 
           <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-xl font-semibold">Recent Notifications</CardTitle>
+                <CardTitle className="text-xl">Recent Notifications</CardTitle>
                 <Bell className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent className="p-4 pt-0">
@@ -148,7 +144,7 @@ export default function StudentDashboard() {
           <div className="grid gap-4 sm:grid-cols-2">
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                        <CardTitle className="text-xl font-semibold">Classes Attended</CardTitle>
+                        <CardTitle className="text-xl">Classes Attended</CardTitle>
                         <Check className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
@@ -157,7 +153,7 @@ export default function StudentDashboard() {
                 </Card>
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '250ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                        <CardTitle className="text-xl font-semibold">Classes Missed</CardTitle>
+                        <CardTitle className="text-xl">Classes Missed</CardTitle>
                         <X className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
@@ -169,7 +165,7 @@ export default function StudentDashboard() {
            <Link href="/student/attendance?tab=stats" className="block">
             <Card className="animate-slideUpAndFade hover:bg-muted/50 transition-colors" style={{animationDelay: '300ms'}}>
               <CardHeader className="text-center p-4 md:p-6">
-                <CardTitle className="text-xl font-semibold">Attendance Overview</CardTitle>
+                <CardTitle className="text-xl">Attendance Overview</CardTitle>
                 <CardDescription>
                   Your attendance summary so far. Click to see more details.
                 </CardDescription>

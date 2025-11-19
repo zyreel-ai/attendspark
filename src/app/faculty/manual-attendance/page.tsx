@@ -114,6 +114,7 @@ function ManualAttendance() {
             status: 'ended',
             mode: 'manual',
             createdByDeviceFingerprint: createdByDeviceFingerprint,
+            attendeeCount: Object.values(studentRecords).filter(s => s === 'present').length
         };
         batch.set(sessionDocRef, sessionData);
 
