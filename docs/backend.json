@@ -56,9 +56,12 @@
             "facultyName": { "type": "string" },
             "dayOfWeek": { "type": "string" },
             "startTime": { "type": "string" },
-            "endTime": { "type": "string" }
+            "endTime": { "type": "string" },
+            "department": { "type": "string" },
+            "year": { "type": "string" },
+            "section": { "type": "string" }
         },
-        "required": ["subject", "courseCode", "facultyId", "facultyName", "dayOfWeek", "startTime", "endTime"]
+        "required": ["subject", "courseCode", "facultyId", "facultyName", "dayOfWeek", "startTime", "endTime", "department", "year", "section"]
     },
     "Session": {
       "title": "Session",
