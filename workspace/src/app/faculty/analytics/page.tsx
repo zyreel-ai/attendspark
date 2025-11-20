@@ -1,0 +1,357 @@
+
+'use client';
+import { useMemo, useState, useEffect } from 'react';
+import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
+import { collection, query, where, orderBy } from 'firebase/firestore';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, BarChart2, Download } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { toast } from 'sonner';
+import BottomNavigation from '@/components/BottomNavigation';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
+
+const COLORS = ['#4CAF50', '#F44336']; // Green for present, Red for absent
+
+interface AttendanceRecord {
+    id: string;
+    studentId: string;
+    sessionId: string;
+    status: 'present' | 'absent' | 'accepted' | 'rejected';
+    classSession?: {
+        classId: string;
+        subject: string;
+        courseCode: string;
+        facultyId: string;
+        facultyName: string;
+        generationTimestamp: string;
+    }
+}
+
+interface ClassSession {
+    id: string;
+    subject: string;
+    courseCode: string;
+    createdAt: {
+        seconds: number;
+    }
+}
+
+interface UserProfile {
+    id: string;
+    name: string;
+    role: 'student' | 'faculty' | 'admin';
+}
+
+interface Class {
+    id:string;
+    subject: string;
+    courseCode: string;
+    facultyId: string;
+}
+
+export default function AnalyticsPage() {
+    const router = useRouter();
+    const firestore = useFirestore();
+    const { user } = useUser();
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
+
+    const attendanceQuery = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return query(collection(firestore, 'attendance'), where('classSession.facultyId', '==', user.uid));
+    }, [firestore, user]);
+    
+    const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+
+    const studentIdsFromAttendance = useMemo(() => {
+        if (!attendanceRecords || attendanceRecords.length === 0) return [];
+        return [...new Set(attendanceRecords.map(r => r.studentId))];
+    }, [attendanceRecords]);
+    
+    const usersQuery = useMemoFirebase(() => {
+        if (!firestore || studentIdsFromAttendance.length === 0) return null;
+        // Firestore 'in' queries are limited to 30 items.
+        return query(collection(firestore, 'users'), where('__name__', 'in', studentIdsFromAttendance.slice(0, 30)));
+    }, [firestore, studentIdsFromAttendance]);
+    const { data: users, isLoading: isUsersLoading } = useCollection<UserProfile>(usersQuery);
+    
+    const classesQuery = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return query(collection(firestore, 'timetable'), where('facultyId', '==', user.uid));
+    }, [firestore, user]);
+
+    const sessionsQuery = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return query(
+            collection(firestore, 'sessions'), 
+            where('facultyId', '==', user.uid),
+            orderBy('createdAt', 'desc')
+        );
+    }, [firestore, user]);
+
+
+    const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
+    const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
+
+    const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading || isSessionsLoading;
+
+    const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
+    const isCountableStatus = (status: AttendanceRecord['status']) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
+
+    const overallStats = useMemo(() => {
+        if (!attendanceRecords) return { present: 0, absent: 0, percentage: 0, total: 0 };
+        const countableRecords = attendanceRecords.filter(r => isCountableStatus(r.status));
+        const present = countableRecords.filter(r => isPresentStatus(r.status)).length;
+        const total = countableRecords.length;
+        const absent = total - present;
+        const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+        return { present, absent, percentage, total };
+    }, [attendanceRecords]);
+
+    const statsByClass = useMemo(() => {
+        if (!attendanceRecords || !classes) return [];
+        return classes.map(c => {
+            const recordsForClass = attendanceRecords.filter(r => r.classSession?.classId === c.id && isCountableStatus(r.status));
+            const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
+            const total = recordsForClass.length;
+            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+            return { ...c, present, total, percentage };
+        });
+    }, [attendanceRecords, classes]);
+    
+    const statsByStudent = useMemo(() => {
+        if (!attendanceRecords || !users) return [];
+        return users.filter(u => u.role === 'student').map(s => {
+            const recordsForStudent = attendanceRecords.filter(r => r.studentId === s.id && isCountableStatus(r.status));
+            const present = recordsForStudent.filter(r => isPresentStatus(r.status)).length;
+            const total = recordsForStudent.length;
+            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+            return { ...s, present, total, percentage };
+        });
+    }, [attendanceRecords, users]);
+
+    const chartData = [
+        { name: 'Present', value: overallStats.present },
+        { name: 'Absent', value: overallStats.absent },
+    ].filter(d => d.value > 0);
+
+    const escapeCsvCell = (cell: any) => {
+        const strCell = String(cell ?? '');
+        if (/[",\n]/.test(strCell)) {
+            return `"${strCell.replace(/"/g, '""')}"`;
+        }
+        return strCell;
+    };
+    
+    const exportToCsv = () => {
+        if (!attendanceRecords || !users) {
+            toast.error("Data not loaded yet.");
+            return;
+        }
+
+        const studentMap = new Map(users.map(u => [u.id, u.name]));
+        
+        const headers = ["Date", "Student Name", "Class", "Course Code", "Status"];
+        let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
+
+        attendanceRecords.forEach(record => {
+            if (!isCountableStatus(record.status)) return;
+            const studentName = studentMap.get(record.studentId) || 'Unknown Student';
+            
+            const recordDateStr = record.classSession?.generationTimestamp
+                ? new Date(record.classSession.generationTimestamp).toLocaleDateString()
+                : 'N/A';
+            
+            const subject = record.classSession?.subject || 'N/A';
+            const courseCode = record.classSession?.courseCode || 'N/A';
+            const status = isPresentStatus(record.status) ? 'Present' : 'Absent';
+
+            const row = [recordDateStr, studentName, subject, courseCode, status].map(escapeCsvCell).join(',');
+            csvContent += row + "\r\n";
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", `attendance_export_${user?.displayName}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.success("Your attendance data has been exported.");
+    };
+
+    return (
+        <div className="flex min-h-screen w-full flex-col">
+            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 pb-20 animate-fadeIn">
+                 <div className="flex items-center justify-between">
+                 <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')} className="mb-4">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Dashboard
+                </Button>
+                    <Button onClick={exportToCsv} size="sm" disabled={isLoading}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export All to CSV
+                    </Button>
+                </div>
+                
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm">Total Records</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.total}</div>}
+                        </CardContent>
+                    </Card>
+                    <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm">Overall Present Rate</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.percentage}%</div>}
+                        </CardContent>
+                    </Card>
+                     <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm">My Classes</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{classes?.length || 0}</div>}
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+                    <Card className="lg:col-span-2 animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
+                        <CardHeader>
+                            <CardTitle>Attendance Breakdown</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             {isLoading || !isClient ? <Skeleton className="h-[150px] w-full" /> : (
+                                 <div className="h-[150px] w-full">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <PieChart>
+                                            <Pie data={chartData} cx="50%" cy="50%" outerRadius={60} dataKey="value">
+                                                {chartData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
+                                            </Pie>
+                                            <Tooltip />
+                                            <Legend />
+                                        </PieChart>
+                                    </ResponsiveContainer>
+                                </div>
+                             )}
+                        </CardContent>
+                    </Card>
+                     <Card className="lg:col-span-5 animate-slideUpAndFade" style={{animationDelay: '500ms'}}>
+                        <CardHeader>
+                            <CardTitle>Detailed Breakdown</CardTitle>
+                             <CardDescription>View attendance data for your classes and students.</CardDescription>
+                        </CardHeader>
+                         <CardContent className="max-h-[400px] overflow-y-auto">
+                             <Tabs defaultValue="class">
+                                <TabsList className="grid w-full grid-cols-2">
+                                    <TabsTrigger value="class">By Class</TabsTrigger>
+                                    <TabsTrigger value="student">By Student</TabsTrigger>
+                                </TabsList>
+                                <div className="mt-4">
+                                <TabsContent value="class">
+                                     <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Class</TableHead>
+                                                <TableHead className="text-right">Attendance Rate</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {isLoading && Array.from({length: 3}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
+                                            {statsByClass.length > 0 ? statsByClass.map(c => (
+                                                <TableRow key={c.id}>
+                                                    <TableCell>{c.subject} ({c.courseCode})</TableCell>
+                                                    <TableCell className="text-right">{c.percentage}% ({c.present}/{c.total})</TableCell>
+                                                </TableRow>
+                                            )) : <TableRow><TableCell colSpan={2} className="text-center h-24">No class data yet.</TableCell></TableRow>}
+                                        </TableBody>
+                                    </Table>
+                                </TabsContent>
+                                 <TabsContent value="student">
+                                    <Table>
+                                        <TableHeader><TableRow><TableHead>Student</TableHead><TableHead className="text-right">Attendance Rate</TableHead></TableRow></TableHeader>
+                                        <TableBody>
+                                            {isLoading && Array.from({length: 5}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
+                                            {statsByStudent.length > 0 ? statsByStudent.map(s => (
+                                                <TableRow key={s.id}>
+                                                    <TableCell>{s.name}</TableCell>
+                                                    <TableCell className="text-right">{s.percentage}% ({s.present}/{s.total})</TableCell>
+                                                </TableRow>
+                                            )) : <TableRow><TableCell colSpan={2} className="text-center h-24">No student data yet.</TableCell></TableRow>}
+                                        </TableBody>
+                                    </Table>
+                                </TabsContent>
+                                </div>
+                            </Tabs>
+                         </CardContent>
+                     </Card>
+                </div>
+                 <Card className="animate-slideUpAndFade" style={{animationDelay: '600ms'}}>
+                    <CardHeader>
+                        <CardTitle>Recent Sessions</CardTitle>
+                        <CardDescription>Review analytics for individual past sessions.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Class</TableHead>
+                                    <TableHead className="hidden sm:table-cell">Date</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                             <TableBody>
+                                 {isSessionsLoading && Array.from({length: 3}).map((_, i) => <TableRow key={i}><TableCell colSpan={3}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
+                                 {sessions?.map(session => (
+                                     <TableRow key={session.id}>
+                                         <TableCell>
+                                             <div className="font-medium">{session.subject}</div>
+                                             <div className="text-sm text-muted-foreground sm:hidden">
+                                                 {new Date(session.createdAt.seconds * 1000).toLocaleString()}
+                                            </div>
+                                         </TableCell>
+                                         <TableCell className="hidden sm:table-cell">
+                                             {new Date(session.createdAt.seconds * 1000).toLocaleString()}
+                                         </TableCell>
+                                         <TableCell className="text-right">
+                                             <Link href={`/faculty/analytics/${session.id}`} passHref>
+                                                 <Button variant="outline" size="sm">
+                                                    <BarChart2 className="mr-2 h-4 w-4" />
+                                                    View Details
+                                                 </Button>
+                                             </Link>
+                                         </TableCell>
+                                     </TableRow>
+                                 ))}
+                                 {!isSessionsLoading && sessions?.length === 0 && (
+                                     <TableRow>
+                                         <TableCell colSpan={3} className="text-center text-muted-foreground py-8">No recent sessions found.</TableCell>
+                                     </TableRow>
+                                 )}
+                             </TableBody>
+                         </Table>
+                    </CardContent>
+                </Card>
+            </main>
+            <BottomNavigation />
+        </div>
+    );
+}
+
+    
