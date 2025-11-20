@@ -35,7 +35,11 @@ const FeatureCard = ({ icon, title, features, delay }: { icon: React.ReactNode, 
         <CardContent>
             <ul className="space-y-2 text-muted-foreground">
                 {features.map((feature, i) => (
-                    <li key={i} className="flex items-start">
+                    <li 
+                        key={i} 
+                        className="flex items-start animate-slideUpAndFade"
+                        style={{ animationDelay: `${delay + (i + 1) * 100}ms`}}
+                    >
                         <CheckCircle className="h-4 w-4 mr-2 mt-1 shrink-0 text-primary" />
                         <span>{feature}</span>
                     </li>
