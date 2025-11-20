@@ -53,26 +53,29 @@ export default function StudentRegisterStep3Page() {
     }
 
     try {
+        // Step 1: Create the user in Firebase Authentication and get the UID
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
+        const uid = user.uid;
 
+        // Step 2: Gather all form data
         const formData = new FormData(e.target as HTMLFormElement);
         
+        // Step 3: Construct the complete profile object with the correct UID
         const profileData = {
-            id: user.uid,
+            id: uid, // Use the actual UID from authentication
             name: name,
             email: email,
             phone: phoneNumber,
-            role: 'student',
+            role: 'student' as const,
             studentId: formData.get('studentId') as string,
             enrollmentNumber: formData.get('enrollmentNumber') as string,
-            department: formData.get('course') as string, // Assuming course is department
+            department: formData.get('course') as string,
             year: formData.get('semester') as string, 
             section: formData.get('section') as string,
             batch: formData.get('batch') as string,
             createdAt: new Date().toISOString(),
             deviceBound: false, // Initialize deviceBound status
-            // Add other fields from the form as needed
             bloodGroup: formData.get('bloodGroup') as string,
             preferredName: formData.get('preferredName') as string,
             pronouns: formData.get('pronouns') as string,
@@ -84,10 +87,11 @@ export default function StudentRegisterStep3Page() {
             emergencyRelationship: formData.get('emergencyRelationship') as string,
         };
 
-        const userDocRef = doc(firestore, 'users', user.uid);
-        
+        // Step 4: Create the Firestore document with the UID as the document ID
+        const userDocRef = doc(firestore, 'users', uid);
         await setDocumentNonBlocking(userDocRef, profileData);
         
+        // Step 5: Clean up and redirect
         localStorage.removeItem('studentRegistrationData');
 
         toast.success("Student Account Created! Redirecting...");
@@ -213,3 +217,5 @@ export default function StudentRegisterStep3Page() {
     </form>
   );
 }
+
+    

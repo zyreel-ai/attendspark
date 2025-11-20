@@ -44,17 +44,21 @@ export default function FacultyRegisterStep3Page() {
     }
 
     try {
+        // Step 1: Create the user in Firebase Authentication
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
+        const uid = user.uid;
 
+        // Step 2: Gather form data
         const formData = new FormData(e.target as HTMLFormElement);
         
+        // Step 3: Construct the complete profile object with the correct UID
         const profileData = {
-            id: user.uid,
+            id: uid,
             name: name,
             email: email,
             phone: phoneNumber,
-            role: 'faculty',
+            role: 'faculty' as const,
             facultyId: formData.get('employeeId') as string,
             department: formData.get('department') as string,
             designation: formData.get('designation') as string,
@@ -64,9 +68,11 @@ export default function FacultyRegisterStep3Page() {
             createdAt: new Date().toISOString(),
         };
 
-        const userDocRef = doc(firestore, 'users', user.uid);
+        // Step 4: Create the Firestore document with the UID as the document ID
+        const userDocRef = doc(firestore, 'users', uid);
         await setDocumentNonBlocking(userDocRef, profileData);
         
+        // Step 5: Clean up and redirect
         localStorage.removeItem('facultyRegistrationData');
 
         toast.success("Faculty Account Created! Redirecting to your dashboard...");
@@ -143,3 +149,5 @@ export default function FacultyRegisterStep3Page() {
     </form>
   );
 }
+
+    
