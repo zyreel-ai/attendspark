@@ -63,15 +63,12 @@ export function useCollection<T = any>(
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
-    // This hook should only proceed if the query is memoized or null.
     if (memoizedTargetRefOrQuery && !memoizedTargetRefOrQuery.__memo) {
       if (process.env.NODE_ENV === 'development') {
-        // In development, throw an error to alert the developer immediately.
         throw new Error(
           'The query passed to useCollection was not memoized with useMemoFirebase. This will cause infinite render loops.'
         );
       } else {
-        // In production, log an error but try to continue to avoid crashing the app.
         console.error('useCollection query not memoized. This can cause performance issues.');
       }
     }
