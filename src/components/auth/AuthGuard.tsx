@@ -14,6 +14,7 @@ interface UserProfile {
 
 const publicRoutes = ['/login', '/register', '/'];
 const registrationFlows = ['/student/register', '/faculty/register', '/admin/register'];
+const onBoardingFlows = ['/student/onboarding'];
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isUserLoading } = useUser();
@@ -31,7 +32,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const isPublicRoute = publicRoutes.some(route => route === pathname || (route !== '/' && pathname.startsWith(route)));
     const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
-    const isStudentOnboarding = pathname.startsWith('/student/onboarding');
+    const isOnboarding = onBoardingFlows.some(route => pathname.startsWith(route));
 
     // CRITICAL FIX: Only run redirection logic when all loading is complete
     if (isUserLoading || (user && isProfileLoading)) {
@@ -45,7 +46,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
       // Student Onboarding: Check for device binding.
       if (role === 'student' && !userProfile.deviceBound) {
-        if (!isStudentOnboarding) {
+        if (!isOnboarding) {
           router.replace('/student/onboarding');
         }
         return; // Halt further logic while they are in onboarding
@@ -59,7 +60,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       }
       
       // If the user is on a public page, registration, or onboarding, redirect to their proper dashboard.
-      if (isPublicRoute || isRegistering || isStudentOnboarding) {
+      if (isPublicRoute || isRegistering || isOnboarding) {
         router.replace(dashboardPath);
         return;
       }
@@ -69,10 +70,10 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         router.replace(dashboardPath);
         return;
       }
-    } else if (user && !userProfile) {
+    } else if (user && !userProfile?.role) {
       // User is authenticated but has no role in Firestore (e.g., mid-registration).
-      // Allow them to be on registration pages, otherwise send to root/register selection.
-      if (!isRegistering) {
+      // Allow them to be on registration/onboarding pages, otherwise send to root/register selection.
+      if (!isRegistering && !isOnboarding) {
         router.replace('/register');
       }
     } else { // No user is logged in
