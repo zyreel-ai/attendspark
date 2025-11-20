@@ -71,18 +71,15 @@ export default function AnalyticsPage() {
     }, [firestore, user]);
     
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
-
-    const studentIdsFromAttendance = useMemo(() => {
-        if (!attendanceRecords || attendanceRecords.length === 0) return [];
-        return [...new Set(attendanceRecords.map(r => r.studentId))];
-    }, [attendanceRecords]);
     
-    const usersQuery = useMemoFirebase(() => {
-        if (!firestore || studentIdsFromAttendance.length === 0) return null;
-        // Firestore 'in' queries are limited to 30 items.
-        return query(collection(firestore, 'users'), where('__name__', 'in', studentIdsFromAttendance.slice(0, 30)));
-    }, [firestore, studentIdsFromAttendance]);
-    const { data: users, isLoading: isUsersLoading } = useCollection<UserProfile>(usersQuery);
+    // Fetch all users to create a reliable map
+    const allUsersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+    const { data: allUsers, isLoading: isUsersLoading } = useCollection<UserProfile>(allUsersQuery);
+
+    const userMap = useMemo(() => {
+        if (!allUsers) return new Map();
+        return new Map(allUsers.map(u => [u.id, u]));
+    }, [allUsers]);
     
     const classesQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
@@ -129,15 +126,30 @@ export default function AnalyticsPage() {
     }, [attendanceRecords, classes]);
     
     const statsByStudent = useMemo(() => {
-        if (!attendanceRecords || !users) return [];
-        return users.map(s => {
-            const recordsForStudent = attendanceRecords.filter(r => r.studentId === s.id && isCountableStatus(r.status));
-            const present = recordsForStudent.filter(r => isPresentStatus(r.status)).length;
-            const total = recordsForStudent.length;
-            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-            return { ...s, present, total, percentage };
+        if (!attendanceRecords || !allUsers) return [];
+        // Map to hold stats for each student
+        const studentStats: Record<string, { present: number; total: number; name: string, id: string }> = {};
+
+        attendanceRecords.forEach(record => {
+            if (!isCountableStatus(record.status)) return;
+            
+            const studentUser = userMap.get(record.studentId);
+            if (studentUser && studentUser.role === 'student') {
+                if (!studentStats[record.studentId]) {
+                    studentStats[record.studentId] = { id: record.studentId, name: studentUser.name, present: 0, total: 0 };
+                }
+                studentStats[record.studentId].total++;
+                if (isPresentStatus(record.status)) {
+                    studentStats[record.studentId].present++;
+                }
+            }
         });
-    }, [attendanceRecords, users]);
+
+        return Object.values(studentStats).map(stats => ({
+            ...stats,
+            percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
+        }));
+    }, [attendanceRecords, allUsers, userMap]);
 
     const chartData = [
         { name: 'Present', value: overallStats.present },
@@ -153,19 +165,18 @@ export default function AnalyticsPage() {
     };
     
     const exportToCsv = () => {
-        if (!attendanceRecords || !users) {
+        if (!attendanceRecords || !allUsers) {
             toast.error("Data not loaded yet.");
             return;
         }
-
-        const studentMap = new Map(users.map(u => [u.id, u.name]));
         
         const headers = ["Date", "Student Name", "Class", "Course Code", "Status"];
         let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
 
         attendanceRecords.forEach(record => {
             if (!isCountableStatus(record.status)) return;
-            const studentName = studentMap.get(record.studentId) || 'Unknown Student';
+            const studentUser = userMap.get(record.studentId);
+            const studentName = studentUser?.name || 'Unknown Student';
             
             const recordDateStr = record.classSession?.generationTimestamp
                 ? new Date(record.classSession.generationTimestamp).toLocaleDateString()
