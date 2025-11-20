@@ -66,12 +66,22 @@ export default function StudentRegisterStep3Page() {
             role: 'student',
             studentId: formData.get('studentId') as string,
             enrollmentNumber: formData.get('enrollmentNumber') as string,
-            department: formData.get('department') as string,
+            department: formData.get('course') as string, // Assuming course is department
             year: formData.get('semester') as string, 
             section: formData.get('section') as string,
             batch: formData.get('batch') as string,
             createdAt: new Date().toISOString(),
             deviceBound: false, // Initialize deviceBound status
+            // Add other fields from the form as needed
+            bloodGroup: formData.get('bloodGroup') as string,
+            preferredName: formData.get('preferredName') as string,
+            pronouns: formData.get('pronouns') as string,
+            isHostelResident: formData.get('hostelResident') === 'on',
+            hostelName: formData.get('hostelName') as string,
+            roomNumber: formData.get('roomNumber') as string,
+            guardianName: formData.get('guardianName') as string,
+            guardianPhone: formData.get('guardianPhone') as string,
+            emergencyRelationship: formData.get('emergencyRelationship') as string,
         };
 
         const userDocRef = doc(firestore, 'users', user.uid);
@@ -101,7 +111,7 @@ export default function StudentRegisterStep3Page() {
           <h3 className="font-semibold text-lg border-b pb-2">Academic Details</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                  <Label htmlFor="studentId">Student ID / Roll Number</Label>
+                  <Label htmlFor="studentId">Student ID / Roll Number *</Label>
                   <Input id="studentId" name="studentId" autoFocus required />
               </div>
               <div className="space-y-2">
@@ -109,20 +119,16 @@ export default function StudentRegisterStep3Page() {
                   <Input id="enrollmentNumber" name="enrollmentNumber" />
               </div>
               <div className="space-y-2">
-                  <Label htmlFor="course">Course / Program</Label>
-                  <Select name="course"><SelectTrigger id="course"><SelectValue placeholder="Select Course" /></SelectTrigger><SelectContent>{courses.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
-              </div>
-              <div className="space-y-2">
-                  <Label htmlFor="department">Branch / Department</Label>
-                  <Input id="department" name="department" required/>
+                  <Label htmlFor="course">Course / Program *</Label>
+                  <Select name="course" required><SelectTrigger id="course"><SelectValue placeholder="Select Course" /></SelectTrigger><SelectContent>{courses.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
               </div>
                <div className="space-y-2">
-                  <Label htmlFor="semester">Semester / Year</Label>
-                  <Select name="semester"><SelectTrigger id="semester"><SelectValue placeholder="Select Semester" /></SelectTrigger><SelectContent>{semesters.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
+                  <Label htmlFor="semester">Semester / Year *</Label>
+                  <Select name="semester" required><SelectTrigger id="semester"><SelectValue placeholder="Select Semester" /></SelectTrigger><SelectContent>{semesters.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
               </div>
                <div className="space-y-2">
-                  <Label htmlFor="section">Section / Division</Label>
-                   <Select name="section"><SelectTrigger id="section"><SelectValue placeholder="Select Section" /></SelectTrigger><SelectContent>{sections.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
+                  <Label htmlFor="section">Section / Division *</Label>
+                   <Select name="section" required><SelectTrigger id="section"><SelectValue placeholder="Select Section" /></SelectTrigger><SelectContent>{sections.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
               </div>
                <div className="space-y-2 col-span-1 md:col-span-2">
                   <Label htmlFor="batch">Batch / Academic Year</Label>
