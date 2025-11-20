@@ -44,9 +44,9 @@ export default function LoginPage() {
       <div className="absolute inset-0 aurora-background"></div>
       <Card className="w-full max-w-sm animate-slideUpAndFade z-10 bg-card/90 backdrop-blur-sm shadow-md">
         <form onSubmit={handleLogin}>
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl pt-2">Welcome Back</CardTitle>
-            <CardDescription>Enter your credentials to access your dashboard.</CardDescription>
+          <CardHeader className="text-center p-6">
+            <CardTitle className="text-2xl pt-2 animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>Welcome Back</CardTitle>
+            <CardDescription className="animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>Enter your credentials to access your dashboard.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="space-y-2">
@@ -88,7 +88,7 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Login'}
             </Button>
-            <p className="text-xs text-center text-muted-foreground">
+            <p className="text-xs text-center text-muted-foreground animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
               Don't have an account?{' '}
               <Link href="/signup" className="underline hover:text-primary">
                 Sign up
