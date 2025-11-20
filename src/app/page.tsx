@@ -91,15 +91,6 @@ export default function RootPage() {
                 />
             </div>
         </div>
-
-        {/* Goal Section */}
-        <div className="w-full max-w-2xl mx-auto mt-24 text-center">
-             <h2 className="text-3xl font-bold tracking-tight mb-4">Our Goal</h2>
-             <p className="text-muted-foreground leading-7">
-                AttendSpark was built to solve a critical problem: creating a trustworthy attendance system that is both easy to use and hard to misuse. Our goal is to provide a seamless, data-driven solution that eliminates manual work for faculty and ensures academic integrity by preventing proxy attendance.
-            </p>
-        </div>
-
       </div>
     </main>
   );
