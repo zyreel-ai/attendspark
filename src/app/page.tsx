@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { User, Briefcase, Shield, CheckCircle } from 'lucide-react';
+import './landing-page.css';
 
 const studentFeatures = [
     "View your weekly timetable in real-time.",
@@ -27,7 +28,7 @@ const adminFeatures = [
 ];
 
 const FeatureCard = ({ icon, title, features, delay }: { icon: React.ReactNode, title: string, features: string[], delay: number }) => (
-    <Card className="animate-slideUpAndFade text-left" style={{ animationDelay: `${delay}ms`}}>
+    <Card className="feature-card animate-slideUpAndFade text-left" style={{ animationDelay: `${delay}ms`}}>
         <CardHeader className="flex flex-row items-center gap-4">
             {icon}
             <CardTitle>{title}</CardTitle>
@@ -38,7 +39,7 @@ const FeatureCard = ({ icon, title, features, delay }: { icon: React.ReactNode, 
                     <li 
                         key={i} 
                         className="flex items-start animate-slideUpAndFade"
-                        style={{ animationDelay: `${delay + (i + 1) * 100}ms`}}
+                        style={{ animationDelay: `${delay + (i + 1) * 150}ms`}}
                     >
                         <CheckCircle className="h-4 w-4 mr-2 mt-1 shrink-0 text-primary" />
                         <span>{feature}</span>
@@ -73,7 +74,6 @@ export default function RootPage() {
 
         {/* Features Section */}
         <div className="w-full max-w-4xl mx-auto mt-16">
-            <h2 className="text-3xl font-bold tracking-tight mb-8 animate-slideUpAndFade" style={{ animationDelay: '400ms' }}>A Tailored Experience for Everyone</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <FeatureCard 
                     icon={<User className="h-8 w-8 text-blue-500" />}
@@ -85,13 +85,13 @@ export default function RootPage() {
                     icon={<Briefcase className="h-8 w-8 text-green-500" />}
                     title="For Faculty"
                     features={facultyFeatures}
-                    delay={600}
+                    delay={650}
                 />
                 <FeatureCard 
                     icon={<Shield className="h-8 w-8 text-purple-500" />}
                     title="For Admins"
                     features={adminFeatures}
-                    delay={700}
+                    delay={800}
                 />
             </div>
         </div>
