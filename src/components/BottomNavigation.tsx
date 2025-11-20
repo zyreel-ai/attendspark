@@ -2,9 +2,11 @@
 'use client';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor, QrCode, Settings, BarChart3 } from 'lucide-react';
+import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor, QrCode, BarChart3, Edit, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { Skeleton } from './ui/skeleton';
 
 const studentNavItems = [
     { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
@@ -27,13 +29,46 @@ const adminNavItems = [
     { href: '/proxy-alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
 ];
 
+interface UserProfile {
+  role?: 'student' | 'faculty' | 'admin';
+}
+
+function NavigationSkeleton() {
+    return (
+        <div className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t bg-background/95 backdrop-blur-sm md:hidden">
+            {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="flex flex-col items-center justify-center gap-1 p-2 h-16 w-full">
+                    <Skeleton className="h-6 w-6 rounded-md" />
+                    <Skeleton className="h-3 w-12" />
+                </div>
+            ))}
+        </div>
+    )
+}
 
 export default function BottomNavigation() {
   const pathname = usePathname();
   const { user } = useUser();
-  const role = pathname.split('/')[1];
+  const firestore = useFirestore();
 
-  if (!user || !['student', 'faculty', 'admin'].includes(role)) {
+  const userDocRef = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
+  
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
+  const role = userProfile?.role;
+  
+  if (!user || isProfileLoading) {
+    const isAdminOrFaculty = pathname.includes('/admin') || pathname.includes('/faculty');
+    // Only show skeleton if we are on a page that *should* have a nav bar
+    if (isAdminOrFaculty || pathname.includes('/student')) {
+       return <NavigationSkeleton />;
+    }
+    return null;
+  }
+  
+  if (!role || !['student', 'faculty', 'admin'].includes(role)) {
     return null;
   }
   
@@ -46,8 +81,8 @@ export default function BottomNavigation() {
       navItems = facultyNavItems;
       break;
     case 'admin':
-        navItems = adminNavItems;
-        break;
+      navItems = adminNavItems;
+      break;
     default:
       return null;
   }
@@ -61,7 +96,9 @@ export default function BottomNavigation() {
     <div className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t bg-background/95 backdrop-blur-sm md:hidden">
         {roleNavItems.map((item) => {
           const itemBaseHref = item.href.split('?')[0];
-          const isActive = pathname === itemBaseHref || (itemBaseHref !== `/${role}/dashboard` && pathname.startsWith(itemBaseHref));
+          // More robust active check for dashboard and nested routes
+          const isActive = (item.href.endsWith('/dashboard') && pathname === item.href) || 
+                         (!item.href.endsWith('/dashboard') && pathname.startsWith(itemBaseHref));
 
           return (
             <Link

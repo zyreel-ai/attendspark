@@ -11,6 +11,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, CheckCircle, XCircle, Shield } from 'lucide-react';
 import BottomNavigation from '@/components/BottomNavigation';
 import { signOut } from 'firebase/auth';
+import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 interface StudentProfile {
     collegeName?: string;
@@ -99,15 +101,22 @@ export default function StudentProfilePage() {
                             
                              <div className="space-y-4">
                                 <h4 className="font-semibold text-lg">Device Security</h4>
-                                 <div className={`flex items-center justify-between gap-3 p-3 rounded-lg text-center ${studentProfile.deviceBound ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                    <div className="flex items-center gap-2">
-                                        {studentProfile.deviceBound ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
-                                        <h3 className="font-semibold">{studentProfile.deviceBound ? 'Device Ready & Bound' : 'Device Not Bound'}</h3>
+                                <Link href="/student/settings" className="block">
+                                    <div className={cn(
+                                        "flex items-center justify-between gap-3 p-3 rounded-lg text-center transition-colors",
+                                        studentProfile.deviceBound 
+                                            ? 'bg-green-100 text-green-800 hover:bg-green-200/70' 
+                                            : 'bg-red-100 text-red-800 hover:bg-red-200/70'
+                                    )}>
+                                        <div className="flex items-center gap-2">
+                                            {studentProfile.deviceBound ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
+                                            <h3 className="font-semibold">{studentProfile.deviceBound ? 'Device Ready & Bound' : 'Device Not Bound'}</h3>
+                                        </div>
+                                        <Button size="sm" variant="outline" className="bg-white/50 text-foreground">
+                                            <Shield className="mr-2 h-4 w-4"/> View Status
+                                        </Button>
                                     </div>
-                                    <Button size="sm" variant="outline" className="bg-white/50" onClick={() => router.push('/student/settings')}>
-                                        <Shield className="mr-2 h-4 w-4"/> View Status
-                                    </Button>
-                                </div>
+                                </Link>
                             </div>
 
                             <div className="space-y-4">
