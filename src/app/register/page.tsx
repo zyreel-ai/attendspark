@@ -2,49 +2,44 @@
 'use client';
 
 import Link from 'next/link';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { ArrowRight, User, Briefcase, Shield } from 'lucide-react';
+import { Card, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { User, Briefcase, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const roles = [
   {
     name: 'Student',
     description: 'Join your classes and track your attendance.',
-    href: '/login', // Placeholder until signup pages are re-created
-    icon: <User className="h-10 w-10" />,
-    color: 'hover:border-blue-500/50 hover:shadow-blue-500/10 text-blue-600',
+    href: '/login', // Placeholder
+    icon: <User className="h-8 w-8" />,
+    color: 'text-blue-600',
   },
   {
     name: 'Faculty',
     description: 'Manage classes and monitor attendance in real-time.',
     href: '/login', // Placeholder
-    icon: <Briefcase className="h-10 w-10" />,
-    color: 'hover:border-green-500/50 hover:shadow-green-500/10 text-green-600',
+    icon: <Briefcase className="h-8 w-8" />,
+    color: 'text-green-600',
   },
   {
     name: 'Admin',
     description: 'Oversee the entire campus and manage all data.',
     href: '/login', // Placeholder
-    icon: <Shield className="h-10 w-10" />,
-    color: 'hover:border-purple-500/50 hover:shadow-purple-500/10 text-purple-600',
+    icon: <Shield className="h-8 w-8" />,
+    color: 'text-purple-600',
   },
 ];
 
 const RoleCard = ({ role }: { role: typeof roles[0] }) => (
     <Link href={role.href} className="block group">
-        <Card className={cn("text-center transition-all duration-300 ease-in-out shadow-md hover:shadow-xl", role.color)}>
-            <CardHeader>
-                <div className={cn("w-20 h-20 rounded-full bg-muted/60 mx-auto flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:bg-card", role.color)}>
-                    {role.icon}
-                </div>
-            </CardHeader>
-            <CardContent>
-                <CardTitle>{role.name}</CardTitle>
-                <CardDescription className="mt-2">{role.description}</CardDescription>
-                 <div className="flex items-center justify-center mt-6 text-sm font-semibold text-muted-foreground group-hover:text-primary transition-colors">
-                    Continue <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </div>
-            </CardContent>
+        <Card className="text-left p-6 flex flex-col gap-4 transition-all duration-300 ease-in-out hover:shadow-lg hover:scale-105 hover:-translate-y-2">
+            <div className={cn("w-16 h-16 rounded-lg bg-muted flex items-center justify-center transition-all duration-300", role.color)}>
+                {role.icon}
+            </div>
+            <div>
+                <CardTitle className="text-lg">{role.name}</CardTitle>
+                <CardDescription className="mt-1">{role.description}</CardDescription>
+            </div>
         </Card>
     </Link>
 )
@@ -74,5 +69,3 @@ export default function RegisterPage() {
     </main>
   );
 }
-
-
