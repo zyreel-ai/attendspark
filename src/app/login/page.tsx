@@ -49,7 +49,7 @@ export default function LoginPage() {
             <CardDescription className="animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>Enter your credentials to access your dashboard.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
-            <div className="space-y-2">
+            <div className="space-y-2 animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
@@ -61,7 +61,7 @@ export default function LoginPage() {
                 disabled={isLoading}
               />
             </div>
-            <div className="space-y-2 relative">
+            <div className="space-y-2 relative animate-slideUpAndFade" style={{ animationDelay: '400ms' }}>
               <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
@@ -84,11 +84,11 @@ export default function LoginPage() {
               </Button>
             </div>
           </CardContent>
-          <CardFooter className="flex flex-col gap-4">
+          <CardFooter className="flex flex-col gap-4 animate-slideUpAndFade" style={{ animationDelay: '500ms' }}>
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Login'}
             </Button>
-            <p className="text-xs text-center text-muted-foreground animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
+            <p className="text-xs text-center text-muted-foreground">
               Don't have an account?{' '}
               <Link href="/signup" className="underline hover:text-primary">
                 Sign up
