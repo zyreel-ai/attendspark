@@ -17,7 +17,7 @@ const roles = [
   {
     name: 'I am a Faculty Member',
     description: 'Manage classes and take attendance.',
-    href: '/login', // Placeholder
+    href: '/faculty/register', // Updated Link
     icon: <Briefcase className="h-8 w-8 text-white" />,
     gradient: 'from-green-500 to-emerald-400',
     hover: 'hover:from-green-500 hover:to-emerald-300',
@@ -25,7 +25,7 @@ const roles = [
   {
     name: 'I am an Administrator',
     description: 'Oversee the entire campus system.',
-    href: '/login', // Placeholder
+    href: '/login',
     icon: <Shield className="h-8 w-8 text-white" />,
     gradient: 'from-purple-600 to-violet-500',
     hover: 'hover:from-purple-600 hover:to-violet-400',
