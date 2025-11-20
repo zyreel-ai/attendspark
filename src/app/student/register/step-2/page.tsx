@@ -14,7 +14,9 @@ export default function StudentRegisterStep2Page() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otp, setOtp] = useState(Array(6).fill(''));
   const [isLoading, setIsLoading] = useState(false);
-  const [resendTimer, setResendTimer] = useState(30);
+  const [isSendingCode, setIsSendingCode] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [resendTimer, setResendTimer] = useState(0);
   const router = useRouter();
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -25,6 +27,23 @@ export default function StudentRegisterStep2Page() {
     }
     return () => clearTimeout(timer);
   }, [resendTimer]);
+
+  const handleSendCode = () => {
+    if (!phoneNumber) {
+        toast.error("Please enter a phone number.");
+        return;
+    }
+    setIsSendingCode(true);
+    // Simulate API call
+    setTimeout(() => {
+        toast.success("A verification code has been sent to your phone.");
+        setCodeSent(true);
+        setResendTimer(30);
+        setIsSendingCode(false);
+        // Focus the first OTP input
+        inputRefs.current[0]?.focus();
+    }, 1000);
+  };
 
   const handleOtpChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     const { value } = e.target;
@@ -45,13 +64,6 @@ export default function StudentRegisterStep2Page() {
         inputRefs.current[index - 1]?.focus();
     }
   }
-
-  const handleResend = () => {
-    if (resendTimer === 0) {
-      toast.success("A new verification code has been sent.");
-      setResendTimer(30);
-    }
-  };
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,15 +87,25 @@ export default function StudentRegisterStep2Page() {
           
           <div className="space-y-2">
             <Label htmlFor="phone">Phone Number</Label>
-            <Input
-              id="phone"
-              type="tel"
-              placeholder="+1 (555) 123-4567"
-              required
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              disabled={isLoading}
-            />
+            <div className="flex gap-2">
+                <Input
+                id="phone"
+                type="tel"
+                placeholder="+1 (555) 123-4567"
+                required
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                disabled={isLoading || codeSent}
+                />
+                <Button 
+                    type="button" 
+                    onClick={handleSendCode} 
+                    disabled={isSendingCode || resendTimer > 0 || !phoneNumber}
+                    className="shrink-0"
+                >
+                    {isSendingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : (resendTimer > 0 ? `Resend in ${resendTimer}s` : "Send Code")}
+                </Button>
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -100,19 +122,9 @@ export default function StudentRegisterStep2Page() {
                   onKeyDown={(e) => handleKeyDown(e, index)}
                   className="w-12 h-12 text-center text-xl"
                   required
-                  disabled={isLoading}
+                  disabled={isLoading || !codeSent}
                 />
               ))}
-            </div>
-            <div className="text-center text-sm pt-2">
-              <button 
-                type="button" 
-                onClick={handleResend} 
-                disabled={resendTimer > 0} 
-                className={cn("text-primary disabled:text-muted-foreground", resendTimer > 0 ? "cursor-not-allowed" : "hover:underline")}
-              >
-                Resend Code {resendTimer > 0 && `in ${resendTimer}s`}
-              </button>
             </div>
           </div>
           
