@@ -58,13 +58,13 @@ export default function RootPage() {
         
         {/* Header Section */}
         <div className="py-12">
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
               Welcome to <span className="text-primary">AttendSpark</span>
             </h1>
-            <p className="mt-6 text-lg leading-8 text-muted-foreground max-w-2xl mx-auto">
+            <p className="mt-6 text-lg leading-8 text-muted-foreground max-w-2xl mx-auto animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>
               The future of attendance management is here. Effortless, secure, and real-time tracking for modern educational institutions.
             </p>
-            <div className="mt-10 flex items-center justify-center gap-x-6">
+            <div className="mt-10 flex items-center justify-center gap-x-6 animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
               <Link href="/login" passHref>
                 <Button size="lg">Get Started</Button>
               </Link>
@@ -73,25 +73,25 @@ export default function RootPage() {
 
         {/* Features Section */}
         <div className="w-full max-w-4xl mx-auto mt-16">
-            <h2 className="text-3xl font-bold tracking-tight mb-8">A Tailored Experience for Everyone</h2>
+            <h2 className="text-3xl font-bold tracking-tight mb-8 animate-slideUpAndFade" style={{ animationDelay: '400ms' }}>A Tailored Experience for Everyone</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <FeatureCard 
                     icon={<User className="h-8 w-8 text-blue-500" />}
                     title="For Students"
                     features={studentFeatures}
-                    delay={100}
+                    delay={500}
                 />
                 <FeatureCard 
                     icon={<Briefcase className="h-8 w-8 text-green-500" />}
                     title="For Faculty"
                     features={facultyFeatures}
-                    delay={200}
+                    delay={600}
                 />
                 <FeatureCard 
                     icon={<Shield className="h-8 w-8 text-purple-500" />}
                     title="For Admins"
                     features={adminFeatures}
-                    delay={300}
+                    delay={700}
                 />
             </div>
         </div>
