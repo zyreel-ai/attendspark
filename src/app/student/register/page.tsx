@@ -23,29 +23,27 @@ export default function StudentRegisterPage() {
     setIsLoading(true);
     toast.info("Saving your details...");
 
-    // In a real app, you would handle Firebase registration here.
-    // For this demo, we save to localStorage to pass to the next step.
     const registrationData = { name, email, password };
     localStorage.setItem('studentRegistrationData', JSON.stringify(registrationData));
     
     setTimeout(() => {
       router.push('/student/register/step-2');
       setIsLoading(false);
-    }, 1500);
+    }, 1000);
   };
 
   return (
     <form onSubmit={handleRegister}>
       <CardContent className="grid gap-4 p-6 pt-0">
         <div className="flex flex-col items-center gap-4">
-            <div className="relative">
-                <div className="h-24 w-24 rounded-full bg-muted flex items-center justify-center border-2 border-dashed">
-                    <User className="h-10 w-10 text-muted-foreground" />
-                </div>
-                 <Button type="button" size="icon" className="absolute bottom-0 right-0 h-8 w-8 rounded-full">
-                      <Camera className="h-4 w-4" />
-                 </Button>
+          <div className="relative group">
+            <div className="h-24 w-24 rounded-full bg-muted flex items-center justify-center border-2 border-dashed border-muted-foreground/50 cursor-pointer transition-all group-hover:border-primary group-hover:bg-primary/10">
+              <div className="text-center text-muted-foreground group-hover:text-primary">
+                <Camera className="h-8 w-8 mx-auto" />
+                <span className="text-xs">Upload Photo</span>
+              </div>
             </div>
+          </div>
         </div>
         
         <div className="space-y-2">
@@ -103,7 +101,7 @@ export default function StudentRegisterPage() {
       </CardContent>
       <CardFooter className="flex flex-col gap-4 p-6 pt-0">
         <Button type="submit" className="w-full" disabled={isLoading}>
-          {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Create Account & Continue'}
+          {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Next Step'}
         </Button>
          <p className="text-center text-sm text-muted-foreground pt-2">
           Already have an account?{' '}

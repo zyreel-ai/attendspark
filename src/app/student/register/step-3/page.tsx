@@ -11,7 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
-import { useAuth, useUser, setDocumentNonBlocking, useFirestore } from '@/firebase';
+import { useAuth, setDocumentNonBlocking, useFirestore } from '@/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 
@@ -43,7 +43,7 @@ export default function StudentRegisterStep3Page() {
     toast.info("Finalizing account... This may take a moment.");
     
     const savedData = JSON.parse(localStorage.getItem('studentRegistrationData') || '{}');
-    const { email, password, name, phoneNumber } = savedData;
+    const { email, password, name } = savedData;
 
     if (!email || !password || !name) {
         toast.error("Missing initial registration data. Please start over.");
@@ -53,36 +53,33 @@ export default function StudentRegisterStep3Page() {
     }
 
     try {
-        // Step 1: Create the user in Firebase Authentication
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
 
-        // Step 2: Gather all form data from this step
         const formData = new FormData(e.target as HTMLFormElement);
-        const academicData = {
-            studentId: formData.get('studentId'),
-            enrollmentNumber: formData.get('enrollmentNumber'),
-            department: formData.get('department'),
-            batch: formData.get('batch'),
-        };
-
-        // Step 3: Create the user document in Firestore
-        const userDocRef = doc(firestore, 'users', user.uid);
         
-        await setDocumentNonBlocking(userDocRef, {
+        const profileData = {
             id: user.uid,
             name: name,
             email: email,
             role: 'student',
-            studentId: academicData.studentId, // From form
-            ...academicData,
+            studentId: formData.get('studentId') as string,
+            enrollmentNumber: formData.get('enrollmentNumber') as string,
+            department: formData.get('department') as string,
+            year: formData.get('semester') as string, // Assuming semester maps to year for simplicity
+            section: formData.get('section') as string,
+            batch: formData.get('batch') as string,
             createdAt: new Date().toISOString(),
-        }, {});
+        };
+
+        const userDocRef = doc(firestore, 'users', user.uid);
         
-        // Cleanup localStorage
+        await setDocumentNonBlocking(userDocRef, profileData, {});
+        
         localStorage.removeItem('studentRegistrationData');
 
-        toast.success("Student Account Created Successfully! Logging you in...");
+        toast.success("Student Account Created Successfully! Redirecting...");
+        // AuthGuard will handle the redirect to the dashboard
         router.push('/student/dashboard');
 
     } catch (error: any) {
@@ -98,7 +95,6 @@ export default function StudentRegisterStep3Page() {
     <form onSubmit={handleCreateAccount}>
       <CardContent className="space-y-6 max-h-[60vh] overflow-y-auto p-6 pt-0">
         
-        {/* Academic Details Section */}
         <div className="space-y-4">
           <h3 className="font-semibold text-lg border-b pb-2">Academic Details</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -116,7 +112,7 @@ export default function StudentRegisterStep3Page() {
               </div>
               <div className="space-y-2">
                   <Label htmlFor="department">Branch / Department</Label>
-                  <Input id="department" name="department" />
+                  <Input id="department" name="department" required/>
               </div>
                <div className="space-y-2">
                   <Label htmlFor="semester">Semester / Year</Label>
@@ -133,7 +129,6 @@ export default function StudentRegisterStep3Page() {
           </div>
         </div>
         
-         {/* Personal Details Section */}
         <div className="space-y-4">
            <h3 className="font-semibold text-lg border-b pb-2">Personal & Guardian Details</h3>
            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -168,7 +163,6 @@ export default function StudentRegisterStep3Page() {
               )}
            </div>
         </div>
-         {/* Emergency Contact Section */}
         <div className="space-y-4">
           <h3 className="font-semibold text-lg border-b pb-2">Emergency Contact</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -187,7 +181,6 @@ export default function StudentRegisterStep3Page() {
           </div>
         </div>
 
-         {/* Unique Fields Section */}
          <div className="space-y-4">
            <h3 className="font-semibold text-lg border-b pb-2">Additional Information</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
