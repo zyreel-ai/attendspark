@@ -43,7 +43,7 @@ export default function StudentRegisterStep3Page() {
     toast.info("Finalizing account... This may take a moment.");
     
     const savedData = JSON.parse(localStorage.getItem('studentRegistrationData') || '{}');
-    const { email, password, name } = savedData;
+    const { email, password, name, phoneNumber } = savedData;
 
     if (!email || !password || !name) {
         toast.error("Missing initial registration data. Please start over.");
@@ -62,25 +62,27 @@ export default function StudentRegisterStep3Page() {
             id: user.uid,
             name: name,
             email: email,
+            phone: phoneNumber,
             role: 'student',
             studentId: formData.get('studentId') as string,
             enrollmentNumber: formData.get('enrollmentNumber') as string,
             department: formData.get('department') as string,
-            year: formData.get('semester') as string, // Assuming semester maps to year for simplicity
+            year: formData.get('semester') as string, 
             section: formData.get('section') as string,
             batch: formData.get('batch') as string,
             createdAt: new Date().toISOString(),
+            deviceBound: false, // Initialize deviceBound status
         };
 
         const userDocRef = doc(firestore, 'users', user.uid);
         
-        await setDocumentNonBlocking(userDocRef, profileData, {});
+        await setDocumentNonBlocking(userDocRef, profileData);
         
         localStorage.removeItem('studentRegistrationData');
 
-        toast.success("Student Account Created Successfully! Redirecting...");
-        // AuthGuard will handle the redirect to the dashboard
-        router.push('/student/dashboard');
+        toast.success("Student Account Created! Redirecting...");
+        // AuthGuard will handle the redirect to the onboarding page
+        router.push('/student/onboarding');
 
     } catch (error: any) {
         console.error("Account creation failed:", error);

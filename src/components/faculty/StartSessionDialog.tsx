@@ -215,5 +215,3 @@ export function StartSessionDialog({
     </Dialog>
   );
 }
-
-    

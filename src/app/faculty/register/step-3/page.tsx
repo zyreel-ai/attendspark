@@ -64,7 +64,7 @@ export default function FacultyRegisterStep3Page() {
         };
 
         const userDocRef = doc(firestore, 'users', user.uid);
-        await setDocumentNonBlocking(userDocRef, profileData, {});
+        await setDocumentNonBlocking(userDocRef, profileData);
         
         localStorage.removeItem('facultyRegistrationData');
 

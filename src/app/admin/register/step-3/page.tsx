@@ -60,11 +60,8 @@ export default function AdminRegisterStep3Page() {
         };
 
         const userDocRef = doc(firestore, 'users', user.uid);
-        await setDocumentNonBlocking(userDocRef, profileData, {});
+        await setDocumentNonBlocking(userDocRef, profileData);
         
-        // In a real app, you might create an 'institutions' collection as well.
-        // For this demo, we'll just store it on the user.
-
         localStorage.removeItem('adminRegistrationData');
         toast.success("Admin Account Created! Redirecting to dashboard...");
         router.push('/admin/dashboard');
