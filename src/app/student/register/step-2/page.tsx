@@ -8,6 +8,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
+import { useAuth } from '@/firebase';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+
+// Extend window type to include recaptchaVerifier and confirmationResult
+declare global {
+  interface Window {
+    recaptchaVerifier?: RecaptchaVerifier;
+    confirmationResult?: ConfirmationResult;
+  }
+}
 
 export default function StudentRegisterStep2Page() {
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -19,6 +29,7 @@ export default function StudentRegisterStep2Page() {
   const [resendTimer, setResendTimer] = useState(0);
   const router = useRouter();
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const auth = useAuth();
   
   useEffect(() => {
     const savedData = localStorage.getItem('studentRegistrationData');
@@ -28,7 +39,6 @@ export default function StudentRegisterStep2Page() {
         setEmail(savedEmail);
       }
     } else {
-      // If no data, user shouldn't be here.
       toast.error("Registration data not found. Please start over.");
       router.push('/student/register');
     }
@@ -42,32 +52,67 @@ export default function StudentRegisterStep2Page() {
     return () => clearTimeout(timer);
   }, [resendTimer]);
 
-  const handleSendCode = () => {
+  const setupRecaptcha = () => {
+    if (!auth) return null;
+    // Ensure it's only created once
+    if (!window.recaptchaVerifier) {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'invisible',
+        'callback': (response: any) => {
+          // reCAPTCHA solved, allow signInWithPhoneNumber.
+        }
+      });
+    }
+    return window.recaptchaVerifier;
+  };
+
+  const handleSendCode = async () => {
     if (!phoneNumber) {
-        toast.error("Please enter a phone number.");
+        toast.error("Please enter a valid phone number.");
         return;
     }
+    if (!auth) {
+        toast.error("Authentication service not ready. Please try again.");
+        return;
+    }
+
     setIsSendingCode(true);
-    // Simulate API call
-    setTimeout(() => {
+    toast.info("Sending verification code...");
+
+    try {
+        const appVerifier = setupRecaptcha();
+        if (!appVerifier) throw new Error("Could not set up reCAPTCHA.");
+        
+        const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
+        window.confirmationResult = confirmationResult;
+
         toast.success("A verification code has been sent to your phone.");
         setCodeSent(true);
-        setResendTimer(30);
-        setIsSendingCode(false);
-        // Focus the first OTP input
+        setResendTimer(60); // Set timer for 60 seconds
         inputRefs.current[0]?.focus();
-    }, 1000);
+    } catch (error: any) {
+        console.error("Error sending OTP:", error);
+        toast.error("Failed to send code", {
+            description: error.message || "Please check the phone number and try again."
+        });
+        // Important: Reset reCAPTCHA to allow retries
+        if (window.recaptchaVerifier) {
+            window.recaptchaVerifier.clear();
+            window.recaptchaVerifier = undefined;
+        }
+    } finally {
+        setIsSendingCode(false);
+    }
   };
 
   const handleOtpChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     const { value } = e.target;
-    if (/[^0-9]/.test(value)) return; // Only allow digits
+    if (/[^0-9]/.test(value)) return;
 
     const newOtp = [...otp];
     newOtp[index] = value;
     setOtp(newOtp);
 
-    // Auto-focus next input
     if (value && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
@@ -82,77 +127,93 @@ export default function StudentRegisterStep2Page() {
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    toast.info("Verification is for demonstration. Redirecting...");
-    
-    // Save phone number to localStorage
-    const savedData = JSON.parse(localStorage.getItem('studentRegistrationData') || '{}');
-    savedData.phoneNumber = phoneNumber;
-    localStorage.setItem('studentRegistrationData', JSON.stringify(savedData));
+    const code = otp.join('');
 
-    setTimeout(() => {
-      router.push('/student/register/step-3');
-      setIsLoading(false);
-    }, 1500);
+    if (!window.confirmationResult) {
+        toast.error("Verification process not started. Please request a new code.");
+        setIsLoading(false);
+        return;
+    }
+
+    try {
+        await window.confirmationResult.confirm(code);
+        toast.success("Phone number verified successfully!");
+        
+        const savedData = JSON.parse(localStorage.getItem('studentRegistrationData') || '{}');
+        savedData.phoneNumber = phoneNumber;
+        localStorage.setItem('studentRegistrationData', JSON.stringify(savedData));
+        
+        router.push('/student/register/step-3');
+    } catch (error: any) {
+        console.error("OTP Verification Error:", error);
+        toast.error("Verification Failed", {
+            description: error.code === 'auth/invalid-verification-code' 
+                ? 'The code you entered is invalid. Please try again.'
+                : 'An unexpected error occurred during verification.',
+        });
+        setIsLoading(false);
+    }
   };
 
   return (
-    <form onSubmit={handleVerify}>
-      <CardContent className="grid gap-4 p-6 pt-0">
-        
-        <div className="space-y-2">
-          <Label htmlFor="phone">Phone Number</Label>
-          <div className="flex gap-2">
-              <Input
-              id="phone"
-              type="tel"
-              placeholder="+1 (555) 123-4567"
-              required
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              disabled={isLoading || codeSent}
-              />
-              <Button 
-                  type="button" 
-                  onClick={handleSendCode} 
-                  disabled={isSendingCode || resendTimer > 0 || !phoneNumber}
-                  className="shrink-0"
-              >
-                  {isSendingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : (resendTimer > 0 ? `Resend in ${resendTimer}s` : "Send Code")}
-              </Button>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label>Enter 6-Digit Verification Code</Label>
-          <div className="flex justify-between gap-2">
-            {otp.map((digit, index) => (
-              <Input
-                key={index}
-                ref={el => inputRefs.current[index] = el}
+    <>
+      <div id="recaptcha-container"></div>
+      <form onSubmit={handleVerify}>
+        <CardContent className="grid gap-4 p-6 pt-0">
+          <div className="space-y-2">
+            <Label htmlFor="phone">Phone Number</Label>
+            <div className="flex gap-2">
+                <Input
+                id="phone"
                 type="tel"
-                maxLength={1}
-                value={digit}
-                onChange={(e) => handleOtpChange(e, index)}
-                onKeyDown={(e) => handleKeyDown(e, index)}
-                className="w-12 h-12 text-center text-xl"
+                placeholder="+1 (555) 123-4567"
                 required
-                disabled={isLoading || !codeSent}
-              />
-            ))}
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                disabled={isLoading || codeSent}
+                />
+                <Button 
+                    type="button" 
+                    onClick={handleSendCode} 
+                    disabled={isSendingCode || resendTimer > 0 || !phoneNumber}
+                    className="shrink-0"
+                >
+                    {isSendingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : (resendTimer > 0 ? `Resend in ${resendTimer}s` : "Send Code")}
+                </Button>
+            </div>
           </div>
-        </div>
-        
-         <div className="space-y-2">
-          <Label htmlFor="email">Email Address</Label>
-          <Input id="email" value={email} disabled />
-        </div>
 
-      </CardContent>
-      <CardFooter className="flex flex-col gap-4 p-6 pt-0">
-        <Button type="submit" className="w-full" disabled={isLoading || otp.join('').length !== 6}>
-          {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Verify & Continue'}
-        </Button>
-      </CardFooter>
-    </form>
+          <div className="space-y-2">
+            <Label>Enter 6-Digit Verification Code</Label>
+            <div className="flex justify-between gap-2">
+              {otp.map((digit, index) => (
+                <Input
+                  key={index}
+                  ref={el => inputRefs.current[index] = el}
+                  type="tel"
+                  maxLength={1}
+                  value={digit}
+                  onChange={(e) => handleOtpChange(e, index)}
+                  onKeyDown={(e) => handleKeyDown(e, index)}
+                  className="w-12 h-12 text-center text-xl"
+                  required
+                  disabled={isLoading || !codeSent}
+                />
+              ))}
+            </div>
+          </div>
+          
+           <div className="space-y-2">
+            <Label htmlFor="email">Email Address</Label>
+            <Input id="email" value={email} disabled />
+          </div>
+        </CardContent>
+        <CardFooter className="flex flex-col gap-4 p-6 pt-0">
+          <Button type="submit" className="w-full" disabled={isLoading || otp.join('').length !== 6}>
+            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Verify & Continue'}
+          </Button>
+        </CardFooter>
+      </form>
+    </>
   );
 }
