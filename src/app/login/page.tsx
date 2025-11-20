@@ -1,3 +1,4 @@
+
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -21,6 +22,10 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!auth) {
+        toast.error("Authentication service is not available.");
+        return;
+    }
     setIsLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
@@ -87,6 +92,12 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Login'}
             </Button>
+             <p className="text-center text-sm text-muted-foreground pt-2">
+              Don't have an account?{' '}
+              <Link href="/register" className="underline underline-offset-4 hover:text-primary">
+                Register
+              </Link>
+            </p>
           </CardFooter>
         </form>
       </Card>
