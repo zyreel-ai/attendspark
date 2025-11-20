@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode.react';
-import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc, query, where, writeBatch, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -135,40 +135,37 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   // Real-time listener for attendance
   useEffect(() => {
     if (!firestore || !session.sessionId) return;
-
-    const q = query(collection(firestore, "attendance"), where("sessionId", "==", session.sessionId));
+    
+    const q = query(collection(firestore, 'attendance'), where('sessionId', '==', session.sessionId));
+    
     const unsubscribe = onSnapshot(q, (snapshot) => {
-        const currentPresentIds = new Set<string>();
+        const studentMap = studentRoster ? new Map(studentRoster.map(s => [s.id, s.name])) : new Map();
+        
+        snapshot.docChanges().forEach((change) => {
+            if (change.type === 'added') {
+                const data = change.doc.data() as AttendanceRecord;
+                if(data.status === 'accepted' || data.status === 'present') {
+                    setPresentStudentIds(prevIds => {
+                        if (!prevIds.has(data.studentId)) {
+                             const studentName = studentMap.get(data.studentId) || 'A student';
+                             toast.success(`${studentName} has marked their attendance.`);
+                             return new Set(prevIds).add(data.studentId);
+                        }
+                        return prevIds;
+                    });
+                }
+            }
+        });
+        // Initial load
+         const currentPresentIds = new Set<string>();
         snapshot.docs.forEach(doc => {
             const data = doc.data() as AttendanceRecord;
             if (data.status === 'accepted' || data.status === 'present') {
                 currentPresentIds.add(data.studentId);
             }
         });
+        setPresentStudentIds(currentPresentIds);
 
-        const studentMap = studentRoster ? new Map(studentRoster.map(s => [s.id, s.name])) : new Map();
-        
-        snapshot.docChanges().forEach((change) => {
-            if (change.type === "added") {
-                const studentId = change.doc.data().studentId;
-                setPresentStudentIds(prevIds => {
-                    if (!prevIds.has(studentId)) {
-                        const studentName = studentMap.get(studentId);
-                        if (studentName) {
-                            toast.success(`${studentName} has marked their attendance.`);
-                        }
-                    }
-                    return new Set(prevIds).add(studentId);
-                });
-            }
-        });
-
-        setPresentStudentIds(prevIds => {
-            if (prevIds.size !== currentPresentIds.size) {
-                return currentPresentIds;
-            }
-            return prevIds;
-        });
     });
 
     return () => unsubscribe();
@@ -370,5 +367,3 @@ export default function LiveSession({ session }: { session: ClassSession }) {
     </main>
   );
 }
-
-    
