@@ -11,6 +11,7 @@ interface UserProfile {
 }
 
 const publicRoutes = ['/login', '/register'];
+const registrationFlows = ['/student/register', '/faculty/register', '/admin/register'];
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isUserLoading } = useUser();
@@ -27,7 +28,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
-    const isRegistering = pathname.startsWith('/student/register');
+    const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
     
     // While initial user object or profile is loading, do nothing.
     if (isUserLoading || (user && isProfileLoading)) {
@@ -53,8 +54,8 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       } else {
         // User is logged in but has no role. This means they are in the middle of registration.
         // Allow them to be on the registration pages.
-        if (!isRegistering) {
-            // If they somehow navigate away from registration, send them back to start it.
+        if (!isRegistering && !isPublicRoute) {
+            // If they somehow navigate away from registration, send them back to the main role selection.
              router.replace('/register');
         }
       }
@@ -69,7 +70,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   const isLoading = isUserLoading || (user && isProfileLoading);
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
-  const isRegistering = pathname.startsWith('/student/register');
+  const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
   // Show a loading spinner only on protected pages while we verify auth.
   if (isLoading && !isPublicRoute && !isRegistering) {
