@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from 'sonner';
 
 
 interface User {
@@ -29,6 +30,7 @@ interface ClassSession {
     generationTimestamp: string;
     classId: string;
     sessionId: string;
+    status: 'active' | 'ended';
 }
 
 interface AttendanceRecord {
@@ -50,9 +52,19 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 
     const [presentStudentIds, setPresentStudentIds] = useState<Set<string>>(new Set());
 
-    // Fetch session details
+    // Fetch session details IN REAL-TIME
     const sessionDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'sessions', sessionId) : null, [firestore, sessionId]);
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
+    
+    // NEW: Effect to redirect if session ends
+    useEffect(() => {
+        if (session && session.status !== 'active') {
+            toast.info("Session Ended", {
+                description: `The session for ${session.subject} has ended and is no longer live.`,
+            });
+            router.replace('/admin/sessions');
+        }
+    }, [session, router]);
     
     // Fetch class details to get expected roster
     const classDocRef = useMemoFirebase(() => firestore && session?.classId ? doc(firestore, 'timetable', session.classId) : null, [firestore, session]);
