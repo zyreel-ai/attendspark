@@ -60,9 +60,8 @@ export default function BottomNavigation() {
   const role = userProfile?.role;
   
   if (!user || isProfileLoading) {
-    const isAdminOrFaculty = pathname.includes('/admin') || pathname.includes('/faculty');
-    // Only show skeleton if we are on a page that *should* have a nav bar
-    if (isAdminOrFaculty || pathname.includes('/student')) {
+    const shouldShowNav = pathname.startsWith('/admin') || pathname.startsWith('/faculty') || pathname.startsWith('/student');
+    if (shouldShowNav) {
        return <NavigationSkeleton />;
     }
     return null;
