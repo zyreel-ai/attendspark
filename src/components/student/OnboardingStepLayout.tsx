@@ -23,7 +23,7 @@ export default function OnboardingStepLayout({
     const router = useRouter();
 
     const handleBack = () => router.back();
-    const canGoBack = step > 1;
+    const canGoBack = step > 0;
 
     return (
         <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
