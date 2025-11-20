@@ -11,9 +11,10 @@ import { ArrowLeft, CheckCircle2, XCircle, Volume2, VolumeX } from 'lucide-react
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Progress } from '@/components/ui/progress';
 
 const ULTRASONIC_FREQUENCY = 19000; // 19kHz, in the ultrasonic range for most humans
-const QR_ROTATION_INTERVAL = 2000; // 2 seconds for high security
+const QR_ROTATION_INTERVAL = 5000; // 5 seconds for high security
 
 interface Student {
     id: string;
@@ -59,9 +60,8 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   const [isBroadcasting, setIsBroadcasting] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [qrPayload, setQrPayload] = useState('');
-  const [qrCountdown, setQrCountdown] = useState(QR_ROTATION_INTERVAL / 1000);
+  const [qrProgress, setQrProgress] = useState(100);
   const [presentStudentIds, setPresentStudentIds] = useState<Set<string>>(new Set());
-
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const oscillatorRef = useRef<OscillatorNode | null>(null);
@@ -106,10 +106,7 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   // Start broadcasting on component mount
   useEffect(() => {
     startBroadcasting();
-    // Cleanup on unmount
-    return () => {
-      stopBroadcasting();
-    };
+    return () => stopBroadcasting();
   }, [startBroadcasting, stopBroadcasting]);
 
   // Fetch the class details to determine which students to show in the roster
@@ -156,8 +153,8 @@ export default function LiveSession({ session }: { session: ClassSession }) {
                 }
             }
         });
-        // Initial load
-         const currentPresentIds = new Set<string>();
+
+        const currentPresentIds = new Set<string>();
         snapshot.docs.forEach(doc => {
             const data = doc.data() as AttendanceRecord;
             if (data.status === 'accepted' || data.status === 'present') {
@@ -165,11 +162,17 @@ export default function LiveSession({ session }: { session: ClassSession }) {
             }
         });
         setPresentStudentIds(currentPresentIds);
-
     });
 
     return () => unsubscribe();
   }, [firestore, session.sessionId, studentRoster]);
+  
+  // Real-time update for session attendee count
+  useEffect(() => {
+    if (!firestore || !session.sessionId) return;
+    const sessionDocRef = doc(firestore, 'sessions', session.sessionId);
+    updateDocumentNonBlocking(sessionDocRef, { attendeeCount: presentStudentIds.size });
+  }, [presentStudentIds, firestore, session.sessionId]);
 
 
   const handleSubmitAttendance = useCallback(async () => {
@@ -257,19 +260,19 @@ export default function LiveSession({ session }: { session: ClassSession }) {
             rotationNonce: new Date().toISOString()
         });
         setQrPayload(payload);
-        setQrCountdown(QR_ROTATION_INTERVAL / 1000);
+        setQrProgress(100);
     }
     
     generateQrPayload();
     const qrInterval = setInterval(generateQrPayload, QR_ROTATION_INTERVAL);
 
-    const countdownInterval = setInterval(() => {
-        setQrCountdown(prev => (prev > 1 ? prev - 1 : QR_ROTATION_INTERVAL / 1000));
-    }, 1000);
+    const progressInterval = setInterval(() => {
+      setQrProgress(prev => (prev > 0 ? prev - (100 / (QR_ROTATION_INTERVAL / 100)) : 0));
+    }, 100);
 
     return () => {
         clearInterval(qrInterval);
-        clearInterval(countdownInterval);
+        clearInterval(progressInterval);
     }
   }, [session]);
 
@@ -311,11 +314,13 @@ export default function LiveSession({ session }: { session: ClassSession }) {
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center gap-4 min-h-[350px]">
                 <div className="flex flex-col items-center gap-4 animate-fadeIn">
-                  <div className="relative">
+                  <div className="relative p-2 border-2 rounded-lg">
                     {qrPayload ? <QRCode value={qrPayload} size={256} /> : null}
-                    <p className="text-sm text-muted-foreground absolute -bottom-6 w-full text-center">QR resets in {qrCountdown}s</p>
+                     <div className="absolute inset-0 rounded-lg overflow-hidden">
+                        <Progress value={qrProgress} className="h-full w-full opacity-10" />
+                     </div>
                   </div>
-                   <div className="text-center mt-8">
+                   <div className="text-center mt-2">
                         <p className="text-muted-foreground">Or enter this code:</p>
                         <p className="text-4xl font-bold tracking-widest">{session.uniqueCode}</p>
                     </div>

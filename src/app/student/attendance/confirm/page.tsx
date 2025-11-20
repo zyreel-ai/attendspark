@@ -18,7 +18,7 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 import { toast } from 'sonner';
 
-const QR_LIFETIME_SECONDS = 5; // Allow a 5-second window for the QR code
+const QR_LIFETIME_SECONDS = 6; // Allow a 6-second window for the QR code to account for slight clock drift
 
 interface QrData {
     sessionId: string;
@@ -67,7 +67,6 @@ function ConfirmAttendance() {
          setAndRedirect('Malformed QR Code data.', false, router);
       }
     } else {
-      // If data is missing, it's not a valid confirmation attempt.
       router.replace('/student/attendance');
     }
   }, [router]);
@@ -145,8 +144,11 @@ function ConfirmAttendance() {
         }
       };
       
+      // Use a transaction to ensure atomicity
       await runTransaction(firestore, async (transaction) => {
         transaction.set(newRecordRef, attendanceRecord);
+        // The attendeeCount is now primarily updated by the faculty's real-time listener for better consistency.
+        // We can still increment here as a fallback/immediate update.
         transaction.update(sessionDocRef, { attendeeCount: increment(1) });
       });
 
