@@ -10,36 +10,39 @@ const roles = [
   {
     name: 'Student',
     description: 'Join your classes and track your attendance.',
-    href: '/login', // Placeholder
-    icon: <User className="h-8 w-8" />,
-    color: 'text-blue-600',
+    href: '/student/register', // Updated link
+    icon: <User className="h-8 w-8 text-white" />,
+    color: 'bg-blue-600',
+    hover: 'hover:shadow-blue-500/20 hover:border-blue-500'
   },
   {
     name: 'Faculty',
     description: 'Manage classes and monitor attendance in real-time.',
     href: '/login', // Placeholder
-    icon: <Briefcase className="h-8 w-8" />,
-    color: 'text-green-600',
+    icon: <Briefcase className="h-8 w-8 text-white" />,
+    color: 'bg-green-600',
+    hover: 'hover:shadow-green-500/20 hover:border-green-500'
   },
   {
     name: 'Admin',
     description: 'Oversee the entire campus and manage all data.',
     href: '/login', // Placeholder
-    icon: <Shield className="h-8 w-8" />,
-    color: 'text-purple-600',
+    icon: <Shield className="h-8 w-8 text-white" />,
+    color: 'bg-purple-600',
+    hover: 'hover:shadow-purple-500/20 hover:border-purple-500'
   },
 ];
 
 const RoleCard = ({ role }: { role: typeof roles[0] }) => (
     <Link href={role.href} className="block group">
-        <Card className="text-left p-6 flex flex-col gap-4 transition-all duration-300 ease-in-out hover:shadow-lg hover:scale-105 hover:-translate-y-2">
-            <div className={cn("w-16 h-16 rounded-lg bg-muted flex items-center justify-center transition-all duration-300", role.color)}>
-                {role.icon}
+        <Card className={cn("text-left overflow-hidden transition-all duration-300 ease-in-out hover:shadow-2xl hover:scale-105 hover:-translate-y-2", role.hover)}>
+            <div className={cn("p-6 flex items-center gap-4", role.color)}>
+                 {role.icon}
+                <CardTitle className="text-lg text-white">{role.name}</CardTitle>
             </div>
-            <div>
-                <CardTitle className="text-lg">{role.name}</CardTitle>
-                <CardDescription className="mt-1">{role.description}</CardDescription>
-            </div>
+            <CardContent className="p-6 pt-4">
+                <CardDescription>{role.description}</CardDescription>
+            </CardContent>
         </Card>
     </Link>
 )
