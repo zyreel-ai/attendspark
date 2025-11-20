@@ -2,7 +2,7 @@
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { doc } from 'firebase/firestore';
 
@@ -28,38 +28,48 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
-    const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
+    const isPublicRoute = publicRoutes.some(route => route === pathname || (route !== '/' && pathname.startsWith(route)));
     const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
     const isStudentOnboarding = pathname.startsWith('/student/onboarding');
-    
+
+    // Wait until all authentication and profile loading is complete
     if (isUserLoading || (user && isProfileLoading)) {
       return; 
     }
 
-    if (user) {
-      const role = userProfile?.role;
-      
-      if (role) {
-        const dashboardPath = `/${role}/dashboard`;
+    if (user && userProfile?.role) {
+      const role = userProfile.role;
+      const dashboardPath = `/${role}/dashboard`;
 
-        // Special onboarding check for students
-        if (role === 'student' && !userProfile.deviceBound && !isStudentOnboarding) {
-            router.replace('/student/onboarding');
-            return;
+      // CRITICAL FIX: Handle student device binding.
+      // If the user is a student and their device is not bound, they MUST be on the onboarding page.
+      if (role === 'student' && !userProfile.deviceBound) {
+        if (!isStudentOnboarding) {
+          router.replace('/student/onboarding');
         }
-        
-        if (isPublicRoute || isRegistering || (isStudentOnboarding && userProfile.deviceBound)) {
-            router.replace(dashboardPath);
-        }
-        else if (!pathname.startsWith(`/${role}`)) {
-            router.replace(dashboardPath);
-        }
-      } else {
-        if (!isRegistering && !isPublicRoute) {
-             router.replace('/register');
-        }
+        return; // Halt further logic while they are in onboarding
       }
-    } else {
+      
+      // If the user is on a public page (login, root, register) or has just completed onboarding, 
+      // or is somehow still on a registration page, redirect them to their proper dashboard.
+      if (isPublicRoute || isRegistering || (isStudentOnboarding && userProfile.deviceBound)) {
+        router.replace(dashboardPath);
+        return;
+      }
+      
+      // If the user is on a path that doesn't match their role, redirect them.
+      if (!pathname.startsWith(`/${role}`)) {
+        router.replace(dashboardPath);
+        return;
+      }
+    } else if (user && !userProfile?.role) {
+      // User is authenticated but has no role in Firestore (e.g., mid-registration).
+      // Allow them to be on registration pages, otherwise send to root/register selection.
+      if (!isRegistering) {
+        router.replace('/register');
+      }
+    } else { // No user is logged in
+      // If not on a public or registration page, redirect to login.
       if (!isPublicRoute && !isRegistering) {
         router.replace('/login');
       }
@@ -67,7 +77,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
   const isLoading = isUserLoading || (user && isProfileLoading);
-  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
+  const isPublicRoute = publicRoutes.some(route => route === pathname || (route !== '/' && pathname.startsWith(route)));
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
   if (isLoading && !isPublicRoute && !isRegistering) {

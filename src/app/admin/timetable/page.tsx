@@ -7,7 +7,7 @@ import { collection, query, where, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Trash2, PlusCircle, Edit } from 'lucide-react';
+import { Archive, PlusCircle, Edit } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
@@ -169,7 +169,7 @@ export default function TimetablePage() {
                                                     <Edit className="h-4 w-4" />
                                                 </Button>
                                                 <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id, c.subject)} title="Archive Class">
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                                    <Archive className="h-4 w-4 text-destructive" />
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
