@@ -96,9 +96,9 @@ export default function UserManagementPage() {
                 return;
             }
             
-            // For this demo, we'll use a placeholder UID. In a real app, this would
-            // be the actual Firebase Auth UID after creating the auth user.
-            const newUserId = roleId;
+            // In a real app, you would trigger a backend function to create the Firebase Auth user
+            // and send an invitation link. For this demo, we'll create a mock user document directly.
+            const newUserId = `mock_${roleId}`;
 
             const newUserData: Omit<User, 'id'> & { id: string } = {
                 id: newUserId,
@@ -106,16 +106,17 @@ export default function UserManagementPage() {
                 email: email,
                 role: role,
             };
-
-            // Also set the role-specific ID field for easier querying.
-            if(role === 'student') newUserData.studentId = newUserId;
-            if(role === 'faculty') newUserData.facultyId = newUserId;
-            if(role === 'admin') newUserData.adminId = newUserId;
+            
+            if(role === 'student') newUserData.studentId = roleId;
+            if(role === 'faculty') newUserData.facultyId = roleId;
+            if(role === 'admin') newUserData.adminId = roleId;
             
             const userDocRef = doc(firestore, 'users', newUserId);
             // Using setDoc here because we are defining the document ID.
             await setDocumentNonBlocking(userDocRef, newUserData); 
-            toast.success("New mock user created successfully.");
+            toast.success("New mock user created successfully.", {
+                description: "This user cannot log in. In a real app, an invitation email would be sent."
+            });
         }
         setIsDialogOpen(false);
         setEditingUser(null);

@@ -9,6 +9,7 @@ import { doc } from 'firebase/firestore';
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
   deviceBound?: boolean;
+  department?: string; // Used to check if faculty profile is complete
 }
 
 const publicRoutes = ['/login', '/register', '/'];
@@ -41,18 +42,23 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       const role = userProfile.role;
       const dashboardPath = `/${role}/dashboard`;
 
-      // CRITICAL FIX: Handle student device binding.
-      // If the user is a student and their device is not bound, they MUST be on the onboarding page.
+      // Student Onboarding: Check for device binding.
       if (role === 'student' && !userProfile.deviceBound) {
         if (!isStudentOnboarding) {
           router.replace('/student/onboarding');
         }
         return; // Halt further logic while they are in onboarding
       }
+       // Faculty Onboarding: Check for profile completion.
+      if (role === 'faculty' && !userProfile.department) { // 'department' is a proxy for profile completion
+        if (!pathname.startsWith('/faculty/register/step-3')) {
+          router.replace('/faculty/register/step-3');
+        }
+        return;
+      }
       
-      // If the user is on a public page (login, root, register) or has just completed onboarding, 
-      // or is somehow still on a registration page, redirect them to their proper dashboard.
-      if (isPublicRoute || isRegistering || (isStudentOnboarding && userProfile.deviceBound)) {
+      // If the user is on a public page, registration, or onboarding, redirect to their proper dashboard.
+      if (isPublicRoute || isRegistering || isStudentOnboarding) {
         router.replace(dashboardPath);
         return;
       }
