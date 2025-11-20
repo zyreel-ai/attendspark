@@ -33,11 +33,12 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
     const isStudentOnboarding = pathname.startsWith('/student/onboarding');
 
-    // Wait until all authentication and profile loading is complete
+    // CRITICAL FIX: Only run redirection logic when all loading is complete
     if (isUserLoading || (user && isProfileLoading)) {
       return; 
     }
 
+    // All data is loaded, now we can safely redirect.
     if (user && userProfile?.role) {
       const role = userProfile.role;
       const dashboardPath = `/${role}/dashboard`;
@@ -68,7 +69,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         router.replace(dashboardPath);
         return;
       }
-    } else if (user && !userProfile?.role) {
+    } else if (user && !userProfile) {
       // User is authenticated but has no role in Firestore (e.g., mid-registration).
       // Allow them to be on registration pages, otherwise send to root/register selection.
       if (!isRegistering) {
