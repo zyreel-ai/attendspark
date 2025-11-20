@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -52,13 +52,13 @@ export default function TimetablePage() {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingClass, setEditingClass] = useState<Class | null>(null);
 
-    const facultyQuery = useMemo(() => {
+    const facultyQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(collection(firestore, 'users'), where('role', '==', 'faculty'));
     }, [firestore]);
     const { data: faculty, isLoading: isFacultyLoading } = useCollection<User>(facultyQuery);
 
-    const classesQuery = useMemo(() => {
+    const classesQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(collection(firestore, 'timetable'), where('archived', '!=', true));
     }, [firestore]);

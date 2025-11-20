@@ -186,7 +186,7 @@ export default function FacultyTimetablePage() {
                     setIsDialogOpen(isOpen);
                 }}
                 classData={editingClass}
-                faculty={[{ id: user.uid, name: user.displayName || 'Me' }]} 
+                faculty={[{ id: user.uid, name: user.displayName || 'Me', role: 'faculty' }]} 
                 isFacultyLoading={false}
                 onSave={handleSaveClass}
             />

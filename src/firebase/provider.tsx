@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
@@ -149,16 +150,42 @@ export const useFirebaseApp = (): FirebaseApp => {
   return firebaseApp;
 };
 
-type MemoFirebase <T> = T & {__memo?: boolean};
+/**
+ * A marker type to ensure that a value passed to a hook has been memoized.
+ * This is a development-time tool and has no runtime effect.
+ */
+type Memoized<T> = T & { __memo?: boolean };
 
-export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T | (MemoFirebase<T>) {
-  const memoized = useMemo(factory, deps);
+/**
+ * A wrapper around React's `useMemo` that adds a non-enumerable property
+ * to object-based results. This allows hooks like `useCollection` to verify
+ * at runtime (in development) that their inputs have been properly memoized,
+ * preventing a common source of infinite loops.
+ *
+ * @param factory The function that creates the value to be memoized.
+ * @param deps The dependency array for the memoization.
+ * @returns The memoized value, with a marker if it's an object.
+ */
+export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const memoizedValue = useMemo(factory, deps);
+
+  if (process.env.NODE_ENV === 'development') {
+    if (memoizedValue && typeof memoizedValue === 'object') {
+      // Add a non-enumerable property to mark this object as memoized.
+      // This helps our custom hooks detect if they are receiving a stable reference.
+      Object.defineProperty(memoizedValue, '__memo', {
+        value: true,
+        writable: false,
+        enumerable: false,
+        configurable: false,
+      });
+    }
+  }
   
-  if(typeof memoized !== 'object' || memoized === null) return memoized;
-  (memoized as MemoFirebase<T>).__memo = true;
-  
-  return memoized;
+  return memoizedValue as T;
 }
+
 
 /**
  * Hook specifically for accessing the authenticated user's state.

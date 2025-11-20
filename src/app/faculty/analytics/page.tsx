@@ -79,9 +79,7 @@ export default function AnalyticsPage() {
     
     const usersQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsFromAttendance.length === 0) return null;
-        // Firestore 'in' queries are limited to 30 items in a single query.
-        // For this demo, we will query up to 30 students. For a production app with more students,
-        // this would require pagination or a different data model.
+        // Firestore 'in' queries are limited to 30 items.
         return query(collection(firestore, 'users'), where('__name__', 'in', studentIdsFromAttendance.slice(0, 30)));
     }, [firestore, studentIdsFromAttendance]);
     const { data: users, isLoading: isUsersLoading } = useCollection<UserProfile>(usersQuery);

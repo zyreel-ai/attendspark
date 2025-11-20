@@ -59,7 +59,8 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 
     const usersQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsFromAttendance.length === 0) return null;
-        return query(collection(firestore, 'users'), where('__name__', 'in', studentIdsFromAttendance));
+        // Firestore 'in' queries are limited to 30 items.
+        return query(collection(firestore, 'users'), where('__name__', 'in', studentIdsFromAttendance.slice(0, 30)));
     }, [firestore, studentIdsFromAttendance]);
 
 
