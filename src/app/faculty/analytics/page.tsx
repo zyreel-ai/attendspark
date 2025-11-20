@@ -256,7 +256,7 @@ export default function AnalyticsPage() {
                         <CardHeader>
                             <CardTitle>Detailed Breakdown</CardTitle>
                              <CardDescription>View attendance data for your classes and students.</CardDescription>
-                        </Header>
+                        </CardHeader>
                          <CardContent className="max-h-[400px] overflow-y-auto">
                              <Tabs defaultValue="class">
                                 <TabsList className="grid w-full grid-cols-2">
