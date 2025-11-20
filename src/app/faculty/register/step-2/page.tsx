@@ -139,7 +139,7 @@ export default function FacultyRegisterStep2Page() {
         
         // Persist the verified phone number before moving to the next step
         const savedData = JSON.parse(localStorage.getItem('facultyRegistrationData') || '{}');
-        savedData.phone = phoneNumber;
+        savedData.phoneNumber = phoneNumber;
         localStorage.setItem('facultyRegistrationData', JSON.stringify(savedData));
 
         router.push('/faculty/register/step-3');

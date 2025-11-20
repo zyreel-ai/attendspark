@@ -139,7 +139,7 @@ export default function AdminRegisterStep2Page() {
         
         // Persist the verified phone number before moving to the next step
         const savedData = JSON.parse(localStorage.getItem('adminRegistrationData') || '{}');
-        savedData.phone = phoneNumber;
+        savedData.phoneNumber = phoneNumber;
         localStorage.setItem('adminRegistrationData', JSON.stringify(savedData));
 
         router.push('/admin/register/step-3');

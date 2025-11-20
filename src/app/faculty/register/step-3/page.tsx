@@ -34,7 +34,7 @@ export default function FacultyRegisterStep3Page() {
     toast.info("Finalizing your faculty account...");
     
     const savedData = JSON.parse(localStorage.getItem('facultyRegistrationData') || '{}');
-    const { email, password, name } = savedData;
+    const { email, password, name, phoneNumber } = savedData;
 
     if (!email || !password || !name) {
         toast.error("Missing initial registration data. Please start over.");
@@ -53,6 +53,7 @@ export default function FacultyRegisterStep3Page() {
             id: user.uid,
             name: name,
             email: email,
+            phone: phoneNumber,
             role: 'faculty',
             facultyId: formData.get('employeeId') as string,
             department: formData.get('department') as string,

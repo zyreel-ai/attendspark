@@ -32,7 +32,7 @@ export default function AdminRegisterStep3Page() {
     toast.info("Creating admin account and setting up institution...");
     
     const savedData = JSON.parse(localStorage.getItem('adminRegistrationData') || '{}');
-    const { email, password, name, institutionName, institutionCode } = savedData;
+    const { email, password, name, institutionName, institutionCode, phoneNumber } = savedData;
 
     if (!email || !password || !name) {
         toast.error("Missing initial registration data. Please start over.");
@@ -51,6 +51,7 @@ export default function AdminRegisterStep3Page() {
             id: user.uid,
             name: name,
             email: email,
+            phone: phoneNumber,
             role: 'admin',
             adminId: formData.get('adminId') as string,
             adminRole: formData.get('adminRole') as string,
