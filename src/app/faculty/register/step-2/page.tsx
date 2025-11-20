@@ -136,6 +136,12 @@ export default function FacultyRegisterStep2Page() {
     try {
         await window.confirmationResult.confirm(code);
         toast.success("Phone number verified successfully!");
+        
+        // Persist the verified phone number before moving to the next step
+        const savedData = JSON.parse(localStorage.getItem('facultyRegistrationData') || '{}');
+        savedData.phone = phoneNumber;
+        localStorage.setItem('facultyRegistrationData', JSON.stringify(savedData));
+
         router.push('/faculty/register/step-3');
     } catch (error: any) {
         console.error("OTP Verification Error:", error);

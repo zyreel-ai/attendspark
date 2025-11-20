@@ -135,9 +135,13 @@ export default function AdminRegisterStep2Page() {
 
     try {
         await window.confirmationResult.confirm(code);
-        // The user is now verified by phone. We don't link it to the final user yet.
-        // That happens in step 3. For now, we proceed.
         toast.success("Phone number verified successfully!");
+        
+        // Persist the verified phone number before moving to the next step
+        const savedData = JSON.parse(localStorage.getItem('adminRegistrationData') || '{}');
+        savedData.phone = phoneNumber;
+        localStorage.setItem('adminRegistrationData', JSON.stringify(savedData));
+
         router.push('/admin/register/step-3');
     } catch (error: any) {
         console.error("OTP Verification Error:", error);
