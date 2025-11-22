@@ -12,7 +12,7 @@ interface UserProfile {
   department?: string; // Used to check if faculty profile is complete
 }
 
-const publicRoutes = ['/login', '/register', '/'];
+const publicRoutes = ['/login', '/register', '/landing'];
 const registrationFlows = ['/student/register', '/faculty/register', '/admin/register'];
 const onBoardingFlows = ['/student/onboarding'];
 
@@ -30,65 +30,69 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
-    const isPublicRoute = publicRoutes.some(route => route === pathname || (route !== '/' && pathname.startsWith(route)));
+    const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
     const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
     const isOnboarding = onBoardingFlows.some(route => pathname.startsWith(route));
 
-    // CRITICAL FIX: Only run redirection logic when all loading is complete
+    // Do not run redirection logic until all loading is fully complete.
     if (isUserLoading || (user && isProfileLoading)) {
       return; 
     }
 
-    // All data is loaded, now we can safely redirect.
+    // Logic for a fully authenticated and profiled user.
     if (user && userProfile?.role) {
       const role = userProfile.role;
       const dashboardPath = `/${role}/dashboard`;
 
-      // Student Onboarding: Check for device binding.
+      // Student Onboarding Check
       if (role === 'student' && !userProfile.deviceBound) {
         if (!isOnboarding) {
           router.replace('/student/onboarding');
         }
-        return; // Halt further logic while they are in onboarding
+        return; // Halt further logic while in student onboarding.
       }
-       // Faculty Onboarding: Check for profile completion.
-      if (role === 'faculty' && !userProfile.department) { // 'department' is a proxy for profile completion
+      
+      // Faculty Onboarding Check
+      if (role === 'faculty' && !userProfile.department) { 
         if (!pathname.startsWith('/faculty/register/step-3')) {
           router.replace('/faculty/register/step-3');
         }
-        return;
+        return; // Halt further logic while in faculty onboarding.
       }
       
-      // If the user is on a public page, registration, or onboarding, redirect to their proper dashboard.
-      if (isPublicRoute || isRegistering || isOnboarding) {
+      // If user is on a public page or completed onboarding, redirect to their dashboard.
+      if (isPublicRoute || isOnboarding || (isRegistering && role)) {
         router.replace(dashboardPath);
         return;
       }
       
-      // If the user is on a path that doesn't match their role, redirect them.
+      // If user is on a path that doesn't match their role, redirect.
       if (!pathname.startsWith(`/${role}`)) {
         router.replace(dashboardPath);
         return;
       }
-    } else if (user && !userProfile?.role) {
-      // User is authenticated but has no role in Firestore (e.g., mid-registration).
-      // Allow them to be on registration/onboarding pages, otherwise send to root/register selection.
+    } else if (user && !isProfileLoading && !userProfile?.role) {
+      // User is authenticated but has no role document yet (mid-registration).
+      // Allow them to be on registration/onboarding, otherwise send to role selection.
       if (!isRegistering && !isOnboarding) {
         router.replace('/register');
       }
-    } else { // No user is logged in
-      // If not on a public or registration page, redirect to login.
-      if (!isPublicRoute && !isRegistering) {
-        router.replace('/login');
+    } else if (!user) {
+      // No user is logged in.
+      // If not on a public or registration page, redirect to the landing page.
+      if (!isPublicRoute && !isRegistering && pathname !== '/') {
+        router.replace('/landing');
       }
     }
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
+  // Determine if we should show a loading spinner.
   const isLoading = isUserLoading || (user && isProfileLoading);
-  const isPublicRoute = publicRoutes.some(route => route === pathname || (route !== '/' && pathname.startsWith(route)));
+  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
-  if (isLoading && !isPublicRoute && !isRegistering) {
+  // Show a full-page loader for non-public/non-registration routes while authenticating.
+  if (isLoading && !isPublicRoute && !isRegistering && pathname !== '/') {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />

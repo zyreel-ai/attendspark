@@ -30,7 +30,8 @@ export default function LoginPage() {
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast.success('Logged in successfully!');
-      router.push('/'); // Redirect to the root which will handle role-based routing
+      // Redirect to the root router page, which will handle role-based redirection.
+      router.push('/'); 
     } catch (error: any) {
       console.error('Login Error:', error);
       toast.error('Login Failed', {
