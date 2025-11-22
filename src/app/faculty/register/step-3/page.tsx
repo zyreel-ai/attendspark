@@ -76,7 +76,7 @@ export default function FacultyRegisterStep3Page() {
         localStorage.removeItem('facultyRegistrationData');
 
         toast.success("Faculty Account Created! Redirecting to your dashboard...");
-        // No longer need router.push. AuthGuard will handle the redirect.
+        router.push('/faculty/dashboard');
 
     } catch (error: any) {
         console.error("Account creation failed:", error);

@@ -72,7 +72,7 @@ export default function AdminRegisterStep3Page() {
         localStorage.removeItem('adminRegistrationData');
         
         toast.success("Admin Account Created! Redirecting to dashboard...");
-        // No longer need router.push. AuthGuard will handle the redirect.
+        router.push('/admin/dashboard');
 
     } catch (error: any) {
         console.error("Account creation failed:", error);
