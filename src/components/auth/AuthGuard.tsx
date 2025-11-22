@@ -79,7 +79,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       }
     } else if (!user) {
       // No user is logged in.
-      // If not on a public or registration page, redirect to the landing page.
+      // If not on a public or registration page, and not on root, redirect to landing page.
       if (!isPublicRoute && !isRegistering && pathname !== '/') {
         router.replace('/landing');
       }

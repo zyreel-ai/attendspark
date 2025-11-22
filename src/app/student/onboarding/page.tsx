@@ -29,11 +29,11 @@ export default function StudentOnboardingPage() {
             const userDocRef = doc(firestore, 'users', user.uid);
             await updateDocumentNonBlocking(userDocRef, { deviceBound: true });
             
-            // Also set a flag in localStorage for faster client-side checks
             localStorage.setItem('deviceBound', 'true');
 
             toast.success("Device successfully bound! Welcome to AttendSpark.");
-            router.push('/student/dashboard');
+            // No longer need router.push here. The AuthGuard will detect the change
+            // in the userProfile from the useDoc hook and handle the redirect automatically.
 
         } catch (error) {
             console.error("Failed to bind device:", error);
