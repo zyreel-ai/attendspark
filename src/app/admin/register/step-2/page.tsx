@@ -76,12 +76,15 @@ export default function AdminRegisterStep2Page() {
 
     setIsSendingCode(true);
     toast.info("Sending verification code...");
+    
+    // Ensure phone number is in E.164 format for Firebase
+    const formattedPhoneNumber = phoneNumber.startsWith('+') ? phoneNumber : `+${phoneNumber}`;
 
     try {
         const appVerifier = setupRecaptcha();
         if (!appVerifier) throw new Error("Could not set up reCAPTCHA.");
         
-        const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
+        const confirmationResult = await signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier);
         window.confirmationResult = confirmationResult;
 
         toast.success("A verification code has been sent to your phone.");
@@ -91,7 +94,9 @@ export default function AdminRegisterStep2Page() {
     } catch (error: any) {
         console.error("Error sending OTP:", error);
         toast.error("Failed to send code", {
-            description: error.message || "Please check the phone number and try again."
+            description: error.code === 'auth/invalid-phone-number'
+                ? 'Invalid format. Please use the E.164 format (e.g., +15551234567).'
+                : error.message || "Please check the phone number and try again."
         });
         // Reset reCAPTCHA to allow retries
         if (window.recaptchaVerifier) {
