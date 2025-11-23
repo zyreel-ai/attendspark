@@ -26,7 +26,7 @@ export default function AdminRegisterPage() {
     setIsLoading(true);
     toast.info("Saving your details...");
 
-    const registrationData = { name, email, phone, password, institutionName, institutionCode };
+    const registrationData = { name, email, phone: `+91${phone}`, institutionName, institutionCode, password };
     localStorage.setItem('adminRegistrationData', JSON.stringify(registrationData));
     
     setTimeout(() => {
@@ -47,8 +47,23 @@ export default function AdminRegisterPage() {
           <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} />
         </div>
          <div className="space-y-2">
-          <Label htmlFor="phone">Phone Number</Label>
-          <Input id="phone" type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} disabled={isLoading} />
+            <Label htmlFor="phone">Phone Number</Label>
+            <div className="flex items-center">
+              <span className="inline-flex items-center px-3 h-10 border border-r-0 rounded-l-md bg-muted text-muted-foreground text-sm">
+                +91
+              </span>
+              <Input
+                id="phone"
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                disabled={isLoading}
+                maxLength={10}
+                placeholder="10-digit mobile number"
+                className="rounded-l-none"
+              />
+            </div>
         </div>
         <div className="space-y-2 relative">
           <Label htmlFor="password">Password</Label>

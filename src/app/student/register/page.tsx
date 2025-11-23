@@ -14,6 +14,7 @@ export default function StudentRegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -23,7 +24,7 @@ export default function StudentRegisterPage() {
     setIsLoading(true);
     toast.info("Saving your details...");
 
-    const registrationData = { name, email, password };
+    const registrationData = { name, email, password, phone: `+91${phone}` };
     localStorage.setItem('studentRegistrationData', JSON.stringify(registrationData));
     
     setTimeout(() => {
@@ -70,6 +71,26 @@ export default function StudentRegisterPage() {
             onChange={(e) => setEmail(e.target.value)}
             disabled={isLoading}
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="phone">Phone Number</Label>
+          <div className="flex items-center">
+            <span className="inline-flex items-center px-3 h-10 border border-r-0 rounded-l-md bg-muted text-muted-foreground text-sm">
+              +91
+            </span>
+            <Input
+              id="phone"
+              type="tel"
+              required
+              value={phone}
+              onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+              disabled={isLoading}
+              maxLength={10}
+              placeholder="10-digit mobile number"
+              className="rounded-l-none"
+            />
+          </div>
         </div>
 
         <div className="space-y-2 relative">

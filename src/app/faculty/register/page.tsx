@@ -31,7 +31,7 @@ export default function FacultyRegisterPage() {
 
     toast.info("Saving your details...");
 
-    const registrationData = { name, email, phone, password };
+    const registrationData = { name, email, phone: `+91${phone}`, password };
     localStorage.setItem('facultyRegistrationData', JSON.stringify(registrationData));
     
     setTimeout(() => {
@@ -80,17 +80,24 @@ export default function FacultyRegisterPage() {
           />
         </div>
 
-         <div className="space-y-2">
+        <div className="space-y-2">
           <Label htmlFor="phone">Phone Number</Label>
-          <Input
-            id="phone"
-            type="tel"
-            placeholder="+1 (555) 123-4567"
-            required
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            disabled={isLoading}
-          />
+          <div className="flex items-center">
+            <span className="inline-flex items-center px-3 h-10 border border-r-0 rounded-l-md bg-muted text-muted-foreground text-sm">
+              +91
+            </span>
+            <Input
+              id="phone"
+              type="tel"
+              required
+              value={phone}
+              onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+              disabled={isLoading}
+              maxLength={10}
+              placeholder="10-digit mobile number"
+              className="rounded-l-none"
+            />
+          </div>
         </div>
 
         <div className="space-y-2 relative">

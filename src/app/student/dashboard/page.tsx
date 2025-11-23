@@ -115,29 +115,7 @@ export default function StudentDashboard() {
                 <Bell className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent className="p-4 pt-0">
-                {areAlertsLoading ? (
-                    <div className="space-y-3 animate-pulse">
-                        <Skeleton className="h-12 w-full" />
-                    </div>
-                ) : alerts && alerts.length > 0 ? (
-                    <div className="space-y-3">
-                        {alerts.map(alert => (
-                            <div key={alert.id} className="flex items-start gap-3 p-2 rounded-lg bg-destructive/10 border border-destructive/20">
-                                <div className="bg-destructive/10 p-2 rounded-full">
-                                    <ShieldAlert className="h-5 w-5 text-destructive" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold text-destructive">{alert.reason}</p>
-                                    <p className="text-xs text-destructive/80">
-                                        For class: {alert.sessionInfo?.subject || 'N/A'} on {alert.timestamp?.toDate().toLocaleDateString()}
-                                    </p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                    <p className="text-sm text-muted-foreground text-center py-4">No new security alerts.</p>
-                )}
+                 <p className="text-sm text-muted-foreground text-center py-4">No new security alerts.</p>
             </CardContent>
           </Card>
 
