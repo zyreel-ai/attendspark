@@ -70,13 +70,13 @@ export default function FacultyRegisterStep3Page() {
 
         // Step 4: Create the Firestore document with the UID as the document ID
         const userDocRef = doc(firestore, 'users', uid);
-        await setDocumentNonBlocking(userDocRef, profileData);
+        setDocumentNonBlocking(userDocRef, profileData);
         
-        // Step 5: Clean up and redirect
+        // Step 5: Clean up and let AuthGuard handle redirect
         localStorage.removeItem('facultyRegistrationData');
 
         toast.success("Faculty Account Created! Redirecting to your dashboard...");
-        router.push('/faculty/dashboard');
+        // AuthGuard will handle the redirect automatically. No router.push needed.
 
     } catch (error: any) {
         console.error("Account creation failed:", error);

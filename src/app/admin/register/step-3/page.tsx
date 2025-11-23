@@ -32,7 +32,7 @@ export default function AdminRegisterStep3Page() {
     toast.info("Creating admin account and setting up institution...");
     
     const savedData = JSON.parse(localStorage.getItem('adminRegistrationData') || '{}');
-    const { email, password, name, institutionName, institutionCode, phoneNumber } = savedData;
+    const { email, password, name, institutionName, institutionCode, phone } = savedData;
 
     if (!email || !password || !name) {
         toast.error("Missing initial registration data. Please start over.");
@@ -55,7 +55,7 @@ export default function AdminRegisterStep3Page() {
             id: uid,
             name: name,
             email: email,
-            phone: phoneNumber,
+            phone: phone,
             role: 'admin' as const,
             adminId: formData.get('adminId') as string,
             adminRole: formData.get('adminRole') as string,
@@ -66,13 +66,13 @@ export default function AdminRegisterStep3Page() {
 
         // Step 4: Create the Firestore document with the UID as the document ID
         const userDocRef = doc(firestore, 'users', uid);
-        await setDocumentNonBlocking(userDocRef, profileData);
+        setDocumentNonBlocking(userDocRef, profileData);
         
-        // Step 5: Clean up and redirect
+        // Step 5: Clean up and let AuthGuard handle redirect
         localStorage.removeItem('adminRegistrationData');
         
         toast.success("Admin Account Created! Redirecting to dashboard...");
-        router.push('/admin/dashboard');
+        // AuthGuard will handle the redirect automatically. No router.push needed.
 
     } catch (error: any) {
         console.error("Account creation failed:", error);

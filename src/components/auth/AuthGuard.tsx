@@ -54,6 +54,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       
       // Faculty Onboarding Check
       if (role === 'faculty' && !userProfile.department) { 
+        // This faculty user is authenticated but hasn't completed step 3.
         if (!pathname.startsWith('/faculty/register/step-3')) {
           router.replace('/faculty/register/step-3');
         }
@@ -71,7 +72,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         router.replace(dashboardPath);
         return;
       }
-    } else if (user && !isProfileLoading && !userProfile?.role) {
+    } else if (user && !isProfileLoading && !userProfile) {
       // User is authenticated but has no role document yet (mid-registration).
       // Allow them to be on registration/onboarding, otherwise send to role selection.
       if (!isRegistering && !isOnboarding) {

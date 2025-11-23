@@ -17,13 +17,17 @@ service cloud.firestore {
 
     // Helper functions to check user roles from custom claims
     function isAdmin() {
-      return request.auth.token.role == "admin";
+      // In a real app, this would check a custom claim set by a backend function.
+      // For this demo, we'll check a 'role' field on the user's document.
+      // Note: This requires a get() call, which has billing implications.
+      // A custom claim is the recommended production approach.
+      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
     function isFaculty() {
-      return request.auth.token.role == "faculty";
+      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'faculty';
     }
     function isStudent() {
-      return request.auth.token.role == "student";
+       return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student';
     }
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
@@ -41,12 +45,16 @@ service cloud.firestore {
     /**
      * @description Manages user profile data.
      * @path /users/{userId}
-     * @allow (get, create, update, delete) - A user can manage their own profile.
-     * @principle Enforces strict document ownership.
+     * @allow (read) - Any authenticated user can read profiles (e.g., to see faculty name).
+     * @allow (create) - A user can ONLY create their OWN profile document.
+     * @allow (update) - A user can update their own profile, or an admin can.
+     * @allow (delete) - Only an admin can delete a user document.
      */
     match /users/{userId} {
-      allow read, write: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin(); // Only admins can list all users
+      allow read: if request.auth != null;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
     }
     
     match /timetable/{docId} {

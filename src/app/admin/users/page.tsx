@@ -8,8 +8,10 @@ import {
   updateDocumentNonBlocking,
   setDocumentNonBlocking,
   useMemoFirebase,
+  useAuth
 } from '@/firebase';
 import { collection, doc, query, writeBatch } from 'firebase/firestore';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -37,6 +39,7 @@ export interface User {
 
 export default function UserManagementPage() {
   const firestore = useFirestore();
+  const auth = useAuth(); // Using the main auth instance for creating users
   const router = useRouter();
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -84,22 +87,30 @@ export default function UserManagementPage() {
     if (!firestore) return;
 
     try {
-        if (editingUser) { // Update existing user
+        if (editingUser) { // Update existing user's name
             const userDocRef = doc(firestore, 'users', editingUser.id);
-            // Only name can be updated in this simplified form. Role/email/ID changes are complex.
             await updateDocumentNonBlocking(userDocRef, { name: payload.name });
             toast.success("User updated successfully.");
         } else { // Create new user
-            const { email, role, name, id: roleId } = payload;
-            if (!email || !role || !name || !roleId) {
-                toast.error("Please fill all required fields for the new user.");
+            const { email, role, name, roleId, password } = payload;
+            if (!email || !role || !name || !roleId || !password) {
+                toast.error("All fields are required for a new user.");
                 return;
             }
             
-            // In a real app, you would trigger a backend function to create the Firebase Auth user
-            // and send an invitation link. For this demo, we'll create a mock user document directly.
-            const newUserId = `mock_${roleId}`;
-
+            // This is a simplified flow. In a production app, you'd use a secure backend function
+            // to create the user to avoid exposing admin credentials on the client.
+            // For this demo, we'll assume a temporary admin-level auth instance is available.
+            
+            // Step 1: Create the auth user
+            // In a real app, you would NOT do this on the client. This is for demo purposes.
+            // You'd call a Cloud Function that uses the Admin SDK.
+            toast.info("Creating authentication credential...");
+            const tempAuth = auth; // This is NOT secure for production.
+            const userCredential = await createUserWithEmailAndPassword(tempAuth, email, password);
+            const newUserId = userCredential.user.uid;
+            
+            // Step 2: Create the Firestore user document
             const newUserData: Omit<User, 'id'> & { id: string } = {
                 id: newUserId,
                 name: name,
@@ -112,17 +123,18 @@ export default function UserManagementPage() {
             if(role === 'admin') newUserData.adminId = roleId;
             
             const userDocRef = doc(firestore, 'users', newUserId);
-            // Using setDoc here because we are defining the document ID.
             await setDocumentNonBlocking(userDocRef, newUserData); 
-            toast.success("New mock user created successfully.", {
-                description: "This user cannot log in. In a real app, an invitation email would be sent."
+            toast.success("New user created successfully.", {
+                description: `Auth UID: ${newUserId}. The user can now log in.`
             });
         }
         setIsDialogOpen(false);
         setEditingUser(null);
-    } catch(error) {
+    } catch(error: any) {
         console.error("Error saving user:", error);
-        toast.error("Failed to save user. See console for details.");
+        toast.error("Failed to save user.", {
+            description: error.code === 'auth/email-already-in-use' ? 'This email address is already in use.' : error.message
+        });
     }
   };
 
