@@ -57,50 +57,43 @@ const Step2 = () => {
   const firestore = useFirestore();
   const router = useRouter();
 
-  useEffect(() => {
-    if (!auth || showOtp) return;
-    
+  const onSignInSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading || !formData.phone || !auth) return;
+    setLoading(true);
+
     if (window.recaptchaVerifier) {
       window.recaptchaVerifier.clear();
     }
     
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-      'size': 'normal',
-      'expired-callback': () => {
-        toast.error("reCAPTCHA expired. Please try again.");
-      }
+    const recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'normal',
+        'expired-callback': () => {
+            setLoading(false);
+            toast.error("reCAPTCHA expired. Please try again.");
+        }
     });
-    window.recaptchaVerifier.render();
 
-    return () => {
-        if (window.recaptchaVerifier) {
-            window.recaptchaVerifier.clear();
-        }
-    };
-  }, [auth, showOtp]);
+    recaptchaVerifier.render();
 
-  const handleSendOtp = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (loading || !formData.phone || !auth || !window.recaptchaVerifier) return;
-    setLoading(true);
-    
-    const appVerifier = window.recaptchaVerifier;
-    const formattedPhoneNumber = `+${formData.phone}`;
-        
-    signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
-      .then((confirmationResult) => {
-        window.confirmationResult = confirmationResult;
-        setShowOtp(true);
-        toast.success('OTP sent successfully!');
-      }).catch((error) => {
-        console.error("SMS Error:", error);
-        toast.error(error.message || 'Failed to send OTP.');
-        if (window.recaptchaVerifier) {
-            window.recaptchaVerifier.render().catch(console.error);
-        }
-      }).finally(() => {
-        setLoading(false);
-      });
+    recaptchaVerifier.verify().then(() => {
+        const formattedPhoneNumber = `+${formData.phone}`;
+        signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifier)
+          .then((confirmationResult) => {
+            window.confirmationResult = confirmationResult;
+            setShowOtp(true);
+            toast.success('OTP sent successfully!');
+          }).catch((error) => {
+            console.error("SMS Error:", error);
+            toast.error(error.message || 'Failed to send OTP.');
+          }).finally(() => {
+            setLoading(false);
+          });
+    }).catch(err => {
+         console.error("reCAPTCHA error:", err);
+         toast.error("reCAPTCHA verification failed. Please try again.");
+         setLoading(false);
+    });
   };
 
   const handleVerifyOtp = (e: React.FormEvent) => {
@@ -132,7 +125,7 @@ const Step2 = () => {
   return (
     <>
       {!showOtp ? (
-        <form onSubmit={handleSendOtp} className="space-y-4">
+        <form onSubmit={onSignInSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="phone">Phone Number</Label>
             <div className="relative">
