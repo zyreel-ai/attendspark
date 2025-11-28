@@ -71,7 +71,7 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
             <CardHeader className="p-4 md:p-6">
                 <div className="flex justify-between items-start">
                     <div>
-                        <CardTitle className="text-xl md:text-2xl">Welcome back, {userName || 'User'}!</CardTitle>
+                        <CardTitle className="text-xl md:text-2xl">Welcome back, {userName || (userRole ? userRole.charAt(0).toUpperCase() + userRole.slice(1) : 'User')}!</CardTitle>
                         {currentTime ? (
                              <CardDescription>
                                 {formatDate(currentTime)}

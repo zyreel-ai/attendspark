@@ -9,29 +9,25 @@ import { doc } from 'firebase/firestore';
 import { Skeleton } from './ui/skeleton';
 
 const studentNavItems = [
-    { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
-    { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
-    { href: '/attendance', icon: <QrCode className="h-5 w-5" />, label: 'Scanner' },
-    { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
+    { href: '/student/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
+    { href: '/student/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
+    { href: '/student/attendance', icon: <QrCode className="h-5 w-5" />, label: 'Scanner' },
+    { href: '/student/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
 const facultyNavItems = [
-    { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
-    { href: '/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
-    { href: '/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics' },
-    { href: '/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
+    { href: '/faculty/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
+    { href: '/faculty/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
+    { href: '/faculty/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics' },
+    { href: '/faculty/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
 const adminNavItems = [
-    { href: '/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
-    { href: '/users', icon: <Users className="h-5 w-5" />, label: 'Users' },
-    { href: '/sessions', icon: <Monitor className="h-5 w-5" />, label: 'Sessions'},
-    { href: '/proxy-alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
+    { href: '/admin/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
+    { href: '/admin/users', icon: <Users className="h-5 w-5" />, label: 'Users' },
+    { href: '/admin/sessions', icon: <Monitor className="h-5 w-5" />, label: 'Sessions'},
+    { href: '/admin/proxy-alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
 ];
-
-interface UserProfile {
-  role?: 'student' | 'faculty' | 'admin';
-}
 
 function NavigationSkeleton() {
     return (
@@ -48,26 +44,17 @@ function NavigationSkeleton() {
 
 export default function BottomNavigation() {
   const pathname = usePathname();
-  const { user } = useUser();
-  const firestore = useFirestore();
-
-  const userDocRef = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [user, firestore]);
   
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
-  const role = userProfile?.role;
-  
-  if (!user || isProfileLoading) {
-    const shouldShowNav = pathname.startsWith('/admin') || pathname.startsWith('/faculty') || pathname.startsWith('/student');
-    if (shouldShowNav) {
-       return <NavigationSkeleton />;
-    }
+  const getRoleFromPath = () => {
+    if (pathname.startsWith('/student')) return 'student';
+    if (pathname.startsWith('/faculty')) return 'faculty';
+    if (pathname.startsWith('/admin')) return 'admin';
     return null;
   }
   
-  if (!role || !['student', 'faculty', 'admin'].includes(role)) {
+  const role = getRoleFromPath();
+
+  if (!role) {
     return null;
   }
   
@@ -85,19 +72,12 @@ export default function BottomNavigation() {
     default:
       return null;
   }
-
-  const roleNavItems = navItems.map(item => ({
-      ...item,
-      href: `/${role}${item.href}`
-  }));
   
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t bg-background/95 backdrop-blur-sm md:hidden">
-        {roleNavItems.map((item) => {
+        {navItems.map((item) => {
           const itemBaseHref = item.href.split('?')[0];
-          // More robust active check for dashboard and nested routes
-          const isActive = (item.href.endsWith('/dashboard') && pathname === item.href) || 
-                         (!item.href.endsWith('/dashboard') && pathname.startsWith(itemBaseHref));
+          const isActive = pathname.startsWith(itemBaseHref);
 
           return (
             <Link
