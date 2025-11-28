@@ -4,125 +4,51 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the NoteShare application.",
+      "description": "Represents a user of the AttendSpark application.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the user entity."
+          "description": "Unique identifier for the user entity (matches Firebase Auth UID)."
         },
         "name": {
           "type": "string",
           "description": "User's full name."
         },
-        "email": {
+        "phone": {
           "type": "string",
-          "description": "User's email address.",
-          "format": "email"
+          "description": "User's phone number."
         },
-        "college": {
+        "role": {
           "type": "string",
-          "description": "User's college or institution."
+          "description": "The user's role in the application.",
+          "enum": ["student", "faculty", "admin"]
         },
-        "joinedDate": {
+        "rollNo": {
           "type": "string",
-          "description": "Date when the user joined the application.",
+          "description": "Student's roll number. Only applicable if role is 'student'."
+        },
+        "department": {
+          "type": "string",
+          "description": "Faculty's department. Only applicable if role is 'faculty'."
+        },
+        "courses": {
+            "type": "array",
+            "description": "Courses taught by faculty. Only applicable if role is 'faculty'.",
+            "items": {
+                "type": "string"
+            }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Date when the user account was created.",
           "format": "date-time"
         }
       },
-      "required": [
-        "id",
-        "name",
-        "email",
-        "college",
-        "joinedDate"
-      ]
-    },
-    "Note": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Note",
-      "type": "object",
-      "description": "Represents a single note document uploaded by a user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the note entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Note)"
-        },
-        "subjectName": {
-          "type": "string",
-          "description": "Name of the subject the note belongs to."
-        },
-        "semester": {
-          "type": "string",
-          "description": "Semester the note is relevant to."
-        },
-        "shortDescription": {
-          "type": "string",
-          "description": "A brief description of the note's content."
-        },
-        "fileUrl": {
-          "type": "string",
-          "description": "URL of the uploaded note file (PDF, image, etc.).",
-          "format": "uri"
-        },
-        "uploadDate": {
-          "type": "string",
-          "description": "Date when the note was uploaded.",
-          "format": "date-time"
-        },
-        "downloadCount": {
-          "type": "number",
-          "description": "Number of times the note has been downloaded."
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "subjectName",
-        "semester",
-        "shortDescription",
-        "fileUrl",
-        "uploadDate",
-        "downloadCount"
-      ]
-    },
-    "FavoriteNote": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "FavoriteNote",
-      "type": "object",
-      "description": "Represents a user's saved (favorite) note.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the favorite note entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N FavoriteNote)"
-        },
-        "noteId": {
-          "type": "string",
-          "description": "Reference to Note. (Relationship: Note 1:N FavoriteNote)"
-        },
-        "saveDate": {
-          "type": "string",
-          "description": "Date when the note was saved as a favorite.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "noteId",
-        "saveDate"
-      ]
+      "required": ["id", "name", "phone", "role", "createdAt"]
     }
   },
   "auth": {
-    "providers": []
+    "providers": ["phone"]
   },
   "firestore": {
     "structure": [
@@ -130,55 +56,12 @@
         "path": "/users/{userId}",
         "definition": {
           "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user profile information. Uses path-based ownership; only the user can read/write their own profile.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/notes/{noteId}",
-        "definition": {
-          "entityName": "Note",
-          "schema": {
-            "$ref": "#/backend/entities/Note"
-          },
-          "description": "Stores note documents. Includes `userId` for authorization, ensuring only the uploader can modify the note.",
-          "params": [
-            {
-              "name": "noteId",
-              "description": "The unique identifier of the note."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/favoriteNotes/{favoriteNoteId}",
-        "definition": {
-          "entityName": "FavoriteNote",
-          "schema": {
-            "$ref": "#/backend/entities/FavoriteNote"
-          },
-          "description": "Stores favorite notes for each user. Uses path-based ownership, allowing only the user to manage their favorites. Includes denormalized `noteId`.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "favoriteNoteId",
-              "description": "The unique identifier of the favorite note."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/User" },
+          "description": "Stores public profile information for all users. The document ID is the same as the Firebase Auth UID.",
+          "params": [{ "name": "userId", "description": "The user's unique ID." }]
         }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to support the NoteShare application's core features, focusing on security, scalability, and maintainability. It adheres to the principles of Authorization Independence, Structural Segregation, and Access Modeling.  \n\n**Authorization Independence:** Achieved through denormalization. Specifically, the `userId` is included in the `/notes/{noteId}` document, eliminating the need for security rules to perform `get()` operations to verify ownership.  For `/favoriteNotes/{favoriteNoteId}`, the `userId` and `noteId` are included, enforcing path-based ownership.  \n\n**Structural Segregation:**  The structure separates user data and notes, ensuring clear access patterns. User profiles are stored under `/users/{userId}`, and notes are stored in a top-level `/notes` collection to optimize searchability. Favorite notes are stored under `/users/{userId}/favoriteNotes/{favoriteNoteId}`.\n\n**Access Modeling:** Utilizes path-based ownership for user-specific data (e.g., `/users/{userId}/favoriteNotes/{favoriteNoteId}`) and a top-level collection for notes accessible by all users.\n\n**QAPs Support:**\n*   Secure `list` operations for notes are supported because the `/notes` collection contains all notes, and rules can filter based on document content without relying on parent document reads.  Access to `/users/{userId}/favoriteNotes` is restricted to the specific user.\n\nThis structure promotes clear, debuggable security rules and efficient data retrieval for the application's features."
+    "reasoning": "A single /users collection is used to store profile data for all roles. The 'role' field within each document differentiates between students, faculty, and admins. This is a simple and scalable approach for this application's needs."
   }
 }

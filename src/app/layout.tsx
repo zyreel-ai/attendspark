@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import './landing-page.css';
 import { ClientProviders } from './client-providers';
 
 export const metadata: Metadata = {

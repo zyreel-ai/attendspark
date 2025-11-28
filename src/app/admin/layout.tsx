@@ -1,10 +1,13 @@
 
+import AuthGuard from "@/components/auth/AuthGuard";
 import AdminLayoutContent from "./AdminLayoutContent";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-      <AdminLayoutContent>
-        {children}
-      </AdminLayoutContent>
+      <AuthGuard>
+        <AdminLayoutContent>
+          {children}
+        </AdminLayoutContent>
+      </AuthGuard>
   );
 }

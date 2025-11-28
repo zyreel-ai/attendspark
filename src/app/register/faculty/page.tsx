@@ -1,0 +1,230 @@
+
+'use client';
+import { Suspense, useState } from 'react';
+import { MultiStepFormProvider, useMultiStepForm } from '@/components/auth/MultiStepFormContext';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { ArrowLeft, Loader2, Phone, X, Plus } from 'lucide-react';
+import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { toast } from 'sonner';
+import OtpInput from 'react-otp-input';
+import { doc, serverTimestamp } from 'firebase/firestore';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+
+declare global {
+  interface Window {
+    recaptchaVerifier?: RecaptchaVerifier;
+    confirmationResult?: ConfirmationResult;
+  }
+}
+
+const departments = [
+    "Computer Science",
+    "Electrical Engineering",
+    "Mechanical Engineering",
+    "Civil Engineering",
+    "Business Administration",
+];
+
+const Step1 = () => {
+  const { formData, setFormData, nextStep } = useMultiStepForm();
+  const [courseInput, setCourseInput] = useState('');
+
+  const handleAddCourse = () => {
+    if (courseInput && !(formData.courses || []).includes(courseInput)) {
+        const newCourses = [...(formData.courses || []), courseInput];
+        setFormData({...formData, courses: newCourses});
+        setCourseInput('');
+    }
+  };
+
+  const handleRemoveCourse = (courseToRemove: string) => {
+    const newCourses = (formData.courses || []).filter((c: string) => c !== courseToRemove);
+    setFormData({...formData, courses: newCourses});
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name || !formData.department) {
+      toast.error('Please enter your name and select a department.');
+      return;
+    }
+    nextStep();
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="name">Full Name</Label>
+        <Input id="name" value={formData.name || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., Dr. Jane Smith" />
+      </div>
+       <div className="space-y-2">
+        <Label htmlFor="department">Department</Label>
+        <Select value={formData.department} onValueChange={(value) => setFormData({...formData, department: value})}>
+            <SelectTrigger><SelectValue placeholder="Select your department" /></SelectTrigger>
+            <SelectContent>
+                {departments.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+            </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+          <Label htmlFor="courses">Courses Handled (Optional)</Label>
+          <div className="flex gap-2">
+              <Input id="courses" value={courseInput} onChange={(e) => setCourseInput(e.target.value)} placeholder="e.g., CS-101" />
+              <Button type="button" variant="outline" onClick={handleAddCourse}><Plus className="h-4 w-4" /></Button>
+          </div>
+          <div className="flex flex-wrap gap-2 pt-2">
+              {(formData.courses || []).map((course: string) => (
+                  <Badge key={course} variant="secondary">
+                      {course}
+                      <button type="button" onClick={() => handleRemoveCourse(course)} className="ml-2 rounded-full hover:bg-muted-foreground/20">
+                          <X className="h-3 w-3"/>
+                      </button>
+                  </Badge>
+              ))}
+          </div>
+      </div>
+      <Button type="submit" className="w-full">Continue</Button>
+    </form>
+  );
+};
+
+const Step2 = () => {
+  const { formData, setFormData, prevStep } = useMultiStepForm();
+  const [otp, setOtp] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [showOtp, setShowOtp] = useState(false);
+  const auth = useAuth();
+  const firestore = useFirestore();
+
+  const setupRecaptcha = () => {
+    if (!auth) return;
+    if (!window.recaptchaVerifier) {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'invisible', 'callback': () => {},
+      });
+    }
+  };
+
+  const handleSendOtp = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading || !formData.phone) return;
+    setLoading(true);
+    setupRecaptcha();
+    const formattedPhoneNumber = `+${formData.phone}`;
+    const appVerifier = window.recaptchaVerifier!;
+    
+    signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
+      .then((confirmationResult) => {
+        window.confirmationResult = confirmationResult;
+        setShowOtp(true);
+        toast.success('OTP sent successfully!');
+      }).catch((error) => {
+        console.error("SMS Error:", error);
+        toast.error(error.message || 'Failed to send OTP.');
+      }).finally(() => {
+        setLoading(false);
+      });
+  };
+
+  const handleVerifyOtp = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading || otp.length !== 6 || !firestore) return;
+    setLoading(true);
+    window.confirmationResult!.confirm(otp)
+      .then(async (result) => {
+        const user = result.user;
+        const userDocRef = doc(firestore, 'users', user.uid);
+        const userData = {
+          id: user.uid,
+          name: formData.name,
+          phone: formData.phone,
+          role: 'faculty',
+          department: formData.department,
+          courses: formData.courses || [],
+          createdAt: serverTimestamp(),
+        };
+        await setDocumentNonBlocking(userDocRef, userData, { merge: true });
+        toast.success('Faculty account created successfully!');
+      }).catch((error) => {
+        console.error("OTP Error:", error);
+        toast.error('Invalid OTP or failed to create account.');
+      }).finally(() => {
+        setLoading(false);
+      });
+  };
+
+  return (
+    <>
+      {!showOtp ? (
+        <form onSubmit={handleSendOtp} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="phone">Phone Number</Label>
+             <div className="relative">
+              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input id="phone" type="tel" placeholder="e.g., 919876543210" value={formData.phone || ''} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} required className="pl-10"/>
+            </div>
+          </div>
+          <Button type="submit" className="w-full" disabled={loading || !formData.phone}>
+            {loading ? <Loader2 className="animate-spin mr-2" /> : null} Send Code
+          </Button>
+        </form>
+      ) : (
+        <form onSubmit={handleVerifyOtp} className="space-y-6 flex flex-col items-center">
+          <p className="text-sm text-muted-foreground">Enter the 6-digit code sent to +{formData.phone}</p>
+          <OtpInput
+                value={otp}
+                onChange={setOtp}
+                numInputs={6}
+                containerStyle="justify-center"
+                renderInput={(props) => (
+                    <input {...props} className="h-12 w-10 sm:w-12 text-lg border-2 border-input rounded-md text-center mx-1 focus:border-primary focus:ring-1 focus:ring-primary transition-all" />
+                )}
+            />
+          <Button type="submit" className="w-full" disabled={loading || otp.length !== 6}>
+             {loading ? <Loader2 className="animate-spin mr-2" /> : null} Verify & Create
+          </Button>
+        </form>
+      )}
+      <Button variant="ghost" onClick={prevStep} className="w-full mt-2" disabled={loading}>
+        <ArrowLeft className="h-4 w-4 mr-2" /> Back
+      </Button>
+    </>
+  );
+};
+
+
+const FacultyRegistrationFlow = () => {
+  const { currentStep } = useMultiStepForm();
+  
+  return (
+     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4">
+       <div id="recaptcha-container"></div>
+      <Card className="w-full max-w-md animate-fadeIn">
+        <CardHeader>
+          <CardTitle>Faculty Registration</CardTitle>
+          <CardDescription>Step {currentStep} of 2: {currentStep === 1 ? 'Your Details' : 'Verify Phone'}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {currentStep === 1 && <Step1 />}
+          {currentStep === 2 && <Step2 />}
+        </CardContent>
+      </Card>
+    </main>
+  );
+};
+
+export default function FacultyRegistrationPage() {
+    return (
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><Loader2 className="animate-spin"/></div>}>
+            <MultiStepFormProvider>
+                <FacultyRegistrationFlow />
+            </MultiStepFormProvider>
+        </Suspense>
+    )
+}
