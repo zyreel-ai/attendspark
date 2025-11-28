@@ -103,34 +103,31 @@ const Step2 = () => {
   const firestore = useFirestore();
   const router = useRouter();
 
-  const setupRecaptcha = () => {
-    if (!auth) return;
-    const recaptchaContainer = document.getElementById('recaptcha-container');
-    if (recaptchaContainer) recaptchaContainer.innerHTML = '';
-
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-      'size': 'normal',
-      'callback': () => {},
-      'expired-callback': () => {
-        toast.error("reCAPTCHA expired. Please try again.");
-        setLoading(false);
-      }
-    });
-    window.recaptchaVerifier.render();
-  };
-
   useEffect(() => {
-    if (!showOtp) {
-      setupRecaptcha();
+    if (!auth || showOtp) return;
+    
+    if (!window.recaptchaVerifier) {
+        window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+            'size': 'normal',
+            'callback': () => {},
+            'expired-callback': () => {
+                toast.error("reCAPTCHA expired. Please try again.");
+            }
+        });
+        window.recaptchaVerifier.render();
     }
+
     return () => {
-      window.recaptchaVerifier?.clear();
+        if (window.recaptchaVerifier) {
+            window.recaptchaVerifier.clear();
+            window.recaptchaVerifier = undefined;
+        }
     };
-  }, [showOtp, auth]);
+  }, [auth, showOtp]);
 
   const handleSendOtp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !formData.phone) return;
+    if (loading || !formData.phone || !auth) return;
     setLoading(true);
     
     const appVerifier = window.recaptchaVerifier!;
@@ -144,6 +141,9 @@ const Step2 = () => {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP.');
+        if (window.recaptchaVerifier) {
+            window.recaptchaVerifier.render();
+        }
       }).finally(() => {
         setLoading(false);
       });

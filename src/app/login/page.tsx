@@ -29,41 +29,32 @@ export default function LoginPage() {
   const auth = useAuth();
   const router = useRouter();
 
-  const setupRecaptcha = () => {
-    if (!auth) return;
-    // Ensure the container is clean before rendering.
-    const recaptchaContainer = document.getElementById('recaptcha-container');
-    if (recaptchaContainer) {
-      recaptchaContainer.innerHTML = '';
+  useEffect(() => {
+    if (!auth || showOtp) return;
+
+    // Set up a new verifier only once
+    if (!window.recaptchaVerifier) {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'normal',
+        'callback': () => {
+          // reCAPTCHA solved, allow user to submit
+        },
+        'expired-callback': () => {
+          toast.error("reCAPTCHA expired. Please try again.");
+        }
+      });
+      window.recaptchaVerifier.render();
     }
     
-    // Set up a new verifier
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-      'size': 'normal',
-      'callback': () => {
-        // reCAPTCHA solved. We can now proceed with sending the OTP.
-        // The form submission will handle this.
-      },
-       'expired-callback': () => {
-        // Response expired. Ask user to solve reCAPTCHA again.
-        toast.error("reCAPTCHA expired. Please try again.");
-        setLoading(false);
-      }
-    });
-    window.recaptchaVerifier.render();
-  };
-
-  useEffect(() => {
-    if (!showOtp && auth) {
-        setupRecaptcha();
-    }
-     // This effect cleans up the reCAPTCHA verifier when the component unmounts.
+    // Cleanup on component unmount
     return () => {
       if (window.recaptchaVerifier) {
         window.recaptchaVerifier.clear();
+        window.recaptchaVerifier = undefined;
       }
     };
-  }, [showOtp, auth]);
+  }, [auth, showOtp]);
+
 
   const onSignInSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -71,8 +62,8 @@ export default function LoginPage() {
 
     setLoading(true);
 
-    const formattedPhoneNumber = `+${phone}`;
     const appVerifier = window.recaptchaVerifier!;
+    const formattedPhoneNumber = `+${phone}`;
     
     signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
       .then((confirmationResult) => {
@@ -82,6 +73,10 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
+         // In case of error, reset reCAPTCHA
+        if (window.recaptchaVerifier) {
+            window.recaptchaVerifier.render();
+        }
       }).finally(() => {
         setLoading(false);
       });
@@ -156,7 +151,7 @@ export default function LoginPage() {
                                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Verify OTP & Log In
                             </Button>
-                             <Button variant="link" size="sm" onClick={() => setShowOtp(false)} disabled={loading}>
+                             <Button variant="link" size="sm" onClick={() => { setShowOtp(false); if(window.recaptchaVerifier) window.recaptchaVerifier.clear(); window.recaptchaVerifier = undefined; }} disabled={loading}>
                                 Use a different number
                             </Button>
                         </form>
