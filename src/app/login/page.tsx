@@ -32,37 +32,33 @@ export default function LoginPage() {
   useEffect(() => {
     if (!auth || showOtp) return;
 
-    // Set up a new verifier only once
-    if (!window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'normal',
-        'callback': () => {
-          // reCAPTCHA solved, allow user to submit
-        },
-        'expired-callback': () => {
-          toast.error("reCAPTCHA expired. Please try again.");
-        }
-      });
-      window.recaptchaVerifier.render();
+    if (window.recaptchaVerifier) {
+      window.recaptchaVerifier.clear();
     }
     
-    // Cleanup on component unmount
+    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+      'size': 'normal',
+      'expired-callback': () => {
+        toast.error("reCAPTCHA expired. Please try again.");
+      }
+    });
+    window.recaptchaVerifier.render();
+    
     return () => {
       if (window.recaptchaVerifier) {
         window.recaptchaVerifier.clear();
-        window.recaptchaVerifier = undefined;
       }
     };
   }, [auth, showOtp]);
 
 
-  const onSignInSubmit = (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (loading || !auth) return;
+  const onSignInSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading || !auth || !window.recaptchaVerifier) return;
 
     setLoading(true);
 
-    const appVerifier = window.recaptchaVerifier!;
+    const appVerifier = window.recaptchaVerifier;
     const formattedPhoneNumber = `+${phone}`;
     
     signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
@@ -73,9 +69,9 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-         // In case of error, reset reCAPTCHA
-        if (window.recaptchaVerifier) {
-            window.recaptchaVerifier.render();
+        // In case of error, re-render reCAPTCHA
+        if(window.recaptchaVerifier) {
+          window.recaptchaVerifier.render().catch(console.error);
         }
       }).finally(() => {
         setLoading(false);
@@ -151,7 +147,7 @@ export default function LoginPage() {
                                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Verify OTP & Log In
                             </Button>
-                             <Button variant="link" size="sm" onClick={() => { setShowOtp(false); if(window.recaptchaVerifier) window.recaptchaVerifier.clear(); window.recaptchaVerifier = undefined; }} disabled={loading}>
+                             <Button variant="link" size="sm" onClick={() => { setShowOtp(false); }} disabled={loading}>
                                 Use a different number
                             </Button>
                         </form>

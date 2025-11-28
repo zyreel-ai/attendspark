@@ -60,31 +60,31 @@ const Step2 = () => {
   useEffect(() => {
     if (!auth || showOtp) return;
     
-    if (!window.recaptchaVerifier) {
-        window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-            'size': 'normal',
-            'callback': () => {},
-            'expired-callback': () => {
-                toast.error("reCAPTCHA expired. Please try again.");
-            }
-        });
-        window.recaptchaVerifier.render();
+    if (window.recaptchaVerifier) {
+      window.recaptchaVerifier.clear();
     }
+    
+    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+      'size': 'normal',
+      'expired-callback': () => {
+        toast.error("reCAPTCHA expired. Please try again.");
+      }
+    });
+    window.recaptchaVerifier.render();
 
     return () => {
         if (window.recaptchaVerifier) {
             window.recaptchaVerifier.clear();
-            window.recaptchaVerifier = undefined;
         }
     };
   }, [auth, showOtp]);
 
   const handleSendOtp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !formData.phone || !auth) return;
+    if (loading || !formData.phone || !auth || !window.recaptchaVerifier) return;
     setLoading(true);
     
-    const appVerifier = window.recaptchaVerifier!;
+    const appVerifier = window.recaptchaVerifier;
     const formattedPhoneNumber = `+${formData.phone}`;
         
     signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
@@ -96,7 +96,7 @@ const Step2 = () => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP.');
         if (window.recaptchaVerifier) {
-            window.recaptchaVerifier.render();
+            window.recaptchaVerifier.render().catch(console.error);
         }
       }).finally(() => {
         setLoading(false);
