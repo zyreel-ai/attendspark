@@ -1,106 +1,41 @@
-/**
- * @fileoverview Firestore Security Rules for NoteShare Application
- *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user profiles and a role-based
- * model for notes and favorites. Custom claims (`request.auth.token.role`) are used to
- * verify user roles (student, faculty, admin).
- *
- * Data Structure:
- * - /users/{userId}: Stores user profile information. Only the user can manage their own profile.
- * - /notes/{noteId}: Stores note documents. Readable by all roles, but write access is controlled.
- * - /users/{userId}/favoriteNotes/{favoriteNoteId}: Stores favorite notes. Managed by students.
- */
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper functions to check user roles from custom claims
-    function isAdmin() {
-      // In a real app, this would check a custom claim set by a backend function.
-      // For this demo, we'll check a 'role' field on the user's document.
-      // Note: This requires a get() call, which has billing implications.
-      // A custom claim is the recommended production approach.
-      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
-    function isFaculty() {
-      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'faculty';
-    }
-    function isStudent() {
-       return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student';
-    }
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-    function isNoteOwner() {
-        return request.auth != null && resource.data.userId == request.auth.uid;
-    }
-    function isNewNoteOwner() {
-        return request.auth != null && request.resource.data.userId == request.auth.uid;
-    }
-    function isFacultyOrStudent() {
-        return isFaculty() || isStudent();
+    
+    // Default-deny all writes, but allow all reads for a public demo.
+    // This allows anyone to view the data in the dashboards without logging in.
+    
+    // Allow anyone to read any document in any collection.
+    match /{document=**} {
+      allow read: if true;
+      allow write: if false; // Disallow all writes by default
     }
 
-    /**
-     * @description Manages user profile data.
-     * @path /users/{userId}
-     * @allow (read) - Any authenticated user can read profiles (e.g., to see faculty name).
-     * @allow (create) - A user can ONLY create their OWN profile document.
-     * @allow (update) - A user can update their own profile, or an admin can.
-     * @allow (delete) - Only an admin can delete a user document.
-     */
-    match /users/{userId} {
-      allow read: if request.auth != null;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isAdmin();
+    // Explicitly allow writes only where the app needs them.
+    // In this demo, we'll allow creating/updating alerts and specific config.
+    match /config/{docId} {
+        allow write: if true;
     }
     
-    match /timetable/{docId} {
-      allow read: if request.auth != null; // Any authenticated user can read timetables
-      allow write: if isAdmin() || isFaculty(); // Only admin/faculty can manage timetables
+    match /Proxy_Alerts/{alertId} {
+        allow write: if true;
     }
 
     match /sessions/{sessionId} {
-      allow read, write: if isAdmin() || isFaculty();
+      allow write: if true;
     }
-    
+
     match /attendance/{attendanceId} {
-        allow read, write: if request.auth != null; // Broad access for now, tighten if needed
+        allow write: if true;
     }
 
-    match /Proxy_Alerts/{alertId} {
-        allow read, write: if isAdmin();
+    match /users/{userId} {
+      allow write: if true;
     }
 
-    match /config/{configId} {
-        allow read, write: if isAdmin();
-    }
-
-
-    /**
-     * @description Manages notes data.
-     * @path /notes/{noteId}
-     * @allow (get, list) - Any authenticated user can read/list notes.
-     * @allow (create) - Students and faculty can create notes.
-     * @allow (update, delete) - The owner of the note or an admin can update/delete.
-     * @principle Allows public read access but restricts write access.
-     */
-    match /notes/{noteId} {
-      allow get, list: if request.auth != null;
-      allow create: if isFacultyOrStudent() && isNewNoteOwner();
-      allow update, delete: if isNoteOwner() || isAdmin();
-    }
-
-    /**
-     * @description Manages favorite notes for each user.
-     * @path /users/{userId}/favoriteNotes/{favoriteNoteId}
-     * @allow (read, write) - A student can only manage their own favorite notes.
-     * @principle Enforces ownership and restricts functionality to the 'student' role.
-     */
-    match /users/{userId}/favoriteNotes/{favoriteNoteId} {
-      allow read, write: if isOwner(userId) && isStudent();
+    match /timetable/{classId} {
+      allow write: if true;
     }
   }
 }
