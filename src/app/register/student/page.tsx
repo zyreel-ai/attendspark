@@ -1,6 +1,6 @@
 
 'use client';
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import { MultiStepFormProvider, useMultiStepForm } from '@/components/auth/MultiStepFormContext';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,6 @@ import { doc, serverTimestamp } from 'firebase/firestore';
 
 declare global {
   interface Window {
-    recaptchaVerifier?: RecaptchaVerifier;
     confirmationResult?: ConfirmationResult;
   }
 }
@@ -56,37 +55,39 @@ const Step2 = () => {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
 
   useEffect(() => {
-    if (!auth || showOtp) return;
-
-    if (window.recaptchaVerifier) {
-      window.recaptchaVerifier.clear();
-    }
+    if (!auth || showOtp || recaptchaVerifierRef.current) return;
     
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'normal',
-        'callback': () => { /* reCAPTCHA solved */ },
-        'expired-callback': () => {
-            toast.error("reCAPTCHA expired. Please try again.");
-        }
-    });
-
-    window.recaptchaVerifier.render();
+    const recaptchaContainer = document.getElementById('recaptcha-container');
+    if (recaptchaContainer) {
+        recaptchaContainer.innerHTML = '';
+        
+        recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainer, {
+            'size': 'normal',
+            'callback': () => { /* reCAPTCHA solved */ },
+            'expired-callback': () => {
+                toast.error("reCAPTCHA expired. Please try again.");
+            }
+        });
+        recaptchaVerifierRef.current.render();
+    }
 
     return () => {
-        if(window.recaptchaVerifier) {
-            window.recaptchaVerifier.clear();
+        if(recaptchaVerifierRef.current) {
+            recaptchaVerifierRef.current.clear();
+            recaptchaVerifierRef.current = null;
         }
     }
   }, [auth, showOtp]);
 
   const onSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !formData.phone || !auth || !window.recaptchaVerifier) return;
+    if (loading || !formData.phone || !auth || !recaptchaVerifierRef.current) return;
     setLoading(true);
     
-    const appVerifier = window.recaptchaVerifier;
+    const appVerifier = recaptchaVerifierRef.current;
     const formattedPhoneNumber = `+${formData.phone}`;
     signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
       .then((confirmationResult) => {

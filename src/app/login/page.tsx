@@ -16,7 +16,6 @@ import OtpInput from 'react-otp-input';
 
 declare global {
     interface Window {
-        recaptchaVerifier?: RecaptchaVerifier;
         confirmationResult?: ConfirmationResult;
     }
 }
@@ -28,28 +27,32 @@ export default function LoginPage() {
   const [showOtp, setShowOtp] = useState(false);
   const auth = useAuth();
   const router = useRouter();
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
 
   useEffect(() => {
-    if (!auth || showOtp) return;
-
-    if (window.recaptchaVerifier) {
-      window.recaptchaVerifier.clear();
+    if (!auth || showOtp || recaptchaVerifierRef.current) return;
+    
+    // Ensure the container is empty before rendering
+    const recaptchaContainer = document.getElementById('recaptcha-container');
+    if (recaptchaContainer) {
+        recaptchaContainer.innerHTML = '';
+        
+        recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainer, {
+          'size': 'normal',
+          'callback': () => {
+            // reCAPTCHA solved, allow user to submit OTP
+          },
+          'expired-callback': () => {
+            toast.error("reCAPTCHA expired. Please try again.");
+          }
+        });
+        recaptchaVerifierRef.current.render();
     }
     
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-      'size': 'normal',
-      'callback': () => {
-        // reCAPTCHA solved, allow user to submit OTP
-      },
-      'expired-callback': () => {
-        toast.error("reCAPTCHA expired. Please try again.");
-      }
-    });
-    window.recaptchaVerifier.render();
-    
     return () => {
-      if (window.recaptchaVerifier) {
-        window.recaptchaVerifier.clear();
+      if (recaptchaVerifierRef.current) {
+        recaptchaVerifierRef.current.clear();
+        recaptchaVerifierRef.current = null;
       }
     };
   }, [auth, showOtp]);
@@ -57,11 +60,11 @@ export default function LoginPage() {
 
   const onSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !auth || !window.recaptchaVerifier) return;
+    if (loading || !auth || !recaptchaVerifierRef.current) return;
 
     setLoading(true);
 
-    const appVerifier = window.recaptchaVerifier;
+    const appVerifier = recaptchaVerifierRef.current;
     const formattedPhoneNumber = `+${phone}`;
     
     signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
@@ -73,8 +76,8 @@ export default function LoginPage() {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
         // In case of error, re-render reCAPTCHA
-        if(window.recaptchaVerifier) {
-          window.recaptchaVerifier.render().catch(console.error);
+        if(recaptchaVerifierRef.current) {
+          recaptchaVerifierRef.current.render().catch(console.error);
         }
       }).finally(() => {
         setLoading(false);
