@@ -6,19 +6,22 @@ import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, Auth } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator, Firestore } from 'firebase/firestore'
 
+// A global flag to ensure emulators are connected only once.
+let emulatorsConnected = false;
+
 function getSdks(app: FirebaseApp) {
   const auth = getAuth(app);
   const firestore = getFirestore(app);
 
-  if (process.env.NODE_ENV === 'development') {
-    // This is the only place emulators should be connected.
-    // The logic to check if they are already connected is removed for simplicity
-    // as initializeFirebase() is structured to only run this once.
+  if (process.env.NODE_ENV === 'development' && !emulatorsConnected) {
     try {
+        // This is the only place emulators should be connected.
         connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
         connectFirestoreEmulator(firestore, '127.0.0.1', 8080);
+        emulatorsConnected = true; // Set the flag to prevent re-connection
+        console.log("Successfully connected to Firebase emulators.");
     } catch (e) {
-        console.error("Error connecting to Firebase emulators. This is expected if the emulators are already running and connected. Error:", e);
+        console.error("Error connecting to Firebase emulators:", e);
     }
   }
 
@@ -34,17 +37,10 @@ export function initializeFirebase(): { firebaseApp: FirebaseApp, auth: Auth, fi
       throw new Error("Firebase config is missing. App cannot run without Firebase services.");
   }
   
-  if (getApps().length > 0) {
-    const app = getApp();
-    const auth = getAuth(app);
-    const firestore = getFirestore(app);
-    return { firebaseApp: app, auth, firestore };
-  }
-
-  const firebaseApp = initializeApp(firebaseConfig);
-  const { auth, firestore } = getSdks(firebaseApp);
+  const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  const { auth, firestore } = getSdks(app);
   
-  return { firebaseApp, auth, firestore };
+  return { firebaseApp: app, auth, firestore };
 }
 
 export * from './provider';
