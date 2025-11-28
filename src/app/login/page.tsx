@@ -54,7 +54,7 @@ export default function LoginPage() {
   };
 
   useEffect(() => {
-    if (!showOtp) {
+    if (!showOtp && auth) {
         setupRecaptcha();
     }
      // This effect cleans up the reCAPTCHA verifier when the component unmounts.
@@ -67,7 +67,7 @@ export default function LoginPage() {
 
   const onSignInSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (loading) return;
+    if (loading || !auth) return;
 
     setLoading(true);
 

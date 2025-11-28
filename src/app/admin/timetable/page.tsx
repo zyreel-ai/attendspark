@@ -82,19 +82,10 @@ export default function TimetablePage() {
         }
     };
 
-    const handleSaveClass = (classData: Omit<Class, 'id' | 'facultyName' | 'archived'>) => {
+    const handleSaveClass = (classData: Omit<Class, 'id' | 'archived'>) => {
         if (!firestore) return;
-
-        const selectedFaculty = faculty?.find(f => f.id === classData.facultyId);
-        if (!selectedFaculty) {
-            toast.error("Selected faculty not found.");
-            return;
-        }
-
-        const finalClassData = {
-            ...classData,
-            facultyName: selectedFaculty.name,
-        };
+        
+        const finalClassData = { ...classData };
 
         if (editingClass) { // Update existing class
             const classDocRef = doc(firestore, 'timetable', editingClass.id);

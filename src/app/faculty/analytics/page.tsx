@@ -226,7 +226,7 @@ export default function AnalyticsPage() {
                     </Card>
                     <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm">Overall Present Rate</CardTitle>
+                            <CardTitle className="text-sm font-medium">Overall Present Rate</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.percentage}%</div>}
@@ -234,7 +234,7 @@ export default function AnalyticsPage() {
                     </Card>
                      <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm">My Classes</CardTitle>
+                            <CardTitle className="text-sm font-medium">My Classes</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{classes?.length || 0}</div>}

@@ -122,16 +122,18 @@ export default function AnalyticsPage() {
         
         attendanceRecords.forEach(record => {
             if (!isCountableStatus(record.status)) return;
+            // Get student from the comprehensive user map
             const student = userMap.get(record.studentId);
-            const department = student?.department;
-            
-            if (department) {
-                 if (!deptStats[department]) {
-                    deptStats[department] = { present: 0, total: 0, name: department };
+            // The student role contains the department
+            const studentUser = users.find(u => u.id === record.studentId && u.role === 'student');
+
+            if (studentUser && studentUser.department) {
+                 if (!deptStats[studentUser.department]) {
+                    deptStats[studentUser.department] = { present: 0, total: 0, name: studentUser.department };
                 }
-                deptStats[department].total++;
+                deptStats[studentUser.department].total++;
                 if (isPresentStatus(record.status)) {
-                    deptStats[department].present++;
+                    deptStats[studentUser.department].present++;
                 }
             }
         });

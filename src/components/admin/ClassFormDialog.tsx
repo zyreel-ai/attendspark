@@ -34,7 +34,7 @@ interface ClassFormDialogProps {
   classData: Class | null;
   faculty: User[];
   isFacultyLoading: boolean;
-  onSave: (classData: Omit<Class, 'id' | 'facultyName' | 'archived'>) => void;
+  onSave: (classData: Omit<Class, 'id' | 'archived'>) => void;
 }
 
 export function ClassFormDialog({ 
@@ -98,10 +98,18 @@ export function ClassFormDialog({
         toast.error("End time must be after start time.");
         return;
     }
+
+    const selectedFaculty = faculty?.find(f => f.id === facultyId);
+    if (!selectedFaculty) {
+        toast.error("Selected faculty not found.");
+        return;
+    }
+
     onSave({
         subject,
         courseCode,
         facultyId,
+        facultyName: selectedFaculty.name,
         dayOfWeek,
         startTime,
         endTime,
