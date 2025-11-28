@@ -1,6 +1,6 @@
 
 'use client';
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { MultiStepFormProvider, useMultiStepForm } from '@/components/auth/MultiStepFormContext';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -58,35 +58,47 @@ const Step2 = () => {
   const firestore = useFirestore();
   const router = useRouter();
 
-  const setupRecaptcha = () => {
-    if (!auth) return;
-    if (!window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'invisible',
-        'callback': (response: any) => {},
-      });
-    }
-  };
+  useEffect(() => {
+    return () => {
+      if (window.recaptchaVerifier) {
+        window.recaptchaVerifier.clear();
+      }
+    };
+  }, []);
 
   const handleSendOtp = (e: React.FormEvent) => {
     e.preventDefault();
     if (loading || !formData.phone) return;
     setLoading(true);
-    setupRecaptcha();
-    const formattedPhoneNumber = `+${formData.phone}`;
-    const appVerifier = window.recaptchaVerifier!;
     
-    signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
-      .then((confirmationResult) => {
-        window.confirmationResult = confirmationResult;
-        setShowOtp(true);
-        toast.success('OTP sent successfully!');
-      }).catch((error) => {
-        console.error("SMS Error:", error);
-        toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-      }).finally(() => {
+    if (window.recaptchaVerifier) {
+      window.recaptchaVerifier.clear();
+    }
+
+    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+      'size': 'normal',
+      'callback': (response: any) => {
+        // reCAPTCHA solved, proceed with OTP
+        const formattedPhoneNumber = `+${formData.phone}`;
+        const appVerifier = window.recaptchaVerifier!;
+        signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
+          .then((confirmationResult) => {
+            window.confirmationResult = confirmationResult;
+            setShowOtp(true);
+            toast.success('OTP sent successfully!');
+          }).catch((error) => {
+            console.error("SMS Error:", error);
+            toast.error(error.message || 'Failed to send OTP.');
+          }).finally(() => {
+            setLoading(false);
+          });
+      },
+      'expired-callback': () => {
+        toast.error("reCAPTCHA expired. Please try again.");
         setLoading(false);
-      });
+      }
+    });
+    window.recaptchaVerifier.render();
   };
 
   const handleVerifyOtp = (e: React.FormEvent) => {
@@ -104,9 +116,8 @@ const Step2 = () => {
           role: 'admin',
           createdAt: serverTimestamp(),
         };
-        await setDocumentNonBlocking(userDocRef, userData, { merge: true });
+        await setDocumentNonBlocking(userDocRef, userData);
         toast.success('Account created successfully!');
-        // AuthGuard will handle redirection.
       }).catch((error) => {
         console.error("OTP Error:", error);
         toast.error('Invalid OTP or failed to create account.');
@@ -134,6 +145,7 @@ const Step2 = () => {
               />
             </div>
           </div>
+          <div id="recaptcha-container" className="flex justify-center"></div>
           <Button type="submit" className="w-full" disabled={loading || !formData.phone}>
             {loading ? <Loader2 className="animate-spin mr-2" /> : null}
             Send Verification Code
@@ -173,7 +185,6 @@ const AdminRegistrationFlow = () => {
   
   return (
      <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4">
-       <div id="recaptcha-container"></div>
       <Card className="w-full max-w-md animate-fadeIn">
         <CardHeader>
           <CardTitle>Admin Registration</CardTitle>

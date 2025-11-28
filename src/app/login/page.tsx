@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
@@ -29,24 +29,48 @@ export default function LoginPage() {
   const auth = useAuth();
   const router = useRouter();
 
+  useEffect(() => {
+    // This effect cleans up the reCAPTCHA verifier when the component unmounts
+    // or when we switch from OTP view back to phone number view.
+    return () => {
+      if (window.recaptchaVerifier) {
+        window.recaptchaVerifier.clear();
+      }
+    };
+  }, [showOtp]);
+
+
   const setupRecaptcha = () => {
     if (!auth) return;
-    if (!window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'invisible',
-        'callback': (response: any) => {
-          // reCAPTCHA solved, allow signInWithPhoneNumber.
-        },
-      });
+    // Clear any existing verifier
+    if (window.recaptchaVerifier) {
+        window.recaptchaVerifier.clear();
     }
+    
+    // Set up a new verifier
+    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+      'size': 'normal', // Use 'normal' for a visible checkbox
+      'callback': (response: any) => {
+        // reCAPTCHA solved. This callback is automatically triggered with 'normal' size.
+        // We can now proceed with sending the OTP.
+        if (!loading) {
+            onSignInSubmit();
+        }
+      },
+       'expired-callback': () => {
+        // Response expired. Ask user to solve reCAPTCHA again.
+        toast.error("reCAPTCHA expired. Please try again.");
+        setLoading(false);
+      }
+    });
+    window.recaptchaVerifier.render(); // Explicitly render the reCAPTCHA widget
   };
 
-  const onSignInSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSignInSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (loading) return;
 
     setLoading(true);
-    setupRecaptcha();
 
     const formattedPhoneNumber = `+${phone}`;
     const appVerifier = window.recaptchaVerifier!;
@@ -59,6 +83,9 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
+        // Reset reCAPTCHA for another attempt
+        window.recaptchaVerifier?.clear();
+        setupRecaptcha(); // Set up a new one
       }).finally(() => {
         setLoading(false);
       });
@@ -71,9 +98,8 @@ export default function LoginPage() {
     setLoading(true);
     window.confirmationResult!.confirm(otp)
       .then((result) => {
-        const user = result.user;
-        toast.success(`Welcome back!`);
-        // AuthGuard will handle the redirection.
+        toast.success(`Welcome!`);
+        // The AuthGuard will handle redirection.
       }).catch((error) => {
         console.error("OTP Error:", error);
         toast.error('Invalid OTP. Please try again.');
@@ -84,7 +110,6 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
-        <div id="recaptcha-container"></div>
         <div className="absolute inset-0 aurora-background"></div>
         <div className="z-10 flex flex-col items-center text-center max-w-md w-full">
             <Card className="w-full animate-slideUpAndFade">
@@ -111,6 +136,7 @@ export default function LoginPage() {
                                     />
                                 </div>
                             </div>
+                            <div id="recaptcha-container" className="flex justify-center"></div>
                             <Button type="submit" className="w-full" disabled={loading || phone.length < 10}>
                                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Send OTP
