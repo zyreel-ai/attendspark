@@ -2,6 +2,7 @@
 'use client';
 import { Suspense, useState, useEffect } from 'react';
 import { MultiStepFormProvider, useMultiStepForm } from '@/components/auth/MultiStepFormContext';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -54,49 +55,52 @@ const Step2 = () => {
   const [showOtp, setShowOtp] = useState(false);
   const auth = useAuth();
   const firestore = useFirestore();
+  const router = useRouter();
+
+  const setupRecaptcha = () => {
+    if (!auth) return;
+    const recaptchaContainer = document.getElementById('recaptcha-container');
+    if (recaptchaContainer) recaptchaContainer.innerHTML = '';
+    
+    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+      'size': 'normal',
+      'callback': () => {},
+      'expired-callback': () => {
+        toast.error("reCAPTCHA expired. Please try again.");
+        setLoading(false);
+      }
+    });
+    window.recaptchaVerifier.render();
+  };
 
   useEffect(() => {
+    if (!showOtp) {
+      setupRecaptcha();
+    }
     return () => {
-      if (window.recaptchaVerifier) {
-        window.recaptchaVerifier.clear();
-      }
+      window.recaptchaVerifier?.clear();
     };
-  }, []);
+  }, [showOtp, auth]);
 
   const handleSendOtp = (e: React.FormEvent) => {
     e.preventDefault();
     if (loading || !formData.phone) return;
     setLoading(true);
     
-    if (window.recaptchaVerifier) {
-      window.recaptchaVerifier.clear();
-    }
-
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-      'size': 'normal',
-      'callback': (response: any) => {
-        const formattedPhoneNumber = `+${formData.phone}`;
-        const appVerifier = window.recaptchaVerifier!;
+    const appVerifier = window.recaptchaVerifier!;
+    const formattedPhoneNumber = `+${formData.phone}`;
         
-        signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
-          .then((confirmationResult) => {
-            window.confirmationResult = confirmationResult;
-            setShowOtp(true);
-            toast.success('OTP sent successfully!');
-          }).catch((error) => {
-            console.error("SMS Error:", error);
-            toast.error(error.message || 'Failed to send OTP.');
-          }).finally(() => {
-            setLoading(false);
-          });
-      },
-      'expired-callback': () => {
-        toast.error("reCAPTCHA expired. Please try again.");
+    signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
+      .then((confirmationResult) => {
+        window.confirmationResult = confirmationResult;
+        setShowOtp(true);
+        toast.success('OTP sent successfully!');
+      }).catch((error) => {
+        console.error("SMS Error:", error);
+        toast.error(error.message || 'Failed to send OTP.');
+      }).finally(() => {
         setLoading(false);
-      }
-    });
-
-    window.recaptchaVerifier.render();
+      });
   };
 
   const handleVerifyOtp = (e: React.FormEvent) => {
@@ -115,8 +119,9 @@ const Step2 = () => {
           rollNo: formData.rollNo,
           createdAt: serverTimestamp(),
         };
-        await setDocumentNonBlocking(userDocRef, userData);
+        await setDocumentNonBlocking(userDocRef, userData, { merge: true });
         toast.success('Student account created successfully!');
+        router.push('/login');
       }).catch((error) => {
         console.error("OTP Error:", error);
         toast.error('Invalid OTP or failed to create account.');

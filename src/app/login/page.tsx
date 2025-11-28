@@ -29,33 +29,20 @@ export default function LoginPage() {
   const auth = useAuth();
   const router = useRouter();
 
-  useEffect(() => {
-    // This effect cleans up the reCAPTCHA verifier when the component unmounts
-    // or when we switch from OTP view back to phone number view.
-    return () => {
-      if (window.recaptchaVerifier) {
-        window.recaptchaVerifier.clear();
-      }
-    };
-  }, [showOtp]);
-
-
   const setupRecaptcha = () => {
     if (!auth) return;
-    // Clear any existing verifier
-    if (window.recaptchaVerifier) {
-        window.recaptchaVerifier.clear();
+    // Ensure the container is clean before rendering.
+    const recaptchaContainer = document.getElementById('recaptcha-container');
+    if (recaptchaContainer) {
+      recaptchaContainer.innerHTML = '';
     }
     
     // Set up a new verifier
     window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-      'size': 'normal', // Use 'normal' for a visible checkbox
-      'callback': (response: any) => {
-        // reCAPTCHA solved. This callback is automatically triggered with 'normal' size.
-        // We can now proceed with sending the OTP.
-        if (!loading) {
-            onSignInSubmit();
-        }
+      'size': 'normal',
+      'callback': () => {
+        // reCAPTCHA solved. We can now proceed with sending the OTP.
+        // The form submission will handle this.
       },
        'expired-callback': () => {
         // Response expired. Ask user to solve reCAPTCHA again.
@@ -63,8 +50,20 @@ export default function LoginPage() {
         setLoading(false);
       }
     });
-    window.recaptchaVerifier.render(); // Explicitly render the reCAPTCHA widget
+    window.recaptchaVerifier.render();
   };
+
+  useEffect(() => {
+    if (!showOtp) {
+        setupRecaptcha();
+    }
+     // This effect cleans up the reCAPTCHA verifier when the component unmounts.
+    return () => {
+      if (window.recaptchaVerifier) {
+        window.recaptchaVerifier.clear();
+      }
+    };
+  }, [showOtp, auth]);
 
   const onSignInSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -83,9 +82,6 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-        // Reset reCAPTCHA for another attempt
-        window.recaptchaVerifier?.clear();
-        setupRecaptcha(); // Set up a new one
       }).finally(() => {
         setLoading(false);
       });
@@ -98,8 +94,8 @@ export default function LoginPage() {
     setLoading(true);
     window.confirmationResult!.confirm(otp)
       .then((result) => {
-        toast.success(`Welcome!`);
-        // The AuthGuard will handle redirection.
+        toast.success(`Logged in successfully!`);
+        router.push('/role-selection'); // Redirect after successful login
       }).catch((error) => {
         console.error("OTP Error:", error);
         toast.error('Invalid OTP. Please try again.');

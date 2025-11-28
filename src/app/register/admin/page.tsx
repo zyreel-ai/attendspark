@@ -1,16 +1,15 @@
 
 'use client';
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { MultiStepFormProvider, useMultiStepForm } from '@/components/auth/MultiStepFormContext';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Loader2, Phone } from 'lucide-react';
 import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
-import { useState } from 'react';
 import { toast } from 'sonner';
 import OtpInput from 'react-otp-input';
 import { doc, serverTimestamp } from 'firebase/firestore';
@@ -58,47 +57,50 @@ const Step2 = () => {
   const firestore = useFirestore();
   const router = useRouter();
 
-  useEffect(() => {
-    return () => {
-      if (window.recaptchaVerifier) {
-        window.recaptchaVerifier.clear();
-      }
-    };
-  }, []);
-
-  const handleSendOtp = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (loading || !formData.phone) return;
-    setLoading(true);
+  const setupRecaptcha = () => {
+    if (!auth) return;
+    const recaptchaContainer = document.getElementById('recaptcha-container');
+    if (recaptchaContainer) recaptchaContainer.innerHTML = '';
     
-    if (window.recaptchaVerifier) {
-      window.recaptchaVerifier.clear();
-    }
-
     window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
       'size': 'normal',
-      'callback': (response: any) => {
-        // reCAPTCHA solved, proceed with OTP
-        const formattedPhoneNumber = `+${formData.phone}`;
-        const appVerifier = window.recaptchaVerifier!;
-        signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
-          .then((confirmationResult) => {
-            window.confirmationResult = confirmationResult;
-            setShowOtp(true);
-            toast.success('OTP sent successfully!');
-          }).catch((error) => {
-            console.error("SMS Error:", error);
-            toast.error(error.message || 'Failed to send OTP.');
-          }).finally(() => {
-            setLoading(false);
-          });
-      },
+      'callback': () => {},
       'expired-callback': () => {
         toast.error("reCAPTCHA expired. Please try again.");
         setLoading(false);
       }
     });
     window.recaptchaVerifier.render();
+  };
+
+  useEffect(() => {
+    if (!showOtp) {
+      setupRecaptcha();
+    }
+    return () => {
+      window.recaptchaVerifier?.clear();
+    };
+  }, [showOtp, auth]);
+
+  const handleSendOtp = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading || !formData.phone) return;
+    setLoading(true);
+    
+    const appVerifier = window.recaptchaVerifier!;
+    const formattedPhoneNumber = `+${formData.phone}`;
+        
+    signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
+      .then((confirmationResult) => {
+        window.confirmationResult = confirmationResult;
+        setShowOtp(true);
+        toast.success('OTP sent successfully!');
+      }).catch((error) => {
+        console.error("SMS Error:", error);
+        toast.error(error.message || 'Failed to send OTP.');
+      }).finally(() => {
+        setLoading(false);
+      });
   };
 
   const handleVerifyOtp = (e: React.FormEvent) => {
@@ -116,8 +118,9 @@ const Step2 = () => {
           role: 'admin',
           createdAt: serverTimestamp(),
         };
-        await setDocumentNonBlocking(userDocRef, userData);
+        await setDocumentNonBlocking(userDocRef, userData, {merge: true});
         toast.success('Account created successfully!');
+        router.push('/login');
       }).catch((error) => {
         console.error("OTP Error:", error);
         toast.error('Invalid OTP or failed to create account.');
