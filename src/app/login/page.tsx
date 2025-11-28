@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
@@ -38,6 +38,9 @@ export default function LoginPage() {
     
     window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
       'size': 'normal',
+      'callback': () => {
+        // reCAPTCHA solved, allow user to submit OTP
+      },
       'expired-callback': () => {
         toast.error("reCAPTCHA expired. Please try again.");
       }
@@ -80,10 +83,10 @@ export default function LoginPage() {
 
   const onOtpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || otp.length !== 6) return;
+    if (loading || otp.length !== 6 || !window.confirmationResult) return;
 
     setLoading(true);
-    window.confirmationResult!.confirm(otp)
+    window.confirmationResult.confirm(otp)
       .then((result) => {
         toast.success(`Logged in successfully!`);
         router.push('/role-selection'); // Redirect after successful login
@@ -147,7 +150,7 @@ export default function LoginPage() {
                                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Verify OTP & Log In
                             </Button>
-                             <Button variant="link" size="sm" onClick={() => { setShowOtp(false); }} disabled={loading}>
+                             <Button variant="link" size="sm" onClick={() => { setShowOtp(false); setOtp(''); }} disabled={loading}>
                                 Use a different number
                             </Button>
                         </form>

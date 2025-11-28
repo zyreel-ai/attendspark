@@ -103,50 +103,55 @@ const Step2 = () => {
   const firestore = useFirestore();
   const router = useRouter();
 
-  const onSignInSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (loading || !formData.phone || !auth) return;
-    setLoading(true);
+   useEffect(() => {
+    if (!auth || showOtp) return;
 
     if (window.recaptchaVerifier) {
       window.recaptchaVerifier.clear();
     }
     
-    const recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
         'size': 'normal',
+        'callback': () => { /* reCAPTCHA solved */ },
         'expired-callback': () => {
-            setLoading(false);
             toast.error("reCAPTCHA expired. Please try again.");
         }
     });
 
-    recaptchaVerifier.render();
+    window.recaptchaVerifier.render();
 
-    recaptchaVerifier.verify().then(() => {
-        const formattedPhoneNumber = `+${formData.phone}`;
-        signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifier)
-          .then((confirmationResult) => {
-            window.confirmationResult = confirmationResult;
-            setShowOtp(true);
-            toast.success('OTP sent successfully!');
-          }).catch((error) => {
-            console.error("SMS Error:", error);
-            toast.error(error.message || 'Failed to send OTP.');
-          }).finally(() => {
-            setLoading(false);
-          });
-    }).catch(err => {
-         console.error("reCAPTCHA error:", err);
-         toast.error("reCAPTCHA verification failed. Please try again.");
-         setLoading(false);
-    });
+    return () => {
+        if(window.recaptchaVerifier) {
+            window.recaptchaVerifier.clear();
+        }
+    }
+  }, [auth, showOtp]);
+
+  const onSignInSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading || !formData.phone || !auth || !window.recaptchaVerifier) return;
+    setLoading(true);
+
+    const appVerifier = window.recaptchaVerifier;
+    const formattedPhoneNumber = `+${formData.phone}`;
+    signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
+      .then((confirmationResult) => {
+        window.confirmationResult = confirmationResult;
+        setShowOtp(true);
+        toast.success('OTP sent successfully!');
+      }).catch((error) => {
+        console.error("SMS Error:", error);
+        toast.error(error.message || 'Failed to send OTP.');
+      }).finally(() => {
+        setLoading(false);
+      });
   };
 
   const handleVerifyOtp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || otp.length !== 6 || !firestore) return;
+    if (loading || otp.length !== 6 || !firestore || !window.confirmationResult) return;
     setLoading(true);
-    window.confirmationResult!.confirm(otp)
+    window.confirmationResult.confirm(otp)
       .then(async (result) => {
         const user = result.user;
         const userDocRef = doc(firestore, 'users', user.uid);
