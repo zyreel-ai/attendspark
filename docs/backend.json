@@ -465,5 +465,3 @@
     "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session. Added a devices subcollection to users for cryptographic binding."
   }
 }
-
-    
