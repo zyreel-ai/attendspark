@@ -53,7 +53,7 @@ function ManualAttendanceContent() {
     const studentRosterQuery = useMemoFirebase(() => {
         if (!firestore || !classDetails || !classDetails.department || !classDetails.year || !classDetails.section) return null;
         return query(
-            collection(firestore, 'users'), 
+            collection(firestore, 'public_profiles'), 
             where('role', '==', 'student'),
             where('department', '==', classDetails.department),
             where('year', '==', classDetails.year),
@@ -104,16 +104,16 @@ function ManualAttendanceContent() {
         const createdByDeviceFingerprint = await getDeviceFingerprint();
 
         const sessionData = {
-            sessionId: newSessionId,
+            id: newSessionId,
             facultyId: user.uid,
             facultyName: user.displayName || 'Faculty',
-            classId: classId,
+            scheduleId: classId,
             subject: subject,
             courseCode: courseCode,
-            generationTimestamp: now.toISOString(),
-            expiryTimestamp: now.toISOString(),
+            issuedAt: now.toISOString(),
+            expiresAt: now.toISOString(),
             createdAt: serverTimestamp(),
-            uniqueCode: `manual_${newSessionId.substring(0,6)}`,
+            codeText: `manual_${newSessionId.substring(0,6)}`,
             status: 'ended',
             mode: 'manual',
             createdByDeviceFingerprint: createdByDeviceFingerprint,
@@ -123,17 +123,13 @@ function ManualAttendanceContent() {
 
         studentRoster.forEach(student => {
             const status = studentRecords[student.id] === 'present' ? 'accepted' : 'rejected';
-            const reason = studentRecords[student.id] !== 'present' ? 'absent' : undefined;
-
-            const recordRef = doc(collection(firestore, 'attendance'));
+            
+            const recordRef = doc(collection(firestore, `sessions/${newSessionId}/attendance`), student.id);
 
             batch.set(recordRef, {
-                id: recordRef.id,
-                sessionId: newSessionId,
                 studentId: student.id,
-                status: status,
-                reason: reason,
                 timestamp: serverTimestamp(),
+                status: status,
                 deviceId: 'manual_entry',
                 classSession: {
                     classId: classId,

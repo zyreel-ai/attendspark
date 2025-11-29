@@ -23,6 +23,11 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const COLORS = ['#4CAF50', '#F44336'];
 
+interface AttendanceRecord {
+  id: string;
+  status: string;
+}
+
 interface ProxyAlert {
     id: string;
     reason: string;
@@ -54,12 +59,12 @@ export default function StudentDashboard() {
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
-        collection(firestore, 'attendance'),
+        collection(firestore, 'sessions/{sessionId}/attendance'),
         where('studentId', '==', user.uid),
         limit(50)
     );
   }, [firestore, user]);
-  const { data: records, isLoading: isAttendanceLoading } = useCollection(attendanceQuery);
+  const { data: records, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
   const alertsQuery = useMemoFirebase(() => {
       if (!firestore || !user) return null;
@@ -112,7 +117,7 @@ export default function StudentDashboard() {
 
           <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-xl">Recent Notifications</CardTitle>
+                <CardTitle>Recent Notifications</CardTitle>
                 <Bell className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent className="p-4 pt-0">
@@ -139,7 +144,7 @@ export default function StudentDashboard() {
           <div className="grid gap-4 sm:grid-cols-2">
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                        <CardTitle className="text-xl">Classes Attended</CardTitle>
+                        <CardTitle>Classes Attended</CardTitle>
                         <Check className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
@@ -148,7 +153,7 @@ export default function StudentDashboard() {
                 </Card>
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '250ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                        <CardTitle className="text-xl">Classes Missed</CardTitle>
+                        <CardTitle>Classes Missed</CardTitle>
                         <X className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
@@ -160,7 +165,7 @@ export default function StudentDashboard() {
            <Link href="/student/attendance?tab=stats" className="block">
             <Card className="animate-slideUpAndFade hover:bg-muted/50 transition-colors" style={{animationDelay: '300ms'}}>
               <CardHeader className="text-center p-4 md:p-6">
-                <CardTitle className="text-xl">Attendance Overview</CardTitle>
+                <CardTitle>Attendance Overview</CardTitle>
                 <CardDescription>
                   Your attendance summary so far. Click to see more details.
                 </CardDescription>

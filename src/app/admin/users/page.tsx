@@ -30,9 +30,7 @@ export interface User {
   name: string;
   email: string;
   role: 'student' | 'faculty' | 'admin';
-  studentId?: string;
-  facultyId?: string;
-  adminId?: string;
+  rollNo?: string;
   department?: string;
   year?: string;
   section?: string;
@@ -95,15 +93,16 @@ export default function UserManagementPage() {
             const userDocRef = doc(firestore, 'users', editingUser.id);
             const publicProfileRef = doc(firestore, 'public_profiles', editingUser.id);
             
-            const privateUpdate: Partial<User> = { name: payload.name };
+            const privateUpdate: Partial<User> = { 
+              name: payload.name,
+              department: payload.department
+            };
             const publicUpdate = { name: payload.name };
 
             if(editingUser.role === 'student'){
-              privateUpdate.department = payload.department;
               privateUpdate.year = payload.year;
               privateUpdate.section = payload.section;
-            } else if (editingUser.role === 'faculty'){
-              privateUpdate.department = payload.department;
+              privateUpdate.rollNo = payload.roleId;
             }
             
             batch.update(userDocRef, privateUpdate);
@@ -113,19 +112,19 @@ export default function UserManagementPage() {
             toast.success("User updated successfully.");
         } else { // Create new user
             const { email, role, name, roleId, password, department, year, section } = payload;
-            if (!email || !role || !name || !roleId || !password || !department) {
+            if (!email || !role || !name || !department) {
                 toast.error("All fields except Year and Section are required for a new user.");
                 return;
             }
-            if (role === 'student' && (!year || !section)) {
-                 toast.error("Year and Section are required for students.");
+            if (role === 'student' && (!year || !section || !roleId)) {
+                 toast.error("Year, Section, and Roll Number are required for students.");
                  return;
             }
             
             toast.info("Creating authentication credential...");
 
             // This would be a Cloud Function in a real app.
-            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password || 'password');
             const newUserId = userCredential.user.uid;
             
             const batch = writeBatch(firestore);
@@ -147,15 +146,15 @@ export default function UserManagementPage() {
             };
             
             if(role === 'student') {
-              privateUserData.studentId = roleId;
+              privateUserData.rollNo = roleId;
               privateUserData.year = year;
               privateUserData.section = section;
             }
             if(role === 'faculty') {
-              privateUserData.facultyId = roleId;
+              // privateUserData.facultyId = roleId; // This field does not exist on User
             }
             if(role === 'admin') {
-              privateUserData.adminId = roleId;
+              // privateUserData.adminId = roleId; // This field does not exist on User
             }
 
             batch.set(newUserDocRef, privateUserData);

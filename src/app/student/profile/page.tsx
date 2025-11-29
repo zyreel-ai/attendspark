@@ -28,6 +28,7 @@ interface StudentProfile {
     name?: string;
     email?: string;
     deviceBound?: boolean;
+    rollNo?: string;
 }
 
 function ProfileSkeleton() {

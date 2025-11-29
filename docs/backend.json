@@ -387,17 +387,19 @@
             "$ref": "#/entities/AttendanceSession"
           },
           "description": "Live attendance sessions created by faculty via a Cloud Function."
-        }
-      },
-      {
-        "path": "/sessions/{sessionId}/attendance/{attendanceId}",
-        "definition": {
-          "entityName": "AttendanceRecord",
-          "schema": {
-            "$ref": "#/entities/AttendanceRecord"
-          },
-          "description": "Individual attendance records for students within a session. Written by a trusted server function."
-        }
+        },
+        "subcollections": [
+          {
+            "path": "attendance/{attendanceId}",
+            "definition": {
+              "entityName": "AttendanceRecord",
+              "schema": {
+                "$ref": "#/entities/AttendanceRecord"
+              },
+              "description": "Individual attendance records for students within a session. Written by a trusted server function."
+            }
+          }
+        ]
       },
       {
         "path": "/Proxy_Alerts/{alertId}",

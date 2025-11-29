@@ -10,8 +10,15 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Edit, Trash2 } from 'lucide-react';
-import type { User } from '@/app/admin/users/page';
 import { Badge } from '@/components/ui/badge';
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: 'student' | 'faculty' | 'admin';
+  rollNo?: string;
+}
 
 interface UserTableProps {
   users: User[];

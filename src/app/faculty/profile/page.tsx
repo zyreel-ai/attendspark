@@ -18,7 +18,7 @@ import { signOut } from 'firebase/auth';
 
 interface FacultyProfile {
     collegeName?: string;
-    facultyID?: string;
+    facultyId?: string;
     department?: string;
     designation?: string;
     qualification?: string;
@@ -37,19 +37,19 @@ function ProfileSkeleton() {
                  <Skeleton className="h-9 w-40 mb-4" />
                 <Card className="w-full max-w-lg mx-auto">
                      <CardHeader>
-                        <Skeleton className="h-8 w-32" />
-                         <Skeleton className="h-4 w-48" />
+                        <CardTitle><Skeleton className="h-8 w-32" /></CardTitle>
+                         <CardDescription><Skeleton className="h-4 w-48" /></CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6 pt-6">
                         <div className="space-y-4">
-                             <Skeleton className="h-6 w-24" />
+                             <h4 className="font-semibold text-lg"><Skeleton className="h-6 w-24" /></h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                  <Skeleton className="h-10 w-full" />
                                  <Skeleton className="h-10 w-full" />
                             </div>
                         </div>
                          <div className="space-y-4">
-                             <Skeleton className="h-6 w-24" />
+                             <h4 className="font-semibold text-lg"><Skeleton className="h-6 w-24" /></h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                  <Skeleton className="h-10 w-full" />
                                  <Skeleton className="h-10 w-full" />
@@ -153,7 +153,7 @@ export default function FacultyProfilePage() {
                         ) : (
                              <div className="space-y-6">
                                 <div className="space-y-4">
-                                    <h4 className="font-semibold text-lg">Personal Details</h4>
+                                    <h3 className="font-semibold text-lg">Personal Details</h3>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                         <div><span className="font-medium">Name:</span> {facultyProfile.name || user.displayName}</div>
                                         <div><span className="font-medium">Email:</span> {user?.email || 'N/A'}</div>
@@ -163,10 +163,10 @@ export default function FacultyProfilePage() {
                                     </div>
                                 </div>
                                 <div className="space-y-4">
-                                     <h4 className="font-semibold text-lg">Professional Details</h4>
+                                     <h3 className="font-semibold text-lg">Professional Details</h3>
                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                         <div><span className="font-medium">College:</span> {facultyProfile.collegeName || 'N/A'}</div>
-                                        <div><span className="font-medium">Faculty ID:</span> {facultyProfile.facultyID || 'N/A'}</div>
+                                        <div><span className="font-medium">Faculty ID:</span> {facultyProfile.facultyId || 'N/A'}</div>
                                         <div><span className="font-medium">Department:</span> {facultyProfile.department || 'N/A'}</div>
                                         <div><span className="font-medium">Designation:</span> {facultyProfile.designation || 'N/A'}</div>
                                         <div><span className="font-medium">Qualification:</span> {facultyProfile.qualification || 'N/A'}</div>

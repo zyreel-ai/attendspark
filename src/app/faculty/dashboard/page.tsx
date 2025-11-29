@@ -16,6 +16,7 @@ import { StartSessionDialog } from '@/components/faculty/StartSessionDialog';
 import DeviceStatusWidget from '@/components/faculty/DeviceStatusWidget';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { toast } from 'sonner';
 
 interface Class {
     id: string;
@@ -34,7 +35,6 @@ interface Class {
 
 interface ActiveSession {
     id: string;
-    classId: string;
     scheduleId: string;
 }
 
@@ -239,7 +239,7 @@ export default function FacultyDashboard() {
             <Link href="/faculty/analytics" className="block">
                 <Card className="animate-slideUpAndFade h-full hover:bg-muted/50 transition-colors" style={{animationDelay: '200ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                    <CardTitle className="text-sm">Attendance Overview</CardTitle>
+                    <CardTitle>Attendance Overview</CardTitle>
                     <BarChart3 className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">

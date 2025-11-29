@@ -57,7 +57,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
       setName(user.name);
       setEmail(user.email);
       setRole(user.role);
-      setRoleId(user.studentId || user.facultyId || user.adminId || user.id);
+      setRoleId(user.rollNo || user.id);
       setDepartment(user.department || '');
       setYear(user.year || '');
       setSection(user.section || '');
@@ -76,7 +76,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
   }, [isOpen, user]);
 
   const handleSaveClick = () => {
-    if (!name || !email || !role || !roleId || !department) {
+    if (!name || !email || !role || !department) {
         toast.error("Please fill in all required fields.");
         return;
     }
@@ -84,7 +84,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
         toast.error("A temporary password is required for new users.");
         return;
     }
-    if (role === 'student' && (!year || !section)) {
+     if (role === 'student' && (!year || !section)) {
         toast.error("Year and Section are required for students.");
         return;
     }
@@ -93,7 +93,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
       name,
       email,
       role: role as User['role'],
-      roleId,
+      roleId: roleId || email, // Fallback for roleId
       password: password || undefined,
       department,
       year: year || undefined,
@@ -109,10 +109,10 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
 
   const getRoleIdLabel = () => {
       switch (role) {
-          case 'student': return 'Student ID *';
-          case 'faculty': return 'Faculty ID *';
-          case 'admin': return 'Admin ID *';
-          default: return 'Unique User ID *';
+          case 'student': return 'Roll Number *';
+          case 'faculty': return 'Faculty ID';
+          case 'admin': return 'Admin ID';
+          default: return 'Unique ID';
       }
   }
 
@@ -156,7 +156,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
             </div>
             <div className="space-y-2">
                 <Label htmlFor="roleId">{getRoleIdLabel()}</Label>
-                <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} disabled={isEditing} placeholder={!role ? "Select role first" : "Enter unique ID"}/>
+                <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} placeholder={!role ? "Select role first" : "Enter unique ID"}/>
             </div>
           </div>
           <div className="space-y-2">
