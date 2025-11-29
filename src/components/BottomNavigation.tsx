@@ -77,7 +77,7 @@ export default function BottomNavigation() {
     <div className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t bg-background/95 backdrop-blur-sm md:hidden">
         {navItems.map((item) => {
           const itemBaseHref = item.href.split('?')[0];
-          const isActive = pathname.startsWith(itemBaseHref);
+          const isActive = pathname === itemBaseHref || (itemBaseHref !== '/student/dashboard' && pathname.startsWith(itemBaseHref));
 
           return (
             <Link

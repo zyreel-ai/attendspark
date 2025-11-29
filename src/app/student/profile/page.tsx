@@ -37,8 +37,8 @@ function ProfileSkeleton() {
                 <Skeleton className="h-9 w-40 mb-4" />
                 <Card className="w-full max-w-lg mx-auto">
                     <CardHeader>
-                        <Skeleton className="h-8 w-32" />
-                        <Skeleton className="h-4 w-48" />
+                        <CardTitle><Skeleton className="h-8 w-32" /></CardTitle>
+                        <CardDescription><Skeleton className="h-4 w-48" /></CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 pt-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -100,7 +100,7 @@ export default function StudentProfilePage() {
                         <div className="space-y-8">
                             
                              <div className="space-y-4">
-                                <h4 className="font-semibold text-lg">Device Security</h4>
+                                <h3 className="font-semibold text-lg">Device Security</h3>
                                 <Link href="/student/settings" className="block">
                                     <div className={cn(
                                         "flex items-center justify-between gap-3 p-3 rounded-lg text-center transition-colors",
@@ -110,7 +110,7 @@ export default function StudentProfilePage() {
                                     )}>
                                         <div className="flex items-center gap-2">
                                             {studentProfile.deviceBound ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
-                                            <h3 className="font-semibold">{studentProfile.deviceBound ? 'Device Ready & Bound' : 'Device Not Bound'}</h3>
+                                            <h4 className="font-semibold">{studentProfile.deviceBound ? 'Device Ready & Bound' : 'Device Not Bound'}</h4>
                                         </div>
                                         <Button size="sm" variant="outline" className="bg-white/50 text-foreground">
                                             <Shield className="mr-2 h-4 w-4"/> View Status
@@ -120,7 +120,7 @@ export default function StudentProfilePage() {
                             </div>
 
                             <div className="space-y-4">
-                                <h4 className="font-semibold text-lg">Personal Details</h4>
+                                <h3 className="font-semibold text-lg">Personal Details</h3>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                     <div><span className="font-medium">Name:</span> {studentProfile.name || user?.displayName}</div>
                                     <div><span className="font-medium">Email:</span> {studentProfile.email || user?.email}</div>
@@ -130,10 +130,10 @@ export default function StudentProfilePage() {
                                 </div>
                             </div>
                             <div className="space-y-4">
-                                 <h4 className="font-semibold text-lg">Academic Details</h4>
+                                 <h3 className="font-semibold text-lg">Academic Details</h3>
                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                     <div><span className="font-medium">College:</span> {studentProfile.collegeName || 'N/A'}</div>
-                                    <div><span className="font-medium">Student ID:</span> {studentProfile.studentId || user.uid}</div>
+                                    <div><span className="font-medium">Student ID:</span> {studentProfile.rollNo || user.uid}</div>
                                     <div><span className="font-medium">Department:</span> {studentProfile.department || 'N/A'}</div>
                                     <div><span className="font-medium">Admission Year:</span> {studentProfile.admissionYear || 'N/A'}</div>
                                     <div><span className="font-medium">Year:</span> {studentProfile.year || 'N/A'}</div>

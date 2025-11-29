@@ -32,7 +32,7 @@ function CodeVerificationPageContent() {
             const sessionsRef = collection(firestore, 'sessions');
             const q = query(
                 sessionsRef,
-                where('uniqueCode', '==', code),
+                where('codeText', '==', code),
                 where('status', '==', 'active'),
                 limit(1)
             );
@@ -42,7 +42,7 @@ function CodeVerificationPageContent() {
 
                 if (querySnapshot.empty) {
                     toast.error('Invalid or expired code. Please try again.');
-                    router.push('/student/attendance?tab=code');
+                    router.push('/student/attendance');
                     return;
                 } 
                 
@@ -50,22 +50,22 @@ function CodeVerificationPageContent() {
                 const sessionData = sessionDoc.data();
 
                 const now = new Date();
-                const expiry = new Date(sessionData.expiryTimestamp);
+                const expiry = new Date(sessionData.expiresAt.toDate());
 
                 if (now > expiry) {
                     toast.error('This attendance code has expired.');
-                    router.push('/student/attendance?tab=code');
+                    router.push('/student/attendance');
                 } else {
-                    localStorage.setItem('qrData', JSON.stringify(sessionData));
+                    localStorage.setItem('qrData', JSON.stringify({ ...sessionData, sessionId: sessionDoc.id }));
                     // For code entry, we provide a placeholder audio token to flag it as a manual entry for auditing.
-                    localStorage.setItem('audioToken', `manual_code_entry_${sessionData.sessionId}`);
+                    localStorage.setItem('audioToken', `manual_code_entry_${sessionDoc.id}`);
                     router.push('/student/attendance/confirm');
                 }
 
             } catch (error) {
                 console.error('Error verifying code:', error);
                 toast.error('An error occurred while verifying the code. Please try again.');
-                router.push('/student/attendance?tab=code');
+                router.push('/student/attendance');
             }
         }
 

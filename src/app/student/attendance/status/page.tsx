@@ -8,14 +8,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 function PageLoadingSkeleton() {
     return (
         <div className="flex min-h-screen flex-col items-center justify-center">
-            <div className="flex flex-col items-center gap-4">
-                <Skeleton className="h-10 w-10 rounded-full animate-spin" />
-                <p>Loading Status...</p>
-            </div>
+            <LoadingSpinner />
         </div>
     );
 }
@@ -67,7 +65,7 @@ export default function AttendanceStatusPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background/80 p-4 animate-fadeIn">
       <Card className="w-full max-w-md text-center shadow-xl">
         <CardHeader>
-          <CardTitle className="text-2xl">Attendance Status</CardTitle>
+          <CardTitle>Attendance Status</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
           {status.success ? (
