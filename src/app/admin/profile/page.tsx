@@ -107,8 +107,8 @@ export default function AdminProfilePage() {
                             <div className="space-y-4">
                                 <h4 className="font-semibold text-lg">Personal Details</h4>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                    <div><span className="font-medium">Name:</span> {adminProfile.name || user?.displayName}</div>
-                                    <div><span className="font-medium">Email:</span> {adminProfile.email || user?.email}</div>
+                                    <div><span className="font-medium">Name:</span> {adminProfile.name || user?.displayName || 'N/A'}</div>
+                                    <div><span className="font-medium">Email:</span> {adminProfile.email || user?.email || 'N/A'}</div>
                                     <div><span className="font-medium">Date of Birth:</span> {adminProfile.dateOfBirth || 'N/A'}</div>
                                     <div><span className="font-medium">Gender:</span> {adminProfile.gender || 'N/A'}</div>
                                     <div className="col-span-2"><span className="font-medium">Address:</span> {adminProfile.address || 'N/A'}</div>

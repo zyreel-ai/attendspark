@@ -10,7 +10,7 @@ import {
   useMemoFirebase,
   useAuth
 } from '@/firebase';
-import { collection, doc, query, writeBatch } from 'firebase/firestore';
+import { collection, doc, writeBatch } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import {
@@ -47,7 +47,7 @@ export default function UserManagementPage() {
 
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'users'));
+    return collection(firestore, 'users');
   }, [firestore]);
 
   const { data: users, isLoading } = useCollection<User>(usersQuery);
@@ -84,7 +84,7 @@ export default function UserManagementPage() {
   };
 
   const handleSaveUser = async (payload: NewUserPayload) => {
-    if (!firestore) return;
+    if (!firestore || !auth) return;
 
     try {
         if (editingUser) { // Update existing user's name
@@ -106,8 +106,10 @@ export default function UserManagementPage() {
             // In a real app, you would NOT do this on the client. This is for demo purposes.
             // You'd call a Cloud Function that uses the Admin SDK.
             toast.info("Creating authentication credential...");
-            const tempAuth = auth; // This is NOT secure for production.
-            const userCredential = await createUserWithEmailAndPassword(tempAuth, email, password);
+
+            // IMPORTANT: In a real app, you would not use the client-side auth like this
+            // as it might not have the necessary permissions. This would be a Cloud Function.
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const newUserId = userCredential.user.uid;
             
             // Step 2: Create the Firestore user document

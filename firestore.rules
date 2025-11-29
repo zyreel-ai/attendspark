@@ -39,10 +39,13 @@ service cloud.firestore {
     }
 
     // The timetable can be read by any authenticated user.
-    // Only admins or faculty can create, update, or archive classes.
+    // Admins can manage any class.
+    // Faculty can only manage classes assigned to them.
     match /timetable/{classId} {
         allow read: if request.auth != null;
-        allow write: if hasRole('admin') || hasRole('faculty');
+        allow create: if hasRole('admin') || (hasRole('faculty') && request.resource.data.facultyId == request.auth.uid);
+        allow update: if hasRole('admin') || (hasRole('faculty') && request.resource.data.facultyId == request.auth.uid);
+        allow delete: if hasRole('admin') || (hasRole('faculty') && resource.data.facultyId == request.auth.uid);
     }
     
     // Proxy alerts can only be read and written by admins.

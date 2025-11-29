@@ -70,7 +70,7 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
-        <div id="recaptcha-container"></div>
+        <div id="recaptcha-container" className="flex justify-center mt-4"></div>
         <div className="absolute inset-0 aurora-background"></div>
         <div className="z-10 flex flex-col items-center text-center max-w-md w-full">
             <Card className="w-full animate-slideUpAndFade">

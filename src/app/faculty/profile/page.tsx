@@ -84,10 +84,13 @@ export default function FacultyProfilePage() {
     const { data: facultyProfile, isLoading: isProfileLoading } = useDoc<FacultyProfile>(facultyDocRef);
 
     useEffect(() => {
+        if (user?.displayName) {
+            setName(user.displayName);
+        }
         if (facultyProfile?.name) {
             setName(facultyProfile.name);
         }
-    }, [facultyProfile?.name]);
+    }, [facultyProfile?.name, user?.displayName]);
     
     const handleSave = async () => {
         if (!user || !firestore) return;
