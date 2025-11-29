@@ -28,6 +28,7 @@ import { toast } from 'sonner';
 interface User {
     id: string;
     name: string;
+    role: string;
 }
 
 interface ClassFormDialogProps {
@@ -226,5 +227,3 @@ export function ClassFormDialog({
     </Dialog>
   );
 }
-
-    

@@ -2,10 +2,9 @@
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, collectionGroup } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Download } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,13 +19,12 @@ interface AttendanceRecord {
     studentId: string;
     sessionId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
-    // This structure needs to align with what `verifyAttendance` and `manualMark` write.
-    // Let's assume it's flat for simplicity in the client.
-    subject?: string;
-    courseCode?: string;
+    timestamp?: { toDate: () => Date };
+    // Denormalized data from the session for easier querying
     facultyId?: string;
     facultyName?: string;
-    timestamp?: { toDate: () => Date };
+    subject?: string;
+    courseCode?: string;
 }
 
 interface PublicProfile {
@@ -34,8 +32,6 @@ interface PublicProfile {
     name: string;
     role: 'student' | 'faculty' | 'admin';
     department?: string;
-    year?: string;
-    section?: string;
 }
 
 interface TimetableClass {
@@ -48,7 +44,6 @@ interface TimetableClass {
 }
 
 export default function AnalyticsPage() {
-    const router = useRouter();
     const firestore = useFirestore();
     const [isClient, setIsClient] = useState(false);
 
@@ -56,8 +51,7 @@ export default function AnalyticsPage() {
         setIsClient(true);
     }, []);
 
-    // Querying the collection group is more efficient for campus-wide analytics
-    const attendanceQuery = useMemoFirebase(() => firestore ? collection(firestore, 'sessions/{sessionId}/attendance') : null, [firestore]);
+    const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
     const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);
@@ -68,7 +62,6 @@ export default function AnalyticsPage() {
 
     const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading;
 
-    // Create a comprehensive user map once for name lookups
     const userMap = useMemo(() => {
         if (!users) return new Map();
         return new Map(users.map(p => [p.id, p]));
@@ -92,28 +85,26 @@ export default function AnalyticsPage() {
         const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string; facultyName: string }> = {};
         
         attendanceRecords.forEach(record => {
-            // Need to link attendance record to a class. This requires session data.
-            // This part is complex without joining session data. For demo, we assume record has class info.
-            const classId = record.sessionId; // A simplification: assuming sessionId can map to a class context
-            if (!classId || !isCountableStatus(record.status)) return;
+            const classId = record.sessionId; // This is a simplification; need to ensure session links back to a timetableId
+            if (!classId || !isCountableStatus(record.status) || !record.courseCode) return;
             
-            if (!classStats[classId]) {
-                classStats[classId] = { 
+            if (!classStats[record.courseCode]) {
+                classStats[record.courseCode] = { 
                     present: 0, 
                     total: 0, 
                     subject: record.subject || 'Unknown Class', 
-                    courseCode: record.courseCode || 'N/A', 
+                    courseCode: record.courseCode,
                     facultyName: record.facultyName || 'N/A'
                 };
             }
-            classStats[classId].total++;
+            classStats[record.courseCode].total++;
             if (isPresentStatus(record.status)) {
-                classStats[classId].present++;
+                classStats[record.courseCode].present++;
             }
         });
 
-        return Object.entries(classStats).map(([id, stats]) => ({
-            id,
+        return Object.entries(classStats).map(([code, stats]) => ({
+            id: code,
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         }));

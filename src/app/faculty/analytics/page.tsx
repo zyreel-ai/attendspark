@@ -60,14 +60,12 @@ export default function AnalyticsPage() {
         setIsClient(true);
     }, []);
 
-    // Querying the collection group is more efficient.
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
         return query(collectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
     }, [firestore, user]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
-    // Fetch all users to create a reliable map for names
     const allUsersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);
     const { data: allUsers, isLoading: isUsersLoading } = useCollection<PublicProfile>(allUsersQuery);
 
@@ -111,8 +109,6 @@ export default function AnalyticsPage() {
     const statsByClass = useMemo(() => {
         if (!attendanceRecords || !classes) return [];
         return classes.map(c => {
-            // The classId is on the session, not the attendance record. This is a simplification.
-            // A more robust solution would involve linking session to timetable entry.
             const recordsForClass = attendanceRecords.filter(r => r.courseCode === c.courseCode && isCountableStatus(r.status));
             const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
             const total = recordsForClass.length;
