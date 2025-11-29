@@ -28,6 +28,10 @@ const Step1 = () => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+       <div className="space-y-2">
+        <Label htmlFor="role">Role</Label>
+        <Input id="role" value="Student" disabled />
+      </div>
       <div className="space-y-2">
         <Label htmlFor="name">Full Name</Label>
         <Input id="name" value={formData.name || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., Jane Doe" />
@@ -68,7 +72,7 @@ const Step2 = () => {
     if (loading || !formData.phone || !auth || !recaptchaVerifierRef.current) return;
     setLoading(true);
     
-    const formattedPhoneNumber = `+${formData.phone}`;
+    const formattedPhoneNumber = `+91${formData.phone}`;
     signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifierRef.current)
       .then((confirmationResult) => {
         confirmationResultRef.current = confirmationResult;
@@ -93,7 +97,7 @@ const Step2 = () => {
         const userData = {
           id: user.uid,
           name: formData.name,
-          phone: formData.phone,
+          phone: `+91${formData.phone}`,
           role: 'student',
           rollNo: formData.rollNo,
           createdAt: serverTimestamp(),
@@ -122,18 +126,30 @@ const Step2 = () => {
         <form onSubmit={onSignInSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="phone">Phone Number</Label>
-             <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input id="phone" type="tel" placeholder="e.g., 919876543210" value={formData.phone || ''} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} required className="pl-10"/>
+             <div className="relative flex items-center">
+                <div className="absolute left-3 flex items-center pointer-events-none">
+                    <Phone className="h-4 w-4 text-muted-foreground" />
+                    <span className="ml-2 text-sm text-muted-foreground">+91</span>
+                </div>
+                <Input
+                    id="phone"
+                    type="tel"
+                    placeholder="9876543210"
+                    value={formData.phone || ''}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                    required
+                    maxLength={10}
+                    className="pl-16"
+                />
             </div>
           </div>
-          <Button type="submit" className="w-full" disabled={loading || !formData.phone || !recaptchaVerifierRef.current}>
+          <Button type="submit" className="w-full" disabled={loading || !formData.phone || formData.phone.length !== 10 || !recaptchaVerifierRef.current}>
             {loading ? <Loader2 className="animate-spin mr-2" /> : null} Send Verification Code
           </Button>
         </form>
       ) : (
         <form onSubmit={handleVerifyOtp} className="space-y-6 flex flex-col items-center">
-            <p className="text-sm text-muted-foreground">Enter the 6-digit code sent to +{formData.phone}</p>
+            <p className="text-sm text-muted-foreground">Enter the 6-digit code sent to +91{formData.phone}</p>
             <OtpInput
                 value={otp}
                 onChange={setOtp}

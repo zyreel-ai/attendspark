@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -8,11 +9,11 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
     }
 
+    // Only the user themselves or an admin can read the user's profile.
     // Users can create their own profile, but cannot impersonate others.
-    // Any authenticated user can read profile data (needed for names, etc.).
     // Only the user can update their own data. No one can delete a user profile from the app.
     match /users/{userId} {
-      allow read: if request.auth != null;
+      allow read: if request.auth.uid == userId || hasRole('admin');
       allow create: if request.auth.uid == userId;
       allow update: if request.auth.uid == userId;
       allow delete: if false;

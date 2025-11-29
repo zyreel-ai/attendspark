@@ -44,7 +44,7 @@ export default function LoginPage() {
 
     setLoading(true);
 
-    const formattedPhoneNumber = `+${phone}`;
+    const formattedPhoneNumber = `+91${phone}`;
     
     signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifierRef.current)
       .then((confirmationResult) => {
@@ -96,35 +96,39 @@ export default function LoginPage() {
             <Card className="w-full animate-slideUpAndFade">
                 <CardHeader>
                     <CardTitle>LOGIN</CardTitle>
-                    <CardDescription>{showOtp ? 'Enter the OTP sent to your phone.' : 'Enter your phone number to log in.'}</CardDescription>
+                    <CardDescription>{showOtp ? 'Enter the OTP sent to your phone.' : 'Enter your 10-digit phone number to log in.'}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {!showOtp ? (
                          <form onSubmit={onSignInSubmit} className="space-y-4">
                             <div className="space-y-2 text-left">
                                 <Label htmlFor="phone">Phone Number</Label>
-                                <div className="relative">
-                                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <div className="relative flex items-center">
+                                    <div className="absolute left-3 flex items-center pointer-events-none">
+                                        <Phone className="h-4 w-4 text-muted-foreground" />
+                                        <span className="ml-2 text-sm text-muted-foreground">+91</span>
+                                    </div>
                                     <Input 
                                         id="phone" 
                                         name="phone" 
                                         type="tel" 
-                                        placeholder="e.g., 919876543210" 
+                                        placeholder="9876543210" 
                                         value={phone} 
-                                        onChange={(e) => setPhone(e.target.value)} 
+                                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} 
                                         required
-                                        className="pl-10"
+                                        maxLength={10}
+                                        className="pl-16"
                                     />
                                 </div>
                             </div>
-                            <Button type="submit" className="w-full" disabled={loading || phone.length < 10 || !recaptchaVerifierRef.current}>
+                            <Button type="submit" className="w-full" disabled={loading || phone.length !== 10 || !recaptchaVerifierRef.current}>
                                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Send OTP
                             </Button>
                         </form>
                     ) : (
                          <form onSubmit={onOtpSubmit} className="space-y-6 flex flex-col items-center">
-                             <p className="text-sm text-muted-foreground">Enter the 6-digit code sent to +{phone}</p>
+                             <p className="text-sm text-muted-foreground">Enter the 6-digit code sent to +91{phone}</p>
                             <OtpInput
                                 value={otp}
                                 onChange={setOtp}
