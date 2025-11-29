@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
-import { collection, doc, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, doc, query, orderBy, onSnapshot, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ArrowLeft, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
@@ -44,7 +44,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
   const functions = getFunctions();
   
   // Holds the live session document data, updated by onSnapshot
-  const [liveSessionData, setLiveSessionData] = useState<ClassSession | null>(initialSession);
+  const [liveSessionData, setLiveSessionData] = useState<ClassSession>(initialSession);
   const [qrCodeValue, setQrCodeValue] = useState<string>('');
   const [ttl, setTtl] = useState(0);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
@@ -62,9 +62,9 @@ export default function LiveSession({ session: initialSession }: { session: Clas
             const exp = data.expiresAt?.toMillis() || 0;
             setTtl(Math.max(0, Math.round((exp - Date.now()) / 1000)));
 
-             if (data.sessionId && data.sig && data.expiresAt && data.codeText) {
+             if (data.id && data.sig && data.expiresAt && data.codeText) {
                 setQrCodeValue(JSON.stringify({
-                    sessionId: data.sessionId,
+                    sessionId: data.id,
                     codeText: data.codeText,
                     expiresAt: new Date(data.expiresAt.toMillis()).toISOString(),
                     sig: data.sig,
@@ -87,7 +87,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
     const q = query(attCol, orderBy("timestamp", "asc"));
     const unsubAtt = onSnapshot(q, snap => {
       const arr: AttendanceRecord[] = [];
-      snap.forEach(d => arr.push({ id: d.id, ...d.data() } as AttendanceRecord));
+      snap.forEach(d => arr.push({ id: d.id, studentId: d.id, ...d.data() } as AttendanceRecord));
       setAttendance(arr);
     });
 

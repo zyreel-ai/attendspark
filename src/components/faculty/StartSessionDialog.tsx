@@ -75,7 +75,7 @@ export function StartSessionDialog({
         const { sessionId } = res.data;
         
         toast.success("Session created successfully! Redirecting...");
-
+        onOpenChange(false);
         // Redirect to the live session page
         router.push(`/faculty/attendance/session?sessionId=${sessionId}`);
 
@@ -93,6 +93,7 @@ export function StartSessionDialog({
     const params = new URLSearchParams({
         classId: classData.id,
     });
+    onOpenChange(false);
     router.push(`/faculty/manual-attendance?${params.toString()}`);
   }
   

@@ -84,7 +84,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
     }, [users]);
 
     const combinedRoster = useMemo(() => {
-        if (!attendanceRecords || !studentMap.size) return [];
+        if (!attendanceRecords) return [];
         return attendanceRecords.map(record => ({
             ...record,
             studentName: studentMap.get(record.studentId) || 'Unknown Student',
@@ -225,6 +225,11 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
                                             </TableCell>
                                         </TableRow>
                                     ))}
+                                    {!isLoading && combinedRoster.length === 0 && (
+                                        <TableRow>
+                                            <TableCell colSpan={2} className="text-center text-muted-foreground h-24">No attendance records found for this session.</TableCell>
+                                        </TableRow>
+                                    )}
                                 </TableBody>
                             </Table>
                          </CardContent>
@@ -236,5 +241,3 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default SessionAnalyticsPage;
-
-    

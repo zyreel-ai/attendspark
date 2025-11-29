@@ -16,6 +16,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import type { Course } from '@/app/admin/courses/page';
 import type { Room } from '@/app/admin/rooms/page';
+import { cn } from '@/lib/utils';
+
 
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +47,30 @@ const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
     'qr+ultrasonic': 'Hybrid',
     'ultrasonic-only': 'Ultrasonic'
 };
+
+const ClassCard = ({ classData, onEdit, onDelete }: { classData: Class, onEdit: (c: Class) => void, onDelete: (id: string, name: string) => void }) => {
+    const isToday = classData.dayOfWeek === daysOfWeek[new Date().getDay()];
+    
+    return (
+        <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors", isToday && "border-primary")}>
+            <div>
+                <h3 className="font-semibold">{classData.subject}</h3>
+                <p className="text-sm text-muted-foreground">{classData.courseCode} | Room: {classData.roomCode || 'N/A'}</p>
+                <p className="text-sm text-muted-foreground mt-1">{classData.startTime} - {classData.endTime}</p>
+                {classData.mode && <Badge variant="outline" className="mt-2">{attendanceModeMap[classData.mode] || classData.mode}</Badge>}
+            </div>
+            <div className="mt-4 flex flex-col sm:flex-row justify-end gap-2 shrink-0">
+                <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => onEdit(classData)}>
+                    <Edit className="mr-2 h-4 w-4" /> Edit
+                </Button>
+                <Button size="sm" variant="destructive" className="w-full sm:w-auto" onClick={() => onDelete(classData.id, classData.subject)}>
+                    <Trash2 className="mr-2 h-4 w-4" /> Archive
+                </Button>
+            </div>
+        </div>
+    );
+};
+
 
 export default function FacultyTimetablePage() {
     const router = useRouter();
@@ -148,7 +174,7 @@ export default function FacultyTimetablePage() {
                 <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <CardTitle>My Weekly Timetable</CardTitle>
-                        <CardDescription>Add, edit, or remove your class schedules.</CardDescription>
+                        <CardDescription>Add, edit, or remove your class schedules. Classes for today are highlighted.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Tabs defaultValue={today} className="w-full">
@@ -161,22 +187,7 @@ export default function FacultyTimetablePage() {
                                     {isLoading && <Skeleton className="h-32 w-full animate-pulse" />}
                                     {!isLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
                                         classesByDay[day].map(c => (
-                                            <div key={c.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors">
-                                                <div>
-                                                    <h3 className="font-semibold">{c.subject}</h3>
-                                                    <p className="text-sm text-muted-foreground">{c.courseCode} | Room: {c.roomCode || 'N/A'}</p>
-                                                    <p className="text-sm text-muted-foreground mt-1">{c.startTime} - {c.endTime}</p>
-                                                    {c.mode && <Badge variant="outline" className="mt-2">{attendanceModeMap[c.mode] || c.mode}</Badge>}
-                                                </div>
-                                                <div className="mt-4 flex flex-col sm:flex-row justify-end gap-2 shrink-0">
-                                                    <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => handleEditClass(c)}>
-                                                        <Edit className="mr-2 h-4 w-4" /> Edit
-                                                    </Button>
-                                                    <Button size="sm" variant="destructive" className="w-full sm:w-auto" onClick={() => handleDeleteClass(c.id, c.subject)}>
-                                                        <Trash2 className="mr-2 h-4 w-4" /> Archive
-                                                    </Button>
-                                                </div>
-                                            </div>
+                                            <ClassCard key={c.id} classData={c} onEdit={handleEditClass} onDelete={handleDeleteClass} />
                                         ))
                                     ) : (
                                         <div className="text-center text-muted-foreground py-16">
