@@ -56,10 +56,12 @@ service cloud.firestore {
         allow delete: if hasRole('admin') || (hasRole('faculty') && resource.data.facultyId == request.auth.uid);
     }
     
-    // Proxy alerts can be read/written by admins. 
-    // Students can only read alerts that belong to them.
+    // Admins can read/write any alert.
+    // Students can read a single alert that belongs to them.
+    // Students can LIST alerts ONLY IF they are querying for their own studentId.
     match /Proxy_Alerts/{alertId} {
-        allow read: if hasRole('admin') || resource.data.studentId == request.auth.uid;
+        allow get: if hasRole('admin') || resource.data.studentId == request.auth.uid;
+        allow list: if hasRole('admin') || request.query.where.studentId == request.auth.uid;
         allow write: if hasRole('admin');
     }
 
