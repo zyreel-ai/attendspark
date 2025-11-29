@@ -66,6 +66,7 @@ export default function StudentDashboard() {
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid),
+          where('status', '==', 'pending'),
           orderBy('timestamp', 'desc'),
           limit(3)
       );
@@ -115,7 +116,23 @@ export default function StudentDashboard() {
                 <Bell className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent className="p-4 pt-0">
-                 <p className="text-sm text-muted-foreground text-center py-4">No new security alerts.</p>
+                 {areAlertsLoading ? (
+                    <Skeleton className="h-12 w-full" />
+                 ) : alerts && alerts.length > 0 ? (
+                    <div className="space-y-2">
+                        {alerts.map(alert => (
+                             <Alert key={alert.id} variant="destructive">
+                                <ShieldAlert className="h-4 w-4" />
+                                <AlertTitle>{alert.reason}</AlertTitle>
+                                <AlertDescription>
+                                    Flagged during {alert.sessionInfo?.subject} on {alert.timestamp.toDate().toLocaleDateString()}. Your attendance may be invalid.
+                                </AlertDescription>
+                            </Alert>
+                        ))}
+                    </div>
+                 ) : (
+                    <p className="text-sm text-muted-foreground text-center py-4">No new security alerts.</p>
+                 )}
             </CardContent>
           </Card>
 

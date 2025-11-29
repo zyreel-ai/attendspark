@@ -34,7 +34,7 @@ interface User {
     id: string;
     name: string;
     role: 'student' | 'faculty' | 'admin';
-    department?: string;
+    department?: string; // Department for faculty
 }
 
 interface Class {
@@ -117,23 +117,23 @@ export default function AnalyticsPage() {
     }, [attendanceRecords, classes]);
     
     const statsByDepartment = useMemo(() => {
-        if (!attendanceRecords || !users) return [];
+        if (!attendanceRecords || !users || !classes) return [];
         const deptStats: Record<string, { present: number; total: number; name: string }> = {};
-        
-        attendanceRecords.forEach(record => {
-            if (!isCountableStatus(record.status)) return;
-            // Get student from the comprehensive user map
-            const student = userMap.get(record.studentId);
-            // The student role contains the department
-            const studentUser = users.find(u => u.id === record.studentId && u.role === 'student');
+        const classMap = new Map(classes.map(c => [c.id, c]));
 
-            if (studentUser && studentUser.department) {
-                 if (!deptStats[studentUser.department]) {
-                    deptStats[studentUser.department] = { present: 0, total: 0, name: studentUser.department };
+        attendanceRecords.forEach(record => {
+            if (!record.classSession || !isCountableStatus(record.status)) return;
+
+            const classInfo = classMap.get(record.classSession.classId);
+            const department = classInfo?.department;
+
+            if (department) {
+                if (!deptStats[department]) {
+                    deptStats[department] = { present: 0, total: 0, name: department };
                 }
-                deptStats[studentUser.department].total++;
+                deptStats[department].total++;
                 if (isPresentStatus(record.status)) {
-                    deptStats[studentUser.department].present++;
+                    deptStats[department].present++;
                 }
             }
         });
@@ -143,7 +143,8 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         }));
-    }, [attendanceRecords, users, userMap]);
+    }, [attendanceRecords, users, classes]);
+
 
     const statsByFaculty = useMemo(() => {
         if (!attendanceRecords || !users) return [];
