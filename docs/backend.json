@@ -27,7 +27,11 @@
         "role": {
           "type": "string",
           "description": "The user's role in the application.",
-          "enum": ["student", "faculty", "admin"]
+          "enum": [
+            "student",
+            "faculty",
+            "admin"
+          ]
         },
         "rollNo": {
           "type": "string",
@@ -38,19 +42,19 @@
           "description": "The department the user belongs to (student or faculty)."
         },
         "year": {
-            "type": "string",
-            "description": "The student's current year. Only applicable if role is 'student'."
+          "type": "string",
+          "description": "The student's current year. Only applicable if role is 'student'."
         },
         "section": {
-            "type": "string",
-            "description": "The student's section. Only applicable if role is 'student'."
+          "type": "string",
+          "description": "The student's section. Only applicable if role is 'student'."
         },
         "courses": {
-            "type": "array",
-            "description": "Courses taught by faculty. Only applicable if role is 'faculty'.",
-            "items": {
-                "type": "string"
-            }
+          "type": "array",
+          "description": "Courses taught by faculty. Only applicable if role is 'faculty'.",
+          "items": {
+            "type": "string"
+          }
         },
         "createdAt": {
           "type": "string",
@@ -58,7 +62,14 @@
           "format": "date-time"
         }
       },
-      "required": ["id", "name", "phone", "email", "role", "createdAt"]
+      "required": [
+        "id",
+        "name",
+        "phone",
+        "email",
+        "role",
+        "createdAt"
+      ]
     },
     "PublicProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -73,14 +84,246 @@
         "role": {
           "type": "string",
           "description": "The user's role.",
-          "enum": ["student", "faculty", "admin"]
+          "enum": [
+            "student",
+            "faculty",
+            "admin"
+          ]
         }
       },
-      "required": ["name", "role"]
+      "required": [
+        "name",
+        "role"
+      ]
+    },
+    "TimetableClass": {
+      "title": "TimetableClass",
+      "description": "A scheduled class in the master timetable.",
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string"
+        },
+        "courseCode": {
+          "type": "string"
+        },
+        "facultyId": {
+          "type": "string"
+        },
+        "facultyName": {
+          "type": "string"
+        },
+        "dayOfWeek": {
+          "type": "string"
+        },
+        "startTime": {
+          "type": "string"
+        },
+        "endTime": {
+          "type": "string"
+        },
+        "department": {
+          "type": "string"
+        },
+        "year": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string"
+        },
+        "room": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "qr-only",
+            "ultrasonic-only",
+            "qr+ultrasonic"
+          ]
+        },
+        "archived": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "subject",
+        "courseCode",
+        "facultyId",
+        "facultyName",
+        "dayOfWeek",
+        "startTime",
+        "endTime",
+        "department",
+        "year",
+        "section"
+      ]
+    },
+    "AttendanceSession": {
+      "title": "AttendanceSession",
+      "description": "A live attendance session initiated by a faculty member.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "facultyId": {
+          "type": "string"
+        },
+        "facultyName": {
+          "type": "string"
+        },
+        "classId": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "courseCode": {
+          "type": "string"
+        },
+        "generationTimestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiryTimestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "ended"
+          ]
+        },
+        "mode": {
+          "type": "string"
+        },
+        "uniqueCode": {
+          "type": "string"
+        },
+        "ultrasonicToken": {
+          "type": "string"
+        },
+        "attendeeCount": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "sessionId",
+        "facultyId",
+        "classId",
+        "subject",
+        "courseCode",
+        "generationTimestamp",
+        "expiryTimestamp",
+        "status"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "A record of a student's attendance for a specific session.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "studentId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "rejected"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "deviceId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId",
+        "studentId",
+        "timestamp",
+        "status",
+        "deviceId"
+      ]
+    },
+    "ProxyAlert": {
+      "title": "ProxyAlert",
+      "description": "An alert generated by the system for a potential proxy attendance attempt.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "Low",
+            "Medium",
+            "Critical"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "denied"
+          ]
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "sessionId",
+        "reason",
+        "level",
+        "status",
+        "timestamp"
+      ]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "A document for storing global system-wide configuration.",
+      "type": "object",
+      "properties": {
+        "qrRefreshInterval": {
+          "type": "number"
+        },
+        "freqHopping": {
+          "type": "boolean"
+        },
+        "strictDeviceBinding": {
+          "type": "boolean"
+        }
+      }
     }
   },
   "auth": {
-    "providers": ["phone", "email"]
+    "providers": [
+      "phone",
+      "email"
+    ]
   },
   "firestore": {
     "structure": [
@@ -88,18 +331,82 @@
         "path": "/users/{userId}",
         "definition": {
           "entityName": "User",
-          "schema": { "$ref": "#/entities/User" },
+          "schema": {
+            "$ref": "#/entities/User"
+          },
           "description": "Stores private profile information for all users. The document ID is the same as the Firebase Auth UID. Access is restricted.",
-          "params": [{ "name": "userId", "description": "The user's unique ID." }]
+          "params": [
+            {
+              "name": "userId",
+              "description": "The user's unique ID."
+            }
+          ]
         }
       },
-       {
+      {
         "path": "/public_profiles/{userId}",
         "definition": {
           "entityName": "PublicProfile",
-          "schema": { "$ref": "#/entities/PublicProfile" },
+          "schema": {
+            "$ref": "#/entities/PublicProfile"
+          },
           "description": "Stores public-facing information for all users, like name and role. Readable by any authenticated user. The document ID is the same as the Firebase Auth UID.",
-          "params": [{ "name": "userId", "description": "The user's unique ID." }]
+          "params": [
+            {
+              "name": "userId",
+              "description": "The user's unique ID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/timetable/{classId}",
+        "definition": {
+          "entityName": "TimetableClass",
+          "schema": {
+            "$ref": "#/entities/TimetableClass"
+          },
+          "description": "The master timetable for all classes. Readable by all, writable by faculty/admins."
+        }
+      },
+      {
+        "path": "/sessions/{sessionId}",
+        "definition": {
+          "entityName": "AttendanceSession",
+          "schema": {
+            "$ref": "#/entities/AttendanceSession"
+          },
+          "description": "Live attendance sessions created by faculty."
+        }
+      },
+      {
+        "path": "/attendance/{attendanceId}",
+        "definition": {
+          "entityName": "AttendanceRecord",
+          "schema": {
+            "$ref": "#/entities/AttendanceRecord"
+          },
+          "description": "Individual attendance records for students."
+        }
+      },
+      {
+        "path": "/Proxy_Alerts/{alertId}",
+        "definition": {
+          "entityName": "ProxyAlert",
+          "schema": {
+            "$ref": "#/entities/ProxyAlert"
+          },
+          "description": "Alerts for suspected proxy attendance."
+        }
+      },
+      {
+        "path": "/config/{configId}",
+        "definition": {
+          "entityName": "SystemConfig",
+          "schema": {
+            "$ref": "#/entities/SystemConfig"
+          },
+          "description": "Global configuration documents."
         }
       }
     ],

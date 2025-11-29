@@ -73,7 +73,7 @@ export default function AnalyticsPage() {
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
     // Fetch all users to create a reliable map
-    const allUsersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+    const allUsersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);
     const { data: allUsers, isLoading: isUsersLoading } = useCollection<UserProfile>(allUsersQuery);
 
     const userMap = useMemo(() => {
