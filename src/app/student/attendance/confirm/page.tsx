@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useEffect, Suspense, useMemo } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useUser, useMemoFirebase } from '@/firebase';
-import { collection, serverTimestamp, query, where, getDocs, limit, doc, runTransaction, increment, getFunctions, httpsCallable } from 'firebase/firestore';
+import { doc, getFunctions, httpsCallable } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -22,17 +22,12 @@ const QR_LIFETIME_SECONDS = 30;
 
 interface QrData {
     sessionId: string;
-    classId: string;
     subject: string;
     courseCode: string;
-    facultyId: string;
     facultyName: string;
     expiresAt: { toDate: () => Date };
     issuedAt: { toDate: () => Date };
-    rotationNonce?: string;
-    generationTimestamp?: string; // from older sessions
-    sig?: string; // HMAC signature
-    code?: string; // Short code
+    sig?: string;
 }
 
 interface SessionDoc {
@@ -190,3 +185,5 @@ export default function ConfirmAttendancePage() {
         </Suspense>
     )
 }
+
+    

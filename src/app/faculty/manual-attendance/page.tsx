@@ -16,6 +16,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { doc } from 'firebase/firestore';
+
 
 interface User {
   id: string;
@@ -102,30 +104,33 @@ function ManualAttendanceContent() {
         }
 
         setIsSubmitting(true);
-        toast.info("Submitting attendance records...");
+        toast.info("Submitting attendance records via Cloud Function...");
 
         const manualMark = httpsCallable(functions, 'manualMark');
+        
+        // Prepare a list of all students and their statuses
+        const attendanceList = studentRoster.map(student => ({
+            studentId: student.id,
+            status: studentRecords[student.id] || 'absent' // Default to absent if not marked
+        }));
 
-        for (const student of studentRoster) {
-            // Default to absent if not explicitly marked
-            const status = studentRecords[student.id] || 'absent';
-            try {
-                await manualMark({
-                    classDetails, // Pass the whole class object
-                    targetUid: student.id,
-                    status: status === 'present' ? 'accepted' : 'rejected', // Use server-recognized status
-                    reason: `Manual Entry: ${reason}`,
-                });
-            } catch (e) {
-                console.error(`Failed to mark attendance for ${student.name}:`, e);
-                toast.error(`Error marking attendance for ${student.name}.`);
-                // Decide if you want to stop or continue on partial failure
-            }
+        try {
+            await manualMark({
+                classId: classDetails.id, // Pass classId for server to fetch details
+                attendanceData: attendanceList,
+                reason: `Manual Entry: ${reason}`,
+            });
+            
+            toast.success("Attendance has been successfully submitted.");
+            router.push('/faculty/dashboard');
+
+        } catch (e: any) {
+            console.error("Error submitting manual attendance:", e);
+            toast.error("Submission failed.", {
+                description: e.message || "An error occurred on the server."
+            });
+            setIsSubmitting(false);
         }
-
-        toast.success("Attendance has been successfully submitted.");
-        router.push('/faculty/dashboard');
-        setIsSubmitting(false);
     };
     
     const isLoading = isClassLoading || isRosterLoading;
@@ -240,3 +245,5 @@ export default function ManualAttendancePage() {
         </Suspense>
     )
 }
+
+    
