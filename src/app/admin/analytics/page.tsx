@@ -84,8 +84,9 @@ export default function AnalyticsPage() {
         const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string; facultyName: string }> = {};
         
         attendanceRecords.forEach(record => {
+            if (!isCountableStatus(record.status) || !record.courseCode) return;
             const classInfo = classes.find(c => c.courseCode === record.courseCode);
-            if (!classInfo || !isCountableStatus(record.status) || !record.courseCode) return;
+            if (!classInfo) return;
             
             if (!classStats[record.courseCode]) {
                 classStats[record.courseCode] = { 
@@ -110,16 +111,17 @@ export default function AnalyticsPage() {
     }, [attendanceRecords, classes]);
     
     const statsByDepartment = useMemo(() => {
-        if (!attendanceRecords || !users) return [];
+        if (!attendanceRecords || !users || !classes) return [];
         const deptStats: Record<string, { present: number; total: number; name: string }> = {};
         
         attendanceRecords.forEach(record => {
             if (!isCountableStatus(record.status)) return;
             
             const studentProfile = userMap.get(record.studentId);
-            const department = studentProfile?.department;
+            const classInfo = classes.find(c => c.courseCode === record.courseCode);
+            const department = classInfo?.department;
             
-            if (department) {
+            if (department && studentProfile) {
                 if (!deptStats[department]) {
                     deptStats[department] = { present: 0, total: 0, name: department };
                 }
@@ -135,7 +137,7 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         }));
-    }, [attendanceRecords, users, userMap]);
+    }, [attendanceRecords, users, userMap, classes]);
 
 
     const statsByFaculty = useMemo(() => {
@@ -388,3 +390,4 @@ export default function AnalyticsPage() {
         </div>
     );
 }
+    

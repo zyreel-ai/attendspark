@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -8,7 +7,7 @@ import {
   useMemoFirebase,
   useAuth
 } from '@/firebase';
-import { collection, doc, writeBatch } from 'firebase/firestore';
+import { collection, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import {
@@ -132,12 +131,13 @@ export default function UserManagementPage() {
             const newUserDocRef = doc(firestore, 'users', newUserId);
             const newPublicProfileRef = doc(firestore, 'public_profiles', newUserId);
 
-            const privateUserData: Partial<User> & { id: string, role: User['role'], email: string } = {
+            const privateUserData: Partial<User> & { id: string, role: User['role'], email: string, createdAt: any } = {
                 id: newUserId,
                 name: name,
                 email: email,
                 role: role,
                 department: department,
+                createdAt: serverTimestamp(),
             };
 
             const publicProfileData = {
@@ -150,13 +150,7 @@ export default function UserManagementPage() {
               privateUserData.year = year;
               privateUserData.section = section;
             }
-            if(role === 'faculty') {
-              // privateUserData.facultyId = roleId; // This field does not exist on User
-            }
-            if(role === 'admin') {
-              // privateUserData.adminId = roleId; // This field does not exist on User
-            }
-
+            
             batch.set(newUserDocRef, privateUserData);
             batch.set(newPublicProfileRef, publicProfileData);
             
@@ -222,3 +216,4 @@ export default function UserManagementPage() {
     </div>
   );
 }
+    

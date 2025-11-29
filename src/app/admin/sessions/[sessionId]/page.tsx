@@ -93,7 +93,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
             querySnapshot.forEach((doc) => {
                 const record = doc.data() as AttendanceRecord;
                 if (isPresentStatus(record.status)) {
-                    newPresentIds.add(record.studentId);
+                    newPresentIds.add(doc.id); // In this subcollection, studentId is the doc id
                 }
             });
             setPresentStudentIds(newPresentIds);
@@ -242,3 +242,4 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default AdminSessionDetailPage;
+    

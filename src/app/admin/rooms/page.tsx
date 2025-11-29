@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, query, doc, deleteDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -28,7 +27,7 @@ function RoomFormDialog({ isOpen, onOpenChange, room, onSave }: { isOpen: boolea
     const [building, setBuilding] = useState('');
     const [floor, setFloor] = useState('');
     
-    useMemo(() => {
+    useEffect(() => {
         if (room) {
             setCode(room.code);
             setName(room.name);
@@ -187,5 +186,4 @@ export default function RoomsPage() {
         </div>
     );
 }
-
     
