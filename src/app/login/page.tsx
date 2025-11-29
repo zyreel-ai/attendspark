@@ -46,7 +46,6 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-        // Recaptcha will reset automatically on error.
       }).finally(() => {
         setLoading(false);
       });
@@ -71,6 +70,7 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
+        <div id="recaptcha-container"></div>
         <div className="absolute inset-0 aurora-background"></div>
         <div className="z-10 flex flex-col items-center text-center max-w-md w-full">
             <Card className="w-full animate-slideUpAndFade">
@@ -97,7 +97,6 @@ export default function LoginPage() {
                                     />
                                 </div>
                             </div>
-                            <div id="recaptcha-container" className="flex justify-center"></div>
                             <Button type="submit" className="w-full" disabled={loading || phone.length < 10 || !recaptchaVerifier}>
                                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Send OTP

@@ -162,7 +162,6 @@ const Step2 = () => {
               <Input id="phone" type="tel" placeholder="e.g., 919876543210" value={formData.phone || ''} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} required className="pl-10"/>
             </div>
           </div>
-           <div id="recaptcha-container" className="flex justify-center"></div>
           <Button type="submit" className="w-full" disabled={loading || !formData.phone || !recaptchaVerifier}>
             {loading ? <Loader2 className="animate-spin mr-2" /> : null} Send Code
           </Button>
@@ -197,6 +196,7 @@ const FacultyRegistrationFlow = () => {
   
   return (
      <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4">
+      <div id="recaptcha-container"></div>
       <Card className="w-full max-w-md animate-fadeIn">
         <CardHeader>
           <CardTitle>Faculty Registration</CardTitle>

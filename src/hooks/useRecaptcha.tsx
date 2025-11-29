@@ -12,16 +12,11 @@ export function useRecaptcha(elementId: string) {
         if (!auth) return;
 
         const recaptchaVerifier = new RecaptchaVerifier(auth, elementId, {
-            'size': 'normal',
-            'callback': () => {
-                // reCAPTCHA solved, allow user to press button
-            },
+            'size': 'invisible',
             'expired-callback': () => {
                 // Response expired. Ask user to solve reCAPTCHA again.
             }
         });
-
-        recaptchaVerifier.render();
 
         setVerifier(recaptchaVerifier);
 
