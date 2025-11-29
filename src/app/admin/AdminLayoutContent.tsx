@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, SlidersHorizontal, Lock, FileText, Archive, Book, MapPin } from 'lucide-react';
+import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, SlidersHorizontal, Lock, FileText, Archive, Book, MapPin, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
 
@@ -16,6 +16,7 @@ const navItems = [
   { href: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
   { href: '/admin/proxy-alerts', icon: ShieldAlert, label: 'Alerts' },
   { href: '/admin/sessions', icon: Monitor, label: 'Live Sessions' },
+  { href: '/admin/devices', icon: Smartphone, label: 'Devices' },
 ];
 
 function DesktopSidebar() {

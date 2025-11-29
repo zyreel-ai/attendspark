@@ -60,6 +60,10 @@
           "type": "string",
           "description": "Date when the user account was created.",
           "format": "date-time"
+        },
+        "deviceBound": {
+          "type": "boolean",
+          "description": "Whether the student has bound a device to their account."
         }
       },
       "required": [
@@ -292,6 +296,24 @@
           "type": "boolean"
         }
       }
+    },
+    "Device": {
+        "title": "Device",
+        "description": "A device cryptographically bound to a user account.",
+        "type": "object",
+        "properties": {
+            "deviceId": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "lastSeenAt": { "type": "string", "format": "date-time" },
+            "platform": { "type": "string", "enum": ["android", "ios", "web"] },
+            "model": { "type": "string" },
+            "appVersion": { "type": "string" },
+            "publicKey": { "type": "string", "description": "Public key in PEM or JWK format" },
+            "attestation": { "type": "object" },
+            "active": { "type": "boolean" },
+            "revoked": { "type": "boolean" }
+        },
+        "required": ["deviceId", "createdAt", "publicKey", "active", "revoked"]
     }
   },
   "auth": {
@@ -310,6 +332,31 @@
             "$ref": "#/entities/User"
           },
           "description": "Stores private profile information for all users. The document ID is the same as the Firebase Auth UID. Access is restricted."
+        },
+        "subcollections": [
+          {
+            "path": "devices/{deviceId}",
+            "definition": {
+              "entityName": "Device",
+              "schema": { "$ref": "#/entities/Device" },
+              "description": "Stores cryptographic device identities bound to a user."
+            }
+          }
+        ]
+      },
+      {
+        "path": "/device_index/{deviceId}",
+        "definition": {
+            "entityName": "DeviceIndex",
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "uid": { "type": "string" },
+                    "lastSeenAt": { "type": "string", "format": "date-time" },
+                    "active": { "type": "boolean" }
+                }
+            },
+            "description": "A global index to quickly look up a device's owner."
         }
       },
       {
@@ -413,6 +460,6 @@
         }
       }
     ],
-    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session."
+    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session. Added a devices subcollection to users for cryptographic binding."
   }
 }

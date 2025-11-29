@@ -37,8 +37,8 @@ interface ClassFormDialogProps {
   faculty: User[];
   courses: Course[];
   rooms: Room[];
-  isLoading: boolean;
   onSave: (classData: Omit<Class, 'id' | 'archived'>) => void;
+  isFacultyLoading?: boolean;
 }
 
 export function ClassFormDialog({ 
@@ -48,8 +48,8 @@ export function ClassFormDialog({
     faculty,
     courses,
     rooms,
-    isLoading,
-    onSave 
+    onSave,
+    isFacultyLoading,
 }: ClassFormDialogProps) {
   const [courseId, setCourseId] = useState('');
   const [facultyId, setFacultyId] = useState('');
@@ -59,19 +59,19 @@ export function ClassFormDialog({
   const [endTime, setEndTime] = useState('');
   const [mode, setMode] = useState<Class['mode']>('qr+ultrasonic');
   const [year, setYear] = useState('');
-  const [section, setSection] useState('');
+  const [section, setSection] = useState('');
   const [department, setDepartment] = useState('');
 
   const isEditing = !!classData;
 
   useEffect(() => {
     if (isOpen && classData) {
-      setCourseId(classData.courseId);
-      setFacultyId(classData.facultyId);
-      setRoomId(classData.roomId);
-      setDayOfWeek(classData.dayOfWeek);
-      setStartTime(classData.startTime);
-      setEndTime(classData.endTime);
+      setCourseId(classData.courseId || '');
+      setFacultyId(classData.facultyId || '');
+      setRoomId(classData.roomId || '');
+      setDayOfWeek(classData.dayOfWeek || '');
+      setStartTime(classData.startTime || '');
+      setEndTime(classData.endTime || '');
       setMode(classData.mode || 'qr+ultrasonic');
       setYear(classData.year || '');
       setSection(classData.section || '');
@@ -147,7 +147,7 @@ export function ClassFormDialog({
                 <Select onValueChange={setCourseId} value={courseId}>
                     <SelectTrigger id="course"><SelectValue placeholder="Select Course" /></SelectTrigger>
                     <SelectContent>
-                        {isLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : courses?.map(c => <SelectItem key={c.id} value={c.id}>{c.title} ({c.code})</SelectItem>)}
+                        {courses.length === 0 ? <SelectItem disabled value="loading">No courses found</SelectItem> : courses?.map(c => <SelectItem key={c.id} value={c.id}>{c.title} ({c.code})</SelectItem>)}
                     </SelectContent>
                 </Select>
             </div>
@@ -156,7 +156,7 @@ export function ClassFormDialog({
                 <Select onValueChange={setFacultyId} value={facultyId}>
                     <SelectTrigger id="faculty"><SelectValue placeholder="Select Faculty" /></SelectTrigger>
                     <SelectContent>
-                        {isLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+                        {isFacultyLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
                     </SelectContent>
                 </Select>
             </div>
@@ -165,7 +165,7 @@ export function ClassFormDialog({
                 <Select onValueChange={setRoomId} value={roomId}>
                     <SelectTrigger id="room"><SelectValue placeholder="Select Room" /></SelectTrigger>
                     <SelectContent>
-                        {isLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : rooms?.map(r => <SelectItem key={r.id} value={r.id}>{r.name} ({r.code})</SelectItem>)}
+                         {rooms.length === 0 ? <SelectItem disabled value="loading">No rooms found</SelectItem> : rooms?.map(r => <SelectItem key={r.id} value={r.id}>{r.name} ({r.code})</SelectItem>)}
                     </SelectContent>
                 </Select>
             </div>
@@ -226,5 +226,3 @@ export function ClassFormDialog({
     </Dialog>
   );
 }
-
-    
