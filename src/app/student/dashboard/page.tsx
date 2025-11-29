@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where, limit, orderBy } from 'firebase/firestore';
+import { collection, query, where, limit, orderBy, collectionGroup } from 'firebase/firestore';
 import {
   Card,
   CardContent,
@@ -59,7 +59,7 @@ export default function StudentDashboard() {
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
-        collection(firestore, 'sessions/{sessionId}/attendance'),
+        collectionGroup(firestore, 'attendance'),
         where('studentId', '==', user.uid),
         limit(50)
     );

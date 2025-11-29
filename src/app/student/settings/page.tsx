@@ -44,7 +44,6 @@ export default function StudentSettingsPage() {
         const checks = [
             { setter: setUltrasonicHealth, delay: 500, successRate: 0.9 },
             { setter: setCameraIntegrity, delay: 700, successRate: 0.95 },
-            { setter: setDeviceBound, delay: 300, successRate: 1.0 },
             { setter: setTokenStatus, delay: 400, successRate: 1.0 },
             { setter: setProxyRisk, delay: 900, successRate: 0.98 },
         ];
@@ -53,8 +52,13 @@ export default function StudentSettingsPage() {
             check.setter('checking');
         });
         setTrustScore(0);
+        setDeviceBound('checking');
 
-        let okCount = 0;
+        // Check device binding from localStorage
+        const isBound = localStorage.getItem('deviceBound') === 'true';
+        setDeviceBound(isBound ? 'ok' : 'failed');
+
+        let okCount = isBound ? 1 : 0;
         const promises = checks.map(check => 
             new Promise<void>(resolve => {
                 setTimeout(() => {
@@ -67,7 +71,7 @@ export default function StudentSettingsPage() {
         );
         
         Promise.all(promises).then(() => {
-            const newScore = Math.round((okCount / checks.length) * 100);
+            const newScore = Math.round((okCount / (checks.length + 1)) * 100);
             setTrustScore(newScore);
         });
 

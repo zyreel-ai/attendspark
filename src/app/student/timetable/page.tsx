@@ -29,7 +29,8 @@ interface Class {
     startTime: string;
     endTime:string;
     archived?: boolean;
-    room?: string;
+    roomId: string;
+    roomCode: string;
     mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
 }
 
@@ -122,7 +123,7 @@ const ClassCard = ({ classData }: { classData: Class }) => {
                     {classData.mode && <Badge variant="outline">{attendanceModeMap[classData.mode] || classData.mode}</Badge>}
                 </div>
                 <p className="text-sm text-muted-foreground">{classData.courseCode} | {classData.facultyName}</p>
-                <p className="text-sm text-muted-foreground mt-1">{classData.startTime} - {classData.endTime} | Room: {classData.room || 'N/A'}</p>
+                <p className="text-sm text-muted-foreground mt-1">{classData.startTime} - {classData.endTime} | Room: {classData.roomCode || 'N/A'}</p>
             </div>
              <div className="mt-4 flex flex-col sm:flex-row justify-end gap-2">
                  <Button 
@@ -219,8 +220,8 @@ export default function StudentTimetablePage() {
                     <Card className="max-w-md text-center">
                         <CardHeader><CardTitle>Profile Incomplete</CardTitle></CardHeader>
                         <CardContent>
-                            <p className="text-muted-foreground">Your academic details are missing. Please complete your onboarding or contact administration to have your profile updated before you can view your timetable.</p>
-                            <Button className="mt-4" onClick={() => router.push('/onboarding/details')}>Complete Profile</Button>
+                            <p className="text-muted-foreground">Your academic details are missing. Please complete your profile or contact administration to have your profile updated before you can view your timetable.</p>
+                            <Button className="mt-4" onClick={() => router.push('/student/profile')}>Go to Profile</Button>
                         </CardContent>
                     </Card>
                  </main>
