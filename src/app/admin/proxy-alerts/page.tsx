@@ -27,7 +27,7 @@ interface ProxyAlert {
     }
 }
 
-interface User {
+interface PublicProfile {
     id: string;
     name: string;
 }
@@ -127,20 +127,20 @@ export default function ProxyAlertsPage() {
     const alertsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), orderBy('timestamp', 'desc')) : null, [firestore]);
     const { data: alerts, isLoading: isAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
 
-    const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
-    const { data: users, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
+    const profilesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);
+    const { data: profiles, isLoading: areProfilesLoading } = useCollection<PublicProfile>(profilesQuery);
 
-    const userMap = useMemo(() => {
-        if (!users) return new Map();
-        return new Map(users.map(u => [u.id, u.name]));
-    }, [users]);
+    const profileMap = useMemo(() => {
+        if (!profiles) return new Map();
+        return new Map(profiles.map(p => [p.id, p.name]));
+    }, [profiles]);
     
     const enrichedAlerts = useMemo(() => {
         return alerts?.map(alert => ({
             ...alert,
-            studentName: userMap.get(alert.studentId) || 'Unknown Student'
+            studentName: profileMap.get(alert.studentId) || 'Unknown Student'
         })) || [];
-    }, [alerts, userMap]);
+    }, [alerts, profileMap]);
 
     const handleUpdateAlert = (id: string, data: Partial<ProxyAlert>) => {
         if (!firestore) return;
@@ -148,7 +148,7 @@ export default function ProxyAlertsPage() {
         updateDocumentNonBlocking(alertDocRef, data);
     }
     
-    const isLoading = isAlertsLoading || isUsersLoading;
+    const isLoading = isAlertsLoading || areProfilesLoading;
 
     return (
         <div className="flex min-h-screen w-full flex-col">

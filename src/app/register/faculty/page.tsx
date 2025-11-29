@@ -12,7 +12,7 @@ import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { signInWithPhoneNumber, ConfirmationResult, RecaptchaVerifier } from 'firebase/auth';
 import { toast } from 'sonner';
 import OtpInput from 'react-otp-input';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 
@@ -139,6 +139,9 @@ const Step2 = () => {
     confirmationResultRef.current.confirm(otp)
       .then(async (result) => {
         const user = result.user;
+        
+        const batch = writeBatch(firestore);
+
         const userDocRef = doc(firestore, 'users', user.uid);
         const userData = {
           id: user.uid,
@@ -149,7 +152,17 @@ const Step2 = () => {
           courses: formData.courses || [],
           createdAt: serverTimestamp(),
         };
-        await setDocumentNonBlocking(userDocRef, userData, {merge: true});
+        batch.set(userDocRef, userData, {merge: true});
+
+        const publicProfileRef = doc(firestore, 'public_profiles', user.uid);
+        const publicProfileData = {
+          name: formData.name,
+          role: 'faculty',
+        };
+        batch.set(publicProfileRef, publicProfileData, { merge: true });
+
+        await batch.commit();
+
         toast.success('Faculty account created successfully!');
         router.push('/login');
       }).catch((error) => {

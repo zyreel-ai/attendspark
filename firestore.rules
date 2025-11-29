@@ -4,20 +4,27 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Helper function to check if the user has a specific role.
+    // Helper function to check if the user has a specific role from their public profile.
     function hasRole(role) {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+      return get(/databases/$(database)/documents/public_profiles/$(request.auth.uid)).data.role == role;
     }
 
-    // Only the user themselves or an admin can read the user's profile.
-    // Users can create their own profile, but cannot impersonate others.
-    // Only the user can update their own data. No one can delete a user profile from the app.
+    // -- Private User Data: Only accessible by the user themselves or an admin. --
     match /users/{userId} {
-      allow read: if request.auth.uid == userId || hasRole('admin');
+      allow read, update: if request.auth.uid == userId || hasRole('admin');
       allow create: if request.auth.uid == userId;
-      allow update: if request.auth.uid == userId;
-      allow delete: if false;
+      allow delete: if false; // Deletes should be handled by a backend function for safety.
     }
+    
+    // -- Public Profiles: Readable by any authenticated user. --
+    // This allows the app to fetch names and roles without granting broad access.
+    match /public_profiles/{userId} {
+      allow read: if request.auth != null;
+      // Creation/updates are handled in registration/profile updates via batch writes.
+      allow write: if request.auth.uid == userId;
+    }
+
+    // -- Application-specific rules --
 
     // Attendance sessions can be created by faculty.
     // They can be read by the faculty owner or an admin.

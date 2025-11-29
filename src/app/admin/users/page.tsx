@@ -5,8 +5,6 @@ import { useMemo, useState } from 'react';
 import {
   useFirestore,
   useCollection,
-  updateDocumentNonBlocking,
-  setDocumentNonBlocking,
   useMemoFirebase,
   useAuth
 } from '@/firebase';
@@ -35,6 +33,9 @@ export interface User {
   studentId?: string;
   facultyId?: string;
   adminId?: string;
+  department?: string;
+  year?: string;
+  section?: string;
 }
 
 export default function UserManagementPage() {
@@ -69,7 +70,9 @@ export default function UserManagementPage() {
             const batch = writeBatch(firestore);
 
             const userDocRef = doc(firestore, 'users', userToDelete.id);
+            const publicProfileRef = doc(firestore, 'public_profiles', userToDelete.id);
             batch.delete(userDocRef);
+            batch.delete(publicProfileRef);
 
             // In a real app with more complex relationships, you'd use a cloud function to cascade deletes.
             // This is a simplified client-side batch for demo purposes.
@@ -87,45 +90,79 @@ export default function UserManagementPage() {
     if (!firestore || !auth) return;
 
     try {
-        if (editingUser) { // Update existing user's name
+        if (editingUser) { // Update existing user's info
+            const batch = writeBatch(firestore);
             const userDocRef = doc(firestore, 'users', editingUser.id);
-            await updateDocumentNonBlocking(userDocRef, { name: payload.name });
-            toast.success("User updated successfully.");
-        } else { // Create new user
-            const { email, role, name, roleId, password } = payload;
-            if (!email || !role || !name || !roleId || !password) {
-                toast.error("All fields are required for a new user.");
-                return;
+            const publicProfileRef = doc(firestore, 'public_profiles', editingUser.id);
+            
+            const privateUpdate: Partial<User> = { name: payload.name };
+            const publicUpdate = { name: payload.name };
+
+            if(editingUser.role === 'student'){
+              privateUpdate.department = payload.department;
+              privateUpdate.year = payload.year;
+              privateUpdate.section = payload.section;
+            } else if (editingUser.role === 'faculty'){
+              privateUpdate.department = payload.department;
             }
             
-            // This is a simplified flow. In a production app, you'd use a secure backend function
-            // to create the user to avoid exposing admin credentials on the client.
-            // For this demo, we'll assume a temporary admin-level auth instance is available.
+            batch.update(userDocRef, privateUpdate);
+            batch.update(publicProfileRef, publicUpdate);
+
+            await batch.commit();
+            toast.success("User updated successfully.");
+        } else { // Create new user
+            const { email, role, name, roleId, password, department, year, section } = payload;
+            if (!email || !role || !name || !roleId || !password || !department) {
+                toast.error("All fields except Year and Section are required for a new user.");
+                return;
+            }
+            if (role === 'student' && (!year || !section)) {
+                 toast.error("Year and Section are required for students.");
+                 return;
+            }
             
-            // Step 1: Create the auth user
-            // In a real app, you would NOT do this on the client. This is for demo purposes.
-            // You'd call a Cloud Function that uses the Admin SDK.
             toast.info("Creating authentication credential...");
 
-            // IMPORTANT: In a real app, you would not use the client-side auth like this
-            // as it might not have the necessary permissions. This would be a Cloud Function.
+            // This would be a Cloud Function in a real app.
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const newUserId = userCredential.user.uid;
             
-            // Step 2: Create the Firestore user document
-            const newUserData: Omit<User, 'id'> & { id: string } = {
+            const batch = writeBatch(firestore);
+            
+            const newUserDocRef = doc(firestore, 'users', newUserId);
+            const newPublicProfileRef = doc(firestore, 'public_profiles', newUserId);
+
+            const privateUserData: Partial<User> & { id: string, role: User['role'], email: string } = {
                 id: newUserId,
                 name: name,
                 email: email,
                 role: role,
+                department: department,
+            };
+
+            const publicProfileData = {
+              name: name,
+              role: role,
             };
             
-            if(role === 'student') newUserData.studentId = roleId;
-            if(role === 'faculty') newUserData.facultyId = roleId;
-            if(role === 'admin') newUserData.adminId = roleId;
+            if(role === 'student') {
+              privateUserData.studentId = roleId;
+              privateUserData.year = year;
+              privateUserData.section = section;
+            }
+            if(role === 'faculty') {
+              privateUserData.facultyId = roleId;
+            }
+            if(role === 'admin') {
+              privateUserData.adminId = roleId;
+            }
+
+            batch.set(newUserDocRef, privateUserData);
+            batch.set(newPublicProfileRef, publicProfileData);
             
-            const userDocRef = doc(firestore, 'users', newUserId);
-            await setDocumentNonBlocking(userDocRef, newUserData); 
+            await batch.commit();
+
             toast.success("New user created successfully.", {
                 description: `Auth UID: ${newUserId}. The user can now log in.`
             });

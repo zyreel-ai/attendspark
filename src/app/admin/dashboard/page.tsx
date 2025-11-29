@@ -15,18 +15,17 @@ export default function AdminDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
   
-  const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+  const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'users'), where('role', '==', 'student')) : null, [firestore]);
+  const facultyQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'users'), where('role', '==', 'faculty')) : null, [firestore]);
   const activeSessionsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active')) : null, [firestore]);
   const proxyAlertsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending')) : null, [firestore]);
   
-  const { data: users, isLoading: isUsersLoading } = useCollection(usersQuery);
+  const { data: students, isLoading: areStudentsLoading } = useCollection(studentsQuery);
+  const { data: faculty, isLoading: areFacultyLoading } = useCollection(facultyQuery);
   const { data: activeSessions, isLoading: isSessionsLoading } = useCollection(activeSessionsQuery);
   const { data: proxyAlerts, isLoading: isAlertsLoading } = useCollection(proxyAlertsQuery);
-
-  const studentCount = useMemo(() => users?.filter(u => u.role === 'student').length || 0, [users]);
-  const facultyCount = useMemo(() => users?.filter(u => u.role === 'faculty').length || 0, [users]);
   
-  const isLoading = isUsersLoading || isSessionsLoading || isAlertsLoading;
+  const isLoading = areStudentsLoading || areFacultyLoading || isSessionsLoading || isAlertsLoading;
 
   const mockUser = {
     displayName: 'Admin',
@@ -65,7 +64,7 @@ export default function AdminDashboard() {
                   <GraduationCap className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent className="p-4 pt-0">
-                  {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{studentCount}</div>}
+                  {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{students?.length ?? 0}</div>}
               </CardContent>
           </Card>
            <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
@@ -74,7 +73,7 @@ export default function AdminDashboard() {
                   <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent className="p-4 pt-0">
-                   {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{facultyCount}</div>}
+                   {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{faculty?.length ?? 0}</div>}
               </CardContent>
           </Card>
           <Link href="/admin/sessions">

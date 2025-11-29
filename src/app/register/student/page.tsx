@@ -12,7 +12,7 @@ import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { signInWithPhoneNumber, ConfirmationResult, RecaptchaVerifier } from 'firebase/auth';
 import { toast } from 'sonner';
 import OtpInput from 'react-otp-input';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 
 const Step1 = () => {
   const { formData, setFormData, nextStep } = useMultiStepForm();
@@ -93,6 +93,9 @@ const Step2 = () => {
     confirmationResultRef.current.confirm(otp)
       .then(async (result) => {
         const user = result.user;
+        
+        const batch = writeBatch(firestore);
+        
         const userDocRef = doc(firestore, 'users', user.uid);
         const userData = {
           id: user.uid,
@@ -102,7 +105,17 @@ const Step2 = () => {
           rollNo: formData.rollNo,
           createdAt: serverTimestamp(),
         };
-        await setDocumentNonBlocking(userDocRef, userData, { merge: true });
+        batch.set(userDocRef, userData, { merge: true });
+
+        const publicProfileRef = doc(firestore, 'public_profiles', user.uid);
+        const publicProfileData = {
+          name: formData.name,
+          role: 'student',
+        };
+        batch.set(publicProfileRef, publicProfileData, { merge: true });
+
+        await batch.commit();
+
         toast.success('Student account created successfully!');
         router.push('/login');
       }).catch((error) => {
@@ -144,7 +157,8 @@ const Step2 = () => {
             </div>
           </div>
           <Button type="submit" className="w-full" disabled={loading || !formData.phone || formData.phone.length !== 10 || !recaptchaVerifierRef.current}>
-            {loading ? <Loader2 className="animate-spin mr-2" /> : null} Send Verification Code
+             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Send Verification Code
           </Button>
         </form>
       ) : (

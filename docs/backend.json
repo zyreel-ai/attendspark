@@ -1,10 +1,11 @@
+
 {
   "entities": {
     "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the AttendSpark application.",
+      "description": "Represents the full private profile of a user in the AttendSpark application.",
       "properties": {
         "id": {
           "type": "string",
@@ -18,6 +19,11 @@
           "type": "string",
           "description": "User's phone number."
         },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User's email address (for login)."
+        },
         "role": {
           "type": "string",
           "description": "The user's role in the application.",
@@ -29,7 +35,15 @@
         },
         "department": {
           "type": "string",
-          "description": "Faculty's department. Only applicable if role is 'faculty'."
+          "description": "The department the user belongs to (student or faculty)."
+        },
+        "year": {
+            "type": "string",
+            "description": "The student's current year. Only applicable if role is 'student'."
+        },
+        "section": {
+            "type": "string",
+            "description": "The student's section. Only applicable if role is 'student'."
         },
         "courses": {
             "type": "array",
@@ -44,11 +58,29 @@
           "format": "date-time"
         }
       },
-      "required": ["id", "name", "phone", "role", "createdAt"]
+      "required": ["id", "name", "phone", "email", "role", "createdAt"]
+    },
+    "PublicProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PublicProfile",
+      "type": "object",
+      "description": "Represents the publicly readable information for a user.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "User's full name."
+        },
+        "role": {
+          "type": "string",
+          "description": "The user's role.",
+          "enum": ["student", "faculty", "admin"]
+        }
+      },
+      "required": ["name", "role"]
     }
   },
   "auth": {
-    "providers": ["phone"]
+    "providers": ["phone", "email"]
   },
   "firestore": {
     "structure": [
@@ -56,12 +88,21 @@
         "path": "/users/{userId}",
         "definition": {
           "entityName": "User",
-          "schema": { "$ref": "#/backend/entities/User" },
-          "description": "Stores public profile information for all users. The document ID is the same as the Firebase Auth UID.",
+          "schema": { "$ref": "#/entities/User" },
+          "description": "Stores private profile information for all users. The document ID is the same as the Firebase Auth UID. Access is restricted.",
+          "params": [{ "name": "userId", "description": "The user's unique ID." }]
+        }
+      },
+       {
+        "path": "/public_profiles/{userId}",
+        "definition": {
+          "entityName": "PublicProfile",
+          "schema": { "$ref": "#/entities/PublicProfile" },
+          "description": "Stores public-facing information for all users, like name and role. Readable by any authenticated user. The document ID is the same as the Firebase Auth UID.",
           "params": [{ "name": "userId", "description": "The user's unique ID." }]
         }
       }
     ],
-    "reasoning": "A single /users collection is used to store profile data for all roles. The 'role' field within each document differentiates between students, faculty, and admins. This is a simple and scalable approach for this application's needs."
+    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security."
   }
 }
