@@ -17,7 +17,6 @@ import { Badge } from '@/components/ui/badge';
 import type { Course } from '@/app/admin/courses/page';
 import type { Room } from '@/app/admin/rooms/page';
 
-
 export const dynamic = 'force-dynamic';
 
 export interface Class {

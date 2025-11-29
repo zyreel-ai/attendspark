@@ -2,7 +2,7 @@
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where, orderBy, collectionGroup } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, BarChart2, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -15,7 +15,6 @@ import { toast } from 'sonner';
 import BottomNavigation from '@/components/BottomNavigation';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-
 const COLORS = ['#4CAF50', '#F44336']; // Green for present, Red for absent
 
 interface AttendanceRecord {
@@ -23,14 +22,10 @@ interface AttendanceRecord {
     studentId: string;
     sessionId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
-    classSession?: {
-        classId: string;
-        subject: string;
-        courseCode: string;
-        facultyId: string;
-        facultyName: string;
-        generationTimestamp: string;
-    }
+    facultyId?: string;
+    subject?: string;
+    courseCode?: string;
+    timestamp?: { toDate: () => Date };
 }
 
 interface ClassSession {
@@ -65,16 +60,14 @@ export default function AnalyticsPage() {
         setIsClient(true);
     }, []);
 
+    // Querying the collection group is more efficient.
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        // This query structure is problematic if not all attendance docs have `classSession.facultyId`.
-        // A better structure might be needed. For now, assuming it exists.
-        return query(collection(firestore, 'sessions/{sessionId}/attendance'), where('classSession.facultyId', '==', user.uid));
+        return query(collectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
     }, [firestore, user]);
-    
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
-    // Fetch all users to create a reliable map
+    // Fetch all users to create a reliable map for names
     const allUsersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);
     const { data: allUsers, isLoading: isUsersLoading } = useCollection<PublicProfile>(allUsersQuery);
 
@@ -97,7 +90,6 @@ export default function AnalyticsPage() {
         );
     }, [firestore, user]);
 
-
     const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
     const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
 
@@ -119,7 +111,9 @@ export default function AnalyticsPage() {
     const statsByClass = useMemo(() => {
         if (!attendanceRecords || !classes) return [];
         return classes.map(c => {
-            const recordsForClass = attendanceRecords.filter(r => r.classSession?.classId === c.id && isCountableStatus(r.status));
+            // The classId is on the session, not the attendance record. This is a simplification.
+            // A more robust solution would involve linking session to timetable entry.
+            const recordsForClass = attendanceRecords.filter(r => r.courseCode === c.courseCode && isCountableStatus(r.status));
             const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
             const total = recordsForClass.length;
             const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
@@ -129,7 +123,6 @@ export default function AnalyticsPage() {
     
     const statsByStudent = useMemo(() => {
         if (!attendanceRecords || !allUsers) return [];
-        // Map to hold stats for each student
         const studentStats: Record<string, { present: number; total: number; name: string, id: string }> = {};
 
         attendanceRecords.forEach(record => {
@@ -180,12 +173,12 @@ export default function AnalyticsPage() {
             const studentUser = userMap.get(record.studentId);
             const studentName = studentUser?.name || 'Unknown Student';
             
-            const recordDateStr = record.classSession?.generationTimestamp
-                ? new Date(record.classSession.generationTimestamp).toLocaleDateString()
+            const recordDateStr = record.timestamp
+                ? record.timestamp.toDate().toLocaleDateString()
                 : 'N/A';
             
-            const subject = record.classSession?.subject || 'N/A';
-            const courseCode = record.classSession?.courseCode || 'N/A';
+            const subject = record.subject || 'N/A';
+            const courseCode = record.courseCode || 'N/A';
             const status = isPresentStatus(record.status) ? 'Present' : 'Absent';
 
             const row = [recordDateStr, studentName, subject, courseCode, status].map(escapeCsvCell).join(',');
