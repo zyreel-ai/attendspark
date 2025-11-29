@@ -96,44 +96,74 @@
         "role"
       ]
     },
+    "Room": {
+        "title": "Room",
+        "description": "A physical location where classes are held.",
+        "type": "object",
+        "properties": {
+            "code": {"type": "string", "description": "e.g., 'ENG-101'"},
+            "name": {"type": "string", "description": "e.g., 'Engineering Block 1 - Room 101'"},
+            "building": {"type": "string"},
+            "floor": {"type": "string"},
+            "gps_polygon": {"type": "object", "description": "GeoJSON polygon for room area"},
+            "anchors": {
+                "type": "array",
+                "items": {"$ref": "#/entities/RoomAnchor"}
+            }
+        },
+        "required": ["code", "name"]
+    },
+    "RoomAnchor": {
+        "title": "RoomAnchor",
+        "description": "A verification anchor (Wi-Fi, BLE) associated with a room.",
+        "type": "object",
+        "properties": {
+            "anchor_type": {"type": "string", "enum": ["wifi", "ble", "gps"]},
+            "anchor_value": {"type": "string", "description": "SSID, beacon ID, or GeoJSON string"},
+            "metadata": {"type": "object"}
+        },
+        "required": ["anchor_type", "anchor_value"]
+    },
+    "Course": {
+        "title": "Course",
+        "description": "A course offered by the institution.",
+        "type": "object",
+        "properties": {
+            "code": {"type": "string"},
+            "title": {"type": "string"},
+            "department": {"type": "string"}
+        },
+        "required": ["code", "title"]
+    },
+    "Enrollment": {
+        "title": "Enrollment",
+        "description": "Maps a student to a course.",
+        "type": "object",
+        "properties": {
+            "studentId": {"type": "string"},
+            "courseId": {"type": "string"},
+            "enrolledOn": {"type": "string", "format": "date"}
+        },
+        "required": ["studentId", "courseId", "enrolledOn"]
+    },
     "TimetableClass": {
       "title": "TimetableClass",
       "description": "A scheduled class in the master timetable.",
       "type": "object",
       "properties": {
-        "subject": {
-          "type": "string"
-        },
-        "courseCode": {
-          "type": "string"
-        },
-        "facultyId": {
-          "type": "string"
-        },
-        "facultyName": {
-          "type": "string"
-        },
-        "dayOfWeek": {
-          "type": "string"
-        },
-        "startTime": {
-          "type": "string"
-        },
-        "endTime": {
-          "type": "string"
-        },
-        "department": {
-          "type": "string"
-        },
-        "year": {
-          "type": "string"
-        },
-        "section": {
-          "type": "string"
-        },
-        "room": {
-          "type": "string"
-        },
+        "courseId": {"type": "string"},
+        "courseCode": {"type": "string"},
+        "subject": {"type": "string"},
+        "facultyId": {"type": "string"},
+        "facultyName": {"type": "string"},
+        "roomId": {"type": "string"},
+        "roomCode": {"type": "string"},
+        "dayOfWeek": {"type": "string"},
+        "startTime": {"type": "string"},
+        "endTime": {"type": "string"},
+        "department": {"type": "string"},
+        "year": {"type": "string"},
+        "section": {"type": "string"},
         "mode": {
           "type": "string",
           "enum": [
@@ -147,10 +177,13 @@
         }
       },
       "required": [
-        "subject",
+        "courseId",
         "courseCode",
+        "subject",
         "facultyId",
         "facultyName",
+        "roomId",
+        "roomCode",
         "dayOfWeek",
         "startTime",
         "endTime",
@@ -408,8 +441,34 @@
           },
           "description": "Global configuration documents."
         }
+      },
+      {
+        "path": "/rooms/{roomId}",
+        "definition": {
+          "entityName": "Room",
+          "schema": {"$ref": "#/entities/Room"},
+          "description": "Physical locations where classes are held."
+        }
+      },
+      {
+        "path": "/courses/{courseId}",
+        "definition": {
+          "entityName": "Course",
+          "schema": {"$ref": "#/entities/Course"},
+          "description": "Master list of all courses offered."
+        }
+      },
+      {
+        "path": "/enrollments/{enrollmentId}",
+        "definition": {
+          "entityName": "Enrollment",
+          "schema": {"$ref": "#/entities/Enrollment"},
+          "description": "Maps students to the courses they are enrolled in."
+        }
       }
     ],
-    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security."
+    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. Foundational collections like rooms and courses are added for data integrity."
   }
 }
+
+    

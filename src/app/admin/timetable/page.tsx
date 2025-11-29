@@ -13,6 +13,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { ClassFormDialog } from '@/components/admin/ClassFormDialog';
 import { Badge } from '@/components/ui/badge';
+import type { Course } from '../courses/page';
+import type { Room } from '../rooms/page';
+
 
 interface User {
   id: string;
@@ -23,15 +26,17 @@ interface User {
 export interface Class {
     id: string;
     subject: string;
+    courseId: string;
     courseCode: string;
     facultyId: string;
     facultyName: string;
+    roomId: string;
+    roomCode: string;
     dayOfWeek: string;
     startTime: string;
     endTime: string;
     archived?: boolean;
     mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
-    room?: string;
     year?: string;
     section?: string;
     department?: string;
@@ -52,16 +57,16 @@ export default function TimetablePage() {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingClass, setEditingClass] = useState<Class | null>(null);
 
-    const facultyQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'users'), where('role', '==', 'faculty'));
-    }, [firestore]);
+    const facultyQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'faculty')) : null, [firestore]);
     const { data: faculty, isLoading: isFacultyLoading } = useCollection<User>(facultyQuery);
 
-    const classesQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'timetable'), where('archived', '!=', true));
-    }, [firestore]);
+    const coursesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'courses')) : null, [firestore]);
+    const { data: courses, isLoading: areCoursesLoading } = useCollection<Course>(coursesQuery);
+
+    const roomsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms')) : null, [firestore]);
+    const { data: rooms, isLoading: areRoomsLoading } = useCollection<Room>(roomsQuery);
+
+    const classesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'timetable'), where('archived', '!=', true)) : null, [firestore]);
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
     
     const handleAddNewClass = () => {
@@ -99,6 +104,8 @@ export default function TimetablePage() {
         setEditingClass(null);
     };
 
+    const isLoading = isClassesLoading || isFacultyLoading || areCoursesLoading || areRoomsLoading;
+
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
@@ -120,7 +127,7 @@ export default function TimetablePage() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Subject</TableHead>
+                                    <TableHead>Class</TableHead>
                                     <TableHead className="hidden sm:table-cell">Faculty</TableHead>
                                     <TableHead className="hidden md:table-cell">Schedule</TableHead>
                                     <TableHead className="hidden lg:table-cell">Audience</TableHead>
@@ -129,12 +136,12 @@ export default function TimetablePage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {isClassesLoading && Array.from({ length: 3 }).map((_, i) => (
+                                {isLoading && Array.from({ length: 3 }).map((_, i) => (
                                     <TableRow key={i} className="animate-pulse">
                                         <TableCell colSpan={6}><Skeleton className="h-8 w-full" /></TableCell>
                                     </TableRow>
                                 ))}
-                                {!isClassesLoading && classes?.length === 0 ? (
+                                {!isLoading && classes?.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No classes scheduled yet.</TableCell>
                                     </TableRow>
@@ -150,7 +157,7 @@ export default function TimetablePage() {
                                             <TableCell className="hidden lg:table-cell">
                                                 <div className="text-sm font-medium">{c.department || 'N/A'}</div>
                                                 <div className="text-sm text-muted-foreground">Yr: {c.year || 'N/A'}, Sec: {c.section || 'N/A'}</div>
-                                                <div className="text-xs text-muted-foreground">Room: {c.room || 'N/A'}</div>
+                                                <div className="text-xs text-muted-foreground">Room: {c.roomCode || 'N/A'}</div>
                                             </TableCell>
                                              <TableCell>
                                                 {c.mode ? <Badge variant="secondary">{attendanceModeMap[c.mode] || c.mode}</Badge> : <Badge variant="outline">Not Set</Badge>}
@@ -182,9 +189,13 @@ export default function TimetablePage() {
                 }}
                 classData={editingClass}
                 faculty={faculty || []}
+                courses={courses || []}
+                rooms={rooms || []}
                 onSave={handleSaveClass}
-                isFacultyLoading={isFacultyLoading}
+                isLoading={isLoading}
             />
         </div>
     );
 }
+
+    

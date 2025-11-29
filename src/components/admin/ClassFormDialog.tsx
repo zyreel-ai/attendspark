@@ -21,6 +21,8 @@ import {
 } from '@/components/ui/select';
 import type { Class } from '@/app/admin/timetable/page';
 import { daysOfWeek } from '@/app/admin/timetable/page';
+import type { Course } from '@/app/admin/courses/page';
+import type { Room } from '@/app/admin/rooms/page';
 import { toast } from 'sonner';
 
 interface User {
@@ -33,7 +35,9 @@ interface ClassFormDialogProps {
   onOpenChange: (open: boolean) => void;
   classData: Class | null;
   faculty: User[];
-  isFacultyLoading: boolean;
+  courses: Course[];
+  rooms: Room[];
+  isLoading: boolean;
   onSave: (classData: Omit<Class, 'id' | 'archived'>) => void;
 }
 
@@ -42,46 +46,45 @@ export function ClassFormDialog({
     onOpenChange, 
     classData, 
     faculty,
-    isFacultyLoading,
+    courses,
+    rooms,
+    isLoading,
     onSave 
 }: ClassFormDialogProps) {
-  const [subject, setSubject] = useState('');
-  const [courseCode, setCourseCode] = useState('');
+  const [courseId, setCourseId] = useState('');
   const [facultyId, setFacultyId] = useState('');
+  const [roomId, setRoomId] = useState('');
   const [dayOfWeek, setDayOfWeek] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [mode, setMode] = useState<Class['mode']>('qr+ultrasonic');
-  const [room, setRoom] = useState('');
   const [year, setYear] = useState('');
-  const [section, setSection] = useState('');
+  const [section, setSection] useState('');
   const [department, setDepartment] = useState('');
 
   const isEditing = !!classData;
 
   useEffect(() => {
     if (isOpen && classData) {
-      setSubject(classData.subject);
-      setCourseCode(classData.courseCode);
+      setCourseId(classData.courseId);
       setFacultyId(classData.facultyId);
+      setRoomId(classData.roomId);
       setDayOfWeek(classData.dayOfWeek);
       setStartTime(classData.startTime);
       setEndTime(classData.endTime);
       setMode(classData.mode || 'qr+ultrasonic');
-      setRoom(classData.room || '');
       setYear(classData.year || '');
       setSection(classData.section || '');
       setDepartment(classData.department || '');
     } else if (isOpen) {
       // Reset for new class
-      setSubject('');
-      setCourseCode('');
+      setCourseId('');
       setFacultyId('');
+      setRoomId('');
       setDayOfWeek('');
       setStartTime('');
       setEndTime('');
       setMode('qr+ultrasonic');
-      setRoom('');
       setYear('');
       setSection('');
       setDepartment('');
@@ -89,8 +92,7 @@ export function ClassFormDialog({
   }, [isOpen, classData]);
 
   const handleSaveClick = () => {
-    // Basic validation
-    if (!subject || !courseCode || !facultyId || !dayOfWeek || !startTime || !endTime || !mode || !department || !year || !section) {
+    if (!courseId || !facultyId || !roomId || !dayOfWeek || !startTime || !endTime || !mode || !department || !year || !section) {
         toast.error("Please fill out all required fields.");
         return;
     }
@@ -100,21 +102,26 @@ export function ClassFormDialog({
     }
 
     const selectedFaculty = faculty?.find(f => f.id === facultyId);
-    if (!selectedFaculty) {
-        toast.error("Selected faculty not found.");
+    const selectedCourse = courses?.find(c => c.id === courseId);
+    const selectedRoom = rooms?.find(r => r.id === roomId);
+
+    if (!selectedFaculty || !selectedCourse || !selectedRoom) {
+        toast.error("Invalid selection for course, faculty, or room.");
         return;
     }
 
     onSave({
-        subject,
-        courseCode,
-        facultyId,
+        subject: selectedCourse.title,
+        courseId: selectedCourse.id,
+        courseCode: selectedCourse.code,
+        facultyId: selectedFaculty.id,
         facultyName: selectedFaculty.name,
+        roomId: selectedRoom.id,
+        roomCode: selectedRoom.code,
         dayOfWeek,
         startTime,
         endTime,
         mode,
-        room,
         year,
         section,
         department,
@@ -136,19 +143,29 @@ export function ClassFormDialog({
         </DialogHeader>
         <div className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
             <div className="space-y-2">
-                <Label htmlFor="subject">Subject Name *</Label>
-                <Input id="subject" value={subject} onChange={e => setSubject(e.target.value)} placeholder="e.g., Computer Networks" />
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="courseCode">Course Code *</Label>
-                <Input id="courseCode" value={courseCode} onChange={e => setCourseCode(e.target.value)} placeholder="e.g., CS-301" />
+                <Label htmlFor="course">Course *</Label>
+                <Select onValueChange={setCourseId} value={courseId}>
+                    <SelectTrigger id="course"><SelectValue placeholder="Select Course" /></SelectTrigger>
+                    <SelectContent>
+                        {isLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : courses?.map(c => <SelectItem key={c.id} value={c.id}>{c.title} ({c.code})</SelectItem>)}
+                    </SelectContent>
+                </Select>
             </div>
              <div className="space-y-2">
                 <Label htmlFor="faculty">Faculty *</Label>
                 <Select onValueChange={setFacultyId} value={facultyId}>
                     <SelectTrigger id="faculty"><SelectValue placeholder="Select Faculty" /></SelectTrigger>
                     <SelectContent>
-                        {isFacultyLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+                        {isLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+            </div>
+             <div className="space-y-2">
+                <Label htmlFor="room">Room *</Label>
+                <Select onValueChange={setRoomId} value={roomId}>
+                    <SelectTrigger id="room"><SelectValue placeholder="Select Room" /></SelectTrigger>
+                    <SelectContent>
+                        {isLoading ? <SelectItem disabled value="loading">Loading...</SelectItem> : rooms?.map(r => <SelectItem key={r.id} value={r.id}>{r.name} ({r.code})</SelectItem>)}
                     </SelectContent>
                 </Select>
             </div>
@@ -162,14 +179,10 @@ export function ClassFormDialog({
                   <Input id="year" value={year} onChange={e => setYear(e.target.value)} placeholder="e.g., 3rd" />
               </div>
             </div>
-             <div className="grid grid-cols-2 gap-4">
+             <div className="grid grid-cols-1 gap-4">
                <div className="space-y-2">
                   <Label htmlFor="section">Section *</Label>
-                  <Input id="section" value={section} onChange={e => setSection(e.target.value)} placeholder="e.g., A" />
-              </div>
-               <div className="space-y-2">
-                  <Label htmlFor="room">Room</Label>
-                  <Input id="room" value={room} onChange={e => setRoom(e.target.value)} placeholder="e.g., D-201" />
+                  <Input id="section" value={section} onChange={e => setSection(e.target.value)} placeholder="e.g., A, B, C" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -213,3 +226,5 @@ export function ClassFormDialog({
     </Dialog>
   );
 }
+
+    
