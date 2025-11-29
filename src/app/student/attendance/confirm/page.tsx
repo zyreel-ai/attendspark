@@ -4,7 +4,7 @@
 import { useState, useEffect, Suspense, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useUser, useMemoFirebase } from '@/firebase';
-import { collection, serverTimestamp, query, where, getDocs, limit, doc, runTransaction, increment } from 'firebase/firestore';
+import { collection, serverTimestamp, query, where, getDocs, limit, doc, runTransaction, increment, getFunctions, httpsCallable } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -31,6 +31,8 @@ interface QrData {
     issuedAt: { toDate: () => Date };
     rotationNonce?: string;
     generationTimestamp?: string; // from older sessions
+    sig?: string; // HMAC signature
+    code?: string; // Short code
 }
 
 interface SessionDoc {
@@ -47,20 +49,23 @@ function ConfirmAttendance() {
   const router = useRouter();
   const firestore = useFirestore();
   const { user } = useUser();
+  const functions = getFunctions();
   
   const [qrData, setQrData] = useState<QrData | null>(null);
+  const [qrDataString, setQrDataString] = useState<string | null>(null);
   const [audioToken, setAudioToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const data = localStorage.getItem('qrData');
+    const dataString = localStorage.getItem('qrData');
     const token = localStorage.getItem('audioToken');
-    if (data && token) {
+    if (dataString && token) {
       try {
-        const parsedData = JSON.parse(data);
+        const parsedData = JSON.parse(dataString);
         if(parsedData.sessionId && parsedData.expiresAt) {
             setQrData(parsedData);
+            setQrDataString(dataString);
             setAudioToken(token);
         } else {
              setAndRedirect('Invalid QR Code content.', false, router);
@@ -84,72 +89,43 @@ function ConfirmAttendance() {
     setIsLoading(true);
     setError(null);
 
-    if (!qrData || !audioToken || !firestore || !sessionDocRef || !user) {
+    if (!qrData || !qrDataString || !firestore || !user) {
       setAndRedirect("Missing required data. Please scan again.", false, router);
       return;
     }
 
-    if (sessionDoc?.status !== 'active') {
-        setAndRedirect('This attendance session is no longer active.', false, router);
-        return;
-    }
-    
-    const now = new Date();
-    const expiresAt = sessionDoc.expiresAt.toDate();
-    if (now > expiresAt) {
-      setAndRedirect('This attendance session has expired.', false, router);
-      return;
-    }
-
-    const issuedAt = qrData.issuedAt.toDate();
-    const secondsDiff = (now.getTime() - issuedAt.getTime()) / 1000;
-    
-    if (secondsDiff > QR_LIFETIME_SECONDS) {
-        setAndRedirect('Stale QR code. Please scan the live code.', false, router);
-        return;
-    }
-
-
     try {
       const deviceFingerprint = await getDeviceFingerprint();
-      const attendanceColRef = collection(firestore, `sessions/${qrData.sessionId}/attendance`);
-
-      const q = query(attendanceColRef, where('studentId', '==', user.uid), limit(1));
-      const existingRecord = await getDocs(q);
-
-      if (!existingRecord.empty) {
-        setAndRedirect(`You have already marked attendance for ${qrData.subject}.`, false, router);
-        return;
-      }
+      const verifyAttendance = httpsCallable(functions, 'verifyAttendance');
       
-      const newRecordRef = doc(attendanceColRef, user.uid);
-      
-      const attendanceRecord = {
-        studentId: user.uid,
-        timestamp: serverTimestamp(),
-        status: 'present',
-        score: 100,
-        evidence: {
-            deviceId: deviceFingerprint,
-            qrBlobHash: `client_hash_${issuedAt.getTime()}`,
-            audioPacketHash: `client_hash_${audioToken}`,
-            motionScore: 0.95, 
-            cameraIntegrityScore: 1.0,
-        }
+      const evidence = {
+          deviceId: deviceFingerprint,
+          qrBlobHash: `client_hash_${qrData.issuedAt.toDate().getTime()}`,
+          audioPacketHash: audioToken ? `client_hash_${audioToken}` : null,
+          motionScore: 0.95, 
+          cameraIntegrityScore: 1.0,
       };
-      
-      await runTransaction(firestore, async (transaction) => {
-        transaction.set(newRecordRef, attendanceRecord);
+
+      const result: any = await verifyAttendance({
+          qrJson: qrDataString,
+          evidence: evidence,
       });
 
-      setAndRedirect(`Verified for ${qrData.subject}!`, true, router);
+      if (result.data.ok) {
+        setAndRedirect(`Verified for ${qrData.subject}!`, true, router);
+      } else {
+        throw new Error(result.data.error || "Verification failed on the server.");
+      }
 
     } catch (e: any) {
-      console.error("Error writing document: ", e);
-      setAndRedirect(e.message || 'Failed to record attendance.', false, router);
+      console.error("Error verifying attendance: ", e);
+      // Firebase callable functions wrap errors in a specific structure
+      const errorMessage = e.details?.message || e.message || 'Failed to record attendance.';
+      setAndRedirect(errorMessage, false, router);
     } finally {
         localStorage.removeItem('qrData');
         localStorage.removeItem('audioToken');
+        setIsLoading(false);
     }
   };
   
@@ -161,13 +137,32 @@ function ConfirmAttendance() {
     );
   }
 
+  if (!sessionDoc) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center p-4">
+            <Card className="w-full max-w-md text-center">
+                 <CardHeader>
+                    <CardTitle>Session Not Found</CardTitle>
+                    <CardDescription>This session may have ended or is no longer valid.</CardDescription>
+                </CardHeader>
+                <CardFooter>
+                    <Button onClick={() => router.replace('/student/dashboard')} className="w-full">
+                        Back to Dashboard
+                    </Button>
+                </CardFooter>
+            </Card>
+        </div>
+      )
+  }
+
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4 animate-fadeIn">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Confirm Attendance</CardTitle>
           <CardDescription>
-            Review the session details. QR and ultrasonic proximity data will be sent for validation.
+            Review the session details. Your device and proximity data will be sent for validation.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -180,7 +175,7 @@ function ConfirmAttendance() {
         </CardContent>
         <CardFooter>
           <Button onClick={handleConfirm} className="w-full" disabled={isLoading || isSessionLoading}>
-            {isLoading ? 'Marking...' : 'Mark My Attendance'}
+            {isLoading ? 'Verifying...' : 'Mark My Attendance'}
           </Button>
         </CardFooter>
       </Card>

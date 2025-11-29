@@ -4,7 +4,7 @@
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useCollection, useDoc, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where, writeBatch, serverTimestamp, doc } from 'firebase/firestore';
+import { collection, query, where, getFunctions, httpsCallable } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -13,8 +13,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 interface User {
   id: string;
@@ -26,9 +27,12 @@ interface User {
 }
 
 interface ClassDetails {
+    id: string;
     department?: string;
     year?: string;
     section?: string;
+    subject?: string;
+    courseCode?: string;
 }
 
 type AttendanceStatus = 'present' | 'absent';
@@ -38,14 +42,14 @@ function ManualAttendanceContent() {
     const searchParams = useSearchParams();
     const firestore = useFirestore();
     const { user } = useUser();
+    const functions = getFunctions();
     
     const classId = searchParams.get('classId');
-    const subject = searchParams.get('subject');
-    const courseCode = searchParams.get('courseCode');
 
     const [studentRecords, setStudentRecords] = useState<Record<string, AttendanceStatus>>({});
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [reason, setReason] = useState('');
 
     const classDocRef = useMemoFirebase(() => firestore && classId ? doc(firestore, 'timetable', classId) : null, [firestore, classId]);
     const { data: classDetails, isLoading: isClassLoading } = useDoc<ClassDetails>(classDocRef);
@@ -71,91 +75,62 @@ function ManualAttendanceContent() {
     }, [studentRoster, searchTerm]);
 
     useEffect(() => {
-        if (!classId || !subject || !courseCode) {
+        if (!classId) {
             toast.error("No class selected. Redirecting to dashboard.");
             router.push('/faculty/dashboard');
         }
-    }, [classId, subject, courseCode, router]);
+    }, [classId, router]);
 
     const handleStatusChange = (studentId: string, status: AttendanceStatus) => {
         setStudentRecords(prev => ({ ...prev, [studentId]: status }));
     };
 
     const handleSubmit = async () => {
-        if (!user || !classId || !subject || !courseCode || !firestore || !studentRoster) {
+        if (!user || !classDetails || !firestore || !studentRoster) {
             toast.error("Missing required information to submit attendance.");
             return;
         }
-        
-        if (Object.keys(studentRecords).length !== studentRoster.length) {
-            if (!confirm("Not all students have been marked. Unmarked students will be recorded as absent. Continue?")) {
-                return;
-            }
+
+        if (Object.keys(studentRecords).length === 0) {
+            toast.error("Please mark at least one student's attendance.");
+            return;
+        }
+
+        if (!reason) {
+            toast.error("Please provide a reason for this manual entry.");
+            return;
         }
 
         setIsSubmitting(true);
         toast.info("Submitting attendance records...");
 
-        const batch = writeBatch(firestore);
-        
-        const sessionDocRef = doc(collection(firestore, 'sessions'));
-        const newSessionId = sessionDocRef.id;
-        const now = new Date();
-        const createdByDeviceFingerprint = await getDeviceFingerprint();
+        const manualMark = httpsCallable(functions, 'manualMark');
 
-        const sessionData = {
-            id: newSessionId,
-            facultyId: user.uid,
-            facultyName: user.displayName || 'Faculty',
-            scheduleId: classId,
-            subject: subject,
-            courseCode: courseCode,
-            issuedAt: now.toISOString(),
-            expiresAt: now.toISOString(),
-            createdAt: serverTimestamp(),
-            codeText: `manual_${newSessionId.substring(0,6)}`,
-            status: 'ended',
-            mode: 'manual',
-            createdByDeviceFingerprint: createdByDeviceFingerprint,
-            attendeeCount: Object.values(studentRecords).filter(s => s === 'present').length
-        };
-        batch.set(sessionDocRef, sessionData);
-
-        studentRoster.forEach(student => {
-            const status = studentRecords[student.id] === 'present' ? 'accepted' : 'rejected';
-            
-            const recordRef = doc(collection(firestore, `sessions/${newSessionId}/attendance`), student.id);
-
-            batch.set(recordRef, {
-                studentId: student.id,
-                timestamp: serverTimestamp(),
-                status: status,
-                deviceId: 'manual_entry',
-                classSession: {
-                    classId: classId,
-                    subject: subject,
-                    courseCode: courseCode,
-                    facultyId: user.uid,
-                    facultyName: user.displayName || 'Faculty',
-                    generationTimestamp: now.toISOString(),
-                }
-            });
-        });
-
-        try {
-            await batch.commit();
-            toast.success("Attendance has been successfully submitted.");
-            router.push('/faculty/dashboard');
-        } catch (e) {
-            console.error("Error submitting attendance:", e);
-            toast.error("Failed to submit attendance. Please try again.");
-            setIsSubmitting(false);
+        for (const student of studentRoster) {
+            // Default to absent if not explicitly marked
+            const status = studentRecords[student.id] || 'absent';
+            try {
+                await manualMark({
+                    classDetails, // Pass the whole class object
+                    targetUid: student.id,
+                    status: status === 'present' ? 'accepted' : 'rejected', // Use server-recognized status
+                    reason: `Manual Entry: ${reason}`,
+                });
+            } catch (e) {
+                console.error(`Failed to mark attendance for ${student.name}:`, e);
+                toast.error(`Error marking attendance for ${student.name}.`);
+                // Decide if you want to stop or continue on partial failure
+            }
         }
+
+        toast.success("Attendance has been successfully submitted.");
+        router.push('/faculty/dashboard');
+        setIsSubmitting(false);
     };
     
     const isLoading = isClassLoading || isRosterLoading;
 
-    if (!classId || !subject || !courseCode) {
+    if (!classId || (!classDetails && isLoading)) {
         return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
     }
 
@@ -175,7 +150,7 @@ function ManualAttendanceContent() {
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
                             <CardTitle>Manual Attendance Entry</CardTitle>
-                            <CardDescription>Mark attendance for {subject} ({courseCode}). Unmarked students will be counted as absent.</CardDescription>
+                            <CardDescription>Mark attendance for {classDetails?.subject} ({classDetails?.courseCode}). Unmarked students will be counted as absent.</CardDescription>
                         </div>
                         <div className="relative">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -235,6 +210,16 @@ function ManualAttendanceContent() {
                             )}
                         </TableBody>
                     </Table>
+                    </div>
+                     <div className="space-y-2 mt-6">
+                        <Label htmlFor="reason">Reason for Manual Entry</Label>
+                        <Textarea 
+                            id="reason"
+                            value={reason}
+                            onChange={(e) => setReason(e.target.value)}
+                            placeholder="e.g., Technical issue with QR scanner, student forgot phone, etc."
+                            disabled={isSubmitting}
+                        />
                     </div>
                 </CardContent>
             </Card>

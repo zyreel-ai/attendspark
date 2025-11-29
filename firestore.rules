@@ -58,9 +58,8 @@ service cloud.firestore {
     }
     
     match /sessions/{sessionId} {
-      // Creation should only happen via a Cloud Function, but this rule allows client-side creation for demo purposes.
-      // In production, tighten this to `allow create: if false;`
-      allow create: if hasRole('faculty') && request.resource.data.facultyId == request.auth.uid;
+      // Creation should only happen via a Cloud Function. Client-side creation is blocked.
+      allow create: if false;
       // Only the owning faculty or an admin can update (e.g., to end the session).
       allow update: if (hasRole('faculty') && resource.data.facultyId == request.auth.uid) || hasRole('admin');
       allow read: if isSignedIn();
