@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 
 
-interface User {
+interface PublicProfile {
     id: string;
     name: string;
     role: string;
@@ -74,14 +74,14 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     const studentRosterQuery = useMemoFirebase(() => {
         if (!firestore || !classDetails || !classDetails.department || !classDetails.year || !classDetails.section) return null;
         return query(
-            collection(firestore, 'users'),
+            collection(firestore, 'public_profiles'),
             where('role', '==', 'student'),
             where('department', '==', classDetails.department),
             where('year', '==', classDetails.year),
             where('section', '==', classDetails.section)
         );
     }, [firestore, classDetails]);
-    const { data: studentRosterData, isLoading: isRosterLoading } = useCollection<User>(studentRosterQuery);
+    const { data: studentRosterData, isLoading: isRosterLoading } = useCollection<PublicProfile>(studentRosterQuery);
     const studentRoster = useMemo(() => studentRosterData || [], [studentRosterData]);
 
     // Listen for real-time attendance records for this session

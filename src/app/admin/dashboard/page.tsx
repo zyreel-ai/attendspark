@@ -100,21 +100,24 @@ export default function AdminDashboard() {
           </Link>
         </div>
         
-        <Card className="animate-slideUpAndFade" style={{animationDelay: '500ms'}}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4">
-            <div className="space-y-1">
-                <CardTitle>System Status</CardTitle>
-                <CardDescription>Real-time health of core application services.</CardDescription>
-            </div>
-            <Server className="h-5 w-5 text-muted-foreground" />
-          </CardHeader>
-          <CardContent className="p-4 pt-0 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
-                <StatusIndicator status="Operational" label="QR Engine" />
-                <StatusIndicator status="Operational" label="Ultrasonic Engine" />
-                <StatusIndicator status="Operational" label="Authentication Services" />
-                <StatusIndicator status="Operational" label="Database Services" />
-          </CardContent>
-        </Card>
+        <div className="grid gap-4 lg:grid-cols-1">
+            <Card className="animate-slideUpAndFade" style={{animationDelay: '500ms'}}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4">
+                <div className="space-y-1">
+                    <CardTitle>System Status</CardTitle>
+                    <CardDescription>Real-time health of core application services.</CardDescription>
+                </div>
+                <Server className="h-5 w-5 text-muted-foreground" />
+            </CardHeader>
+            <CardContent className="p-4 pt-0 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
+                    <StatusIndicator status="Operational" label="QR Engine" />
+                    <StatusIndicator status="Operational" label="Ultrasonic Engine" />
+                    <StatusIndicator status="Operational" label="Authentication Services" />
+                    <StatusIndicator status="Operational" label="Database Services" />
+            </CardContent>
+            </Card>
+        </div>
+
         </div>
       </main>
     </div>

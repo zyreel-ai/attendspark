@@ -92,7 +92,7 @@ export default function StudentProfilePage() {
                 </Button>
                 <Card className="w-full max-w-lg mx-auto animate-slideUpAndFade">
                     <CardHeader>
-                        <CardTitle className="text-xl">My Account</CardTitle>
+                        <CardTitle>My Account</CardTitle>
                         <CardDescription>Your personal, academic, and device security information.</CardDescription>
                     </CardHeader>
                     

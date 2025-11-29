@@ -16,7 +16,7 @@ import { Progress } from '@/components/ui/progress';
 const ULTRASONIC_FREQUENCY = 19000; // 19kHz, in the ultrasonic range for most humans
 const QR_ROTATION_INTERVAL = 5000; // 5 seconds for high security
 
-interface Student {
+interface PublicProfile {
     id: string;
     name: string;
     role: 'student';
@@ -120,14 +120,14 @@ export default function LiveSession({ session }: { session: ClassSession }) {
   const studentRosterQuery = useMemoFirebase(() => {
     if (!firestore || !classDetails || !classDetails.department || !classDetails.year || !classDetails.section) return null;
     return query(
-        collection(firestore, 'users'), 
+        collection(firestore, 'public_profiles'), 
         where('role', '==', 'student'),
         where('department', '==', classDetails.department),
         where('year', '==', classDetails.year),
         where('section', '==', classDetails.section)
     );
   }, [firestore, classDetails]);
-  const { data: studentRoster } = useCollection<Student>(studentRosterQuery);
+  const { data: studentRoster } = useCollection<PublicProfile>(studentRosterQuery);
   
   // Real-time listener for attendance
   useEffect(() => {

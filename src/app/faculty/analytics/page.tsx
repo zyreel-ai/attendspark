@@ -42,7 +42,7 @@ interface ClassSession {
     }
 }
 
-interface UserProfile {
+interface PublicProfile {
     id: string;
     name: string;
     role: 'student' | 'faculty' | 'admin';
@@ -74,7 +74,7 @@ export default function AnalyticsPage() {
     
     // Fetch all users to create a reliable map
     const allUsersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);
-    const { data: allUsers, isLoading: isUsersLoading } = useCollection<UserProfile>(allUsersQuery);
+    const { data: allUsers, isLoading: isUsersLoading } = useCollection<PublicProfile>(allUsersQuery);
 
     const userMap = useMemo(() => {
         if (!allUsers) return new Map();
@@ -120,7 +120,7 @@ export default function AnalyticsPage() {
             const recordsForClass = attendanceRecords.filter(r => r.classSession?.classId === c.id && isCountableStatus(r.status));
             const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
             const total = recordsForClass.length;
-            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+            const percentage = total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
             return { ...c, present, total, percentage };
         });
     }, [attendanceRecords, classes]);
@@ -218,7 +218,7 @@ export default function AnalyticsPage() {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm">Total Records</CardTitle>
+                            <CardTitle className="text-sm font-medium">Total Records</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.total}</div>}

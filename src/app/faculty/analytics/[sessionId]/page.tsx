@@ -28,7 +28,7 @@ interface ClassSession {
     generationTimestamp: string;
 }
 
-interface User {
+interface PublicProfile {
     id: string;
     name: string;
 }
@@ -60,12 +60,12 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
     const usersQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsFromAttendance.length === 0) return null;
         // Firestore 'in' queries are limited to 30 items.
-        return query(collection(firestore, 'users'), where('__name__', 'in', studentIdsFromAttendance.slice(0, 30)));
+        return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIdsFromAttendance.slice(0, 30)));
     }, [firestore, studentIdsFromAttendance]);
 
 
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
-    const { data: users, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
+    const { data: users, isLoading: isUsersLoading } = useCollection<PublicProfile>(usersQuery);
 
     const isLoading = isSessionLoading || isAttendanceLoading || isUsersLoading;
 
