@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect } from 'react';
 import {
@@ -76,12 +75,12 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
   }, [isOpen, user]);
 
   const handleSaveClick = () => {
-    if (!name || !email || !role || !department) {
-        toast.error("Please fill in all required fields.");
+    if (!name || !role || !department) {
+        toast.error("Name, Role, and Department are required fields.");
         return;
     }
-    if (!isEditing && !password) {
-        toast.error("A temporary password is required for new users.");
+    if (!isEditing && (!email || !password)) {
+        toast.error("Email and a temporary password are required for new users.");
         return;
     }
      if (role === 'student' && (!year || !section)) {

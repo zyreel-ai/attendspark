@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect } from 'react';
 import {
@@ -25,17 +24,16 @@ import type { Course } from '@/app/admin/courses/page';
 import type { Room } from '@/app/admin/rooms/page';
 import { toast } from 'sonner';
 
-interface User {
+interface FacultyUser {
     id: string;
     name: string;
-    role: string;
 }
 
 interface ClassFormDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   classData: Class | null;
-  faculty: User[];
+  faculty: FacultyUser[];
   courses: Course[];
   rooms: Room[];
   onSave: (classData: Omit<Class, 'id' | 'archived'>) => void;

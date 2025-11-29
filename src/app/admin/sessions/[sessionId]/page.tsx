@@ -1,4 +1,3 @@
-
 'use client';
 import { useMemo, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -11,7 +10,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-
 
 interface PublicProfile {
     id: string;
@@ -38,7 +36,7 @@ interface AttendanceRecord {
     status: 'present' | 'absent' | 'accepted' | 'rejected';
 }
 
-interface ClassDetails {
+interface TimetableClass {
     department?: string;
     year?: string;
     section?: string;
@@ -67,7 +65,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     
     // Fetch class details to get expected roster
     const classDocRef = useMemoFirebase(() => firestore && session?.scheduleId ? doc(firestore, 'timetable', session.scheduleId) : null, [firestore, session]);
-    const { data: classDetails, isLoading: isClassLoading } = useDoc<ClassDetails>(classDocRef);
+    const { data: classDetails, isLoading: isClassLoading } = useDoc<TimetableClass>(classDocRef);
     
     // Fetch all students belonging to the class's department/year/section
     const studentRosterQuery = useMemoFirebase(() => {
@@ -122,11 +120,15 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
         return (
             <div className="flex min-h-screen flex-col items-center justify-center p-4">
                 <Card className="w-full max-w-md text-center p-6 animate-fadeIn">
-                    <CardTitle>Session Not Found</CardTitle>
-                    <CardDescription className="mt-2">The session details could not be found.</CardDescription>
-                    <Button onClick={() => router.push('/admin/sessions')} className="mt-4">
-                        Back to Live Sessions
-                    </Button>
+                    <CardHeader>
+                        <CardTitle>Session Not Found</CardTitle>
+                        <CardDescription className="mt-2">The session details could not be found.</CardDescription>
+                    </CardHeader>
+                    <CardFooter>
+                        <Button onClick={() => router.push('/admin/sessions')} className="w-full mt-4">
+                            Back to Live Sessions
+                        </Button>
+                    </CardFooter>
                 </Card>
             </div>
         );

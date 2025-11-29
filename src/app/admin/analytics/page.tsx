@@ -1,4 +1,3 @@
-
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -85,16 +84,16 @@ export default function AnalyticsPage() {
         const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string; facultyName: string }> = {};
         
         attendanceRecords.forEach(record => {
-            const classId = record.sessionId; // This is a simplification; need to ensure session links back to a timetableId
-            if (!classId || !isCountableStatus(record.status) || !record.courseCode) return;
+            const classInfo = classes.find(c => c.courseCode === record.courseCode);
+            if (!classInfo || !isCountableStatus(record.status) || !record.courseCode) return;
             
             if (!classStats[record.courseCode]) {
                 classStats[record.courseCode] = { 
                     present: 0, 
                     total: 0, 
-                    subject: record.subject || 'Unknown Class', 
-                    courseCode: record.courseCode,
-                    facultyName: record.facultyName || 'N/A'
+                    subject: classInfo.subject, 
+                    courseCode: classInfo.courseCode,
+                    facultyName: classInfo.facultyName
                 };
             }
             classStats[record.courseCode].total++;
@@ -192,7 +191,7 @@ export default function AnalyticsPage() {
     };
     
     const exportToCsv = () => {
-        if (!attendanceRecords || !users) {
+        if (!attendanceRecords || !users || !classes) {
             toast.error("Data not loaded yet.");
             return;
         }
@@ -205,14 +204,15 @@ export default function AnalyticsPage() {
             
             const student = userMap.get(record.studentId);
             const studentName = student?.name || 'Unknown Student';
+            const classInfo = classes.find(c => c.courseCode === record.courseCode);
             
             const recordDateStr = record.timestamp
                 ? record.timestamp.toDate().toLocaleDateString()
                 : 'N/A';
             
-            const subject = record.subject || 'N/A';
+            const subject = classInfo?.subject || 'N/A';
             const courseCode = record.courseCode || 'N/A';
-            const facultyName = record.facultyName || 'N/A';
+            const facultyName = classInfo?.facultyName || 'N/A';
             const status = isPresentStatus(record.status) ? 'Present' : 'Absent';
 
             const row = [recordDateStr, studentName, subject, courseCode, status, facultyName].map(escapeCsvCell).join(',');
