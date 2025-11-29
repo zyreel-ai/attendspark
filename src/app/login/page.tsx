@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { ConfirmationResult, signInWithPhoneNumber } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { Loader2, Phone } from 'lucide-react';
 import Link from 'next/link';
 import OtpInput from 'react-otp-input';
+import { useRecaptcha } from '@/hooks/useRecaptcha';
 
 declare global {
     interface Window {
@@ -27,47 +28,17 @@ export default function LoginPage() {
   const [showOtp, setShowOtp] = useState(false);
   const auth = useAuth();
   const router = useRouter();
-  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
-
-  useEffect(() => {
-    if (!auth || showOtp || recaptchaVerifierRef.current) return;
-    
-    // Ensure the container is empty before rendering
-    const recaptchaContainer = document.getElementById('recaptcha-container');
-    if (recaptchaContainer) {
-        recaptchaContainer.innerHTML = '';
-        
-        recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainer, {
-          'size': 'normal',
-          'callback': () => {
-            // reCAPTCHA solved, allow user to submit OTP
-          },
-          'expired-callback': () => {
-            toast.error("reCAPTCHA expired. Please try again.");
-          }
-        });
-        recaptchaVerifierRef.current.render();
-    }
-    
-    return () => {
-      if (recaptchaVerifierRef.current) {
-        recaptchaVerifierRef.current.clear();
-        recaptchaVerifierRef.current = null;
-      }
-    };
-  }, [auth, showOtp]);
-
+  const recaptchaVerifier = useRecaptcha('recaptcha-container');
 
   const onSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !auth || !recaptchaVerifierRef.current) return;
+    if (loading || !auth || !recaptchaVerifier) return;
 
     setLoading(true);
 
-    const appVerifier = recaptchaVerifierRef.current;
     const formattedPhoneNumber = `+${phone}`;
     
-    signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
+    signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifier)
       .then((confirmationResult) => {
         window.confirmationResult = confirmationResult;
         setShowOtp(true);
@@ -75,10 +46,7 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-        // In case of error, re-render reCAPTCHA
-        if(recaptchaVerifierRef.current) {
-          recaptchaVerifierRef.current.render().catch(console.error);
-        }
+        // Recaptcha will reset automatically on error.
       }).finally(() => {
         setLoading(false);
       });
@@ -130,13 +98,14 @@ export default function LoginPage() {
                                 </div>
                             </div>
                             <div id="recaptcha-container" className="flex justify-center"></div>
-                            <Button type="submit" className="w-full" disabled={loading || phone.length < 10}>
+                            <Button type="submit" className="w-full" disabled={loading || phone.length < 10 || !recaptchaVerifier}>
                                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Send OTP
                             </Button>
                         </form>
                     ) : (
                          <form onSubmit={onOtpSubmit} className="space-y-6 flex flex-col items-center">
+                             <p className="text-sm text-muted-foreground">Enter the 6-digit code sent to +{phone}</p>
                             <OtpInput
                                 value={otp}
                                 onChange={setOtp}

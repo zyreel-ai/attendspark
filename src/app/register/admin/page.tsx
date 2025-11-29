@@ -1,6 +1,6 @@
 
 'use client';
-import { Suspense, useEffect, useState, useRef } from 'react';
+import { Suspense, useState } from 'react';
 import { MultiStepFormProvider, useMultiStepForm } from '@/components/auth/MultiStepFormContext';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -9,10 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Loader2, Phone } from 'lucide-react';
 import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
 import { toast } from 'sonner';
 import OtpInput from 'react-otp-input';
 import { doc, serverTimestamp } from 'firebase/firestore';
+import { useRecaptcha } from '@/hooks/useRecaptcha';
 
 declare global {
   interface Window {
@@ -55,41 +56,15 @@ const Step2 = () => {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
-  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
-
-  useEffect(() => {
-    if (!auth || showOtp || recaptchaVerifierRef.current) return;
-
-    const recaptchaContainer = document.getElementById('recaptcha-container');
-    if (recaptchaContainer) {
-        recaptchaContainer.innerHTML = '';
-        
-        recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainer, {
-            'size': 'normal',
-            'callback': () => { /* reCAPTCHA solved */ },
-            'expired-callback': () => {
-                toast.error("reCAPTCHA expired. Please try again.");
-            }
-        });
-        recaptchaVerifierRef.current.render();
-    }
-
-    return () => {
-        if (recaptchaVerifierRef.current) {
-            recaptchaVerifierRef.current.clear();
-            recaptchaVerifierRef.current = null;
-        }
-    }
-  }, [auth, showOtp]);
+  const recaptchaVerifier = useRecaptcha('recaptcha-container');
 
   const onSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !formData.phone || !auth || !recaptchaVerifierRef.current) return;
+    if (loading || !formData.phone || !auth || !recaptchaVerifier) return;
     setLoading(true);
 
-    const appVerifier = recaptchaVerifierRef.current;
     const formattedPhoneNumber = `+${formData.phone}`;
-    signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
+    signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifier)
       .then((confirmationResult) => {
         window.confirmationResult = confirmationResult;
         setShowOtp(true);
@@ -148,7 +123,7 @@ const Step2 = () => {
             </div>
           </div>
           <div id="recaptcha-container" className="flex justify-center"></div>
-          <Button type="submit" className="w-full" disabled={loading || !formData.phone}>
+          <Button type="submit" className="w-full" disabled={loading || !formData.phone || !recaptchaVerifier}>
             {loading ? <Loader2 className="animate-spin mr-2" /> : null}
             Send Verification Code
           </Button>
