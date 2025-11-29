@@ -84,9 +84,9 @@ service cloud.firestore {
     }
 
     match /audit_logs/{logId} {
-      allow read, write: if hasRole('admin');
+      allow read: if hasRole('admin');
+      allow create: if false; // Server-only writes
+      allow update, delete: if false;
     }
   }
 }
-
-    

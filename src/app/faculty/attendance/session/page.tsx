@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import LiveSession from '@/components/faculty/LiveSession';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 interface ClassSession {
     id: string;
@@ -25,7 +26,7 @@ function PageLoadingSkeleton() {
     return (
         <div className="flex min-h-screen items-center justify-center">
             <div className="flex flex-col items-center gap-4">
-                <Skeleton className="h-10 w-10 rounded-full animate-spin" />
+                <LoadingSpinner />
                 <p>Loading Session...</p>
             </div>
         </div>

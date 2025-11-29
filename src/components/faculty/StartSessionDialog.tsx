@@ -70,7 +70,7 @@ export function StartSessionDialog({
         const res: any = await startSession({ 
             scheduleId: classData.id, 
             roomId: classData.roomId, 
-            ttlSeconds: parseInt(duration, 10) * 60 
+            ttlMinutes: parseInt(duration, 10)
         });
         const { sessionId } = res.data;
         
@@ -92,8 +92,6 @@ export function StartSessionDialog({
 
     const params = new URLSearchParams({
         classId: classData.id,
-        subject: classData.subject,
-        courseCode: classData.courseCode,
     });
     router.push(`/faculty/manual-attendance?${params.toString()}`);
   }
@@ -147,5 +145,3 @@ export function StartSessionDialog({
     </Dialog>
   );
 }
-
-    

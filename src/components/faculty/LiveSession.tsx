@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { getFunctions, httpsCallable } from 'firebase/functions';
+import QRCode from 'qrcode.react';
 
 interface PublicProfile {
     id: string;
@@ -30,10 +31,11 @@ interface ClassSession {
     courseCode: string;
     facultyId: string;
     facultyName: string;
-    classId: string;
-    // New fields from cloud function
+    scheduleId: string; // The timetable ID
+    status: 'active' | 'ended';
     codeText?: string;
     expiresAt?: { toMillis: () => number };
+    sig?: string; // Signature from the server
 }
 
 export default function LiveSession({ session: initialSession }: { session: ClassSession }) {
@@ -43,7 +45,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
   
   // Holds the live session document data, updated by onSnapshot
   const [liveSessionData, setLiveSessionData] = useState<ClassSession | null>(initialSession);
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [qrCodeValue, setQrCodeValue] = useState<string>('');
   const [ttl, setTtl] = useState(0);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -59,9 +61,25 @@ export default function LiveSession({ session: initialSession }: { session: Clas
             setLiveSessionData(data);
             const exp = data.expiresAt?.toMillis() || 0;
             setTtl(Math.max(0, Math.round((exp - Date.now()) / 1000)));
+
+             if (data.sessionId && data.sig && data.expiresAt && data.codeText) {
+                setQrCodeValue(JSON.stringify({
+                    sessionId: data.sessionId,
+                    codeText: data.codeText,
+                    expiresAt: new Date(data.expiresAt.toMillis()).toISOString(),
+                    sig: data.sig,
+                }));
+            }
+             if (data.status === 'ended') {
+                toast.info("Session Ended", { description: "This session has been closed."});
+                router.replace('/faculty/dashboard');
+            }
         } else {
              setError("Session document was deleted.");
         }
+    }, (err) => {
+        console.error("Error listening to session:", err);
+        setError("Connection to session lost.");
     });
     
     // Real-time listener for the attendance sub-collection
@@ -77,7 +95,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
         unsubSession(); 
         unsubAtt();
     };
-  }, [initialSession?.id, firestore]);
+  }, [initialSession?.id, firestore, router]);
   
   // Countdown timer effect
   useEffect(() => {
@@ -89,6 +107,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
 
   const handleEndSession = async () => {
     if (!liveSessionData?.id) return;
+    if (!confirm("Are you sure you want to end this session? No more attendance can be marked.")) return;
     setIsLoading(true);
     toast.info("Ending session...");
     try {
@@ -109,11 +128,8 @@ export default function LiveSession({ session: initialSession }: { session: Clas
     toast.info("Regenerating QR code...");
     try {
         const regen = httpsCallable(functions, "regenerateCode");
-        const res: any = await regen({ sessionId: liveSessionData.id });
-        if(res.data.qrDataUrl) {
-            setQrDataUrl(res.data.qrDataUrl);
-        }
-        // Live listener will update the session codeText and expiresAt automatically
+        // The onSnapshot listener will automatically pick up the changes.
+        await regen({ sessionId: liveSessionData.id });
         toast.success("Code has been regenerated.");
     } catch (e: any) {
         console.error(e);
@@ -122,33 +138,14 @@ export default function LiveSession({ session: initialSession }: { session: Clas
         setIsLoading(false);
     }
   }
-  
-  // This effect is now just for the initial load of the QR code
-  useEffect(() => {
-    async function getInitialQr() {
-        if (!liveSessionData?.id) return;
-        setIsLoading(true);
-        try {
-            const regen = httpsCallable(functions, "regenerateCode");
-            const res: any = await regen({ sessionId: liveSessionData.id });
-            setQrDataUrl(res.data.qrDataUrl);
-        } catch(e: any) {
-            console.error(e);
-            setError(`Failed to load QR Code: ${e.message}`);
-        } finally {
-            setIsLoading(false);
-        }
-    }
-    getInitialQr();
-     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveSessionData?.id]);
 
   const studentIds = useMemo(() => attendance.map(a => a.studentId), [attendance]);
   const userProfilesQuery = useMemoFirebase(() => {
     if (!firestore || studentIds.length === 0) return null;
-    return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIds));
+    return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIds.slice(0,30)));
   }, [firestore, studentIds]);
   const { data: userProfiles } = useCollection<PublicProfile>(userProfilesQuery);
+  
   const userNameMap = useMemo(() => {
     if (!userProfiles) return new Map();
     return new Map(userProfiles.map(p => [p.id, p.name]));
@@ -193,12 +190,12 @@ export default function LiveSession({ session: initialSession }: { session: Clas
               <CardDescription>{ttl > 0 ? `Session expires in ${Math.floor(ttl/60)}m ${ttl%60}s.` : "Session has expired."}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center gap-4 min-h-[350px]">
-                {isLoading && !qrDataUrl ? (
+                {(isLoading && !qrCodeValue) || !liveSessionData.codeText ? (
                     <Loader2 className="h-12 w-12 animate-spin text-muted-foreground"/>
                 ) : (
                     <div className="flex flex-col items-center gap-4 animate-fadeIn">
                         <div className="relative p-2 border-2 rounded-lg bg-white">
-                            {qrDataUrl && <img src={qrDataUrl} alt="session-qr" style={{width:256, height:256}} />}
+                            {qrCodeValue ? <QRCode value={qrCodeValue} size={256} /> : <div className="h-[256px] w-[256px] bg-gray-200 animate-pulse" />}
                         </div>
                         <div className="text-center mt-2">
                             <p className="text-muted-foreground">Or enter this code:</p>
@@ -246,5 +243,3 @@ export default function LiveSession({ session: initialSession }: { session: Clas
     </main>
   );
 }
-
-    
