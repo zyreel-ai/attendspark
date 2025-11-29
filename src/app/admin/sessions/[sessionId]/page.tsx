@@ -27,9 +27,8 @@ interface ClassSession {
     subject: string;
     courseCode: string;
     facultyName: string;
-    generationTimestamp: string;
-    classId: string;
-    sessionId: string;
+    issuedAt: { toDate: () => Date; };
+    scheduleId: string;
     status: 'active' | 'ended';
 }
 
@@ -67,7 +66,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     }, [session, router]);
     
     // Fetch class details to get expected roster
-    const classDocRef = useMemoFirebase(() => firestore && session?.classId ? doc(firestore, 'timetable', session.classId) : null, [firestore, session]);
+    const classDocRef = useMemoFirebase(() => firestore && session?.scheduleId ? doc(firestore, 'timetable', session.scheduleId) : null, [firestore, session]);
     const { data: classDetails, isLoading: isClassLoading } = useDoc<ClassDetails>(classDocRef);
     
     // Fetch all students belonging to the class's department/year/section
@@ -88,10 +87,10 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     useEffect(() => {
         if (!firestore || !sessionId) return;
         
-        const q = query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId));
+        const attRef = collection(firestore, `sessions/${sessionId}/attendance`);
         const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
         
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const unsubscribe = onSnapshot(attRef, (querySnapshot) => {
             const newPresentIds = new Set<string>();
             querySnapshot.forEach((doc) => {
                 const record = doc.data() as AttendanceRecord;

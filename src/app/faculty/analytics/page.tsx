@@ -37,8 +37,8 @@ interface ClassSession {
     id: string;
     subject: string;
     courseCode: string;
-    createdAt: {
-        seconds: number;
+    issuedAt: {
+        toDate: () => Date;
     }
 }
 
@@ -67,6 +67,8 @@ export default function AnalyticsPage() {
 
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
+        // This query structure is problematic if not all attendance docs have `classSession.facultyId`.
+        // A better structure might be needed. For now, assuming it exists.
         return query(collection(firestore, 'sessions/{sessionId}/attendance'), where('classSession.facultyId', '==', user.uid));
     }, [firestore, user]);
     
@@ -334,11 +336,11 @@ export default function AnalyticsPage() {
                                          <TableCell>
                                              <div className="font-medium">{session.subject}</div>
                                              <div className="text-sm text-muted-foreground sm:hidden">
-                                                 {new Date(session.createdAt.seconds * 1000).toLocaleString()}
+                                                 {session.issuedAt?.toDate().toLocaleString()}
                                             </div>
                                          </TableCell>
                                          <TableCell className="hidden sm:table-cell">
-                                             {new Date(session.createdAt.seconds * 1000).toLocaleString()}
+                                             {session.issuedAt?.toDate().toLocaleString()}
                                          </TableCell>
                                          <TableCell className="text-right">
                                              <Link href={`/faculty/analytics/${session.id}`} passHref>
@@ -364,5 +366,3 @@ export default function AnalyticsPage() {
         </div>
     );
 }
-
-    

@@ -16,7 +16,7 @@ interface ActiveSession {
     facultyName: string;
     subject: string;
     courseCode: string;
-    expiryTimestamp: string;
+    expiresAt: { toDate: () => Date };
     attendeeCount: number;
 }
 
@@ -24,10 +24,15 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
     const [countdown, setCountdown] = useState('');
 
     useEffect(() => {
+        const expiryDate = session.expiresAt?.toDate();
+        if (!expiryDate) {
+            setCountdown("N/A");
+            return;
+        }
+
         const interval = setInterval(() => {
             const now = new Date().getTime();
-            const expiry = new Date(session.expiryTimestamp).getTime();
-            const distance = expiry - now;
+            const distance = expiryDate.getTime() - now;
 
             if (distance < 0) {
                 clearInterval(interval);
@@ -40,7 +45,7 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [session.expiryTimestamp]);
+    }, [session.expiresAt]);
 
     return (
         <Card className="flex flex-col animate-slideUpAndFade">

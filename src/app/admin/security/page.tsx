@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { CheckCircle, XCircle, Loader2, ShieldCheck, ShieldAlert, Shield, Camera, Mic, Smartphone, Folder, LocateFixed, ScreenShare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -45,7 +45,7 @@ export default function SecurityPage() {
     const [signatureStatus, setSignatureStatus] = useState<CheckStatus>('checking');
     const [hashStatus, setHashStatus] = useState<CheckStatus>('checking');
 
-    const runAllChecks = () => {
+    const runAllChecks = useCallback(() => {
         // Reset all to checking
         const allSetters = [setCameraStatus, setMicStatus, setScreenRecStatus, setRootStatus, setEmulatorStatus, setDebugStatus, setSignatureStatus, setHashStatus];
         allSetters.forEach(setter => setter('checking'));
@@ -62,19 +62,21 @@ export default function SecurityPage() {
         // Simulate one failure for demonstration
         setTimeout(() => {
             setDebugStatus(Math.random() > 0.5 ? 'passed' : 'failed');
-            toast.warning("A potential security risk was detected and blocked.")
+            if (debugStatus === 'failed') {
+               toast.warning("A potential security risk was detected and blocked.")
+            }
         }, 1100);
 
         setTimeout(() => setSignatureStatus('passed'), 1000);
         setTimeout(() => setHashStatus('passed'), 1200);
 
         setTimeout(() => toast.success("All security checks completed."), 1500);
-    };
+    }, [debugStatus]);
 
     // Run checks on component mount
     useEffect(() => {
         runAllChecks();
-    }, []);
+    }, [runAllChecks]);
 
     return (
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
