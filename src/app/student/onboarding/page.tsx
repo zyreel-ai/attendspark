@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { getFunctions, httpsCallable } from 'firebase/functions';
@@ -204,3 +204,5 @@ export default function DeviceOnboardingPage() {
         </main>
     );
 }
+
+    
