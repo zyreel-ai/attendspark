@@ -58,8 +58,11 @@ service cloud.firestore {
     }
     
     match /sessions/{sessionId} {
+      // Creation should only happen via a Cloud Function, but this rule allows client-side creation for demo purposes.
+      // In production, tighten this to `allow create: if false;`
       allow create: if hasRole('faculty') && request.resource.data.facultyId == request.auth.uid;
-      allow update: if hasRole('faculty') && resource.data.facultyId == request.auth.uid;
+      // Only the owning faculty or an admin can update (e.g., to end the session).
+      allow update: if (hasRole('faculty') && resource.data.facultyId == request.auth.uid) || hasRole('admin');
       allow read: if isSignedIn();
       allow delete: if hasRole('admin') || (hasRole('faculty') && resource.data.facultyId == request.auth.uid);
     }
@@ -67,8 +70,7 @@ service cloud.firestore {
     match /sessions/{sessionId}/attendance/{attendanceId} {
       allow read: if hasRole('faculty') || hasRole('admin') || (isSignedIn() && request.auth.uid == attendanceId);
       // Direct client writes are disabled. All writes must go through a trusted Cloud Function.
-      allow create: if false; 
-      allow update, delete: if hasRole('admin');
+      allow create, update, delete: if false; 
     }
 
     match /Proxy_Alerts/{alertId} {
@@ -86,3 +88,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

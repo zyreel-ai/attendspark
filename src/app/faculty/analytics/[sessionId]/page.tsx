@@ -25,7 +25,7 @@ interface ClassSession {
     subject: string;
     courseCode: string;
     facultyName: string;
-    generationTimestamp: string;
+    issuedAt: { toDate: () => Date; };
 }
 
 interface PublicProfile {
@@ -47,7 +47,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !sessionId) return null;
-        return query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId));
+        return query(collection(firestore, `sessions/${sessionId}/attendance`));
     }, [firestore, sessionId]);
     
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
@@ -59,7 +59,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 
     const usersQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsFromAttendance.length === 0) return null;
-        // Firestore 'in' queries are limited to 30 items.
+        // Firestore 'in' queries are limited to 30 items. For larger classes, this might need pagination.
         return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIdsFromAttendance.slice(0, 30)));
     }, [firestore, studentIdsFromAttendance]);
 
@@ -166,7 +166,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
                     <CardHeader>
                         <CardTitle>Session Summary</CardTitle>
                         <CardDescription>
-                             Detailed report for {session.subject} ({session.courseCode}) on {new Date(session.generationTimestamp).toLocaleString()}.
+                             Detailed report for {session.subject} ({session.courseCode}) on {session.issuedAt.toDate().toLocaleString()}.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -236,3 +236,5 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default SessionAnalyticsPage;
+
+    

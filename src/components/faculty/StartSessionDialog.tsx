@@ -13,8 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
-import { CheckCircle, Loader2, Mic, XCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { useAuth } from '@/firebase';
@@ -32,8 +31,6 @@ interface StartSessionDialogProps {
   onOpenChange: (open: boolean) => void;
   classData: Class | null;
 }
-
-type ValidationStatus = 'checking' | 'ok' | 'error';
 
 export function StartSessionDialog({ 
     isOpen, 
@@ -150,3 +147,5 @@ export function StartSessionDialog({
     </Dialog>
   );
 }
+
+    

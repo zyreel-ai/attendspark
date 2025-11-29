@@ -3,14 +3,13 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
-import { collection, doc, query, where, writeBatch, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, query, orderBy, onSnapshot } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowLeft, CheckCircle2, XCircle, Volume2, VolumeX, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Progress } from '@/components/ui/progress';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
 interface PublicProfile {
@@ -52,7 +51,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
 
   // Real-time listener for the session document itself
   useEffect(() => {
-    if (!initialSession?.id) return;
+    if (!initialSession?.id || !firestore) return;
     const sessionRef = doc(firestore, "sessions", initialSession.id);
     const unsubSession = onSnapshot(sessionRef, snap => {
         if (snap.exists()) {
@@ -92,13 +91,13 @@ export default function LiveSession({ session: initialSession }: { session: Clas
     if (!liveSessionData?.id) return;
     setIsLoading(true);
     toast.info("Ending session...");
-    const sessionRef = doc(firestore, "sessions", liveSessionData.id);
     try {
-        await updateDocumentNonBlocking(sessionRef, { status: "ended" });
+        const endSession = httpsCallable(functions, "endSession");
+        await endSession({ sessionId: liveSessionData.id });
         toast.success("Session has been ended.");
         router.push('/faculty/dashboard');
-    } catch(e) {
-        toast.error("Failed to end session.");
+    } catch(e: any) {
+        toast.error(`Failed to end session: ${e.message}`);
         console.error(e);
         setIsLoading(false);
     }
@@ -110,9 +109,12 @@ export default function LiveSession({ session: initialSession }: { session: Clas
     toast.info("Regenerating QR code...");
     try {
         const regen = httpsCallable(functions, "regenerateCode");
-        const res: any = await regen({ sessionId: liveSessionData.id, ttlSeconds: 120 });
-        setQrDataUrl(res.data.qrDataUrl);
+        const res: any = await regen({ sessionId: liveSessionData.id });
+        if(res.data.qrDataUrl) {
+            setQrDataUrl(res.data.qrDataUrl);
+        }
         // Live listener will update the session codeText and expiresAt automatically
+        toast.success("Code has been regenerated.");
     } catch (e: any) {
         console.error(e);
         toast.error(`Failed to regenerate: ${e.message}`);
@@ -125,12 +127,17 @@ export default function LiveSession({ session: initialSession }: { session: Clas
   useEffect(() => {
     async function getInitialQr() {
         if (!liveSessionData?.id) return;
-        // The QR was generated when the session was created.
-        // We just need to fetch it if the page reloads.
-        // This is simplified by assuming regeneration is the way to get a new one.
-        // In a real app, you might store the initial qrDataUrl on the session doc
-        // or just call regenerate on first load if it's missing.
-        handleRegenerate();
+        setIsLoading(true);
+        try {
+            const regen = httpsCallable(functions, "regenerateCode");
+            const res: any = await regen({ sessionId: liveSessionData.id });
+            setQrDataUrl(res.data.qrDataUrl);
+        } catch(e: any) {
+            console.error(e);
+            setError(`Failed to load QR Code: ${e.message}`);
+        } finally {
+            setIsLoading(false);
+        }
     }
     getInitialQr();
      // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -200,10 +207,14 @@ export default function LiveSession({ session: initialSession }: { session: Clas
                     </div>
                 )}
             </CardContent>
-            <CardContent>
+            <CardContent className="flex gap-2 justify-center">
                  <Button onClick={handleRegenerate} disabled={isLoading || ttl === 0}>
                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
                     Regenerate Code
+                </Button>
+                 <Button onClick={handleEndSession} variant="destructive" className="w-fit" disabled={isLoading}>
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                    End Session
                 </Button>
             </CardContent>
           </Card>
@@ -230,12 +241,10 @@ export default function LiveSession({ session: initialSession }: { session: Clas
               </Table>
             </CardContent>
           </Card>
-           <Button onClick={handleEndSession} variant="destructive" className="w-full mt-4" disabled={isLoading}>
-                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                End Session
-          </Button>
         </div>
       </div>
     </main>
   );
 }
+
+    
