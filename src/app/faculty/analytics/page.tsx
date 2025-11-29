@@ -48,7 +48,7 @@ interface PublicProfile {
     role: 'student' | 'faculty' | 'admin';
 }
 
-interface Class {
+interface TimetableClass {
     id:string;
     subject: string;
     courseCode: string;
@@ -67,7 +67,7 @@ export default function AnalyticsPage() {
 
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        return query(collection(firestore, 'attendance'), where('classSession.facultyId', '==', user.uid));
+        return query(collection(firestore, 'sessions/{sessionId}/attendance'), where('classSession.facultyId', '==', user.uid));
     }, [firestore, user]);
     
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
@@ -91,12 +91,12 @@ export default function AnalyticsPage() {
         return query(
             collection(firestore, 'sessions'), 
             where('facultyId', '==', user.uid),
-            orderBy('createdAt', 'desc')
+            orderBy('issuedAt', 'desc')
         );
     }, [firestore, user]);
 
 
-    const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
+    const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
     const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
 
     const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading || isSessionsLoading;
@@ -120,7 +120,7 @@ export default function AnalyticsPage() {
             const recordsForClass = attendanceRecords.filter(r => r.classSession?.classId === c.id && isCountableStatus(r.status));
             const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
             const total = recordsForClass.length;
-            const percentage = total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
+            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
             return { ...c, present, total, percentage };
         });
     }, [attendanceRecords, classes]);
@@ -364,3 +364,5 @@ export default function AnalyticsPage() {
         </div>
     );
 }
+
+    

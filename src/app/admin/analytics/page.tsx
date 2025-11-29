@@ -30,15 +30,6 @@ interface AttendanceRecord {
     }
 }
 
-interface User {
-    id: string;
-    name: string;
-    role: 'student' | 'faculty' | 'admin';
-    department?: string; // Department for faculty/student
-    year?: string; // for student
-    section?: string; // for student
-}
-
 interface PublicProfile {
     id: string;
     name: string;
@@ -48,7 +39,7 @@ interface PublicProfile {
     section?: string;
 }
 
-interface Class {
+interface TimetableClass {
     id: string;
     subject: string;
     courseCode: string;
@@ -66,13 +57,13 @@ export default function AnalyticsPage() {
         setIsClient(true);
     }, []);
 
-    const attendanceQuery = useMemoFirebase(() => firestore ? collection(firestore, 'attendance') : null, [firestore]);
+    const attendanceQuery = useMemoFirebase(() => firestore ? collection(firestore, 'sessions/{sessionId}/attendance') : null, [firestore]);
     const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);
     const classesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'timetable') : null, [firestore]);
 
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     const { data: users, isLoading: isUsersLoading } = useCollection<PublicProfile>(usersQuery);
-    const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
+    const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
 
     const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading;
 
@@ -405,3 +396,5 @@ export default function AnalyticsPage() {
         </div>
     );
 }
+
+    

@@ -14,21 +14,26 @@ import { ClassFormDialog } from '@/components/admin/ClassFormDialog';
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import type { Course } from '@/app/admin/courses/page';
+import type { Room } from '@/app/admin/rooms/page';
+
 
 export const dynamic = 'force-dynamic';
 
 export interface Class {
     id: string;
     subject: string;
+    courseId: string;
     courseCode: string;
     facultyId: string;
     facultyName: string;
+    roomId: string;
+    roomCode: string;
     dayOfWeek: string;
     startTime: string;
     endTime: string;
     archived?: boolean;
     mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
-    room?: string;
     year?: string;
     section?: string;
     department?: string;
@@ -61,6 +66,12 @@ export default function FacultyTimetablePage() {
     }, [firestore, user]);
 
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
+    
+    const coursesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'courses')) : null, [firestore]);
+    const { data: courses, isLoading: areCoursesLoading } = useCollection<Course>(coursesQuery);
+
+    const roomsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms')) : null, [firestore]);
+    const { data: rooms, isLoading: areRoomsLoading } = useCollection<Room>(roomsQuery);
 
     const handleAddNewClass = () => {
         setEditingClass(null);
@@ -80,7 +91,7 @@ export default function FacultyTimetablePage() {
         }
     };
 
-    const handleSaveClass = (classData: Omit<Class, 'id' | 'facultyName' | 'archived'>) => {
+    const handleSaveClass = (classData: Omit<Class, 'id' | 'archived'>) => {
         if (!firestore || !user) return;
 
         const finalClassData = {
@@ -117,6 +128,8 @@ export default function FacultyTimetablePage() {
       return grouped;
     }, [classes]);
 
+    const isLoading = isClassesLoading || areCoursesLoading || areRoomsLoading;
+
     if (!user) return null;
 
     return (
@@ -146,13 +159,13 @@ export default function FacultyTimetablePage() {
                             {daysOfWeek.slice(1,7).map(day => (
                                 <TabsContent key={day} value={day} className="mt-4">
                                     <div className="space-y-3">
-                                    {isClassesLoading && <Skeleton className="h-32 w-full animate-pulse" />}
-                                    {!isClassesLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
+                                    {isLoading && <Skeleton className="h-32 w-full animate-pulse" />}
+                                    {!isLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
                                         classesByDay[day].map(c => (
                                             <div key={c.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors">
                                                 <div>
                                                     <h3 className="font-semibold">{c.subject}</h3>
-                                                    <p className="text-sm text-muted-foreground">{c.courseCode} | Room: {c.room || 'N/A'}</p>
+                                                    <p className="text-sm text-muted-foreground">{c.courseCode} | Room: {c.roomCode || 'N/A'}</p>
                                                     <p className="text-sm text-muted-foreground mt-1">{c.startTime} - {c.endTime}</p>
                                                     {c.mode && <Badge variant="outline" className="mt-2">{attendanceModeMap[c.mode] || c.mode}</Badge>}
                                                 </div>
@@ -186,10 +199,14 @@ export default function FacultyTimetablePage() {
                     setIsDialogOpen(isOpen);
                 }}
                 classData={editingClass}
-                faculty={[{ id: user.uid, name: user.displayName || 'Me' }]} 
-                isFacultyLoading={false}
+                faculty={[{ id: user.uid, name: user.displayName || 'Me' }]}
+                courses={courses || []}
+                rooms={rooms || []}
                 onSave={handleSaveClass}
+                isLoading={isLoading}
             />
         </div>
     );
 }
+
+    
