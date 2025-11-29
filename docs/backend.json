@@ -148,7 +148,7 @@
     },
     "TimetableClass": {
       "title": "TimetableClass",
-      "description": "A scheduled class in the master timetable.",
+      "description": "A scheduled class in the master timetable. Renamed from 'schedules'.",
       "type": "object",
       "properties": {
         "courseId": {"type": "string"},
@@ -197,60 +197,26 @@
       "description": "A live attendance session initiated by a faculty member.",
       "type": "object",
       "properties": {
-        "sessionId": {
-          "type": "string"
-        },
-        "facultyId": {
-          "type": "string"
-        },
-        "facultyName": {
-          "type": "string"
-        },
-        "classId": {
-          "type": "string"
-        },
-        "subject": {
-          "type": "string"
-        },
-        "courseCode": {
-          "type": "string"
-        },
-        "generationTimestamp": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "expiryTimestamp": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "active",
-            "ended"
-          ]
-        },
-        "mode": {
-          "type": "string"
-        },
-        "uniqueCode": {
-          "type": "string"
-        },
-        "ultrasonicToken": {
-          "type": "string"
-        },
-        "attendeeCount": {
-          "type": "number"
-        }
+        "id": {"type": "string"},
+        "scheduleId": {"type": "string"},
+        "roomId": {"type": "string"},
+        "facultyId": {"type": "string"},
+        "codeText": {"type": "string"},
+        "issuedAt": {"type": "string", "format": "date-time"},
+        "expiresAt": {"type": "string", "format": "date-time"},
+        "sig": {"type": "string", "description": "HMAC signature of the session payload"},
+        "status": {"type": "string", "enum": ["active", "ended"]},
+        "regenCount": {"type": "number"}
       },
       "required": [
-        "sessionId",
+        "id",
+        "scheduleId",
+        "roomId",
         "facultyId",
-        "classId",
-        "subject",
-        "courseCode",
-        "generationTimestamp",
-        "expiryTimestamp",
+        "codeText",
+        "issuedAt",
+        "expiresAt",
+        "sig",
         "status"
       ]
     },
@@ -259,37 +225,13 @@
       "description": "A record of a student's attendance for a specific session.",
       "type": "object",
       "properties": {
-        "sessionId": {
-          "type": "string"
-        },
-        "studentId": {
-          "type": "string"
-        },
-        "timestamp": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "accepted",
-            "rejected"
-          ]
-        },
-        "reason": {
-          "type": "string"
-        },
-        "deviceId": {
-          "type": "string"
-        }
+        "studentId": {"type": "string"},
+        "timestamp": {"type": "string", "format": "date-time"},
+        "status": {"type": "string", "enum": ["present", "flagged", "pending"]},
+        "score": {"type": "number"},
+        "evidence": {"type": "object"}
       },
-      "required": [
-        "sessionId",
-        "studentId",
-        "timestamp",
-        "status",
-        "deviceId"
-      ]
+      "required": ["studentId", "timestamp", "status"]
     },
     "ProxyAlert": {
       "title": "ProxyAlert",
@@ -367,13 +309,7 @@
           "schema": {
             "$ref": "#/entities/User"
           },
-          "description": "Stores private profile information for all users. The document ID is the same as the Firebase Auth UID. Access is restricted.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The user's unique ID."
-            }
-          ]
+          "description": "Stores private profile information for all users. The document ID is the same as the Firebase Auth UID. Access is restricted."
         }
       },
       {
@@ -383,13 +319,7 @@
           "schema": {
             "$ref": "#/entities/PublicProfile"
           },
-          "description": "Stores public-facing information for all users, like name and role. Readable by any authenticated user. The document ID is the same as the Firebase Auth UID.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The user's unique ID."
-            }
-          ]
+          "description": "Stores public-facing information for all users, like name and role. Readable by any authenticated user. The document ID is the same as the Firebase Auth UID."
         }
       },
       {
@@ -399,7 +329,7 @@
           "schema": {
             "$ref": "#/entities/TimetableClass"
           },
-          "description": "The master timetable for all classes. Readable by all, writable by faculty/admins."
+          "description": "The master timetable for all classes. Replaces 'schedules'."
         }
       },
       {
@@ -409,17 +339,17 @@
           "schema": {
             "$ref": "#/entities/AttendanceSession"
           },
-          "description": "Live attendance sessions created by faculty."
+          "description": "Live attendance sessions created by faculty via a Cloud Function."
         }
       },
       {
-        "path": "/attendance/{attendanceId}",
+        "path": "/sessions/{sessionId}/attendance/{attendanceId}",
         "definition": {
           "entityName": "AttendanceRecord",
           "schema": {
             "$ref": "#/entities/AttendanceRecord"
           },
-          "description": "Individual attendance records for students."
+          "description": "Individual attendance records for students within a session. Written by a trusted server function."
         }
       },
       {
@@ -465,10 +395,24 @@
           "schema": {"$ref": "#/entities/Enrollment"},
           "description": "Maps students to the courses they are enrolled in."
         }
+      },
+      {
+        "path": "/audit_logs/{logId}",
+        "definition": {
+            "entityName": "Audit Log",
+            "description": "Logs of important system events, like session creation.",
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string"},
+                    "by": {"type": "string"},
+                    "sessionId": {"type": "string"},
+                    "issuedAt": {"type": "string", "format": "date-time"}
+                }
+            }
+        }
       }
     ],
-    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. Foundational collections like rooms and courses are added for data integrity."
+    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session."
   }
 }
-
-    

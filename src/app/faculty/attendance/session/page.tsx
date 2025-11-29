@@ -11,16 +11,14 @@ import { Button } from '@/components/ui/button';
 
 interface ClassSession {
     id: string;
-    sessionId: string;
     subject: string;
     courseCode: string;
     facultyId: string;
     facultyName: string;
-    expiryTimestamp: string;
-    uniqueCode: string;
-    ultrasonicToken: string;
-    createdAt: any;
     classId: string;
+    // New fields from cloud function
+    codeText?: string;
+    expiresAt?: { toMillis: () => number };
 }
 
 function PageLoadingSkeleton() {

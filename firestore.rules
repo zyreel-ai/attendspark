@@ -4,33 +4,32 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Helper function to check if the user has a specific role from their public profile.
     function hasRole(role) {
       return get(/databases/$(database)/documents/public_profiles/$(request.auth.uid)).data.role == role;
     }
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
-    // -- Private User Data: Only accessible by the user themselves or an admin. --
     match /users/{userId} {
-      allow read, update: if request.auth.uid == userId || hasRole('admin');
+      allow read: if request.auth.uid == userId || hasRole('admin');
       allow create: if request.auth.uid == userId;
-      allow delete: if hasRole('admin'); // Only admins can delete user records for safety.
+      allow write: if request.auth.uid == userId || hasRole('admin');
+      allow delete: if hasRole('admin');
     }
     
-    // -- Public Profiles: Readable by any authenticated user. --
-    // This allows the app to fetch names and roles without granting broad access.
     match /public_profiles/{userId} {
       allow read: if request.auth != null;
       allow write: if request.auth.uid == userId || hasRole('admin');
     }
 
-    // -- Foundational Data: Rooms, Courses, Enrollments --
-    // Readable by any authenticated user, writable only by admins for data integrity.
     match /rooms/{roomId} {
-        allow read: if request.auth != null;
+        allow read: if isSignedIn();
         allow write: if hasRole('admin');
     }
     match /courses/{courseId} {
-        allow read: if request.auth != null;
+        allow read: if isSignedIn();
         allow write: if hasRole('admin');
     }
     match /enrollments/{enrollmentId} {
@@ -38,49 +37,38 @@ service cloud.firestore {
         allow write: if hasRole('admin');
     }
 
-    // -- Application-specific rules --
-
-    // Attendance sessions can be created by faculty.
-    // They can be read by the faculty owner, an admin, or a student who is part of the class.
-    // They can only be updated by the faculty owner or an admin (e.g. to end the session).
-    match /sessions/{sessionId} {
-      allow read: if hasRole('admin') || resource.data.facultyId == request.auth.uid;
-      allow create: if hasRole('faculty') && request.resource.data.facultyId == request.auth.uid;
-      allow update: if hasRole('admin') || resource.data.facultyId == request.auth.uid;
-      allow delete: if false;
-    }
-
-    // Students can create their own attendance records.
-    // They can be read by the student, the faculty member of the session, or an admin.
-    // No one can update or delete attendance records to preserve data integrity.
-    match /attendance/{attendanceId} {
-      allow read: if hasRole('admin') || request.auth.uid == resource.data.studentId || get(/databases/$(database)/documents/sessions/$(resource.data.sessionId)).data.facultyId == request.auth.uid;
-      allow create: if hasRole('student') && request.resource.data.studentId == request.auth.uid;
-      allow update: if false;
-      allow delete: if false;
-    }
-
-    // The timetable can be read by any authenticated user.
-    // Admins can manage any class.
-    // Faculty can only manage classes assigned to them.
     match /timetable/{classId} {
-        allow read: if request.auth != null;
+        allow read: if isSignedIn();
         allow create, update: if hasRole('admin') || (hasRole('faculty') && request.resource.data.facultyId == request.auth.uid);
         allow delete: if hasRole('admin') || (hasRole('faculty') && resource.data.facultyId == request.auth.uid);
     }
     
-    // Admins can read/write any alert.
-    // Students can read a single alert that belongs to them.
-    // Students can LIST alerts ONLY IF they are querying for their own studentId.
+    match /sessions/{sessionId} {
+      allow create: if hasRole('faculty') && request.resource.data.facultyId == request.auth.uid;
+      allow update: if hasRole('faculty') && resource.data.facultyId == request.auth.uid;
+      allow read: if isSignedIn();
+      allow delete: if hasRole('admin') || (hasRole('faculty') && resource.data.facultyId == request.auth.uid);
+    }
+
+    match /sessions/{sessionId}/attendance/{attendanceId} {
+      allow read: if hasRole('faculty') || hasRole('admin') || (isSignedIn() && request.auth.uid == attendanceId);
+      // Direct client writes are disabled. All writes must go through a trusted Cloud Function.
+      allow create: if false; 
+      allow update, delete: if hasRole('admin');
+    }
+
     match /Proxy_Alerts/{alertId} {
         allow get: if hasRole('admin') || resource.data.studentId == request.auth.uid;
-        allow list: if hasRole('admin') || request.query.where.studentId == request.auth.uid;
+        allow list: if hasRole('admin') || (request.query.where[0][0] == 'studentId' && request.query.where[0][2] == request.auth.uid);
         allow write: if hasRole('admin');
     }
 
-    // System config can only be read and written by admins.
     match /config/{docId} {
         allow read, write: if hasRole('admin');
+    }
+
+    match /audit_logs/{logId} {
+      allow read, write: if hasRole('admin');
     }
   }
 }

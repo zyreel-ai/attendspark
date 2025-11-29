@@ -2,306 +2,179 @@
 'use client';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import QRCode from 'qrcode.react';
 import { useFirestore, useCollection, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc, query, where, writeBatch, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowLeft, CheckCircle2, XCircle, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, XCircle, Volume2, VolumeX, Loader2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
-
-const ULTRASONIC_FREQUENCY = 19000; // 19kHz, in the ultrasonic range for most humans
-const QR_ROTATION_INTERVAL = 5000; // 5 seconds for high security
+import { getFunctions, httpsCallable } from 'firebase/functions';
 
 interface PublicProfile {
     id: string;
     name: string;
-    role: 'student';
-    department: string;
-    year: string;
-    section: string;
 }
 
 interface AttendanceRecord {
     id: string;
     studentId: string;
-    status: 'accepted' | 'rejected' | 'present' | 'absent';
-}
-
-interface ClassTimetableEntry {
-    department?: string;
-    year?: string;
-    section?: string;
+    status: 'accepted' | 'rejected' | 'present' | 'absent' | 'pending';
+    timestamp?: { toMillis: () => number };
 }
 
 interface ClassSession {
     id: string;
-    sessionId: string;
     subject: string;
     courseCode: string;
     facultyId: string;
     facultyName: string;
-    expiryTimestamp: string;
-    uniqueCode: string;
-    ultrasonicToken: string;
-    createdAt: any;
     classId: string;
+    // New fields from cloud function
+    codeText?: string;
+    expiresAt?: { toMillis: () => number };
 }
 
-export default function LiveSession({ session }: { session: ClassSession }) {
+export default function LiveSession({ session: initialSession }: { session: ClassSession }) {
   const router = useRouter();
   const firestore = useFirestore();
+  const functions = getFunctions();
   
-  const [sessionSubmitted, setSessionSubmitted] = useState(false);
-  const [countdown, setCountdown] = useState('');
-  const [isBroadcasting, setIsBroadcasting] = useState(false);
-  const [audioError, setAudioError] = useState<string | null>(null);
-  const [qrPayload, setQrPayload] = useState('');
-  const [qrProgress, setQrProgress] = useState(100);
-  const [presentStudentIds, setPresentStudentIds] = useState<Set<string>>(new Set());
+  // Holds the live session document data, updated by onSnapshot
+  const [liveSessionData, setLiveSessionData] = useState<ClassSession | null>(initialSession);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [ttl, setTtl] = useState(0);
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const oscillatorRef = useRef<OscillatorNode | null>(null);
-
-  const startBroadcasting = useCallback(() => {
-    if (typeof window === 'undefined') return;
-    try {
-        if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
-            audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-        }
-        if (oscillatorRef.current) {
-            oscillatorRef.current.stop();
-        }
-        const oscillator = audioContextRef.current.createOscillator();
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(ULTRASONIC_FREQUENCY, audioContextRef.current.currentTime);
-        
-        oscillator.connect(audioContextRef.current.destination);
-        oscillator.start();
-        oscillatorRef.current = oscillator;
-        setIsBroadcasting(true);
-        setAudioError(null);
-    } catch (e) {
-        console.error("Could not start ultrasonic broadcast:", e);
-        setAudioError("Your browser does not support ultrasonic audio generation. Students can still use the manual code.");
-        setIsBroadcasting(false);
-    }
-  }, []);
-
-  const stopBroadcasting = useCallback(() => {
-    if (oscillatorRef.current) {
-      oscillatorRef.current.stop();
-      oscillatorRef.current = null;
-    }
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close().catch(() => {}); // Ignore errors on close
-        audioContextRef.current = null;
-    }
-    setIsBroadcasting(false);
-  }, []);
-  
-  // Start broadcasting on component mount
+  // Real-time listener for the session document itself
   useEffect(() => {
-    startBroadcasting();
-    return () => stopBroadcasting();
-  }, [startBroadcasting, stopBroadcasting]);
-
-  // Fetch the class details to determine which students to show in the roster
-  const classDocRef = useMemoFirebase(() => {
-      if (!firestore || !session.classId) return null;
-      return doc(firestore, 'timetable', session.classId);
-  }, [firestore, session.classId]);
-  const { data: classDetails } = useDoc<ClassTimetableEntry>(classDocRef);
-
-
-  const studentRosterQuery = useMemoFirebase(() => {
-    if (!firestore || !classDetails || !classDetails.department || !classDetails.year || !classDetails.section) return null;
-    return query(
-        collection(firestore, 'public_profiles'), 
-        where('role', '==', 'student'),
-        where('department', '==', classDetails.department),
-        where('year', '==', classDetails.year),
-        where('section', '==', classDetails.section)
-    );
-  }, [firestore, classDetails]);
-  const { data: studentRoster } = useCollection<PublicProfile>(studentRosterQuery);
-  
-  // Real-time listener for attendance
-  useEffect(() => {
-    if (!firestore || !session.sessionId) return;
+    if (!initialSession?.id) return;
+    const sessionRef = doc(firestore, "sessions", initialSession.id);
+    const unsubSession = onSnapshot(sessionRef, snap => {
+        if (snap.exists()) {
+            const data = snap.data() as ClassSession;
+            setLiveSessionData(data);
+            const exp = data.expiresAt?.toMillis() || 0;
+            setTtl(Math.max(0, Math.round((exp - Date.now()) / 1000)));
+        } else {
+             setError("Session document was deleted.");
+        }
+    });
     
-    const q = query(collection(firestore, 'attendance'), where('sessionId', '==', session.sessionId));
-    
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-        const studentMap = studentRoster ? new Map(studentRoster.map(s => [s.id, s.name])) : new Map();
-        
-        snapshot.docChanges().forEach((change) => {
-            if (change.type === 'added') {
-                const data = change.doc.data() as AttendanceRecord;
-                if(data.status === 'accepted' || data.status === 'present') {
-                    setPresentStudentIds(prevIds => {
-                        if (!prevIds.has(data.studentId)) {
-                             const studentName = studentMap.get(data.studentId) || 'A student';
-                             toast.success(`${studentName} has marked their attendance.`);
-                             return new Set(prevIds).add(data.studentId);
-                        }
-                        return prevIds;
-                    });
-                }
-            }
-        });
-
-        const currentPresentIds = new Set<string>();
-        snapshot.docs.forEach(doc => {
-            const data = doc.data() as AttendanceRecord;
-            if (data.status === 'accepted' || data.status === 'present') {
-                currentPresentIds.add(data.studentId);
-            }
-        });
-        setPresentStudentIds(currentPresentIds);
+    // Real-time listener for the attendance sub-collection
+    const attCol = collection(firestore, "sessions", initialSession.id, "attendance");
+    const q = query(attCol, orderBy("timestamp", "asc"));
+    const unsubAtt = onSnapshot(q, snap => {
+      const arr: AttendanceRecord[] = [];
+      snap.forEach(d => arr.push({ id: d.id, ...d.data() } as AttendanceRecord));
+      setAttendance(arr);
     });
 
-    return () => unsubscribe();
-  }, [firestore, session.sessionId, studentRoster]);
+    return () => { 
+        unsubSession(); 
+        unsubAtt();
+    };
+  }, [initialSession?.id, firestore]);
   
-  // Real-time update for session attendee count
+  // Countdown timer effect
   useEffect(() => {
-    if (!firestore || !session.sessionId) return;
-    const sessionDocRef = doc(firestore, 'sessions', session.sessionId);
-    updateDocumentNonBlocking(sessionDocRef, { attendeeCount: presentStudentIds.size });
-  }, [presentStudentIds, firestore, session.sessionId]);
+    const timer = setInterval(() => {
+        setTtl(s => Math.max(0, s - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
-
-  const handleSubmitAttendance = useCallback(async () => {
-    if (!firestore || !session.sessionId || !studentRoster || sessionSubmitted) return;
-    
-    setSessionSubmitted(true);
-    stopBroadcasting();
-    toast.info("Submitting final attendance...");
-
-    const batch = writeBatch(firestore);
-    const sessionRef = doc(firestore, 'sessions', session.sessionId);
-    batch.update(sessionRef, { expiryTimestamp: new Date().toISOString(), status: 'ended' });
-    
-    const finalPresentIds = new Set(presentStudentIds);
-
-    studentRoster.forEach((student) => {
-      if (!finalPresentIds.has(student.id)) {
-        const absentRecordRef = doc(collection(firestore, 'attendance'));
-        batch.set(absentRecordRef, {
-          id: absentRecordRef.id,
-          studentId: student.id,
-          sessionId: session.sessionId,
-          deviceId: 'auto_system',
-          classSession: {
-             classId: session.classId,
-             subject: session.subject,
-             courseCode: session.courseCode,
-             facultyId: session.facultyId,
-             facultyName: session.facultyName,
-             generationTimestamp: (session.createdAt as any)?.toDate ? (session.createdAt as any).toDate().toISOString() : new Date().toISOString()
-          },
-          timestamp: serverTimestamp(),
-          status: 'rejected',
-          reason: 'absent',
-        });
-      }
-    });
-
+  const handleEndSession = async () => {
+    if (!liveSessionData?.id) return;
+    setIsLoading(true);
+    toast.info("Ending session...");
+    const sessionRef = doc(firestore, "sessions", liveSessionData.id);
     try {
-      await batch.commit();
-      toast.success("Attendance has been finalized.");
-    } catch (e) {
-      console.error('Failed to submit final attendance:', e);
-      toast.error('There was an error submitting attendance.');
-      setSessionSubmitted(false);
+        await updateDocumentNonBlocking(sessionRef, { status: "ended" });
+        toast.success("Session has been ended.");
+        router.push('/faculty/dashboard');
+    } catch(e) {
+        toast.error("Failed to end session.");
+        console.error(e);
+        setIsLoading(false);
     }
-  }, [firestore, session, studentRoster, presentStudentIds, sessionSubmitted, stopBroadcasting]);
+  };
+
+  const handleRegenerate = async () => {
+    if (!liveSessionData?.id) return;
+    setIsLoading(true);
+    toast.info("Regenerating QR code...");
+    try {
+        const regen = httpsCallable(functions, "regenerateCode");
+        const res: any = await regen({ sessionId: liveSessionData.id, ttlSeconds: 120 });
+        setQrDataUrl(res.data.qrDataUrl);
+        // Live listener will update the session codeText and expiresAt automatically
+    } catch (e: any) {
+        console.error(e);
+        toast.error(`Failed to regenerate: ${e.message}`);
+    } finally {
+        setIsLoading(false);
+    }
+  }
   
+  // This effect is now just for the initial load of the QR code
   useEffect(() => {
-      if (sessionSubmitted) return;
-
-      const interval = setInterval(() => {
-          const now = new Date().getTime();
-          const expiry = new Date(session.expiryTimestamp).getTime();
-          const distance = expiry - now;
-
-          if (distance < 0) {
-              clearInterval(interval);
-              setCountdown("EXPIRED");
-              if (!sessionSubmitted) {
-                handleSubmitAttendance();
-              }
-              return;
-          }
-          const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-          const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-          setCountdown(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
-      }, 1000);
-      
-      return () => clearInterval(interval);
-
-  }, [session.expiryTimestamp, handleSubmitAttendance, sessionSubmitted]);
-
-  useEffect(() => {
-    const generateQrPayload = () => {
-        const payload = JSON.stringify({
-            sessionId: session.sessionId,
-            classId: session.classId,
-            subject: session.subject,
-            courseCode: session.courseCode,
-            facultyId: session.facultyId,
-            facultyName: session.facultyName,
-            expiryTimestamp: session.expiryTimestamp,
-            ultrasonicToken: session.ultrasonicToken,
-            rotationNonce: new Date().toISOString()
-        });
-        setQrPayload(payload);
-        setQrProgress(100);
+    async function getInitialQr() {
+        if (!liveSessionData?.id) return;
+        // The QR was generated when the session was created.
+        // We just need to fetch it if the page reloads.
+        // This is simplified by assuming regeneration is the way to get a new one.
+        // In a real app, you might store the initial qrDataUrl on the session doc
+        // or just call regenerate on first load if it's missing.
+        handleRegenerate();
     }
-    
-    generateQrPayload();
-    const qrInterval = setInterval(generateQrPayload, QR_ROTATION_INTERVAL);
+    getInitialQr();
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveSessionData?.id]);
 
-    const progressInterval = setInterval(() => {
-      setQrProgress(prev => (prev > 0 ? prev - (100 / (QR_ROTATION_INTERVAL / 100)) : 0));
-    }, 100);
+  const studentIds = useMemo(() => attendance.map(a => a.studentId), [attendance]);
+  const userProfilesQuery = useMemoFirebase(() => {
+    if (!firestore || studentIds.length === 0) return null;
+    return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIds));
+  }, [firestore, studentIds]);
+  const { data: userProfiles } = useCollection<PublicProfile>(userProfilesQuery);
+  const userNameMap = useMemo(() => {
+    if (!userProfiles) return new Map();
+    return new Map(userProfiles.map(p => [p.id, p.name]));
+  }, [userProfiles]);
 
-    return () => {
-        clearInterval(qrInterval);
-        clearInterval(progressInterval);
-    }
-  }, [session]);
-
-
-  if (sessionSubmitted) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center p-4 animate-fadeIn">
-        <Card className="w-full max-w-md text-center">
-          <CardHeader>
-            <CardTitle>Session Complete</CardTitle>
-            <CardDescription>Attendance has been submitted for {session?.subject}.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p>{presentStudentIds.size} out of {studentRoster?.length || 0}{' '}students were marked present.</p>
+  if (error) {
+     return (
+        <div className="flex min-h-screen flex-col items-center justify-center p-4">
+            <Alert variant="destructive">
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+            </Alert>
             <Button onClick={() => router.push('/faculty/dashboard')} className="mt-4">Back to Dashboard</Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+        </div>
+     )
   }
 
+  if (!liveSessionData) {
+      return (
+          <div className="flex min-h-screen items-center justify-center">
+              <Loader2 className="h-10 w-10 animate-spin"/>
+          </div>
+      )
+  }
+  
   return (
-    <main className="container mx-auto p-4 animate-fadeIn">
+    <main className="container mx-auto p-4 animate-fadeIn pb-20">
       <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')} className="mb-4">
         <ArrowLeft className="mr-2 h-4 w-4" />
         Exit Session
       </Button>
       <div className="mb-4">
-        <h1 className="text-2xl font-bold">{session?.subject} ({session?.courseCode})</h1>
+        <h1 className="text-2xl font-bold">{liveSessionData.subject} ({liveSessionData.courseCode})</h1>
         <CardDescription>Live Attendance Session</CardDescription>
       </div>
       
@@ -310,35 +183,28 @@ export default function LiveSession({ session }: { session: ClassSession }) {
            <Card className="text-center">
             <CardHeader>
               <CardTitle>Scan QR Code or Enter Manual Code</CardTitle>
-              <CardDescription>{countdown === "EXPIRED" ? "Session has expired." : `Session expires in ${countdown}.`}</CardDescription>
+              <CardDescription>{ttl > 0 ? `Session expires in ${Math.floor(ttl/60)}m ${ttl%60}s.` : "Session has expired."}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center gap-4 min-h-[350px]">
-                <div className="flex flex-col items-center gap-4 animate-fadeIn">
-                  <div className="relative p-2 border-2 rounded-lg">
-                    {qrPayload ? <QRCode value={qrPayload} size={256} /> : null}
-                     <div className="absolute inset-0 rounded-lg overflow-hidden">
-                        <Progress value={qrProgress} className="h-full w-full opacity-10" />
-                     </div>
-                  </div>
-                   <div className="text-center mt-2">
-                        <p className="text-muted-foreground">Or enter this code:</p>
-                        <p className="text-4xl font-bold tracking-widest">{session.uniqueCode}</p>
-                    </div>
-                </div>
-                 <div className="w-full pt-4">
-                    {audioError ? (
-                        <Alert variant="destructive">
-                            <VolumeX className="h-4 w-4" />
-                            <AlertTitle>Audio Error</AlertTitle>
-                            <AlertDescription>{audioError}</AlertDescription>
-                        </Alert>
-                    ) : (
-                        <div className={`flex items-center justify-center gap-2 p-3 rounded-md transition-all ${isBroadcasting ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-                            {isBroadcasting ? <Volume2 className="h-5 w-5 animate-pulse" /> : <VolumeX className="h-5 w-5" />}
-                            <span className="font-medium text-sm">{isBroadcasting ? `Broadcasting Ultrasonic Signal (${ULTRASONIC_FREQUENCY / 1000}kHz)` : 'Audio Broadcast Off'}</span>
+                {isLoading && !qrDataUrl ? (
+                    <Loader2 className="h-12 w-12 animate-spin text-muted-foreground"/>
+                ) : (
+                    <div className="flex flex-col items-center gap-4 animate-fadeIn">
+                        <div className="relative p-2 border-2 rounded-lg bg-white">
+                            {qrDataUrl && <img src={qrDataUrl} alt="session-qr" style={{width:256, height:256}} />}
                         </div>
-                    )}
-                </div>
+                        <div className="text-center mt-2">
+                            <p className="text-muted-foreground">Or enter this code:</p>
+                            <p className="text-4xl font-bold tracking-widest">{liveSessionData.codeText}</p>
+                        </div>
+                    </div>
+                )}
+            </CardContent>
+            <CardContent>
+                 <Button onClick={handleRegenerate} disabled={isLoading || ttl === 0}>
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                    Regenerate Code
+                </Button>
             </CardContent>
           </Card>
         </div>
@@ -346,26 +212,27 @@ export default function LiveSession({ session }: { session: ClassSession }) {
           <Card>
             <CardHeader>
               <CardTitle>Live Roster</CardTitle>
-              <CardDescription>{presentStudentIds.size} / {studentRoster?.length || 0} Present</CardDescription>
+              <CardDescription>{attendance.length} Student(s) Marked</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 max-h-96 overflow-y-auto">
               <Table>
                 <TableHeader><TableRow><TableHead>Student Name</TableHead><TableHead className="text-right">Status</TableHead></TableRow></TableHeader>
                 <TableBody>
-                {!studentRoster || studentRoster.length === 0 ? (
-                    <TableRow><TableCell colSpan={2} className="text-center text-muted-foreground">No students in roster.</TableCell></TableRow>
-                ) : studentRoster.map((student) => (
-                    <TableRow key={student.id}>
-                        <TableCell>{student.name}</TableCell>
-                        <TableCell className="text-right">{presentStudentIds.has(student.id) ? <CheckCircle2 className="h-5 w-5 text-green-500 inline" /> : <XCircle className="h-5 w-5 text-gray-400 inline" />}</TableCell>
+                {attendance.length === 0 ? (
+                    <TableRow><TableCell colSpan={2} className="text-center text-muted-foreground h-24">No attendance yet.</TableCell></TableRow>
+                ) : attendance.map((att) => (
+                    <TableRow key={att.id}>
+                        <TableCell>{userNameMap.get(att.studentId) || att.studentId.substring(0,8)}</TableCell>
+                        <TableCell className="text-right">{att.status === 'present' || att.status === 'accepted' ? <CheckCircle2 className="h-5 w-5 text-green-500 inline" /> : <XCircle className="h-5 w-5 text-gray-400 inline" />}</TableCell>
                     </TableRow>
                 ))}
                 </TableBody>
               </Table>
             </CardContent>
           </Card>
-           <Button onClick={handleSubmitAttendance} variant="destructive" className="w-full mt-4" disabled={sessionSubmitted}>
-            End & Submit Final Attendance
+           <Button onClick={handleEndSession} variant="destructive" className="w-full mt-4" disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                End Session
           </Button>
         </div>
       </div>

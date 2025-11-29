@@ -27,7 +27,7 @@ interface Class {
     endTime: string;
     archived?: boolean;
     mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
-    room?: string;
+    roomId: string;
     year?: string;
     section?: string;
 }
@@ -35,11 +35,12 @@ interface Class {
 interface ActiveSession {
     id: string;
     classId: string;
+    scheduleId: string;
 }
 
 const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-const ClassCard = ({ classData, onStartSession, isSessionActive }: { classData: Class, onStartSession: (c: Class) => void, isSessionActive: boolean }) => {
+const ClassCard = ({ classData, onStartSession, isSessionActive, onContinueSession }: { classData: Class, onStartSession: (c: Class) => void, isSessionActive: boolean, onContinueSession: (c: Class) => void }) => {
     const [status, setStatus] = useState<'upcoming' | 'live' | 'completed'>('upcoming');
     
     useEffect(() => {
@@ -83,27 +84,42 @@ const ClassCard = ({ classData, onStartSession, isSessionActive }: { classData: 
     
     let { color, label, disabled } = statusConfig[status];
 
-    if (isSessionActive) {
-        label = 'In Progress';
-        disabled = true;
-        color = 'border-green-500';
-    }
-    
     const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
         'qr-only': 'QR Only',
         'qr+ultrasonic': 'Hybrid',
         'ultrasonic-only': 'Ultrasonic'
     };
 
+    if (isSessionActive) {
+        return (
+             <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border-l-4 p-4 bg-green-50 border-green-500 transition-all")}>
+                <div>
+                    <h3 className="font-semibold">{classData.subject}</h3>
+                    <p className="text-sm text-muted-foreground">{classData.courseCode}</p>
+                    <Badge variant="secondary" className="mt-2 animate-pulse">Session In Progress</Badge>
+                </div>
+                <div className="mt-3 sm:mt-0 flex justify-end gap-2 shrink-0">
+                     <Button 
+                        size="sm" 
+                        className="w-full sm:w-auto" 
+                        onClick={() => onContinueSession(classData)}
+                     >
+                        View Live Session
+                     </Button>
+                </div>
+            </div>
+        )
+    }
+
     return (
         <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border-l-4 p-4 bg-card hover:bg-muted/50 transition-all", color)}>
             <div>
                 <h3 className="font-semibold">{classData.subject}</h3>
-                <p className="text-sm text-muted-foreground">{classData.courseCode} | Room: {classData.room || 'N/A'}</p>
+                <p className="text-sm text-muted-foreground">{classData.courseCode} | Room ID: {classData.roomId || 'N/A'}</p>
                 <p className="text-sm text-muted-foreground mt-1">{classData.startTime} - {classData.endTime}</p>
                 {classData.mode && <Badge variant="outline" className="mt-2">{attendanceModeMap[classData.mode] || classData.mode}</Badge>}
             </div>
-            <div className="mt-3 sm:mt-0 flex flex-col sm:flex-row justify-end gap-2 shrink-0">
+            <div className="mt-3 sm:mt-0 flex justify-end gap-2 shrink-0">
                  <Button 
                     size="sm" 
                     className="w-full sm:w-auto" 
@@ -153,14 +169,24 @@ export default function FacultyDashboard() {
 
   const { data: activeSessions } = useCollection<ActiveSession>(activeSessionsQuery);
 
-  const activeClassIds = useMemo(() => {
-    return new Set(activeSessions?.map(s => s.classId));
+  const activeSessionMap = useMemo(() => {
+    if (!activeSessions) return new Map();
+    return new Map(activeSessions.map(s => [s.scheduleId, s.id]));
   }, [activeSessions]);
 
   const handleStartSessionClick = (classData: Class) => {
     setSelectedClass(classData);
     setIsSessionDialogOpen(true);
   };
+
+  const handleContinueSession = (classData: Class) => {
+    const sessionId = activeSessionMap.get(classData.id);
+    if(sessionId) {
+      router.push(`/faculty/attendance/session?sessionId=${sessionId}`);
+    } else {
+        toast.error("Could not find the active session. It might have ended.");
+    }
+  }
   
   const sortedTodaysClasses = useMemo(() => {
       return todaysClasses?.sort((a,b) => a.startTime.localeCompare(b.startTime));
@@ -197,7 +223,8 @@ export default function FacultyDashboard() {
                             key={c.id} 
                             classData={c} 
                             onStartSession={handleStartSessionClick}
-                            isSessionActive={activeClassIds.has(c.id)}
+                            isSessionActive={activeSessionMap.has(c.id)}
+                            onContinueSession={handleContinueSession}
                         />
                     ))
                 ) : (
