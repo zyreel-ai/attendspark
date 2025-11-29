@@ -1,6 +1,6 @@
 
 'use client';
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useRef, useEffect } from 'react';
 import { MultiStepFormProvider, useMultiStepForm } from '@/components/auth/MultiStepFormContext';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -9,19 +9,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Loader2, Phone, X, Plus } from 'lucide-react';
 import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
-import { signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { signInWithPhoneNumber, ConfirmationResult, RecaptchaVerifier } from 'firebase/auth';
 import { toast } from 'sonner';
 import OtpInput from 'react-otp-input';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { useRecaptcha } from '@/hooks/useRecaptcha';
-
-declare global {
-  interface Window {
-    confirmationResult?: ConfirmationResult;
-  }
-}
 
 const departments = [
     "Computer Science",
@@ -102,17 +95,29 @@ const Step2 = () => {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
-  const recaptchaVerifier = useRecaptcha('recaptcha-container');
+  
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
+  const confirmationResultRef = useRef<ConfirmationResult | null>(null);
+
+  useEffect(() => {
+    if (!auth || recaptchaVerifierRef.current) return;
+    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'invisible'
+    });
+    return () => {
+        recaptchaVerifierRef.current?.clear();
+    }
+  }, [auth]);
 
   const onSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !formData.phone || !auth || !recaptchaVerifier) return;
+    if (loading || !formData.phone || !auth || !recaptchaVerifierRef.current) return;
     setLoading(true);
 
     const formattedPhoneNumber = `+${formData.phone}`;
-    signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifier)
+    signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifierRef.current)
       .then((confirmationResult) => {
-        window.confirmationResult = confirmationResult;
+        confirmationResultRef.current = confirmationResult;
         setShowOtp(true);
         toast.success('OTP sent successfully!');
       }).catch((error) => {
@@ -125,9 +130,9 @@ const Step2 = () => {
 
   const handleVerifyOtp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || otp.length !== 6 || !firestore || !window.confirmationResult) return;
+    if (loading || otp.length !== 6 || !firestore || !confirmationResultRef.current) return;
     setLoading(true);
-    window.confirmationResult.confirm(otp)
+    confirmationResultRef.current.confirm(otp)
       .then(async (result) => {
         const user = result.user;
         const userDocRef = doc(firestore, 'users', user.uid);
@@ -145,7 +150,13 @@ const Step2 = () => {
         router.push('/login');
       }).catch((error) => {
         console.error("OTP Error:", error);
-        toast.error('Invalid OTP or failed to create account.');
+        if (error.code === 'auth/code-expired') {
+            toast.error('The verification code has expired. Please try again.');
+            setShowOtp(false);
+            setOtp('');
+        } else {
+            toast.error('Invalid OTP or failed to create account.');
+        }
       }).finally(() => {
         setLoading(false);
       });
@@ -153,6 +164,7 @@ const Step2 = () => {
 
   return (
     <>
+      <div id="recaptcha-container"></div>
       {!showOtp ? (
         <form onSubmit={onSignInSubmit} className="space-y-4">
           <div className="space-y-2">
@@ -162,7 +174,7 @@ const Step2 = () => {
               <Input id="phone" type="tel" placeholder="e.g., 919876543210" value={formData.phone || ''} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} required className="pl-10"/>
             </div>
           </div>
-          <Button type="submit" className="w-full" disabled={loading || !formData.phone || !recaptchaVerifier}>
+          <Button type="submit" className="w-full" disabled={loading || !formData.phone || !recaptchaVerifierRef.current}>
             {loading ? <Loader2 className="animate-spin mr-2" /> : null} Send Code
           </Button>
         </form>
@@ -196,7 +208,6 @@ const FacultyRegistrationFlow = () => {
   
   return (
      <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4">
-      <div id="recaptcha-container"></div>
       <Card className="w-full max-w-md animate-fadeIn">
         <CardHeader>
           <CardTitle>Faculty Registration</CardTitle>

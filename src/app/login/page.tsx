@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
-import { ConfirmationResult, signInWithPhoneNumber } from 'firebase/auth';
+import { ConfirmationResult, signInWithPhoneNumber, RecaptchaVerifier } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,13 +13,6 @@ import { toast } from 'sonner';
 import { Loader2, Phone } from 'lucide-react';
 import Link from 'next/link';
 import OtpInput from 'react-otp-input';
-import { useRecaptcha } from '@/hooks/useRecaptcha';
-
-declare global {
-    interface Window {
-        confirmationResult?: ConfirmationResult;
-    }
-}
 
 export default function LoginPage() {
   const [phone, setPhone] = useState('');
@@ -28,19 +21,34 @@ export default function LoginPage() {
   const [showOtp, setShowOtp] = useState(false);
   const auth = useAuth();
   const router = useRouter();
-  const recaptchaVerifier = useRecaptcha('recaptcha-container');
+
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
+  const confirmationResultRef = useRef<ConfirmationResult | null>(null);
+
+  useEffect(() => {
+    if (!auth || recaptchaVerifierRef.current) return;
+
+    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'invisible'
+    });
+
+    return () => {
+        recaptchaVerifierRef.current?.clear();
+    };
+  }, [auth]);
+
 
   const onSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !auth || !recaptchaVerifier) return;
+    if (loading || !auth || !recaptchaVerifierRef.current) return;
 
     setLoading(true);
 
     const formattedPhoneNumber = `+${phone}`;
     
-    signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifier)
+    signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifierRef.current)
       .then((confirmationResult) => {
-        window.confirmationResult = confirmationResult;
+        confirmationResultRef.current = confirmationResult;
         setShowOtp(true);
         toast.success('OTP sent successfully!');
       }).catch((error) => {
@@ -53,16 +61,28 @@ export default function LoginPage() {
 
   const onOtpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || otp.length !== 6 || !window.confirmationResult) return;
+    if (loading || otp.length !== 6 || !confirmationResultRef.current) {
+        if (!confirmationResultRef.current) {
+            toast.error("Verification session expired. Please try again.");
+            setShowOtp(false);
+        }
+        return;
+    }
 
     setLoading(true);
-    window.confirmationResult.confirm(otp)
+    confirmationResultRef.current.confirm(otp)
       .then((result) => {
         toast.success(`Logged in successfully!`);
         router.push('/role-selection'); // Redirect after successful login
       }).catch((error) => {
         console.error("OTP Error:", error);
-        toast.error('Invalid OTP. Please try again.');
+        if (error.code === 'auth/code-expired') {
+            toast.error('The verification code has expired. Please send a new one.');
+            setShowOtp(false);
+            setOtp('');
+        } else {
+            toast.error('Invalid OTP. Please try again.');
+        }
       }).finally(() => {
         setLoading(false);
       });
@@ -97,7 +117,7 @@ export default function LoginPage() {
                                     />
                                 </div>
                             </div>
-                            <Button type="submit" className="w-full" disabled={loading || phone.length < 10 || !recaptchaVerifier}>
+                            <Button type="submit" className="w-full" disabled={loading || phone.length < 10 || !recaptchaVerifierRef.current}>
                                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Send OTP
                             </Button>
