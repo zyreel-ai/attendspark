@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "User": {
@@ -318,8 +317,7 @@
   },
   "auth": {
     "providers": [
-      "phone",
-      "email"
+      "phone"
     ]
   },
   "firestore": {

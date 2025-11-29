@@ -3,9 +3,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, SlidersHorizontal, Lock, FileText, Archive, Book, MapPin, Smartphone } from 'lucide-react';
+import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, SlidersHorizontal, Lock, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
+import { Book, MapPin } from 'lucide-react';
 
 const navItems = [
   { href: '/admin/dashboard', icon: Home, label: 'Dashboard' },

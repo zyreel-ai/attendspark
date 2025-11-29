@@ -6,7 +6,7 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, doc } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Ban, Smartphone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -29,7 +29,7 @@ interface PublicProfile {
     name: string;
 }
 
-const DeviceRow = ({ device, onRevoke }: { device: Device; onRevoke: (targetUid: string, deviceId: string) => void }) => {
+const DeviceRow = ({ device, onRevoke }: { device: Device; onRevoke: (deviceId: string) => void }) => {
     
     return (
         <TableRow>
@@ -45,7 +45,7 @@ const DeviceRow = ({ device, onRevoke }: { device: Device; onRevoke: (targetUid:
             <TableCell className="hidden md:table-cell">{device.platform} ({device.appVersion})</TableCell>
             <TableCell className="hidden lg:table-cell">{device.lastSeenAt ? device.lastSeenAt.toDate().toLocaleString() : 'Never'}</TableCell>
             <TableCell className="text-right">
-                <Button variant="ghost" size="icon" onClick={() => onRevoke(device.uid, device.id)} disabled={device.revoked}>
+                <Button variant="ghost" size="icon" onClick={() => onRevoke(device.id)} disabled={device.revoked}>
                     <Ban className="h-4 w-4 text-destructive" />
                 </Button>
             </TableCell>
@@ -81,7 +81,7 @@ export default function DeviceManagementPage() {
         })) || [];
     }, [devices, profileMap]);
 
-    const handleRevokeDevice = async (targetUid: string, deviceId: string) => {
+    const handleRevokeDevice = async (deviceId: string) => {
         if (!firestore) return;
 
         if (!confirm(`Are you sure you want to revoke this device? The user will have to re-bind it to mark attendance.`)) {
@@ -93,7 +93,7 @@ export default function DeviceManagementPage() {
         const revokeDevice = httpsCallable(functions, 'revokeDevice');
 
         try {
-            await revokeDevice({ targetUid, deviceId });
+            await revokeDevice({ deviceId });
             toast.success("Device has been successfully revoked.");
         } catch (error: any) {
             console.error("Error revoking device:", error);
