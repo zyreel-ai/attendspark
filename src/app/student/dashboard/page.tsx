@@ -3,8 +3,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where, limit, orderBy, collectionGroup } from 'firebase/firestore';
+import { useFirestore, useCollection, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { collection, query, where, limit, orderBy, collectionGroup, doc } from 'firebase/firestore';
 import {
   Card,
   CardContent,
@@ -28,6 +28,10 @@ interface AttendanceRecord {
   status: string;
 }
 
+interface UserProfile {
+  deviceBound?: boolean;
+}
+
 interface ProxyAlert {
     id: string;
     reason: string;
@@ -43,34 +47,30 @@ interface ProxyAlert {
 export default function StudentDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, isUserLoading: isAuthLoading } = useUser();
   const [isClient, setIsClient] = useState(false);
   
-  const [isDeviceBound, setIsDeviceBound] = useState(true); // Assume bound by default
-  const [isLoadingDeviceStatus, setIsLoadingDeviceStatus] = useState(true);
-
   useEffect(() => {
     setIsClient(true);
-    const boundStatus = localStorage.getItem('deviceBound');
-    if (boundStatus) {
-        setIsDeviceBound(boundStatus === 'true');
-    }
-    setIsLoadingDeviceStatus(false);
   }, []);
-  
+
+  const userDocRef = useMemoFirebase(() => {
+    if(!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
+
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
         collectionGroup(firestore, 'attendance'),
-        where('studentId', '==', user.uid),
-        limit(50)
+        where('studentId', '==', user.uid)
     );
   }, [firestore, user]);
   const { data: records, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
   const alertsQuery = useMemoFirebase(() => {
       if (!firestore || !user) return null;
-      // Removed orderBy to fix security rule issue. Sorting can be done client-side if needed.
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid),
@@ -110,7 +110,7 @@ export default function StudentDashboard() {
         <div className="flex flex-col gap-6">
           <WelcomeCard userName={user?.displayName} userRole='student' />
           
-          {isLoadingDeviceStatus ? <Skeleton className="h-24 w-full" /> : !isDeviceBound && (
+          {isProfileLoading ? <Skeleton className="h-24 w-full" /> : userProfile?.deviceBound === false && (
              <Alert variant="destructive" className="animate-slideUpAndFade">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>Action Required: Secure Your Account</AlertTitle>

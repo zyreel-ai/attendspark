@@ -12,6 +12,7 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
+      // Allow users to read their own private data (for device binding, year, dept, etc.)
       allow read: if request.auth.uid == userId || hasRole('admin');
       allow create: if request.auth.uid == userId;
       allow write: if request.auth.uid == userId || hasRole('admin');
@@ -74,6 +75,7 @@ service cloud.firestore {
 
     match /Proxy_Alerts/{alertId} {
         allow get: if hasRole('admin') || resource.data.studentId == request.auth.uid;
+        // Allow list queries for admins, and for students querying their own alerts.
         allow list: if hasRole('admin') || (request.query.where[0][0] == 'studentId' && request.query.where[0][2] == request.auth.uid);
         allow write: if hasRole('admin');
     }
@@ -89,5 +91,3 @@ service cloud.firestore {
     }
   }
 }
-
-    

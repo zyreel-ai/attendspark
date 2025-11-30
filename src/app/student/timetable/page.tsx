@@ -167,7 +167,7 @@ function PageLoadingSkeleton() {
 export default function StudentTimetablePage() {
     const router = useRouter();
     const firestore = useFirestore();
-    const { user } = useUser();
+    const { user, isUserLoading } = useUser();
     const today = useMemo(() => daysOfWeek[new Date().getDay()], []);
 
     const studentDocRef = useMemoFirebase(() => {
@@ -207,7 +207,7 @@ export default function StudentTimetablePage() {
       return grouped;
     }, [classes]);
 
-    const isLoading = isProfileLoading || isClassesLoading;
+    const isLoading = isUserLoading || isProfileLoading || isClassesLoading;
 
     if (isLoading) {
         return <PageLoadingSkeleton />;
