@@ -105,7 +105,7 @@ export default function SessionMonitoringPage() {
         if (!firestore) return;
         if (confirm("Are you sure you want to force stop this session? This will prevent any further attendance marking.")) {
             const sessionDoc = doc(firestore, 'sessions', sessionId);
-            updateDocumentNonBlocking(sessionDoc, { status: 'ended', expiryTimestamp: new Date().toISOString() });
+            updateDocumentNonBlocking(sessionDoc, { status: 'ended' });
             toast.success(`Session ${sessionId.substring(0,6)}... has been stopped.`);
         }
     };
@@ -145,7 +145,7 @@ export default function SessionMonitoringPage() {
                         </Card>
                     ))}
                     {!isLoading && sessions && sessions.length === 0 && (
-                        <div className="md:col-span-2 lg:col-span-3 xl:grid-cols-4 text-center text-muted-foreground py-16 animate-fadeIn">
+                        <div className="md:col-span-2 lg:col-span-3 xl:col-span-4 text-center text-muted-foreground py-16 animate-fadeIn">
                             <Wifi className="mx-auto h-12 w-12" />
                             <p className="mt-4">No active sessions right now.</p>
                         </div>
@@ -158,3 +158,5 @@ export default function SessionMonitoringPage() {
         </div>
     );
 }
+
+    
