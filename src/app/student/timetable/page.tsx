@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -179,7 +180,6 @@ export default function StudentTimetablePage() {
 
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
 
-     // CORRECTED: This query now correctly uses all required fields to fetch the timetable.
      const classesQuery = useMemoFirebase(() => {
         if (!firestore || !studentProfile || !studentProfile.department || !studentProfile.year || !studentProfile.section) return null;
         

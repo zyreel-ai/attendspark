@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -62,7 +63,6 @@ export default function StudentDashboard() {
   }, [firestore, user?.uid]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
-  // CORRECTED: This now uses collectionGroup to query all attendance records for the user across all sessions.
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -100,7 +100,6 @@ export default function StudentDashboard() {
     { name: 'Absent', value: stats.absent },
   ].filter(d => d.value > 0);
 
-  // Client-side filtering for pending alerts
   const pendingAlerts = useMemo(() => {
     if (!alerts) return [];
     return alerts.filter(alert => alert.status === 'pending');
