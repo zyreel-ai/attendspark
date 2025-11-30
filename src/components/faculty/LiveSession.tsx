@@ -6,12 +6,14 @@ import { useFirestore, useCollection, useDoc, useMemoFirebase, updateDocumentNon
 import { collection, doc, query, orderBy, onSnapshot, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowLeft, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, XCircle, Loader2, Mic } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import QRCode from 'qrcode.react';
+import { UltrasonicTransmitter } from '@/lib/ultrasonic';
+import { Badge } from '../ui/badge';
 
 interface PublicProfile {
     id: string;
@@ -36,6 +38,7 @@ interface ClassSession {
     codeText?: string;
     expiresAt?: { toMillis: () => number };
     sig?: string; // Signature from the server
+    mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
 }
 
 export default function LiveSession({ session: initialSession }: { session: ClassSession }) {
@@ -43,7 +46,6 @@ export default function LiveSession({ session: initialSession }: { session: Clas
   const firestore = useFirestore();
   const functions = getFunctions();
   
-  // Holds the live session document data, updated by onSnapshot
   const [liveSessionData, setLiveSessionData] = useState<ClassSession>(initialSession);
   const [qrCodeValue, setQrCodeValue] = useState<string>('');
   const [ttl, setTtl] = useState(0);
@@ -51,9 +53,12 @@ export default function LiveSession({ session: initialSession }: { session: Clas
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const transmitterRef = useRef<UltrasonicTransmitter | null>(null);
+
   // Real-time listener for the session document itself
   useEffect(() => {
     if (!initialSession?.id || !firestore) return;
+
     const sessionRef = doc(firestore, "sessions", initialSession.id);
     const unsubSession = onSnapshot(sessionRef, snap => {
         if (snap.exists()) {
@@ -69,7 +74,16 @@ export default function LiveSession({ session: initialSession }: { session: Clas
                     expiresAt: new Date(data.expiresAt.toMillis()).toISOString(),
                     sig: data.sig,
                 }));
+
+                // Start or update ultrasonic transmission if mode requires it
+                if(data.mode !== 'qr-only' && data.codeText) {
+                    if (!transmitterRef.current) {
+                        transmitterRef.current = new UltrasonicTransmitter();
+                    }
+                    transmitterRef.current.startContinuousTransmission(data.codeText);
+                }
             }
+
              if (data.status === 'ended') {
                 toast.info("Session Ended", { description: "This session has been closed."});
                 router.replace('/faculty/dashboard');
@@ -94,6 +108,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
     return () => { 
         unsubSession(); 
         unsubAtt();
+        transmitterRef.current?.stopTransmission();
     };
   }, [initialSession?.id, firestore, router]);
   
@@ -151,6 +166,8 @@ export default function LiveSession({ session: initialSession }: { session: Clas
     return new Map(userProfiles.map(p => [p.id, p.name]));
   }, [userProfiles]);
 
+  const isUltrasonicActive = liveSessionData?.mode !== 'qr-only';
+
   if (error) {
      return (
         <div className="flex min-h-screen flex-col items-center justify-center p-4">
@@ -179,7 +196,15 @@ export default function LiveSession({ session: initialSession }: { session: Clas
       </Button>
       <div className="mb-4">
         <h1 className="text-2xl font-bold">{liveSessionData.subject} ({liveSessionData.courseCode})</h1>
-        <CardDescription>Live Attendance Session</CardDescription>
+        <div className="flex items-center gap-2">
+            <CardDescription>Live Attendance Session</CardDescription>
+            {isUltrasonicActive && (
+                <Badge variant="secondary" className="animate-pulse">
+                    <Mic className="h-3 w-3 mr-1.5" />
+                    Ultrasonic Active
+                </Badge>
+            )}
+        </div>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">

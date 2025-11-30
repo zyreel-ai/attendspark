@@ -13,9 +13,11 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Camera, ArrowLeft, Loader2 } from 'lucide-react';
+import { Camera, ArrowLeft, Loader2, Mic } from 'lucide-react';
 import BottomNavigation from '@/components/BottomNavigation';
 import Link from 'next/link';
+import { UltrasonicReceiver } from '@/lib/ultrasonic';
+import { Badge } from '@/components/ui/badge';
 
 function PageLoadingSkeleton() {
     return (
@@ -31,8 +33,10 @@ function PageLoadingSkeleton() {
 function ScannerTab() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const receiverRef = useRef<UltrasonicReceiver | null>(null);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isUltrasonicListening, setIsUltrasonicListening] = useState(false);
   const router = useRouter();
 
   const handleScan = useCallback((data: string) => {
@@ -44,19 +48,25 @@ function ScannerTab() {
         setIsProcessing(true);
         toast.success("QR Code detected. Verifying...");
         localStorage.setItem('qrData', data);
-        // For QR-only scans, the audioToken will be a specific placeholder.
-        // For hybrid scans, a real token would have been captured.
-        const audioToken = localStorage.getItem('audioToken') || `qr_only_scan_${parsedData.sessionId}`;
-        localStorage.setItem('audioToken', audioToken);
+        
+        // If ultrasonic wasn't used, store a specific placeholder.
+        if (!localStorage.getItem('audioToken')) {
+            localStorage.setItem('audioToken', `qr_only_scan_${parsedData.sessionId}`);
+        }
 
         router.push('/student/attendance/confirm');
       } else {
          toast.error("Invalid QR code format.", { duration: 2000 });
       }
     } catch (e) {
-      // Ignore errors, not a valid app QR code
+      // Ignore errors if it's not a valid JSON QR code
     }
   }, [router, isProcessing]);
+  
+  const handleReceivedAudioToken = useCallback((token: string) => {
+      localStorage.setItem('audioToken', token);
+      setIsUltrasonicListening(false); // Turn off after successful reception
+  }, []);
 
   useEffect(() => {
     let animationFrameId: number;
@@ -98,8 +108,23 @@ function ScannerTab() {
       animationFrameId = requestAnimationFrame(tick);
     };
 
+    // Initialize camera and ultrasonic receiver
+    const initializeSystems = async () => {
+        await setupCamera();
+        
+        // Start listening for ultrasonic token
+        localStorage.removeItem('audioToken'); // Clear any stale token
+        receiverRef.current = new UltrasonicReceiver(handleReceivedAudioToken);
+        try {
+            await receiverRef.current.startListening();
+            setIsUltrasonicListening(true);
+        } catch {
+            setIsUltrasonicListening(false);
+        }
+    };
+    
     if (hasCameraPermission === null) {
-      setupCamera();
+      initializeSystems();
     }
     
     if(hasCameraPermission) {
@@ -109,15 +134,16 @@ function ScannerTab() {
     return () => {
       cancelAnimationFrame(animationFrameId);
       stream?.getTracks().forEach(track => track.stop());
+      receiverRef.current?.stopListening();
     };
-  }, [handleScan, hasCameraPermission]);
+  }, [handleScan, hasCameraPermission, handleReceivedAudioToken]);
 
   return (
     <Card className="shadow-lg">
       <CardHeader>
         <CardTitle>Scan for Attendance</CardTitle>
         <CardDescription>
-          Align the QR code inside the frame to mark your attendance.
+          Align the QR code inside the frame. Your device is also listening for a proximity signal.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
@@ -143,6 +169,12 @@ function ScannerTab() {
                 <div className="absolute inset-0 z-10" style={{ boxShadow: 'inset 0 0 0 500px rgba(0,0,0,0.4)' }}></div>
                 <div className="absolute left-1/2 top-1/2 h-3/4 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-white/80" />
             </div>
+             {isUltrasonicListening && (
+                <Badge variant="secondary" className="animate-pulse">
+                    <Mic className="h-3 w-3 mr-1.5" />
+                    Listening for proximity signal...
+                </Badge>
+            )}
             <p className="text-sm text-muted-foreground">Having trouble? <Link href="/student/attendance/code" className="underline">Enter code manually</Link></p>
           </div>
         )}
