@@ -14,6 +14,12 @@ import { Loader2, Phone } from 'lucide-react';
 import Link from 'next/link';
 import OtpInput from 'react-otp-input';
 
+declare global {
+    interface Window {
+        recaptchaVerifier?: RecaptchaVerifier;
+    }
+}
+
 export default function LoginPage() {
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
@@ -23,29 +29,38 @@ export default function LoginPage() {
   const router = useRouter();
 
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
+  // We use a ref for the container because its lifecycle is tied to the component render.
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
 
   // This function sets up the reCAPTCHA verifier
   const setupRecaptcha = useCallback(() => {
-    if (!auth || !recaptchaContainerRef.current) return;
+    if (!auth || !recaptchaContainerRef.current) return null;
     
-    // Cleanup previous verifier if it exists
+    // Ensure we don't create multiple verifiers.
+    // The `clear` method is available on the instance to destroy it.
     window.recaptchaVerifier?.clear();
 
     const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
-        'size': 'invisible'
+        'size': 'invisible',
+        'callback': (response: any) => {
+            // reCAPTCHA solved, allow signInWithPhoneNumber.
+        },
+        'expired-callback': () => {
+            // Response expired. User needs to solve reCAPTCHA again.
+            toast.info("reCAPTCHA expired. Please try sending the OTP again.");
+        }
     });
     
     window.recaptchaVerifier = verifier;
     return verifier;
   }, [auth]);
 
-  // This effect runs when the component mounts to set up reCAPTCHA initially.
+  // Set up reCAPTCHA on component mount
   useEffect(() => {
-    if (!window.recaptchaVerifier) {
-        setupRecaptcha();
+    if (auth && !window.recaptchaVerifier) {
+      setupRecaptcha();
     }
-  }, [setupRecaptcha]);
+  }, [auth, setupRecaptcha]);
 
 
   const onSignInSubmit = (e: React.FormEvent) => {
@@ -54,9 +69,9 @@ export default function LoginPage() {
 
     setLoading(true);
 
-    const appVerifier = window.recaptchaVerifier;
+    const appVerifier = window.recaptchaVerifier || setupRecaptcha();
     if (!appVerifier) {
-        toast.error("reCAPTCHA not initialized. Please refresh.");
+        toast.error("reCAPTCHA not initialized. Please refresh the page.");
         setLoading(false);
         return;
     }
@@ -71,7 +86,7 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-        // If sending fails, reset the state and re-create the verifier to allow a retry.
+        // If sending fails, re-create the verifier to allow a retry.
         setupRecaptcha(); 
       }).finally(() => {
         setLoading(false);
@@ -82,7 +97,7 @@ export default function LoginPage() {
     e.preventDefault();
     if (loading || otp.length !== 6 || !confirmationResultRef.current) {
         if (!confirmationResultRef.current) {
-            toast.error("Verification session expired. Please try again.");
+            toast.error("Verification session expired. Please try sending an OTP again.");
             setShowOtp(false);
         }
         return;

@@ -9,8 +9,8 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Role checks should be based on a verified custom claim, not the database.
-    // For this demo, we'll continue to use get() but in production, use request.auth.token.role.
+    // Role checks should ideally be based on a verified custom claim, not a database read.
+    // For this demo, we'll continue to use get() but in production, use claims e.g., request.auth.token.role
     function getUserRole(userId) {
       return get(/databases/$(database)/documents/users/$(userId)).data.role;
     }
@@ -25,7 +25,7 @@ service cloud.firestore {
 
     // USER DATA
     match /users/{userId} {
-      // Admins can read any user's private data. 
+      // Admins can read any user's private data.
       // Users MUST be able to read their own private profile for role checks, device status, and academic details.
       allow read: if isRole('admin') || isOwner(userId);
       allow create: if isOwner(userId) || isRole('admin');
@@ -83,7 +83,7 @@ service cloud.firestore {
 
       match /attendance/{attendanceId} {
         allow read: if isRole('admin') || isRole('faculty') || (isSignedIn() && request.auth.uid == attendanceId);
-        // Server-only writes.
+        // Server-only writes via trusted cloud function.
         allow create, update, delete: if false; 
       }
     }
@@ -92,7 +92,7 @@ service cloud.firestore {
     match /Proxy_Alerts/{alertId} {
       allow get: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
       // Students can ONLY query by their own UID. This is the key fix.
-      allow list: if isRole('admin') || (isRole('student') && request.query.where[0][0] == 'studentId' && request.query.where[0][2] == request.auth.uid);
+      allow list: if isRole('admin') || (isRole('student') && request.query.where[0][0] == 'studentId' && request.query.where[0].size == 3 && request.query.where[0][1] == '==' && request.query.where[0][2] == request.auth.uid && request.query.limit <= 10);
       allow write: if isRole('admin');
     }
 
@@ -112,7 +112,7 @@ service cloud.firestore {
       allow read: if 
           isRole('admin') || 
           (isRole('faculty') && get(/databases/$(database)/documents/$(path)).data.facultyId == request.auth.uid) ||
-          (isRole('student') && attendanceId == request.auth.uid);
+          (isRole('student') && get(/databases/$(database)/documents/$(path)).data.studentId == request.auth.uid);
     }
   }
 }

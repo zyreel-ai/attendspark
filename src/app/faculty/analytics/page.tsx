@@ -61,10 +61,10 @@ export default function AnalyticsPage() {
     }, []);
 
     const attendanceQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
+        if (!firestore || !user?.uid) return null;
         // Query the 'attendance' collection group for records where facultyId matches.
         return query(collectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
-    }, [firestore, user]);
+    }, [firestore, user?.uid]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
     const allUsersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);
@@ -76,18 +76,18 @@ export default function AnalyticsPage() {
     }, [allUsers]);
     
     const classesQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
+        if (!firestore || !user?.uid) return null;
         return query(collection(firestore, 'timetable'), where('facultyId', '==', user.uid), where('archived', '!=', true));
-    }, [firestore, user]);
+    }, [firestore, user?.uid]);
 
     const sessionsQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
+        if (!firestore || !user?.uid) return null;
         return query(
             collection(firestore, 'sessions'), 
             where('facultyId', '==', user.uid),
             orderBy('issuedAt', 'desc')
         );
-    }, [firestore, user]);
+    }, [firestore, user?.uid]);
 
     const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
     const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
@@ -210,7 +210,7 @@ export default function AnalyticsPage() {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total Records</CardTitle>
+                            <CardTitle>Total Records</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.total}</div>}
@@ -218,7 +218,7 @@ export default function AnalyticsPage() {
                     </Card>
                     <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Overall Present Rate</CardTitle>
+                            <CardTitle>Overall Present Rate</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.percentage}%</div>}
@@ -226,7 +226,7 @@ export default function AnalyticsPage() {
                     </Card>
                      <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">My Classes</CardTitle>
+                            <CardTitle>My Classes</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{classes?.length || 0}</div>}

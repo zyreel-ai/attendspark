@@ -26,7 +26,7 @@ const COLORS = ['#4CAF50', '#F44336'];
 interface AttendanceRecord {
   id: string;
   status: string;
-  studentId: string; // Ensure this field is present for the query
+  studentId: string;
 }
 
 interface UserProfile {
@@ -75,7 +75,6 @@ export default function StudentDashboard() {
   const alertsQuery = useMemoFirebase(() => {
       if (!firestore || !user?.uid) return null;
       // This query now ONLY filters by studentId to match security rules.
-      // Filtering by status will happen on the client.
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid)

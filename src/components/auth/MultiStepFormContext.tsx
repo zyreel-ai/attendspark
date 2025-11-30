@@ -2,7 +2,6 @@
 'use client';
 
 import React, { createContext, useState, useContext, ReactNode } from 'react';
-import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 
 interface FormData {
   [key: string]: any;
@@ -20,42 +19,25 @@ interface MultiStepFormContextProps {
 const MultiStepFormContext = createContext<MultiStepFormContextProps | undefined>(undefined);
 
 export const MultiStepFormProvider = ({ children }: { children: ReactNode }) => {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  
-  const initialStep = parseInt(searchParams.get('step') || '1', 10);
-  const [currentStep, setCurrentStep] = useState(initialStep);
+  const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormDataState] = useState<FormData>({});
 
   const setFormData = (newData: Partial<FormData>) => {
-    setFormDataState(prev => ({...prev, ...newData}));
-  };
-
-  const updateUrl = (step: number) => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('step', step.toString());
-    router.push(`${pathname}?${params.toString()}`);
+    // Correctly merge new data with existing data
+    setFormDataState(prev => ({ ...prev, ...newData }));
   };
 
   const nextStep = () => {
-    const next = currentStep + 1;
-    setCurrentStep(next);
-    // updateUrl(next);
+    setCurrentStep(prev => prev + 1);
   };
   
   const prevStep = () => {
-    const prev = currentStep - 1;
-    if (prev > 0) {
-      setCurrentStep(prev);
-    //   updateUrl(prev);
-    }
+    setCurrentStep(prev => (prev > 1 ? prev - 1 : 1));
   };
 
   const goToStep = (step: number) => {
     if (step > 0) {
         setCurrentStep(step);
-        // updateUrl(step);
     }
   }
 

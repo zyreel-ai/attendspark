@@ -78,6 +78,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
+  // Show a loading spinner only on protected routes while we verify auth.
   if (isLoading && !isPublicRoute && !isRegistering) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -86,6 +87,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
+  // Render children immediately for public/registration routes, or once loading is complete for protected routes.
   return <>{children}</>;
 };
 
