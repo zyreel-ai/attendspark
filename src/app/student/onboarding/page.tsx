@@ -12,74 +12,47 @@ import { Button } from '@/components/ui/button';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 
-async function generateAndExportKeyPair() {
-    const keyPair = await window.crypto.subtle.generateKey(
-        {
-            name: "ECDSA",
-            namedCurve: "P-256",
-        },
-        true,
-        ["sign", "verify"]
-    );
+/**
+ * A robust, promise-based wrapper for IndexedDB operations.
+ * This ensures that key generation and storage happen in a single, reliable transaction.
+ * @returns A promise that resolves with the public key JWK and the private key.
+ */
+function generateAndStoreKeys(): Promise<{ publicKeyJwk: JsonWebKey, privateKey: CryptoKey }> {
+    return new Promise((resolve, reject) => {
+        let keyPair: CryptoKeyPair;
 
-    // Export the public key to JWK format to send to the server
-    const publicKeyJwk = await window.crypto.subtle.exportKey("jwk", keyPair.publicKey);
+        window.crypto.subtle.generateKey(
+            { name: "ECDSA", namedCurve: "P-256" },
+            true,
+            ["sign", "verify"]
+        ).then(pair => {
+            keyPair = pair;
+            return window.crypto.subtle.exportKey("jwk", keyPair.publicKey);
+        }).then(jwk => {
+            const request = indexedDB.open("AttendSparkDB", 1);
 
-    // Store the private key securely in IndexedDB
-    // NOTE: In a real production app, you might use a library to handle IndexedDB interactions more robustly.
-    return new Promise<{ publicKeyJwk: JsonWebKey, privateKey: CryptoKey }>((resolve, reject) => {
-        const request = indexedDB.open("AttendSparkDB", 1);
-
-        request.onupgradeneeded = () => {
-            const db = request.result;
-            if (!db.objectStoreNames.contains('cryptoKeys')) {
-                db.createObjectStore('cryptoKeys');
-            }
-        };
-
-        request.onsuccess = () => {
-            const db = request.result;
-            const transaction = db.transaction('cryptoKeys', 'readwrite');
-            const store = transaction.objectStore('cryptoKeys');
-            store.put(keyPair.privateKey, 'devicePrivateKey');
-            
-            transaction.oncomplete = () => {
-                resolve({ publicKeyJwk, privateKey: keyPair.privateKey });
+            request.onupgradeneeded = () => {
+                const db = request.result;
+                if (!db.objectStoreNames.contains('cryptoKeys')) {
+                    db.createObjectStore('cryptoKeys');
+                }
             };
-            transaction.onerror = () => {
-                reject(transaction.error);
-            };
-        };
 
-        request.onerror = () => {
-            reject(request.error);
-        };
-    });
-}
+            request.onsuccess = () => {
+                const db = request.result;
+                const transaction = db.transaction('cryptoKeys', 'readwrite');
+                const store = transaction.objectStore('cryptoKeys');
+                store.put(keyPair.privateKey, 'devicePrivateKey');
 
-async function getPrivateKey(): Promise<CryptoKey | null> {
-     return new Promise((resolve, reject) => {
-        const request = indexedDB.open("AttendSparkDB", 1);
-        request.onsuccess = () => {
-            const db = request.result;
-             if (!db.objectStoreNames.contains('cryptoKeys')) {
-                resolve(null);
-                return;
-            }
-            const transaction = db.transaction('cryptoKeys', 'readonly');
-            const store = transaction.objectStore('cryptoKeys');
-            const getRequest = store.get('devicePrivateKey');
-            
-            getRequest.onsuccess = () => {
-                resolve(getRequest.result || null);
+                transaction.oncomplete = () => {
+                    resolve({ publicKeyJwk: jwk, privateKey: keyPair.privateKey! });
+                };
+                transaction.onerror = () => {
+                    reject(transaction.error);
+                };
             };
-            getRequest.onerror = () => {
-                 reject(getRequest.error);
-            }
-        };
-        request.onerror = () => {
-            reject(request.error);
-        }
+            request.onerror = () => reject(request.error);
+        }).catch(reject);
     });
 }
 
@@ -124,9 +97,9 @@ export default function DeviceOnboardingPage() {
             const deviceId = localStorage.getItem('deviceId') || uuidv4();
             localStorage.setItem('deviceId', deviceId);
 
-            // Step 2: Generate cryptographic key pair
+            // Step 2: Generate and store cryptographic key pair using the new robust function
             setStatusText("Creating secure keys...");
-            const { publicKeyJwk, privateKey } = await generateAndExportKeyPair();
+            const { publicKeyJwk, privateKey } = await generateAndStoreKeys();
 
             // Step 3: Request a challenge (nonce) from the server
             setStatusText("Requesting server challenge...");
@@ -204,5 +177,3 @@ export default function DeviceOnboardingPage() {
         </main>
     );
 }
-
-    
