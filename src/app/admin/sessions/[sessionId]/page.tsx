@@ -54,7 +54,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     const sessionDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'sessions', sessionId) : null, [firestore, sessionId]);
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
     
-    // NEW: Effect to redirect if session ends
+    // Effect to redirect if session ends
     useEffect(() => {
         if (session && session.status !== 'active') {
             toast.info("Session Ended", {

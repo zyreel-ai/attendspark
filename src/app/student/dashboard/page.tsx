@@ -35,6 +35,7 @@ interface UserProfile {
 interface ProxyAlert {
     id: string;
     reason: string;
+    studentId: string;
     sessionInfo?: {
         subject: string;
         courseCode: string;
