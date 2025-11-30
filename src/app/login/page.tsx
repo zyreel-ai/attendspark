@@ -3,8 +3,9 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { ConfirmationResult, signInWithPhoneNumber, RecaptchaVerifier } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showOtp, setShowOtp] = useState(false);
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
 
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
@@ -38,19 +40,24 @@ export default function LoginPage() {
     // Ensure we don't create multiple verifiers.
     window.recaptchaVerifier?.clear();
 
-    const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
-        'size': 'invisible',
-        'callback': (response: any) => {
-            // reCAPTCHA solved, allow signInWithPhoneNumber.
-        },
-        'expired-callback': () => {
-            // Response expired. User needs to solve reCAPTCHA again.
-            toast.info("reCAPTCHA expired. Please try sending the OTP again.");
-        }
-    });
-    
-    window.recaptchaVerifier = verifier;
-    return verifier;
+    try {
+        const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+            'size': 'invisible',
+            'callback': (response: any) => {
+                // reCAPTCHA solved, allow signInWithPhoneNumber.
+            },
+            'expired-callback': () => {
+                // Response expired. User needs to solve reCAPTCHA again.
+                toast.info("reCAPTCHA expired. Please try sending the OTP again.");
+            }
+        });
+        
+        window.recaptchaVerifier = verifier;
+        return verifier;
+    } catch (e) {
+        console.error("Error creating RecaptchaVerifier", e);
+        return null;
+    }
   }, [auth]);
 
   // Set up reCAPTCHA on component mount
@@ -67,7 +74,11 @@ export default function LoginPage() {
 
     setLoading(true);
 
-    const appVerifier = window.recaptchaVerifier || setupRecaptcha();
+    let appVerifier = window.recaptchaVerifier;
+    if (!appVerifier) {
+        appVerifier = setupRecaptcha();
+    }
+    
     if (!appVerifier) {
         toast.error("reCAPTCHA not initialized. Please refresh the page.");
         setLoading(false);
@@ -93,7 +104,7 @@ export default function LoginPage() {
 
   const onOtpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || otp.length !== 6 || !confirmationResultRef.current) {
+    if (loading || otp.length !== 6 || !confirmationResultRef.current || !firestore) {
         if (!confirmationResultRef.current) {
             toast.error("Verification session expired. Please try sending an OTP again.");
             setShowOtp(false);
@@ -103,9 +114,25 @@ export default function LoginPage() {
 
     setLoading(true);
     confirmationResultRef.current.confirm(otp)
-      .then((result) => {
+      .then(async (result) => {
         toast.success(`Logged in successfully! Redirecting...`);
-        // We don't push here. AuthGuard will handle the redirection.
+        const user = result.user;
+        const userDocRef = doc(firestore, 'users', user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+
+        if (userDocSnap.exists()) {
+            const userProfile = userDocSnap.data();
+            const role = userProfile.role;
+            if (role) {
+                router.push(`/${role}/dashboard`);
+            } else {
+                toast.error("User role not found. Redirecting to role selection.");
+                router.push('/role-selection');
+            }
+        } else {
+             toast.error("User profile not found. Please complete registration.");
+             router.push('/register');
+        }
       }).catch((error) => {
         console.error("OTP Error:", error);
         if (error.code === 'auth/code-expired') {
@@ -116,9 +143,9 @@ export default function LoginPage() {
         } else {
             toast.error('Invalid OTP. Please try again.');
         }
-      }).finally(() => {
         setLoading(false);
       });
+      // No finally block here, as redirection handles the state change
   };
 
   return (

@@ -28,7 +28,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
-    const isPublicRoute = publicRoutes.some(route => pathname === route || (route !== '/' && pathname.startsWith(route)));
+    const isPublic = publicRoutes.some(route => pathname === route || (route.length > 1 && pathname.startsWith(route)));
     const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
     const isStudentOnboarding = pathname.startsWith('/student/onboarding');
 
@@ -50,7 +50,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       }
       
       // If the user is on a public page, registration, or onboarding, redirect to their proper dashboard.
-      if (isPublicRoute || isRegistering || isStudentOnboarding) {
+      if (isPublic || isRegistering || isStudentOnboarding) {
         router.replace(dashboardPath);
         return;
       }
@@ -68,18 +68,18 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       }
     } else if (!user) { // No user is logged in
       // If not on a public or registration page, redirect to login.
-      if (!isPublicRoute && !isRegistering) {
+      if (!isPublic && !isRegistering) {
         router.replace('/login');
       }
     }
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
   const isLoading = isUserLoading || (user && isProfileLoading);
-  const isPublicRoute = publicRoutes.some(route => pathname === route || (route !== '/' && pathname.startsWith(route)));
+  const isPublic = publicRoutes.some(route => pathname === route || (route.length > 1 && pathname.startsWith(route)));
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
   // Show a loading spinner only on protected routes while we verify auth.
-  if (isLoading && !isPublicRoute && !isRegistering) {
+  if (isLoading && !isPublic && !isRegistering) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />

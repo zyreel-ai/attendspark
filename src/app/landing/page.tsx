@@ -53,7 +53,7 @@ const FeatureCard = ({ icon, title, features, delay }: { icon: React.ReactNode, 
 
 export default function LandingPage() {
   return (
-    <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 pb-16 relative overflow-hidden">
+    <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
       <div className="absolute inset-0 aurora-background"></div>
       <div className="z-10 flex flex-col items-center text-center max-w-4xl animate-fadeIn">
         
@@ -78,7 +78,7 @@ export default function LandingPage() {
         </div>
 
         {/* Features Section */}
-        <div className="w-full max-w-4xl mx-auto mt-16">
+        <div className="w-full max-w-5xl mx-auto mt-16">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <FeatureCard 
                     icon={<User className="h-8 w-8 text-blue-500" />}
