@@ -86,12 +86,17 @@ function ConfirmAttendance() {
     setIsLoading(true);
     setError(null);
 
-    if (!qrData || !qrDataString || !firestore || !user || !sessionDoc) {
-      setAndRedirect("Missing required data or invalid session. Please scan again.", false, router);
+    if (!qrData || !qrDataString || !firestore || !user) {
+      setAndRedirect("Missing required data. Please scan again.", false, router);
       return;
     }
     
     // Client-side check before calling the function
+    if (!sessionDoc) {
+        setAndRedirect("Session not found or has ended. Please scan a new code.", false, router);
+        return;
+    }
+
     if (sessionDoc.status === 'ended') {
       setAndRedirect("This session has already ended.", false, router);
       return;
@@ -196,5 +201,3 @@ export default function ConfirmAttendancePage() {
         </Suspense>
     )
 }
-
-    

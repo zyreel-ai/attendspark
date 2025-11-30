@@ -119,6 +119,7 @@ export default function AnalyticsPage() {
             if (!isCountableStatus(record.status)) return;
             
             const studentProfile = userMap.get(record.studentId);
+            // Department should be based on the class, not the student's profile for accuracy
             const classInfo = classes.find(c => c.courseCode === record.courseCode);
             const department = classInfo?.department;
             
@@ -213,9 +214,9 @@ export default function AnalyticsPage() {
                 ? record.timestamp.toDate().toLocaleDateString()
                 : 'N/A';
             
-            const subject = classInfo?.subject || 'N/A';
+            const subject = classInfo?.subject || record.subject || 'N/A';
             const courseCode = record.courseCode || 'N/A';
-            const facultyName = classInfo?.facultyName || 'N/A';
+            const facultyName = classInfo?.facultyName || record.facultyName || 'N/A';
             const status = isPresentStatus(record.status) ? 'Present' : 'Absent';
 
             const row = [recordDateStr, studentName, subject, courseCode, status, facultyName].map(escapeCsvCell).join(',');
@@ -391,5 +392,3 @@ export default function AnalyticsPage() {
         </div>
     );
 }
-
-    
