@@ -29,7 +29,6 @@ export default function LoginPage() {
   const router = useRouter();
 
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
-  // We use a ref for the container because its lifecycle is tied to the component render.
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
 
   // This function sets up the reCAPTCHA verifier
@@ -37,7 +36,6 @@ export default function LoginPage() {
     if (!auth || !recaptchaContainerRef.current) return null;
     
     // Ensure we don't create multiple verifiers.
-    // The `clear` method is available on the instance to destroy it.
     window.recaptchaVerifier?.clear();
 
     const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {

@@ -28,7 +28,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
-    const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
+    const isPublicRoute = publicRoutes.some(route => pathname === route || (route !== '/' && pathname.startsWith(route)));
     const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
     const isStudentOnboarding = pathname.startsWith('/student/onboarding');
 
@@ -75,7 +75,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
   const isLoading = isUserLoading || (user && isProfileLoading);
-  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
+  const isPublicRoute = publicRoutes.some(route => pathname === route || (route !== '/' && pathname.startsWith(route)));
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
   // Show a loading spinner only on protected routes while we verify auth.

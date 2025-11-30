@@ -8,11 +8,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Loader2, Phone } from 'lucide-react';
-import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { signInWithPhoneNumber, ConfirmationResult, RecaptchaVerifier } from 'firebase/auth';
 import { toast } from 'sonner';
 import OtpInput from 'react-otp-input';
 import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+
+declare global {
+    interface Window {
+        recaptchaVerifier?: RecaptchaVerifier;
+    }
+}
 
 const Step1 = () => {
   const { formData, setFormData, nextStep } = useMultiStepForm();
@@ -50,35 +56,39 @@ const Step2 = () => {
   const firestore = useFirestore();
   const router = useRouter();
 
-  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
 
   const setupRecaptcha = useCallback(() => {
-    if (!auth || !recaptchaContainerRef.current) return;
+    if (!auth || !recaptchaContainerRef.current) return null;
     
-    if (recaptchaVerifierRef.current) {
-        recaptchaVerifierRef.current.clear();
-    }
+    window.recaptchaVerifier?.clear();
 
-    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
-        'size': 'invisible'
-    });
+    const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, { 'size': 'invisible' });
+    window.recaptchaVerifier = verifier;
+    return verifier;
   }, [auth]);
 
   useEffect(() => {
-    if (!showOtp) {
-        setupRecaptcha();
+    if (auth && !window.recaptchaVerifier) {
+      setupRecaptcha();
     }
-  }, [showOtp, setupRecaptcha]);
+  }, [auth, setupRecaptcha]);
 
   const onSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !formData.phone || !auth || !recaptchaVerifierRef.current) return;
+    if (loading || !formData.phone || !auth) return;
     setLoading(true);
+    
+    const appVerifier = window.recaptchaVerifier || setupRecaptcha();
+    if (!appVerifier) {
+        toast.error("reCAPTCHA not initialized. Please refresh.");
+        setLoading(false);
+        return;
+    }
 
     const formattedPhoneNumber = `+91${formData.phone}`;
-    signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifierRef.current)
+    signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
       .then((confirmationResult) => {
         confirmationResultRef.current = confirmationResult;
         setShowOtp(true);
@@ -86,7 +96,7 @@ const Step2 = () => {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP.');
-        setShowOtp(false); // Reset on failure
+        setupRecaptcha(); // Reset on failure
       }).finally(() => {
         setLoading(false);
       });
@@ -122,7 +132,7 @@ const Step2 = () => {
 
         await batch.commit();
 
-        toast.success('Account created successfully!');
+        toast.success('Account created successfully! Please log in.');
         router.push('/login');
       }).catch((error) => {
         console.error("OTP Error:", error);
@@ -130,6 +140,7 @@ const Step2 = () => {
             toast.error('The verification code has expired. Please try again.');
             setShowOtp(false);
             setOtp('');
+            setupRecaptcha();
         } else {
             toast.error('Invalid OTP or failed to create account.');
         }

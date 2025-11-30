@@ -14,6 +14,12 @@ import { toast } from 'sonner';
 import OtpInput from 'react-otp-input';
 import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 
+declare global {
+    interface Window {
+        recaptchaVerifier?: RecaptchaVerifier;
+    }
+}
+
 const Step1 = () => {
   const { formData, setFormData, nextStep } = useMultiStepForm();
 
@@ -34,11 +40,11 @@ const Step1 = () => {
       </div>
       <div className="space-y-2">
         <Label htmlFor="name">Full Name</Label>
-        <Input id="name" value={formData.name || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., Jane Doe" />
+        <Input id="name" value={formData.name || ''} onChange={(e) => setFormData({ name: e.target.value })} placeholder="e.g., Jane Doe" />
       </div>
       <div className="space-y-2">
         <Label htmlFor="rollNo">Roll Number</Label>
-        <Input id="rollNo" value={formData.rollNo || ''} onChange={(e) => setFormData({ ...formData, rollNo: e.target.value })} placeholder="e.g., 21CS001" />
+        <Input id="rollNo" value={formData.rollNo || ''} onChange={(e) => setFormData({ rollNo: e.target.value })} placeholder="e.g., 21CS001" />
       </div>
       <Button type="submit" className="w-full">Continue</Button>
     </form>
@@ -54,35 +60,39 @@ const Step2 = () => {
   const firestore = useFirestore();
   const router = useRouter();
 
-  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
   
   const setupRecaptcha = useCallback(() => {
-    if (!auth || !recaptchaContainerRef.current) return;
+    if (!auth || !recaptchaContainerRef.current) return null;
     
-    if (recaptchaVerifierRef.current) {
-        recaptchaVerifierRef.current.clear();
-    }
+    window.recaptchaVerifier?.clear();
 
-    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
-        'size': 'invisible'
-    });
+    const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, { 'size': 'invisible' });
+    window.recaptchaVerifier = verifier;
+    return verifier;
   }, [auth]);
 
   useEffect(() => {
-    if (!showOtp) {
-        setupRecaptcha();
+    if (auth && !window.recaptchaVerifier) {
+      setupRecaptcha();
     }
-  }, [showOtp, setupRecaptcha]);
+  }, [auth, setupRecaptcha]);
 
   const onSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !formData.phone || !auth || !recaptchaVerifierRef.current) return;
+    if (loading || !formData.phone || !auth) return;
     setLoading(true);
     
+    const appVerifier = window.recaptchaVerifier || setupRecaptcha();
+    if (!appVerifier) {
+        toast.error("reCAPTCHA not initialized. Please refresh.");
+        setLoading(false);
+        return;
+    }
+    
     const formattedPhoneNumber = `+91${formData.phone}`;
-    signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifierRef.current)
+    signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
       .then((confirmationResult) => {
         confirmationResultRef.current = confirmationResult;
         setShowOtp(true);
@@ -90,7 +100,7 @@ const Step2 = () => {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP.');
-        setShowOtp(false); // Reset on failure
+        setupRecaptcha(); // Reset on failure
       }).finally(() => {
         setLoading(false);
       });
@@ -136,6 +146,7 @@ const Step2 = () => {
             toast.error('The verification code has expired. Please try again.');
             setShowOtp(false);
             setOtp('');
+            setupRecaptcha();
         } else {
             toast.error('Invalid OTP or failed to create account.');
         }
@@ -161,7 +172,7 @@ const Step2 = () => {
                     type="tel"
                     placeholder="9876543210"
                     value={formData.phone || ''}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                    onChange={(e) => setFormData({ phone: e.target.value.replace(/\D/g, '') })}
                     required
                     maxLength={10}
                     className="pl-16"
