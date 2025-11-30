@@ -138,11 +138,15 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
          return (
             <div className="flex min-h-screen flex-col items-center justify-center p-4">
                 <Card className="w-full max-w-md text-center p-6 animate-fadeIn">
-                    <CardTitle>Session Not Found</CardTitle>
-                    <CardDescription className="mt-2">The analytics for this session could not be found.</CardDescription>
-                    <Button onClick={() => router.push('/faculty/analytics')} className="mt-4">
-                        Back to Analytics
-                    </Button>
+                    <CardHeader>
+                        <CardTitle>Session Not Found</CardTitle>
+                        <CardDescription className="mt-2">The analytics for this session could not be found.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Button onClick={() => router.push('/faculty/analytics')} className="mt-4">
+                            Back to Analytics
+                        </Button>
+                    </CardContent>
                 </Card>
             </div>
        )

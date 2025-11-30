@@ -97,7 +97,11 @@ export default function FacultyProfilePage() {
         setIsSaving(true);
         try {
             const userDocRef = doc(firestore, 'users', user.uid);
+            const publicProfileRef = doc(firestore, 'public_profiles', user.uid);
+            
             await updateDocumentNonBlocking(userDocRef, { name });
+            await updateDocumentNonBlocking(publicProfileRef, { name });
+            
             toast.success("Profile updated successfully!");
         } catch(error) {
             console.error("Error updating profile:", error);
@@ -185,21 +189,21 @@ export default function FacultyProfilePage() {
                             </div>
                         )}
                     </CardContent>
-                    {isEditing ? (
-                        <CardFooter className="flex justify-end gap-2">
-                            <Button variant="ghost" onClick={() => {
-                                setIsEditing(false); 
-                                setName(facultyProfile?.name || ''); // Reset name on cancel
-                            }} disabled={isSaving}>Cancel</Button>
-                            <Button onClick={handleSave} disabled={isSaving || !name}>
-                                {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Changes'}
-                            </Button>
-                        </CardFooter>
-                    ) : (
-                         <CardFooter className="flex justify-end">
+                    <CardFooter className="flex justify-end gap-2">
+                        {isEditing ? (
+                             <>
+                                <Button variant="ghost" onClick={() => {
+                                    setIsEditing(false); 
+                                    setName(facultyProfile?.name || user?.displayName || ''); // Reset name on cancel
+                                }} disabled={isSaving}>Cancel</Button>
+                                <Button onClick={handleSave} disabled={isSaving || !name}>
+                                    {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Changes'}
+                                </Button>
+                            </>
+                        ) : (
                             <Button variant="outline" onClick={handleLogout}>Logout</Button>
-                        </CardFooter>
-                    )}
+                        )}
+                    </CardFooter>
                 </Card>
             </main>
             <BottomNavigation />
