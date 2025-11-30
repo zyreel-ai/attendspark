@@ -11,7 +11,7 @@ interface UserProfile {
   deviceBound?: boolean;
 }
 
-const publicRoutes = ['/login', '/register', '/', '/landing'];
+const publicRoutes = ['/login', '/register', '/landing', '/'];
 const registrationFlows = ['/register/student', '/register/faculty', '/register/admin'];
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
@@ -74,6 +74,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     }
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
+  const isLoading = isUserLoading || (user && isProfileLoading);
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 

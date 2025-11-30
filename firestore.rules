@@ -4,93 +4,125 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    function hasRole(role) {
-      return get(/databases/$(database)/documents/public_profiles/$(request.auth.uid)).data.role == role;
-    }
-    
+    // Helper Functions
     function isSignedIn() {
       return request.auth != null;
     }
 
+    function isRole(role) {
+      // Use the private user document as the source of truth for roles.
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // USER DATA
     match /users/{userId} {
-      // Allow users to read their own private data for profile and onboarding checks.
-      allow read: if request.auth.uid == userId || hasRole('admin');
-      allow create: if request.auth.uid == userId; // Allow user creation during signup
-      allow write: if request.auth.uid == userId || hasRole('admin');
-      allow delete: if hasRole('admin');
+      // Admins can read any user's private data. Users can only read their own.
+      // This is crucial for the client to check its own role, device binding status, etc.
+      allow read: if isRole('admin') || isOwner(userId);
+      // Users can create their own document during signup. Admins can create others.
+      allow create: if isOwner(userId) || isRole('admin');
+      // Users can update their own document. Admins can update any.
+      allow update: if isRole('admin') || isOwner(userId);
+      // Only admins can delete user documents.
+      allow delete: if isRole('admin');
 
       match /devices/{deviceId} {
-        allow read: if request.auth.uid == userId || hasRole('admin');
-        // Writes should only be performed by a trusted server (Cloud Function)
+        // Only the owner or an admin can read device info.
+        allow read: if isOwner(userId) || isRole('admin');
+        // Writes should only be performed by a trusted server (Cloud Function) during binding.
         allow create, update, delete: if false;
       }
     }
     
     match /public_profiles/{userId} {
+      // Any signed-in user can read public profiles (for names, roles, etc.).
       allow read: if isSignedIn();
-      allow write: if request.auth.uid == userId || hasRole('admin');
+      // Only the user themselves or an admin can write to the public profile.
+      allow write: if isOwner(userId) || isRole('admin');
     }
 
     match /device_index/{deviceId} {
-      allow read: if hasRole('admin');
-      allow write: if false; // Server-only writes
+      // Only an admin can look up a device owner.
+      allow read: if isRole('admin');
+      // Writes are performed by the server only.
+      allow write: if false; 
     }
 
+    // INSTITUTION DATA
     match /rooms/{roomId} {
       allow read: if isSignedIn();
-      allow write: if hasRole('admin');
+      allow write: if isRole('admin');
     }
 
     match /courses/{courseId} {
       allow read: if isSignedIn();
-      allow write: if hasRole('admin');
+      allow write: if isRole('admin');
     }
 
     match /enrollments/{enrollmentId} {
-      allow read: if hasRole('admin') || request.auth.uid == resource.data.studentId;
-      allow write: if hasRole('admin');
+      allow read: if isRole('admin') || (isRole('student') && request.auth.uid == resource.data.studentId);
+      allow write: if isRole('admin');
     }
 
+    // TIMETABLE & SESSIONS
     match /timetable/{classId} {
+      // Any signed-in user can read the timetable.
       allow read: if isSignedIn();
-      allow create, update: if hasRole('admin') || (hasRole('faculty') && request.resource.data.facultyId == request.auth.uid);
-      allow delete: if hasRole('admin') || (hasRole('faculty') && resource.data.facultyId == request.auth.uid);
+      // Admins or the assigned faculty member can create or update a class.
+      allow create, update: if isRole('admin') || (isRole('faculty') && request.resource.data.facultyId == request.auth.uid);
+      // Admins or the assigned faculty member can delete a class.
+      allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
     }
     
     match /sessions/{sessionId} {
-      allow create: if false; // Cloud Function only
-      allow update: if (hasRole('faculty') && resource.data.facultyId == request.auth.uid) || hasRole('admin');
+      // Sessions are only created by the backend (Cloud Function).
+      allow create: if false;
+      // Session can be updated (e.g., to 'ended') by the faculty who owns it or an admin.
+      allow update: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
+      // Any signed-in user can read session data (e.g., for QR code verification).
       allow read: if isSignedIn();
-      allow delete: if hasRole('admin') || (hasRole('faculty') && resource.data.facultyId == request.auth.uid);
+      // Only faculty or admins can delete sessions.
+      allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
 
       match /attendance/{attendanceId} {
-        allow read: if hasRole('faculty') || hasRole('admin') || (isSignedIn() && request.auth.uid == attendanceId);
-        allow create, update, delete: if false; // Cloud Function only
+        // Admins, the class faculty, or the specific student can read an attendance record.
+        allow read: if isRole('admin') || isRole('faculty') || (isSignedIn() && request.auth.uid == attendanceId);
+        // Attendance records are only written by the backend (Cloud Function).
+        allow create, update, delete: if false; 
       }
     }
 
+    // ANALYTICS & LOGGING
     match /Proxy_Alerts/{alertId} {
-      allow get: if hasRole('admin') || resource.data.studentId == request.auth.uid;
-      // Admins can list all alerts. Students can ONLY list alerts matching their UID.
-      allow list: if hasRole('admin') || (request.query.where[0][0] == 'studentId' && request.query.where[0][2] == request.auth.uid);
-      allow write: if hasRole('admin');
+      // Admins can get any alert. Students can only get their own.
+      allow get: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+      // Admins can list all alerts. Students can ONLY list alerts that match their UID.
+      // This is a critical rule to prevent data leakage while allowing students to see their own alerts.
+      allow list: if isRole('admin') || (isRole('student') && request.query.where[0][0] == 'studentId' && request.query.where[0][2] == request.auth.uid);
+      // Only admins can modify alerts (e.g., change status).
+      allow write: if isRole('admin');
     }
 
     match /config/{docId} {
       allow read: if isSignedIn();
-      allow write: if hasRole('admin');
+      allow write: if isRole('admin');
     }
 
     match /audit_logs/{logId} {
-      allow read: if hasRole('admin');
-      allow create: if false; // Server-only writes
-      allow update, delete: if false;
+      allow read: if isRole('admin');
+      // Server-only writes.
+      allow create, update, delete: if false;
     }
 
+    // COLLECTION GROUP QUERIES
     // This rule allows collection group queries on 'attendance' for analytics.
     match /{path=**}/attendance/{attendanceId} {
-        // Faculty can query their own attendance records, Admins can query all.
-        allow read: if hasRole('admin') || (hasRole('faculty') && get(/databases/$(database)/documents/$(path)).data.facultyId == request.auth.uid) || (get(/databases/$(database)/documents/$(path)).data.studentId == request.auth.uid);
+        // Admins can query all attendance. Faculty can query for sessions they own. Students can query their own records across all sessions.
+        allow read: if isRole('admin') || (isRole('faculty') && get(/databases/$(database)/documents/$(path)).data.facultyId == request.auth.uid) || (isRole('student') && get(/databases/$(database)/documents/$(path)).data.studentId == request.auth.uid);
     }
   }
 }

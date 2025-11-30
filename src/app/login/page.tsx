@@ -109,7 +109,7 @@ export default function LoginPage() {
         <div className="z-10 flex flex-col items-center text-center max-w-md w-full">
             <Card className="w-full animate-slideUpAndFade">
                 <CardHeader>
-                    <CardTitle>LOGIN</CardTitle>
+                    <CardTitle>Login</CardTitle>
                     <CardDescription>{showOtp ? 'Enter the OTP sent to your phone.' : 'Enter your 10-digit phone number to log in.'}</CardDescription>
                 </CardHeader>
                 <CardContent>

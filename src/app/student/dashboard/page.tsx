@@ -57,28 +57,28 @@ export default function StudentDashboard() {
   }, []);
 
   const userDocRef = useMemoFirebase(() => {
-    if(!firestore || !user) return null;
+    if(!firestore || !user?.uid) return null;
     return doc(firestore, 'users', user.uid);
-  }, [firestore, user]);
+  }, [firestore, user?.uid]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   const attendanceQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore || !user?.uid) return null;
     return query(
         collectionGroup(firestore, 'attendance'),
         where('studentId', '==', user.uid)
     );
-  }, [firestore, user]);
+  }, [firestore, user?.uid]);
   const { data: records, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
   const alertsQuery = useMemoFirebase(() => {
       // This check is critical. Do not construct the query until user.uid is available.
-      if (!firestore || !user || !user.uid) return null;
+      if (!firestore || !user?.uid) return null;
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid)
       );
-  }, [firestore, user]);
+  }, [firestore, user?.uid]);
   const { data: alerts, isLoading: areAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
 
 
