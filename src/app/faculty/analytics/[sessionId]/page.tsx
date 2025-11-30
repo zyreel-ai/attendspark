@@ -246,5 +246,3 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default SessionAnalyticsPage;
-
-    
