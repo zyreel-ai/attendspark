@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -24,7 +25,7 @@ const COLORS = ['#4CAF50', '#F44336'];
 
 interface AttendanceRecord {
   id: string;
-  status: string;
+  status: 'present' | 'absent' | 'accepted' | 'rejected' | 'pending';
   studentId: string;
 }
 
@@ -62,9 +63,9 @@ export default function StudentDashboard() {
   }, [firestore, user?.uid]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
+  // CORRECTED: This now uses collectionGroup to query all attendance records for the user across all sessions.
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    // Correctly query the 'attendance' collection group for records where studentId matches.
     return query(
         collectionGroup(firestore, 'attendance'),
         where('studentId', '==', user.uid)

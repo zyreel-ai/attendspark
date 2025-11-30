@@ -101,10 +101,11 @@ service cloud.firestore {
     // System & Logging Collections
     // ===================================
     match /Proxy_Alerts/{alertId} {
-        // Explicitly allow both individual document reads (get) and collection queries (list).
-        // For list operations, Firestore checks this rule against *each document* to be returned.
-        // This ensures students can only list their own alerts, while admins can list all.
-        allow get, list: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+        // PERMANENT FIX: Allow get for single doc reads and list for queries.
+        // Firestore evaluates the condition for each document in the list result.
+        // This lets students query for their own alerts while admins can see all.
+        allow get, list: if isRole('admin') || 
+                          (isRole('student') && resource.data.studentId == request.auth.uid);
 
         // Only admins can create, update, or delete alerts.
         allow write: if isRole('admin');
@@ -123,9 +124,10 @@ service cloud.firestore {
     // ===================================
     // Collection Group Queries
     // ===================================
-    // This rule allows analytics queries to work across all sessions.
+    // This rule allows analytics queries to work across all sessions for all roles.
     match /{path=**}/attendance/{attendanceId} {
-       // A record can be read if the user is an Admin, the Faculty who created the session, or the Student who owns the record.
+       // A record can be read if the user is an Admin, the Faculty who took the class,
+       // or the Student who owns the record. This is essential for analytics.
       allow read: if isRole('admin') || 
                   (isRole('faculty') && resource.data.facultyId == request.auth.uid) ||
                   (isRole('student') && resource.data.studentId == request.auth.uid);

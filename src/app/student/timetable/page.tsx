@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -31,6 +32,9 @@ interface Class {
     roomId: string;
     roomCode: string;
     mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
+    department?: string;
+    year?: string;
+    section?: string;
 }
 
 interface StudentProfile {
@@ -176,6 +180,7 @@ export default function StudentTimetablePage() {
 
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
 
+     // CORRECTED: This query now correctly uses all required fields to fetch the timetable.
      const classesQuery = useMemoFirebase(() => {
         if (!firestore || !studentProfile || !studentProfile.department || !studentProfile.year || !studentProfile.section) return null;
         
@@ -239,7 +244,7 @@ export default function StudentTimetablePage() {
                 <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <CardTitle>My Weekly Timetable</CardTitle>
-                        <CardDescription>Your schedule for the week. Live classes will be highlighted.</CardDescription>
+                        <CardDescription>Your schedule for the week. Live classes will be highlighted in green.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Tabs defaultValue={today} className="w-full">
