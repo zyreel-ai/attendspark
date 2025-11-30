@@ -1,6 +1,6 @@
 
 'use client';
-import { Suspense, useState, useRef, useEffect } from 'react';
+import { Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { MultiStepFormProvider, useMultiStepForm } from '@/components/auth/MultiStepFormContext';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -31,14 +31,14 @@ const Step1 = () => {
   const handleAddCourse = () => {
     if (courseInput && !(formData.courses || []).includes(courseInput)) {
         const newCourses = [...(formData.courses || []), courseInput];
-        setFormData({...formData, courses: newCourses});
+        setFormData({ courses: newCourses});
         setCourseInput('');
     }
   };
 
   const handleRemoveCourse = (courseToRemove: string) => {
     const newCourses = (formData.courses || []).filter((c: string) => c !== courseToRemove);
-    setFormData({...formData, courses: newCourses});
+    setFormData({ courses: newCourses});
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -58,11 +58,11 @@ const Step1 = () => {
       </div>
       <div className="space-y-2">
         <Label htmlFor="name">Full Name</Label>
-        <Input id="name" value={formData.name || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., Dr. Jane Smith" />
+        <Input id="name" value={formData.name || ''} onChange={(e) => setFormData({ name: e.target.value })} placeholder="e.g., Dr. Jane Smith" />
       </div>
        <div className="space-y-2">
         <Label htmlFor="department">Department</Label>
-        <Select value={formData.department} onValueChange={(value) => setFormData({...formData, department: value})}>
+        <Select value={formData.department} onValueChange={(value) => setFormData({ department: value})}>
             <SelectTrigger><SelectValue placeholder="Select your department" /></SelectTrigger>
             <SelectContent>
                 {departments.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
@@ -102,16 +102,25 @@ const Step2 = () => {
   
   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
+  const recaptchaContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!auth || recaptchaVerifierRef.current) return;
-    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
+  const setupRecaptcha = useCallback(() => {
+    if (!auth || !recaptchaContainerRef.current) return;
+    
+    if (recaptchaVerifierRef.current) {
+        recaptchaVerifierRef.current.clear();
+    }
+
+    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         'size': 'invisible'
     });
-    return () => {
-        recaptchaVerifierRef.current?.clear();
-    }
   }, [auth]);
+
+  useEffect(() => {
+    if (!showOtp) {
+        setupRecaptcha();
+    }
+  }, [showOtp, setupRecaptcha]);
 
   const onSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,6 +136,7 @@ const Step2 = () => {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP.');
+        setShowOtp(false); // Reset on failure
       }).finally(() => {
         setLoading(false);
       });
@@ -147,6 +157,7 @@ const Step2 = () => {
           id: user.uid,
           name: formData.name,
           phone: `+91${formData.phone}`,
+          email: `${formData.name.replace(/\s+/g, '.').toLowerCase()}@institution.edu`,
           role: 'faculty',
           department: formData.department,
           courses: formData.courses || [],
@@ -181,7 +192,7 @@ const Step2 = () => {
 
   return (
     <>
-      <div id="recaptcha-container"></div>
+      <div id="recaptcha-container" ref={recaptchaContainerRef}></div>
       {!showOtp ? (
         <form onSubmit={onSignInSubmit} className="space-y-4">
           <div className="space-y-2">
@@ -196,14 +207,14 @@ const Step2 = () => {
                     type="tel"
                     placeholder="9876543210"
                     value={formData.phone || ''}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                    onChange={(e) => setFormData({ phone: e.target.value.replace(/\D/g, '') })}
                     required
                     maxLength={10}
                     className="pl-16"
                 />
             </div>
           </div>
-          <Button type="submit" className="w-full" disabled={loading || !formData.phone || formData.phone.length !== 10 || !recaptchaVerifierRef.current}>
+          <Button type="submit" className="w-full" disabled={loading || !formData.phone || formData.phone.length !== 10}>
             {loading ? <Loader2 className="animate-spin mr-2" /> : null} Send Code
           </Button>
         </form>

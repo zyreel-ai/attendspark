@@ -26,18 +26,22 @@ export default function LoginPage() {
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
 
+  // This function sets up the reCAPTCHA verifier
   const setupRecaptcha = useCallback(() => {
     if (!auth || !recaptchaContainerRef.current) return;
     
+    // If a verifier already exists, clear it before creating a new one
     if (recaptchaVerifierRef.current) {
         recaptchaVerifierRef.current.clear();
     }
 
+    // Create a new RecaptchaVerifier instance
     recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         'size': 'invisible'
     });
   }, [auth]);
 
+  // This effect runs when the component mounts and whenever `setupRecaptcha` changes.
   useEffect(() => {
     if (!showOtp) {
         setupRecaptcha();
@@ -61,9 +65,9 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-        // Reset the state to allow the user to try again, which will re-run the recaptcha setup
+        // If sending fails, reset the state to allow the user to try again.
+        // This will trigger the useEffect to set up a fresh reCAPTCHA.
         setShowOtp(false);
-        setupRecaptcha();
       }).finally(() => {
         setLoading(false);
       });
@@ -100,7 +104,7 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
-        <div id="recaptcha-container" ref={recaptchaContainerRef} className="flex justify-center mt-4"></div>
+        <div id="recaptcha-container" ref={recaptchaContainerRef}></div>
         <div className="absolute inset-0 aurora-background"></div>
         <div className="z-10 flex flex-col items-center text-center max-w-md w-full">
             <Card className="w-full animate-slideUpAndFade">

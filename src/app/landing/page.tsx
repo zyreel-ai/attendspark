@@ -69,7 +69,7 @@ export default function LandingPage() {
               <Link href="/login" passHref>
                 <Button size="lg">Get Started</Button>
               </Link>
-               <p className="text-sm text-muted-foreground">
+               <p className="text-sm text-muted-foreground mt-2 sm:mt-0">
                     Don't have an account?{' '}
                     <Link href="/register" className="underline font-semibold hover:text-primary">
                         Register Now

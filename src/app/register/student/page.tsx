@@ -1,6 +1,6 @@
 
 'use client';
-import { Suspense, useState, useRef, useEffect } from 'react';
+import { Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { MultiStepFormProvider, useMultiStepForm } from '@/components/auth/MultiStepFormContext';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -53,22 +53,28 @@ const Step2 = () => {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
-  const recaptchaContainerRef = useRef<HTMLDivElement>(null);
 
   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
-
-  useEffect(() => {
-    if (!auth || !recaptchaContainerRef.current || recaptchaVerifierRef.current) return;
+  const recaptchaContainerRef = useRef<HTMLDivElement>(null);
+  
+  const setupRecaptcha = useCallback(() => {
+    if (!auth || !recaptchaContainerRef.current) return;
     
+    if (recaptchaVerifierRef.current) {
+        recaptchaVerifierRef.current.clear();
+    }
+
     recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         'size': 'invisible'
     });
-    
-    return () => {
-        recaptchaVerifierRef.current?.clear();
-    }
   }, [auth]);
+
+  useEffect(() => {
+    if (!showOtp) {
+        setupRecaptcha();
+    }
+  }, [showOtp, setupRecaptcha]);
 
   const onSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,6 +90,7 @@ const Step2 = () => {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP.');
+        setShowOtp(false); // Reset on failure
       }).finally(() => {
         setLoading(false);
       });

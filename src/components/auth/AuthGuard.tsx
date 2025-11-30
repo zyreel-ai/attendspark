@@ -74,7 +74,6 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     }
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
-  const isLoading = isUserLoading || (user && isProfileLoading);
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
