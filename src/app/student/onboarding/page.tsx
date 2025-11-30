@@ -137,8 +137,7 @@ export default function DeviceOnboardingPage() {
                 description: "Your account is now secure on this device."
             });
             
-            // Do not redirect here, AuthGuard will handle it on the next render cycle.
-            // This allows the useDoc hook in AuthGuard to get the latest profile state.
+            // Re-evaluates the AuthGuard which will now redirect to the dashboard.
             router.refresh();
 
 
