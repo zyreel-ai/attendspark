@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Loader2, Phone } from 'lucide-react';
+import { Loader2, Phone, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import OtpInput from 'react-otp-input';
 
@@ -153,12 +153,14 @@ export default function LoginPage() {
         <div id="recaptcha-container" ref={recaptchaContainerRef}></div>
         <div className="absolute inset-0 aurora-background"></div>
         <div className="z-10 flex flex-col items-center text-center max-w-md w-full">
-            <Card className="w-full animate-slideUpAndFade">
+            <Card className="w-full animate-fadeIn">
                 <CardHeader>
-                    <CardTitle>Login to AttendSpark</CardTitle>
-                    <CardDescription>{showOtp ? `Enter the OTP sent to +91${phone}` : 'Enter your 10-digit phone number to receive a one-time code.'}</CardDescription>
+                    <div className="flex flex-col items-center text-center animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
+                        <ShieldCheck className="h-12 w-12 text-primary mb-3"/>
+                        <CardTitle className="text-2xl">Login to AttendSpark</CardTitle>
+                    </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>
                     {!showOtp ? (
                          <form onSubmit={onSignInSubmit} className="space-y-4">
                             <div className="space-y-2 text-left">
@@ -188,30 +190,34 @@ export default function LoginPage() {
                         </form>
                     ) : (
                          <form onSubmit={onOtpSubmit} className="space-y-6 flex flex-col items-center">
-                             <p className="text-sm text-muted-foreground">Enter the 6-digit code sent to +91{phone}</p>
-                            <OtpInput
-                                value={otp}
-                                onChange={setOtp}
-                                numInputs={6}
-                                containerStyle="justify-center"
-                                renderInput={(props) => (
-                                    <input
-                                        {...props}
-                                        className="h-12 w-10 sm:w-12 text-lg border-2 border-input rounded-md text-center mx-1 focus:border-primary focus:ring-1 focus:ring-primary transition-all"
-                                    />
-                                )}
-                            />
-                            <Button type="submit" className="w-full" disabled={loading || otp.length !== 6}>
-                                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                Verify OTP & Log In
-                            </Button>
-                             <Button variant="link" size="sm" onClick={() => { setShowOtp(false); setOtp(''); }} disabled={loading}>
-                                Use a different number
-                            </Button>
+                             <p className="text-sm text-muted-foreground animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>Enter the 6-digit code sent to +91{phone}</p>
+                            <div className="animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>
+                                <OtpInput
+                                    value={otp}
+                                    onChange={setOtp}
+                                    numInputs={6}
+                                    containerStyle="justify-center"
+                                    renderInput={(props) => (
+                                        <input
+                                            {...props}
+                                            className="h-12 w-10 sm:w-12 text-lg border-2 border-input rounded-md text-center mx-1 focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                                        />
+                                    )}
+                                />
+                            </div>
+                            <div className="w-full animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
+                                <Button type="submit" className="w-full" disabled={loading || otp.length !== 6}>
+                                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Verify OTP & Log In
+                                </Button>
+                                <Button variant="link" size="sm" onClick={() => { setShowOtp(false); setOtp(''); }} disabled={loading} className="w-full mt-2">
+                                    Use a different number
+                                </Button>
+                            </div>
                         </form>
                     )}
                 </CardContent>
-                 <CardContent>
+                 <CardContent className="animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
                     <p className="text-center text-sm text-muted-foreground">
                         Don't have an account?{' '}
                         <Link href="/register" className="underline font-semibold hover:text-primary">
