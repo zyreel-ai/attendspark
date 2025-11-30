@@ -72,10 +72,10 @@ export default function StudentDashboard() {
 
   const alertsQuery = useMemoFirebase(() => {
       if (!firestore || !user) return null;
+      // This query is now aligned with the security rule: students can only query for alerts matching their own UID.
       return query(
           collection(firestore, 'Proxy_Alerts'),
-          where('studentId', '==', user.uid),
-          where('status', '==', 'pending')
+          where('studentId', '==', user.uid)
       );
   }, [firestore, user]);
   const { data: alerts, isLoading: areAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
@@ -98,10 +98,12 @@ export default function StudentDashboard() {
     { name: 'Absent', value: stats.absent },
   ].filter(d => d.value > 0);
 
-  // Sort alerts client-side
+  // Filter alerts on the client-side after fetching
   const sortedAlerts = useMemo(() => {
     if (!alerts) return [];
-    return [...alerts].sort((a, b) => b.timestamp.toDate().getTime() - a.timestamp.toDate().getTime());
+    return alerts
+      .filter(alert => alert.status === 'pending')
+      .sort((a, b) => b.timestamp.toDate().getTime() - a.timestamp.toDate().getTime());
   }, [alerts]);
 
   const isLoading = isAuthLoading || isProfileLoading || isAttendanceLoading || areAlertsLoading;
