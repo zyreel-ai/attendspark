@@ -72,8 +72,8 @@ export default function StudentDashboard() {
   const { data: records, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
   const alertsQuery = useMemoFirebase(() => {
-      if (!firestore || !user) return null;
-      // This query is now aligned with the security rule: students can only query for alerts matching their own UID.
+      // Critical fix: Ensure user and user.uid exist before creating the query.
+      if (!firestore || !user?.uid) return null;
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid)
