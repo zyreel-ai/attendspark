@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -56,7 +55,10 @@ export default function StudentSettingsPage() {
 
         // Check device binding from localStorage
         const isBound = localStorage.getItem('deviceBound') === 'true';
-        setDeviceBound(isBound ? 'ok' : 'failed');
+        setTimeout(() => {
+             setDeviceBound(isBound ? 'ok' : 'failed');
+        }, 600)
+       
 
         let okCount = isBound ? 1 : 0;
         const promises = checks.map(check => 

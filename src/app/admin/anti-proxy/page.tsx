@@ -1,4 +1,3 @@
-
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -73,7 +72,7 @@ export default function AntiProxyPage() {
 
     if (isLoading) {
         return <div className="p-8 space-y-4 animate-pulse">
-            <Skeleton className="h-10 w-64" />
+            <h1 className="text-2xl font-semibold"><Skeleton className="h-8 w-64" /></h1>
             <Card><CardHeader><Skeleton className="h-8 w-48" /></CardHeader><CardContent><Skeleton className="h-32 w-full" /></CardContent></Card>
              <Card><CardHeader><Skeleton className="h-8 w-48" /></CardHeader><CardContent><Skeleton className="h-32 w-full" /></CardContent></Card>
         </div>
