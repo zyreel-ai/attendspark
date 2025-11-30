@@ -57,10 +57,12 @@ export function addDocumentNonBlocking(colRef: CollectionReference, data: any): 
 
 /**
  * Initiates an updateDoc operation for a document reference.
+ * It uses setDoc with merge:true to be more resilient, creating the document if it doesn't exist.
  * Returns a promise that resolves on success or rejects on failure.
  */
 export function updateDocumentNonBlocking(docRef: DocumentReference, data: any): Promise<void> {
-  const promise = updateDoc(docRef, data);
+  // Use set with merge:true instead of update to prevent errors on non-existent documents.
+  const promise = setDoc(docRef, data, { merge: true });
   promise.catch(error => {
       errorEmitter.emit(
         'permission-error',
