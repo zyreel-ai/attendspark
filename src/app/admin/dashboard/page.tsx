@@ -57,7 +57,8 @@ export default function AdminDashboard() {
         <WelcomeCard userName={user?.displayName} userRole='admin' />
         
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+          <Link href="/admin/users?tab=student" className="block">
+            <Card className="hover:bg-muted/50 transition-colors animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                   <CardTitle className="text-sm font-medium">Total Students</CardTitle>
                   <GraduationCap className="h-4 w-4 text-muted-foreground" />
@@ -65,8 +66,10 @@ export default function AdminDashboard() {
               <CardContent className="p-4 pt-0">
                   {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{students?.length ?? 0}</div>}
               </CardContent>
-          </Card>
-           <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
+            </Card>
+          </Link>
+          <Link href="/admin/users?tab=faculty" className="block">
+           <Card className="hover:bg-muted/50 transition-colors animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                   <CardTitle className="text-sm font-medium">Total Faculty</CardTitle>
                   <Users className="h-4 w-4 text-muted-foreground" />
@@ -74,8 +77,9 @@ export default function AdminDashboard() {
               <CardContent className="p-4 pt-0">
                    {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{faculty?.length ?? 0}</div>}
               </CardContent>
-          </Card>
-          <Link href="/admin/sessions">
+            </Card>
+          </Link>
+          <Link href="/admin/sessions" className="block">
             <Card className="hover:bg-muted/50 transition-colors animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                     <CardTitle className="text-sm font-medium">Active Sessions</CardTitle>
@@ -86,7 +90,7 @@ export default function AdminDashboard() {
                 </CardContent>
             </Card>
           </Link>
-          <Link href="/admin/proxy-alerts">
+          <Link href="/admin/proxy-alerts" className="block">
              <Card className="hover:bg-muted/50 transition-colors animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                     <CardTitle className="text-sm font-medium">Pending Alerts</CardTitle>
@@ -122,3 +126,5 @@ export default function AdminDashboard() {
     </div>
   );
 }
+
+    

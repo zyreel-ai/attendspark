@@ -1,7 +1,8 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   useFirestore,
   useCollection,
@@ -46,13 +47,23 @@ export interface User {
 export default function UserManagementPage() {
   const firestore = useFirestore();
   const auth = useAuth();
+  const searchParams = useSearchParams();
   
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [viewingUser, setViewingUser] = useState<User | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState('all');
+  
+  const initialTab = searchParams.get('tab') || 'all';
+  const [activeTab, setActiveTab] = useState(initialTab);
+  
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab && ['all', 'student', 'faculty', 'admin'].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
 
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -319,3 +330,5 @@ export default function UserManagementPage() {
     </div>
   );
 }
+
+    
