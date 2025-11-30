@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Loader2, Phone } from 'lucide-react';
-import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { signInWithPhoneNumber, ConfirmationResult, RecaptchaVerifier } from 'firebase/auth';
 import { toast } from 'sonner';
 import OtpInput from 'react-otp-input';
@@ -53,15 +53,18 @@ const Step2 = () => {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+  const recaptchaContainerRef = useRef<HTMLDivElement>(null);
 
   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
 
   useEffect(() => {
-    if (!auth || recaptchaVerifierRef.current) return;
-    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'invisible'
-    });
+    if (!auth || recaptchaVerifierRef.current || !recaptchaContainerRef.current) return;
+    if (recaptchaContainerRef.current.innerHTML === '') {
+        recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+            'size': 'invisible'
+        });
+    }
     return () => {
         recaptchaVerifierRef.current?.clear();
     }
@@ -100,10 +103,12 @@ const Step2 = () => {
         const userData = {
           id: user.uid,
           name: formData.name,
+          email: `${formData.rollNo}@institution.edu`, // Placeholder email
           phone: `+91${formData.phone}`,
           role: 'student',
           rollNo: formData.rollNo,
           createdAt: serverTimestamp(),
+          deviceBound: false, // Explicitly set to false on creation
         };
         batch.set(userDocRef, userData, { merge: true });
 
@@ -116,7 +121,7 @@ const Step2 = () => {
 
         await batch.commit();
 
-        toast.success('Student account created successfully!');
+        toast.success('Student account created successfully! Please log in.');
         router.push('/login');
       }).catch((error) => {
         console.error("OTP Error:", error);
@@ -134,7 +139,7 @@ const Step2 = () => {
 
   return (
     <>
-      <div id="recaptcha-container"></div>
+      <div id="recaptcha-container" ref={recaptchaContainerRef}></div>
       {!showOtp ? (
         <form onSubmit={onSignInSubmit} className="space-y-4">
           <div className="space-y-2">
@@ -156,7 +161,7 @@ const Step2 = () => {
                 />
             </div>
           </div>
-          <Button type="submit" className="w-full" disabled={loading || !formData.phone || formData.phone.length !== 10 || !recaptchaVerifierRef.current}>
+          <Button type="submit" className="w-full" disabled={loading || !formData.phone || formData.phone.length !== 10}>
              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Send Verification Code
           </Button>

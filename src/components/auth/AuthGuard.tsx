@@ -42,7 +42,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       const dashboardPath = `/${role}/dashboard`;
 
       // Student Onboarding: Check for device binding.
-      if (role === 'student' && !userProfile.deviceBound) {
+      if (role === 'student' && userProfile.deviceBound === false) {
         if (!isStudentOnboarding) {
           router.replace('/student/onboarding');
         }
@@ -60,13 +60,13 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         router.replace(dashboardPath);
         return;
       }
-    } else if (user && !userProfile?.role) {
-      // User is authenticated but has no role in Firestore (e.g., mid-registration).
+    } else if (user && !isProfileLoading && !userProfile) {
+      // User is authenticated but has no profile doc in Firestore (e.g., mid-registration).
       // Allow them to be on registration pages, otherwise send to root/register selection.
       if (!isRegistering) {
         router.replace('/register');
       }
-    } else { // No user is logged in
+    } else if (!user) { // No user is logged in
       // If not on a public or registration page, redirect to login.
       if (!isPublicRoute && !isRegistering) {
         router.replace('/login');

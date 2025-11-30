@@ -24,13 +24,18 @@ export default function LoginPage() {
 
   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
+  const recaptchaContainerRef = useRef<HTMLDivElement>(null);
+
 
   useEffect(() => {
-    if (!auth || recaptchaVerifierRef.current) return;
-
-    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'invisible'
-    });
+    if (!auth || recaptchaVerifierRef.current || !recaptchaContainerRef.current) return;
+    
+    // Ensure the container is empty before initializing
+    if (recaptchaContainerRef.current.innerHTML === '') {
+        recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+            'size': 'invisible'
+        });
+    }
 
     return () => {
         recaptchaVerifierRef.current?.clear();
@@ -54,6 +59,9 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
+         recaptchaVerifierRef.current?.render().then(widgetId => {
+            recaptchaVerifierRef.current?.clear();
+         });
       }).finally(() => {
         setLoading(false);
       });
@@ -72,8 +80,8 @@ export default function LoginPage() {
     setLoading(true);
     confirmationResultRef.current.confirm(otp)
       .then((result) => {
-        toast.success(`Logged in successfully!`);
-        router.push('/role-selection'); // Redirect after successful login
+        toast.success(`Logged in successfully! Redirecting...`);
+        // We don't push here. AuthGuard will handle the redirection.
       }).catch((error) => {
         console.error("OTP Error:", error);
         if (error.code === 'auth/code-expired') {
@@ -90,7 +98,7 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
-        <div id="recaptcha-container" className="flex justify-center mt-4"></div>
+        <div id="recaptcha-container" ref={recaptchaContainerRef} className="flex justify-center mt-4"></div>
         <div className="absolute inset-0 aurora-background"></div>
         <div className="z-10 flex flex-col items-center text-center max-w-md w-full">
             <Card className="w-full animate-slideUpAndFade">
@@ -121,7 +129,7 @@ export default function LoginPage() {
                                     />
                                 </div>
                             </div>
-                            <Button type="submit" className="w-full" disabled={loading || phone.length !== 10 || !recaptchaVerifierRef.current}>
+                            <Button type="submit" className="w-full" disabled={loading || phone.length !== 10}>
                                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Send OTP
                             </Button>
