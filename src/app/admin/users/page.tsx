@@ -23,17 +23,23 @@ import { PlusCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { UserTable } from '@/components/admin/UserTable';
 import { UserFormDialog, type NewUserPayload } from '@/components/admin/UserFormDialog';
+import { UserProfileDialog } from '@/components/admin/UserProfileDialog';
 import { toast } from 'sonner';
 
 export interface User {
   id: string;
   name: string;
   email: string;
+  phone?: string;
   role: 'student' | 'faculty' | 'admin';
   rollNo?: string;
   department?: string;
   year?: string;
   section?: string;
+  // For faculty
+  courses?: string[];
+  // For admin
+  designation?: string;
 }
 
 export default function UserManagementPage() {
@@ -41,8 +47,10 @@ export default function UserManagementPage() {
   const auth = useAuth();
   const router = useRouter();
   
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
+  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [viewingUser, setViewingUser] = useState<User | null>(null);
 
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -53,13 +61,18 @@ export default function UserManagementPage() {
 
   const handleAddNewUser = () => {
     setEditingUser(null);
-    setIsDialogOpen(true);
+    setIsFormDialogOpen(true);
   };
 
   const handleEditUser = (user: User) => {
     setEditingUser(user);
-    setIsDialogOpen(true);
+    setIsFormDialogOpen(true);
   };
+  
+  const handleViewUser = (user: User) => {
+    setViewingUser(user);
+    setIsProfileDialogOpen(true);
+  }
 
   const handleDeleteUser = async (userToDelete: User) => {
     if (!firestore) return;
@@ -92,7 +105,8 @@ export default function UserManagementPage() {
             
             const privateUpdate: Partial<User> = { 
               name: payload.name,
-              department: payload.department
+              department: payload.department,
+              phone: payload.phone,
             };
             const publicUpdate: Partial<User> & {department?: string} = { name: payload.name, department: payload.department };
 
@@ -109,7 +123,7 @@ export default function UserManagementPage() {
             await batch.commit();
             toast.success("User updated successfully.");
         } else { // Create new user
-            const { email, role, name, roleId, password, department, year, section } = payload;
+            const { email, role, name, roleId, password, department, year, section, phone } = payload;
             if (!email || !role || !name || !department) {
                 toast.error("All fields except Year and Section are required for a new user.");
                 return;
@@ -145,7 +159,7 @@ export default function UserManagementPage() {
                 email: email,
                 role: role,
                 department: department,
-                phone: payload.phone || '',
+                phone: phone || '',
                 createdAt: serverTimestamp(),
                 deviceBound: false,
             };
@@ -171,7 +185,7 @@ export default function UserManagementPage() {
                 description: `Auth UID: ${newUserId}. The user can now log in.`
             });
         }
-        setIsDialogOpen(false);
+        setIsFormDialogOpen(false);
         setEditingUser(null);
     } catch(error: any) {
         console.error("Error saving user:", error);
@@ -208,6 +222,7 @@ export default function UserManagementPage() {
             ) : (
                 <UserTable
                   users={users || []}
+                  onView={handleViewUser}
                   onEdit={handleEditUser}
                   onDelete={handleDeleteUser}
                 />
@@ -215,13 +230,18 @@ export default function UserManagementPage() {
           </CardContent>
         </Card>
         <UserFormDialog
-            isOpen={isDialogOpen}
+            isOpen={isFormDialogOpen}
             onOpenChange={(isOpen) => {
                 if(!isOpen) setEditingUser(null);
-                setIsDialogOpen(isOpen);
+                setIsFormDialogOpen(isOpen);
             }}
             user={editingUser}
             onSave={handleSaveUser}
+        />
+        <UserProfileDialog
+            isOpen={isProfileDialogOpen}
+            onOpenChange={setIsProfileDialogOpen}
+            user={viewingUser}
         />
       </main>
     </div>

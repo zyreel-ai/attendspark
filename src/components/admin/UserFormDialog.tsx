@@ -25,13 +25,13 @@ import { toast } from 'sonner';
 export interface NewUserPayload {
   name: string;
   email: string;
+  phone?: string;
   role: 'student' | 'faculty' | 'admin';
   roleId: string;
   password?: string;
   department: string;
   year?: string;
   section?: string;
-  phone?: string;
 }
 
 interface UserFormDialogProps {
@@ -44,6 +44,7 @@ interface UserFormDialogProps {
 export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormDialogProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [role, setRole] = useState<'student' | 'faculty' | 'admin' | ''>('');
   const [roleId, setRoleId] = useState('');
   const [password, setPassword] = useState('');
@@ -57,6 +58,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
     if (isOpen && user) {
       setName(user.name);
       setEmail(user.email);
+      setPhone(user.phone || '');
       setRole(user.role);
       setRoleId(user.rollNo || user.id);
       setDepartment(user.department || '');
@@ -67,6 +69,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
       // Reset for new user
       setName('');
       setEmail('');
+      setPhone('');
       setRole('');
       setRoleId('');
       setPassword('');
@@ -93,6 +96,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
     const payload: NewUserPayload = {
       name,
       email,
+      phone,
       role: role as User['role'],
       roleId: roleId || email, // Fallback for roleId
       password: password || undefined,
@@ -131,10 +135,16 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
             <Label htmlFor="name">Full Name *</Label>
             <Input id="name" value={name} onChange={e => setName(e.target.value)} />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="email">Email Address *</Label>
-            <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} disabled={isEditing} />
-          </div>
+           <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email Address *</Label>
+              <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} disabled={isEditing} />
+            </div>
+             <div className="space-y-2">
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input id="phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91..." />
+            </div>
+           </div>
            {!isEditing && (
                 <div className="space-y-2">
                     <Label htmlFor="password">Temporary Password *</Label>
