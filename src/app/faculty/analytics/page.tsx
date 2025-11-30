@@ -104,7 +104,7 @@ export default function AnalyticsPage() {
         const total = countableRecords.length;
         const absent = total - present;
         const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-        return { present, absent, percentage, total };
+        return { present, absent, percentage, total: total };
     }, [attendanceRecords]);
 
     const statsByClass = useMemo(() => {
