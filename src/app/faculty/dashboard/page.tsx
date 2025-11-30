@@ -115,7 +115,7 @@ const ClassCard = ({ classData, onStartSession, isSessionActive, onContinueSessi
         <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border-l-4 p-4 bg-card hover:bg-muted/50 transition-all", color)}>
             <div>
                 <h3 className="font-semibold">{classData.subject}</h3>
-                <p className="text-sm text-muted-foreground">{classData.courseCode} | Room ID: {classData.roomId || 'N/A'}</p>
+                <p className="text-sm text-muted-foreground">{classData.courseCode} | Room: {classData.roomId || 'N/A'}</p>
                 <p className="text-sm text-muted-foreground mt-1">{classData.startTime} - {classData.endTime}</p>
                 {classData.mode && <Badge variant="outline" className="mt-2">{attendanceModeMap[classData.mode] || classData.mode}</Badge>}
             </div>
@@ -147,25 +147,25 @@ export default function FacultyDashboard() {
   }, []);
 
   const todaysClassesQuery = useMemoFirebase(() => {
-      if (!firestore || !user) return null;
+      if (!firestore || !user?.uid) return null;
       return query(
           collection(firestore, 'timetable'),
           where('facultyId', '==', user.uid),
           where('archived', '!=', true),
           where('dayOfWeek', '==', today)
       );
-  }, [firestore, today, user]);
+  }, [firestore, today, user?.uid]);
   
   const { data: todaysClasses, isLoading: areClassesLoading } = useCollection<Class>(todaysClassesQuery);
 
   const activeSessionsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore || !user?.uid) return null;
     return query(
         collection(firestore, 'sessions'),
         where('facultyId', '==', user.uid),
         where('status', '==', 'active')
     );
-  }, [firestore, user]);
+  }, [firestore, user?.uid]);
 
   const { data: activeSessions } = useCollection<ActiveSession>(activeSessionsQuery);
 
@@ -264,3 +264,5 @@ export default function FacultyDashboard() {
     </div>
   );
 }
+
+    

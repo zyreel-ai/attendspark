@@ -1,8 +1,8 @@
 
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { collection, query, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download, CheckCircle2, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -56,9 +56,9 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
         if (!attendanceRecords) return [];
         return [...new Set(attendanceRecords.map(r => r.studentId))];
     }, [attendanceRecords]);
-
-    // Corrected: useCollection can only handle one query at a time. For multiple 'in' queries, a custom hook would be needed.
-    // For this app's scale, we'll fetch all users and filter client-side, which is feasible for class-sized rosters.
+    
+    // We fetch all users because 'in' queries are limited and this is a historical report.
+    // For a large school, this should be paginated or fetched differently, but is fine for this app's scale.
     const usersQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(collection(firestore, 'public_profiles'));
@@ -120,7 +120,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
         const link = document.createElement("a");
         const url = URL.createObjectURL(blob);
         link.setAttribute("href", url);
-        link.setAttribute("download", `session_${session.subject}_${sessionId}.csv`);
+        link.setAttribute("download", `session_${session.subject}_${sessionId.substring(0,8)}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -246,3 +246,5 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default SessionAnalyticsPage;
+
+    

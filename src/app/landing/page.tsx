@@ -67,11 +67,11 @@ export default function LandingPage() {
             </p>
             <div className="mt-10 flex items-center justify-center gap-x-6 animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
               <Link href="/login" passHref>
-                <Button size="lg">Get Started</Button>
+                <Button size="lg">Get Started & Login</Button>
               </Link>
                <p className="text-sm text-muted-foreground ml-4">
                     <Link href="/register" className="underline font-semibold hover:text-primary">
-                        Register Now
+                        or Register Now
                     </Link>
                 </p>
             </div>
@@ -104,3 +104,5 @@ export default function LandingPage() {
     </main>
   );
 }
+
+    

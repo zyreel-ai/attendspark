@@ -1,11 +1,11 @@
 
 'use client';
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc, query, orderBy, onSnapshot, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ArrowLeft, CheckCircle2, XCircle, Loader2, Mic, Users, Clock } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
@@ -252,7 +252,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
                 </div>
                 <div className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-muted">
                     <Clock className="h-6 w-6 text-muted-foreground"/>
-                    <span className="text-2xl font-bold font-mono">{Math.floor(ttl/60)}m {ttl%60}s</span>
+                    <span className="text-2xl font-bold font-mono">{Math.floor(ttl/60).toString().padStart(2,'0')}:{(ttl%60).toString().padStart(2,'0')}</span>
                     <span className="text-sm text-muted-foreground">Time Left</span>
                 </div>
                  <div className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg">
@@ -295,3 +295,5 @@ export default function LiveSession({ session: initialSession }: { session: Clas
     </main>
   );
 }
+
+    

@@ -18,9 +18,6 @@ import type { Course } from '@/app/admin/courses/page';
 import type { Room } from '@/app/admin/rooms/page';
 import { cn } from '@/lib/utils';
 
-
-export const dynamic = 'force-dynamic';
-
 export interface Class {
     id: string;
     subject: string;
@@ -82,13 +79,13 @@ export default function FacultyTimetablePage() {
     const today = useMemo(() => daysOfWeek[new Date().getDay()], []);
 
     const classesQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
+        if (!firestore || !user?.uid) return null;
         return query(
             collection(firestore, 'timetable'), 
             where('facultyId', '==', user.uid),
             where('archived', '!=', true)
         );
-    }, [firestore, user]);
+    }, [firestore, user?.uid]);
 
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
     
@@ -218,3 +215,5 @@ export default function FacultyTimetablePage() {
         </div>
     );
 }
+
+    

@@ -62,11 +62,12 @@ export default function AnalyticsPage() {
 
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
-        // Query the 'attendance' collection group for records where facultyId matches.
+        // Correctly query the 'attendance' collection group for records where facultyId matches.
         return query(collectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
     }, [firestore, user?.uid]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
+    // Fetch all users to map student IDs to names.
     const allUsersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);
     const { data: allUsers, isLoading: isUsersLoading } = useCollection<PublicProfile>(allUsersQuery);
 
@@ -75,11 +76,14 @@ export default function AnalyticsPage() {
         return new Map(allUsers.map(u => [u.id, u]));
     }, [allUsers]);
     
+    // Fetch all classes taught by this faculty member
     const classesQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(collection(firestore, 'timetable'), where('facultyId', '==', user.uid), where('archived', '!=', true));
     }, [firestore, user?.uid]);
+    const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
 
+    // Fetch all sessions started by this faculty member
     const sessionsQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(
@@ -88,8 +92,6 @@ export default function AnalyticsPage() {
             orderBy('issuedAt', 'desc')
         );
     }, [firestore, user?.uid]);
-
-    const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
     const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
 
     const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading || isSessionsLoading;
@@ -140,7 +142,7 @@ export default function AnalyticsPage() {
         return Object.values(studentStats).map(stats => ({
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
-        }));
+        })).sort((a, b) => a.name.localeCompare(b.name));
     }, [attendanceRecords, allUsers, userMap]);
 
     const chartData = [
@@ -186,7 +188,7 @@ export default function AnalyticsPage() {
         const link = document.createElement("a");
         const url = URL.createObjectURL(blob);
         link.setAttribute("href", url);
-        link.setAttribute("download", `attendance_export_${user?.displayName}.csv`);
+        link.setAttribute("download", `attendance_export_${user?.displayName || 'faculty'}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -356,3 +358,5 @@ export default function AnalyticsPage() {
         </div>
     );
 }
+
+    

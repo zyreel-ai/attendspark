@@ -82,10 +82,10 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
   const isLoading = isUserLoading || (user && isProfileLoading);
-  const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
+  const isPublicOrRoot = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
 
   // Show a loading spinner only on protected routes while we verify auth state.
-  if (isLoading && !isPublic) {
+  if (isLoading && !isPublicOrRoot) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />
@@ -98,3 +98,5 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AuthGuard;
+
+    
