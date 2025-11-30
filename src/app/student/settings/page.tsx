@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -6,10 +7,11 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, CheckCircle, XCircle, Loader2, RefreshCw, Shield } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import BottomNavigation from '@/components/BottomNavigation';
+import Link from 'next/link';
 
 type CheckStatus = 'checking' | 'ok' | 'failed';
 
-const CheckItem = ({ status, label, description }: { status: CheckStatus, label: string, description: string }) => {
+const CheckItem = ({ status, label, description, onFix }: { status: CheckStatus, label: string, description: string, onFix?: () => void }) => {
     
     const StatusIcon = () => {
         if (status === 'checking') return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;
@@ -20,11 +22,16 @@ const CheckItem = ({ status, label, description }: { status: CheckStatus, label:
 
     return (
         <div className="flex items-center justify-between p-3 rounded-lg border transition-colors hover:bg-muted/50">
-            <div>
+            <div className="flex-grow">
                 <p className="font-medium">{label}</p>
                 <p className="text-sm text-muted-foreground">{description}</p>
             </div>
-            <StatusIcon />
+            <div className="flex items-center gap-4 ml-4">
+                {status === 'failed' && onFix && (
+                    <Button variant="destructive" size="sm" onClick={onFix}>Fix Now</Button>
+                )}
+                <StatusIcon />
+            </div>
         </div>
     );
 };
@@ -116,7 +123,12 @@ export default function StudentSettingsPage() {
                          <div className="space-y-3 pt-4">
                             <CheckItem status={ultrasonicHealth} label="Ultrasonic Health" description="Checks microphone for proximity checks." />
                             <CheckItem status={cameraIntegrity} label="Camera Integrity" description="Verifies camera feed for QR scanning." />
-                            <CheckItem status={deviceBound} label="Device Binding" description="Ensures this is your registered device." />
+                            <CheckItem 
+                                status={deviceBound} 
+                                label="Device Binding" 
+                                description="Ensures this is your registered device." 
+                                onFix={deviceBound === 'failed' ? () => router.push('/student/onboarding') : undefined}
+                            />
                             <CheckItem status={tokenStatus} label="Token Validity" description="Verifies your session authenticity." />
                             <CheckItem status={proxyRisk} label="Proxy Risk Assessment" description="Analyzes for common proxy methods." />
                         </div>
