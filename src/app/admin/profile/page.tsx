@@ -135,7 +135,7 @@ export default function AdminProfilePage() {
                  <Card className="w-full max-w-2xl mx-auto animate-slideUpAndFade">
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
-                            <CardTitle className="text-xl">Admin Profile</CardTitle>
+                            <CardTitle>Admin Profile</CardTitle>
                             <CardDescription>Your personal and administrative information.</CardDescription>
                         </div>
                          {!isEditing && (
