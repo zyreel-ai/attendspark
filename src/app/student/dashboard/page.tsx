@@ -72,7 +72,7 @@ export default function StudentDashboard() {
   const { data: records, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
   const alertsQuery = useMemoFirebase(() => {
-      // Critical fix: Ensure user and user.uid exist before creating the query.
+      // Critical fix: Ensure user and user.uid exist and is a non-empty string before creating the query.
       if (!firestore || !user?.uid) return null;
       return query(
           collection(firestore, 'Proxy_Alerts'),
