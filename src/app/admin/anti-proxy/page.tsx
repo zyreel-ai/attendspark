@@ -44,7 +44,7 @@ export default function AntiProxyPage() {
     const configDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'config', 'anti-proxy') : null, [firestore]);
     const { data: savedConfig, isLoading } = useDoc<AntiProxyConfig>(configDocRef);
     
-    const [config, setConfig] = useState<AntiProxyConfig>({});
+    const [config, setConfig] = useState<Partial<AntiProxyConfig>>({});
     
     useEffect(() => {
         if(savedConfig) {
@@ -217,4 +217,3 @@ export default function AntiProxyPage() {
     );
 }
 
-    
