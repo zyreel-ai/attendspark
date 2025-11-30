@@ -7,24 +7,27 @@ import { User, Briefcase, Shield, CheckCircle } from 'lucide-react';
 import '../landing-page.css';
 
 const studentFeatures = [
-    "View your weekly timetable in real-time.",
-    "Mark attendance with a secure QR code scanner.",
-    "Track your attendance statistics for all classes.",
-    "Receive instant notifications for security alerts."
+    "Securely mark attendance using QR, Ultrasonic, or manual codes.",
+    "Bind your device for a password-free, secure login experience.",
+    "View your complete weekly timetable in real-time.",
+    "Track your personal attendance statistics across all subjects.",
+    "Receive instant notifications for any security or proxy alerts."
 ];
 
 const facultyFeatures = [
-    "Start and manage live attendance sessions.",
-    "Use QR, Ultrasonic, or Hybrid modes for security.",
-    "View a real-time roster of present/absent students.",
-    "Analyze attendance data for your classes."
+    "Choose from QR, Ultrasonic, or Hybrid attendance modes per class.",
+    "Start and manage live sessions with real-time QR code regeneration.",
+    "Monitor a live roster of present and absent students as they check in.",
+    "Access detailed analytics for every class and individual student.",
+    "Perform manual attendance entries for special cases."
 ];
 
 const adminFeatures = [
-    "Manage all users, classes, and timetables.",
-    "Monitor all active sessions across campus.",
-    "Review and act on high-security proxy alerts.",
-    "Access campus-wide attendance analytics."
+    "Oversee all live sessions and campus-wide statistics in real-time.",
+    "Manage users, courses, rooms, and the master timetable centrally.",
+    "Review and act on critical proxy alerts flagged by the system.",
+    "Fine-tune the anti-proxy engine and system security settings.",
+    "Diagnose system health and manage cryptographically bound devices."
 ];
 
 const FeatureCard = ({ icon, title, features, delay }: { icon: React.ReactNode, title: string, features: string[], delay: number }) => (
