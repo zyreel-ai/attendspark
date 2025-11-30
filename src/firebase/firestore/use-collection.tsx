@@ -29,7 +29,7 @@ export interface UseCollectionResult<T> {
  * React hook to subscribe to a Firestore collection or query in real-time.
  * Handles permission errors gracefully and provides clear error states.
  * 
- * IMPORTANT: The input query must be memoized using useMemo to prevent unnecessary re-subscriptions.
+ * IMPORTANT: The input query must be memoized using useMemoFirebase to prevent unnecessary re-subscriptions.
  * 
  * @param memoizedTargetRefOrQuery - Memoized CollectionReference or Query
  * @returns Object containing data, loading state, and error state
@@ -86,6 +86,9 @@ export function useCollection<T = any>(
             operation: 'list',
             path,
           });
+          
+          // Emit the permission error for centralized error handling
+          errorEmitter.emit('permission-error', contextualError);
         } else {
           // For other types of errors, preserve the original error
           contextualError = snapshotError;
@@ -94,11 +97,6 @@ export function useCollection<T = any>(
         setError(contextualError);
         setData(null);
         setIsLoading(false);
-
-        // Emit the permission error for centralized error handling
-        if (contextualError instanceof FirestorePermissionError) {
-          errorEmitter.emit('permission-error', contextualError);
-        }
       }
     );
 
