@@ -47,5 +47,3 @@ export async function getDeviceFingerprint(): Promise<string> {
     const hash = simpleHash(componentString);
     return hash.toString(16); // Convert to hexadecimal string
 }
-
-    

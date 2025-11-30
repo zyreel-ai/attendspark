@@ -103,15 +103,5 @@ service cloud.firestore {
           (isRole('faculty') && resource.data.facultyId == request.auth.uid) ||
           (isRole('student') && resource.data.studentId == request.auth.uid);
     }
-
-    // CRITICAL: Add this catch-all rule to explicitly allow listing operations
-    // This rule is evaluated last and permits listing documents across collections
-    // without compromising the more specific rules above
-    match /{document=**} {
-      // Allow list operations for authenticated users on paths that are explicitly permitted by higher-priority rules
-      allow list: if isSignedIn();
-      // Explicitly deny all other operations that are not covered by the more specific rules above
-      allow read, write: if false;
-    }
   }
 }

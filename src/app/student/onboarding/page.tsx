@@ -2,7 +2,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useFirestore } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { doc, updateDoc } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
@@ -75,7 +75,7 @@ async function signNonce(privateKey: CryptoKey, nonce: string): Promise<string> 
 
 export default function DeviceOnboardingPage() {
     const router = useRouter();
-    const { user } = useAuth();
+    const { user } = useUser();
     const firestore = useFirestore();
     const functions = getFunctions();
 
