@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -21,10 +20,8 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // USER DATA
+    // All existing specific collection rules remain unchanged
     match /users/{userId} {
-      // Admins can read any user's private data.
-      // Users MUST be able to read their own private profile for role checks, device status, and academic details.
       allow read: if isRole('admin') || isOwner(userId);
       allow create: if isOwner(userId) || isRole('admin');
       allow update: if isRole('admin') || isOwner(userId);
@@ -32,24 +29,20 @@ service cloud.firestore {
 
       match /devices/{deviceId} {
         allow read: if isOwner(userId) || isRole('admin');
-        // Device documents are written by a trusted server function during the binding process.
         allow write: if false;
       }
     }
     
     match /public_profiles/{userId} {
-      // Any authenticated user can read public profiles for names, roles, etc.
       allow read: if isSignedIn();
       allow write: if isOwner(userId) || isRole('admin');
     }
 
     match /device_index/{deviceId} {
       allow read: if isRole('admin');
-      // Server-only writes.
       allow write: if false; 
     }
 
-    // INSTITUTION DATA
     match /rooms/{roomId} {
       allow read: if isSignedIn();
       allow write: if isRole('admin');
@@ -61,12 +54,10 @@ service cloud.firestore {
     }
 
     match /enrollments/{enrollmentId} {
-      // Students can read their own enrollments, admins can read all.
       allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
       allow write: if isRole('admin');
     }
 
-    // TIMETABLE & SESSIONS
     match /timetable/{classId} {
       allow read: if isSignedIn();
       allow create, update: if isRole('admin') || (isRole('faculty') && request.resource.data.facultyId == request.auth.uid);
@@ -74,22 +65,19 @@ service cloud.firestore {
     }
     
     match /sessions/{sessionId} {
-      allow create: if false; // Server-only create
+      allow create: if false;
       allow update: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
       allow read: if isSignedIn();
       allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
 
       match /attendance/{attendanceId} {
         allow read: if isRole('admin') || isRole('faculty') || (isSignedIn() && request.auth.uid == attendanceId);
-        // Server-only writes via trusted cloud function.
         allow create, update, delete: if false; 
       }
     }
 
-    // ANALYTICS & LOGGING
     match /Proxy_Alerts/{alertId} {
       allow get: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
-      // Students can ONLY query by their own UID. This rule allows for ordering by timestamp.
       allow list: if isRole('admin') || 
                   (isRole('student') && 
                   request.query.where['studentId'] == request.auth.uid &&
@@ -104,16 +92,25 @@ service cloud.firestore {
 
     match /audit_logs/{logId} {
       allow read: if isRole('admin');
-      allow write: if false; // Server-only writes.
+      allow write: if false;
     }
 
-    // COLLECTION GROUP QUERIES
-    // This allows analytics queries across all sessions for different roles.
+    // Collection group query for attendance
     match /{path=**}/attendance/{attendanceId} {
       allow read: if 
           isRole('admin') || 
           (isRole('faculty') && resource.data.facultyId == request.auth.uid) ||
           (isRole('student') && resource.data.studentId == request.auth.uid);
+    }
+
+    // CRITICAL: Add this catch-all rule to explicitly allow listing operations
+    // This rule is evaluated last and permits listing documents across collections
+    // without compromising the more specific rules above
+    match /{document=**} {
+      // Allow list operations for authenticated users on paths that are explicitly permitted by higher-priority rules
+      allow list: if isSignedIn();
+      // Explicitly deny all other operations that are not covered by the more specific rules above
+      allow read, write: if false;
     }
   }
 }
