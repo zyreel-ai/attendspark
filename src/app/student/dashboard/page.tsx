@@ -65,6 +65,7 @@ export default function StudentDashboard() {
 
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
+    // Correctly query the 'attendance' collection group by the 'studentId' field.
     return query(
         collectionGroup(firestore, 'attendance'),
         where('studentId', '==', user.uid)
@@ -77,7 +78,8 @@ export default function StudentDashboard() {
       // This query now ONLY filters by studentId to match security rules.
       return query(
           collection(firestore, 'Proxy_Alerts'),
-          where('studentId', '==', user.uid)
+          where('studentId', '==', user.uid),
+          orderBy('timestamp', 'desc')
       );
   }, [firestore, user?.uid]);
   const { data: alerts, isLoading: areAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
@@ -103,9 +105,7 @@ export default function StudentDashboard() {
   // Client-side filtering for pending alerts
   const pendingAlerts = useMemo(() => {
     if (!alerts) return [];
-    return alerts
-      .filter(alert => alert.status === 'pending')
-      .sort((a, b) => b.timestamp.toDate().getTime() - a.timestamp.toDate().getTime());
+    return alerts.filter(alert => alert.status === 'pending');
   }, [alerts]);
 
   const isLoading = isAuthLoading || isProfileLoading || isAttendanceLoading || areAlertsLoading;
@@ -158,7 +158,7 @@ export default function StudentDashboard() {
           <div className="grid gap-4 sm:grid-cols-2">
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                        <CardTitle>Classes Attended</CardTitle>
+                        <CardTitle className="text-sm font-medium">Classes Attended</CardTitle>
                         <Check className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
@@ -167,7 +167,7 @@ export default function StudentDashboard() {
                 </Card>
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '250ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                        <CardTitle>Classes Missed</CardTitle>
+                        <CardTitle className="text-sm font-medium">Classes Missed</CardTitle>
                         <X className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
@@ -230,3 +230,5 @@ export default function StudentDashboard() {
     </div>
   );
 }
+
+    

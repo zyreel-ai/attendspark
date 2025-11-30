@@ -210,7 +210,7 @@ export default function AnalyticsPage() {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle>Total Records</CardTitle>
+                            <CardTitle className="text-sm font-medium">Total Records</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.total}</div>}
@@ -218,7 +218,7 @@ export default function AnalyticsPage() {
                     </Card>
                     <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle>Overall Present Rate</CardTitle>
+                            <CardTitle className="text-sm font-medium">Overall Present Rate</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.percentage}%</div>}
@@ -226,7 +226,7 @@ export default function AnalyticsPage() {
                     </Card>
                      <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle>My Classes</CardTitle>
+                            <CardTitle className="text-sm font-medium">My Classes</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{classes?.length || 0}</div>}
