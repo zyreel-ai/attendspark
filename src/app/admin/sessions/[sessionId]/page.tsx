@@ -79,8 +79,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
             where('section', '==', classDetails.section)
         );
     }, [firestore, classDetails]);
-    const { data: studentRosterData, isLoading: isRosterLoading } = useCollection<PublicProfile>(studentRosterQuery);
-    const studentRoster = useMemo(() => studentRosterData || [], [studentRosterData]);
+    const { data: studentRoster, isLoading: isRosterLoading } = useCollection<PublicProfile>(studentRosterQuery);
 
     // Listen for real-time attendance records for this session
     useEffect(() => {
@@ -106,11 +105,13 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     const isLoading = isSessionLoading || isClassLoading || isRosterLoading;
     
     const presentStudents = useMemo(() => {
-        return studentRoster?.filter(s => presentStudentIds.has(s.id)) || [];
+        if (!studentRoster) return [];
+        return studentRoster.filter(s => presentStudentIds.has(s.id));
     }, [studentRoster, presentStudentIds]);
 
     const absentStudents = useMemo(() => {
-        return studentRoster?.filter(s => !presentStudentIds.has(s.id)) || [];
+        if (!studentRoster) return [];
+        return studentRoster.filter(s => !presentStudentIds.has(s.id));
     }, [studentRoster, presentStudentIds]);
 
     if (isLoading) {

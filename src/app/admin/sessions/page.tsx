@@ -145,7 +145,7 @@ export default function SessionMonitoringPage() {
                         </Card>
                     ))}
                     {!isLoading && sessions && sessions.length === 0 && (
-                        <div className="md:col-span-2 lg:col-span-3 xl:col-span-4 text-center text-muted-foreground py-16 animate-fadeIn">
+                        <div className="md:col-span-2 lg:col-span-3 xl:grid-cols-4 text-center text-muted-foreground py-16 animate-fadeIn">
                             <Wifi className="mx-auto h-12 w-12" />
                             <p className="mt-4">No active sessions right now.</p>
                         </div>

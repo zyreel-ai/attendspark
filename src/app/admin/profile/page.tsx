@@ -34,10 +34,14 @@ function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex-1 p-4 md:p-8 animate-pulse">
+                <h1 className="text-2xl font-semibold mb-4"><Skeleton className="h-8 w-32" /></h1>
                 <Card className="w-full max-w-2xl mx-auto">
-                    <CardHeader>
-                        <Skeleton className="h-8 w-48" />
-                        <div className="mt-2"><Skeleton className="h-5 w-64" /></div>
+                    <CardHeader className="flex flex-row items-start justify-between">
+                        <div>
+                             <CardTitle><Skeleton className="h-8 w-48" /></CardTitle>
+                             <CardDescription><Skeleton className="h-5 w-64 mt-2" /></CardDescription>
+                        </div>
+                        <Skeleton className="h-10 w-24" />
                     </CardHeader>
                     <CardContent className="space-y-8 pt-6">
                         <div className="space-y-4">

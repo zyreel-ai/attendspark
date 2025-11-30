@@ -94,12 +94,13 @@ export default function UserManagementPage() {
               name: payload.name,
               department: payload.department
             };
-            const publicUpdate: Partial<User> = { name: payload.name };
+            const publicUpdate: Partial<User> & {department?: string} = { name: payload.name, department: payload.department };
 
             if(editingUser.role === 'student'){
               privateUpdate.year = payload.year;
               privateUpdate.section = payload.section;
               privateUpdate.rollNo = payload.roleId;
+              publicUpdate.department = payload.department;
             }
             
             batch.update(userDocRef, privateUpdate);
@@ -149,9 +150,10 @@ export default function UserManagementPage() {
                 deviceBound: false,
             };
 
-            const publicProfileData: { name: string; role: User['role'] } = {
+            const publicProfileData: { name: string; role: User['role'], department?: string } = {
               name: name,
               role: role,
+              department: department
             };
             
             if(role === 'student') {
