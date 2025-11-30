@@ -25,8 +25,8 @@ const Step1 = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.rollNo) {
-      toast.error('Please fill in all fields.');
+    if (!formData.name || !formData.rollNo || !formData.department || !formData.year || !formData.section) {
+      toast.error('Please fill in all academic details.');
       return;
     }
     nextStep();
@@ -45,6 +45,20 @@ const Step1 = () => {
       <div className="space-y-2">
         <Label htmlFor="rollNo">Roll Number</Label>
         <Input id="rollNo" value={formData.rollNo || ''} onChange={(e) => setFormData({ rollNo: e.target.value })} placeholder="e.g., 21CS001" />
+      </div>
+       <div className="space-y-2">
+        <Label htmlFor="department">Department</Label>
+        <Input id="department" value={formData.department || ''} onChange={(e) => setFormData({ department: e.target.value })} placeholder="e.g., Computer Science" />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+            <Label htmlFor="year">Year</Label>
+            <Input id="year" value={formData.year || ''} onChange={(e) => setFormData({ year: e.target.value })} placeholder="e.g., 3rd" />
+        </div>
+        <div className="space-y-2">
+            <Label htmlFor="section">Section</Label>
+            <Input id="section" value={formData.section || ''} onChange={(e) => setFormData({ section: e.target.value })} placeholder="e.g., A" />
+        </div>
       </div>
       <Button type="submit" className="w-full">Continue</Button>
     </form>
@@ -124,6 +138,9 @@ const Step2 = () => {
           phone: `+91${formData.phone}`,
           role: 'student',
           rollNo: formData.rollNo,
+          department: formData.department,
+          year: formData.year,
+          section: formData.section,
           createdAt: serverTimestamp(),
           deviceBound: false, // Explicitly set to false on creation
         };
@@ -133,6 +150,9 @@ const Step2 = () => {
         const publicProfileData = {
           name: formData.name,
           role: 'student',
+          department: formData.department,
+          year: formData.year,
+          section: formData.section,
         };
         batch.set(publicProfileRef, publicProfileData, { merge: true });
 

@@ -25,8 +25,8 @@ const Step1 = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name) {
-      toast.error('Please enter your name.');
+    if (!formData.name || !formData.email) {
+      toast.error('Please enter your full name and email.');
       return;
     }
     nextStep();
@@ -35,12 +35,16 @@ const Step1 = () => {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
+        <Label htmlFor="role">Role</Label>
+        <Input id="role" value="Principal / Admin" disabled />
+      </div>
+      <div className="space-y-2">
         <Label htmlFor="name">Full Name</Label>
         <Input id="name" value={formData.name || ''} onChange={(e) => setFormData({ name: e.target.value })} placeholder="e.g., John Doe" />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="role">Role</Label>
-        <Input id="role" value="Principal / Admin" disabled />
+       <div className="space-y-2">
+        <Label htmlFor="email">Official Email Address</Label>
+        <Input id="email" type="email" value={formData.email || ''} onChange={(e) => setFormData({ email: e.target.value })} placeholder="e.g., principal@institution.edu" />
       </div>
       <Button type="submit" className="w-full">Continue</Button>
     </form>
@@ -117,7 +121,7 @@ const Step2 = () => {
           id: user.uid,
           name: formData.name,
           phone: `+91${formData.phone}`,
-          email: `${formData.name.replace(/\s+/g, '.').toLowerCase()}@institution.edu`,
+          email: formData.email,
           role: 'admin',
           createdAt: serverTimestamp(),
         };
@@ -127,6 +131,7 @@ const Step2 = () => {
         const publicProfileData = {
           name: formData.name,
           role: 'admin',
+          email: formData.email,
         };
         batch.set(publicProfileRef, publicProfileData, { merge: true });
 

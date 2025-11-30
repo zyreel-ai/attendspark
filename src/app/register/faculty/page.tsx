@@ -179,6 +179,7 @@ const Step2 = () => {
         const publicProfileData = {
           name: formData.name,
           role: 'faculty',
+          department: formData.department,
         };
         batch.set(publicProfileRef, publicProfileData, { merge: true });
 
