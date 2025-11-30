@@ -66,8 +66,6 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (snapshotError: FirestoreError) => {
-        let contextualError: Error | null = null;
-
         // Handle permission denied errors specifically
         if (snapshotError.code === 'permission-denied') {
           // Extract the path from the query for better error context
@@ -84,19 +82,19 @@ export function useCollection<T = any>(
              // Fallback if path extraction fails
           }
 
-          contextualError = new FirestorePermissionError({
+          const contextualError = new FirestorePermissionError({
             operation: 'list',
             path,
           });
           
+          setError(contextualError);
           // Emit the permission error for centralized error handling
           errorEmitter.emit('permission-error', contextualError);
         } else {
           // For other types of errors, preserve the original error
-          contextualError = snapshotError;
+          setError(snapshotError);
         }
 
-        setError(contextualError);
         setData(null);
         setIsLoading(false);
       }
