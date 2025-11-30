@@ -123,7 +123,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                 <Card className="w-full max-w-md text-center p-6 animate-fadeIn">
                     <CardHeader>
                         <CardTitle>Session Not Found</CardTitle>
-                        <CardDescription className="mt-2">The session details could not be found.</CardDescription>
+                        <CardDescription>The session details could not be found.</CardDescription>
                     </CardHeader>
                     <CardFooter>
                         <Button onClick={() => router.push('/admin/sessions')} className="w-full mt-4">
