@@ -9,8 +9,6 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Role checks should ideally be based on a verified custom claim, not a database read.
-    // For this demo, we'll continue to use get() but in production, use claims e.g., request.auth.token.role
     function getUserRole(userId) {
       return get(/databases/$(database)/documents/users/$(userId)).data.role;
     }
@@ -111,8 +109,10 @@ service cloud.firestore {
     match /{path=**}/attendance/{attendanceId} {
       allow read: if 
           isRole('admin') || 
-          (isRole('faculty') && get(/databases/$(database)/documents/$(path)).data.facultyId == request.auth.uid) ||
-          (isRole('student') && get(/databases/$(database)/documents/$(path)).data.studentId == request.auth.uid);
+          (isRole('faculty') && resource.data.facultyId == request.auth.uid) ||
+          (isRole('student') && resource.data.studentId == request.auth.uid);
     }
   }
 }
+
+    

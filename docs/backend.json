@@ -92,6 +92,9 @@
             "faculty",
             "admin"
           ]
+        },
+        "department": {
+          "type": "string"
         }
       },
       "required": [
@@ -230,11 +233,16 @@
       "properties": {
         "studentId": {"type": "string"},
         "timestamp": {"type": "string", "format": "date-time"},
-        "status": {"type": "string", "enum": ["present", "flagged", "pending"]},
+        "status": {"type": "string", "enum": ["present", "flagged", "pending", "accepted", "rejected"]},
         "score": {"type": "number"},
-        "evidence": {"type": "object"}
+        "evidence": {"type": "object"},
+        "facultyId": {"type": "string"},
+        "facultyName": {"type": "string"},
+        "subject": {"type": "string"},
+        "courseCode": {"type": "string"},
+        "sessionId": {"type": "string"}
       },
-      "required": ["studentId", "timestamp", "status"]
+      "required": ["studentId", "timestamp", "status", "facultyId", "sessionId"]
     },
     "ProxyAlert": {
       "title": "ProxyAlert",
