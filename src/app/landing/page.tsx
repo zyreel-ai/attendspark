@@ -7,27 +7,29 @@ import { User, Briefcase, Shield, CheckCircle } from 'lucide-react';
 import '../landing-page.css';
 
 const studentFeatures = [
-    "Securely mark attendance using QR, Ultrasonic, or manual codes.",
-    "Bind your device for a password-free, secure login experience.",
-    "View your complete weekly timetable in real-time.",
-    "Track your personal attendance statistics across all subjects.",
-    "Receive instant notifications for any security or proxy alerts."
+    "Mark attendance securely using QR, Ultrasonic, or manual codes.",
+    "View your complete weekly timetable and attendance history in real-time.",
+    "Receive instant notifications for class updates and security alerts.",
+    "Bind your device for a password-free, tamper-proof experience.",
+    "Track personal attendance statistics across all subjects.",
 ];
 
 const facultyFeatures = [
-    "Choose from QR, Ultrasonic, or Hybrid attendance modes per class.",
+    "Choose from QR-only, Ultrasonic, or Hybrid (QR + Ultrasonic) attendance modes per class.",
     "Start and manage live sessions with real-time QR code regeneration.",
     "Monitor a live roster of present and absent students as they check in.",
     "Access detailed analytics for every class and individual student.",
-    "Perform manual attendance entries for special cases."
+    "Perform manual attendance entries for special cases or technical issues.",
+    "Get real-time alerts for potential proxy attendance attempts.",
 ];
 
 const adminFeatures = [
     "Oversee all live sessions and campus-wide statistics in real-time.",
     "Manage users, courses, rooms, and the master timetable centrally.",
     "Review and act on critical proxy alerts flagged by the system.",
-    "Fine-tune the anti-proxy engine and system security settings.",
-    "Diagnose system health and manage cryptographically bound devices."
+    "Fine-tune the anti-proxy engine with adjustable security thresholds.",
+    "Perform system-wide diagnostics on all core services in real-time.",
+    "Cryptographically manage and revoke access for any user's device."
 ];
 
 const FeatureCard = ({ icon, title, features, delay }: { icon: React.ReactNode, title: string, features: string[], delay: number }) => (
