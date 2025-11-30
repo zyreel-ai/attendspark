@@ -101,14 +101,16 @@ service cloud.firestore {
     // System & Logging Collections
     // ===================================
     match /Proxy_Alerts/{alertId} {
-      // Allow individual document reads for the owner or an admin.
-      allow get: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
-      
-      // Allow list queries if the user is an admin OR if a student is querying for their own alerts.
-      allow list: if isRole('admin') || (isRole('student') && request.query.where.studentId == request.auth.uid);
-      
-      // Only admins can create, update, or delete alerts.
-      allow write: if isRole('admin');
+        // Allow individual document reads for the owner or an admin.
+        allow get: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+
+        // Admins can list all alerts.
+        // Students can only list alerts if they are specifically querying for their own ID.
+        allow list: if isRole('admin') ||
+                     (isRole('student') && request.query.where.studentId == request.auth.uid);
+
+        // Only admins can create, update, or delete alerts.
+        allow write: if isRole('admin');
     }
 
     match /config/{docId} {
