@@ -89,8 +89,11 @@ service cloud.firestore {
     // ANALYTICS & LOGGING
     match /Proxy_Alerts/{alertId} {
       allow get: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
-      // Students can ONLY query by their own UID. This is the key fix.
-      allow list: if isRole('admin') || (isRole('student') && request.query.where[0][0] == 'studentId' && request.query.where[0].size == 3 && request.query.where[0][1] == '==' && request.query.where[0][2] == request.auth.uid && request.query.limit <= 10);
+      // Students can ONLY query by their own UID. This rule allows for ordering by timestamp.
+      allow list: if isRole('admin') || 
+                  (isRole('student') && 
+                  request.query.where['studentId'] == request.auth.uid &&
+                  (!('orderBy' in request.query) || request.query.orderBy.keys().hasOnly(['timestamp'])));
       allow write: if isRole('admin');
     }
 
