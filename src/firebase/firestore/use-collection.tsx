@@ -71,15 +71,17 @@ export function useCollection<T = any>(
         // Handle permission denied errors specifically
         if (snapshotError.code === 'permission-denied') {
           // Extract the path from the query for better error context
-          let path = '';
+          let path = 'unknown path';
           try {
             if ('path' in memoizedTargetRefOrQuery) {
+              // This works for CollectionReference
               path = (memoizedTargetRefOrQuery as any).path;
-            } else if ('_query' in memoizedTargetRefOrQuery) {
-              path = (memoizedTargetRefOrQuery as any)._query.path.toString();
+            } else if ('_query' in memoizedTargetRefOrQuery && (memoizedTargetRefOrQuery as any)._query.path) {
+                // This is a common internal property for Query objects
+                path = (memoizedTargetRefOrQuery as any)._query.path.toString();
             }
           } catch {
-            path = 'unknown path';
+             // Fallback if path extraction fails
           }
 
           contextualError = new FirestorePermissionError({
