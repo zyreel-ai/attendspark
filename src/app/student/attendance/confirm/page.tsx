@@ -18,21 +18,23 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 import { toast } from 'sonner';
 
-const QR_LIFETIME_SECONDS = 30; 
-
 interface QrData {
     sessionId: string;
-    subject: string;
-    courseCode: string;
-    facultyName: string;
-    expiresAt: { toDate: () => Date };
-    issuedAt: { toDate: () => Date };
+    // These fields are no longer needed on the client, but keeping the interface for parsing
+    subject?: string;
+    courseCode?: string;
+    facultyName?: string;
+    expiresAt?: { toDate: () => Date };
+    issuedAt?: { toDate: () => Date };
     sig?: string;
 }
 
 interface SessionDoc {
     status: 'active' | 'ended';
     expiresAt: { toDate: () => Date };
+    subject: string;
+    courseCode: string;
+    facultyName: string;
 }
 
 function setAndRedirect(message: string, success: boolean, router: ReturnType<typeof useRouter>) {
@@ -58,7 +60,7 @@ function ConfirmAttendance() {
     if (dataString && token) {
       try {
         const parsedData = JSON.parse(dataString);
-        if(parsedData.sessionId && parsedData.expiresAt) {
+        if(parsedData.sessionId) {
             setQrData(parsedData);
             setQrDataString(dataString);
             setAudioToken(token);
@@ -84,9 +86,20 @@ function ConfirmAttendance() {
     setIsLoading(true);
     setError(null);
 
-    if (!qrData || !qrDataString || !firestore || !user) {
-      setAndRedirect("Missing required data. Please scan again.", false, router);
+    if (!qrData || !qrDataString || !firestore || !user || !sessionDoc) {
+      setAndRedirect("Missing required data or invalid session. Please scan again.", false, router);
       return;
+    }
+    
+    // Client-side check before calling the function
+    if (sessionDoc.status === 'ended') {
+      setAndRedirect("This session has already ended.", false, router);
+      return;
+    }
+
+    if (new Date() > sessionDoc.expiresAt.toDate()) {
+        setAndRedirect("This session has expired. Please ask faculty to regenerate the code.", false, router);
+        return;
     }
 
     try {
@@ -95,7 +108,7 @@ function ConfirmAttendance() {
       
       const evidence = {
           deviceId: deviceFingerprint,
-          qrBlobHash: `client_hash_${qrData.issuedAt.toDate().getTime()}`,
+          qrBlobHash: `client_hash_${qrData.sig}`,
           audioPacketHash: audioToken ? `client_hash_${audioToken}` : null,
           motionScore: 0.95, 
           cameraIntegrityScore: 1.0,
@@ -107,14 +120,13 @@ function ConfirmAttendance() {
       });
 
       if (result.data.ok) {
-        setAndRedirect(`Verified for ${qrData.subject}!`, true, router);
+        setAndRedirect(`Verified for ${sessionDoc.subject}!`, true, router);
       } else {
         throw new Error(result.data.error || "Verification failed on the server.");
       }
 
     } catch (e: any) {
       console.error("Error verifying attendance: ", e);
-      // Firebase callable functions wrap errors in a specific structure
       const errorMessage = e.details?.message || e.message || 'Failed to record attendance.';
       setAndRedirect(errorMessage, false, router);
     } finally {
@@ -150,7 +162,6 @@ function ConfirmAttendance() {
       )
   }
 
-
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4 animate-fadeIn">
       <Card className="w-full max-w-md">
@@ -162,8 +173,8 @@ function ConfirmAttendance() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="rounded-md border p-4">
-            <p><span className="font-semibold">Class:</span> {qrData.subject} ({qrData.courseCode})</p>
-            <p><span className="font-semibold">Faculty:</span> {qrData.facultyName}</p>
+            <p><span className="font-semibold">Class:</span> {sessionDoc.subject} ({sessionDoc.courseCode})</p>
+            <p><span className="font-semibold">Faculty:</span> {sessionDoc.facultyName}</p>
             <p className="text-sm text-muted-foreground mt-2">Expires at: {sessionDoc.expiresAt.toDate().toLocaleTimeString()}</p>
           </div>
           {error && <p className="text-sm text-red-500">{error}</p>}

@@ -52,7 +52,9 @@ export default function StudentDashboard() {
   useEffect(() => {
     setIsClient(true);
     const boundStatus = localStorage.getItem('deviceBound');
-    setIsDeviceBound(boundStatus === 'true');
+    if (boundStatus) {
+        setIsDeviceBound(boundStatus === 'true');
+    }
     setIsLoadingDeviceStatus(false);
   }, []);
   
@@ -162,7 +164,7 @@ export default function StudentDashboard() {
                 </Card>
            </div>
           
-           <Link href="/student/attendance?tab=stats" className="block">
+           <Link href="/student/timetable" className="block">
             <Card className="animate-slideUpAndFade hover:bg-muted/50 transition-colors" style={{animationDelay: '300ms'}}>
               <CardHeader className="text-center p-4 md:p-6">
                 <CardTitle>Attendance Overview</CardTitle>
@@ -216,3 +218,5 @@ export default function StudentDashboard() {
     </div>
   );
 }
+
+    

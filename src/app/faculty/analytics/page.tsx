@@ -112,7 +112,7 @@ export default function AnalyticsPage() {
             const recordsForClass = attendanceRecords.filter(r => r.courseCode === c.courseCode && isCountableStatus(r.status));
             const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
             const total = recordsForClass.length;
-            const percentage = total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
+            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
             return { ...c, present, total, percentage };
         });
     }, [attendanceRecords, classes]);
@@ -355,3 +355,5 @@ export default function AnalyticsPage() {
         </div>
     );
 }
+
+    

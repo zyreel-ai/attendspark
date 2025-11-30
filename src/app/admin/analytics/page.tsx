@@ -1,3 +1,4 @@
+
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -390,4 +391,5 @@ export default function AnalyticsPage() {
         </div>
     );
 }
+
     
