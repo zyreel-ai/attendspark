@@ -64,7 +64,7 @@ const ClassCard = ({ classData }: { classData: Class }) => {
             if (classData.dayOfWeek !== today) {
                 const classDayIndex = daysOfWeek.indexOf(classData.dayOfWeek);
                 const todayIndex = now.getDay();
-                if(classDayIndex < todayIndex) {
+                if(classDayIndex < todayIndex && !(classDayIndex === 0 && todayIndex === 6) ) { // Handle week wrap around
                     setStatus('completed');
                 } else {
                     setStatus('upcoming');
@@ -98,7 +98,7 @@ const ClassCard = ({ classData }: { classData: Class }) => {
     const statusColors = {
         upcoming: 'border-blue-500',
         live: 'border-green-500',
-        completed: 'border-red-500',
+        completed: 'border-gray-400',
     };
 
     const getButtonState = () => {
@@ -181,6 +181,7 @@ export default function StudentTimetablePage() {
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
 
      const classesQuery = useMemoFirebase(() => {
+        // THIS IS THE CRITICAL FIX: Only run query when all dependencies are available.
         if (!firestore || !studentProfile || !studentProfile.department || !studentProfile.year || !studentProfile.section) return null;
         
         return query(
@@ -210,12 +211,13 @@ export default function StudentTimetablePage() {
       return grouped;
     }, [classes]);
 
-    const isLoading = isUserLoading || isProfileLoading || isClassesLoading;
+    const isLoading = isUserLoading || isProfileLoading || (studentProfile?.department && isClassesLoading);
 
     if (isLoading) {
         return <PageLoadingSkeleton />;
     }
-
+    
+    // This state occurs when a student's profile is loaded but missing key academic info.
     if (!isProfileLoading && !studentProfile?.department) {
         return (
              <div className="flex min-h-screen w-full flex-col">
@@ -223,7 +225,7 @@ export default function StudentTimetablePage() {
                     <Card className="max-w-md text-center">
                         <CardHeader><CardTitle>Profile Incomplete</CardTitle></CardHeader>
                         <CardContent>
-                            <p className="text-muted-foreground">Your academic details are missing. Please contact administration to have your profile updated before you can view your timetable.</p>
+                            <p className="text-muted-foreground">Your academic details (department, year, section) are missing. Please contact administration to have your profile updated before you can view your timetable.</p>
                             <Button className="mt-4" onClick={() => router.push('/student/profile')}>Go to Profile</Button>
                         </CardContent>
                     </Card>
@@ -252,8 +254,8 @@ export default function StudentTimetablePage() {
                             </TabsList>
                             {daysOfWeek.slice(1,7).map(day => (
                                 <TabsContent key={day} value={day} className="mt-4 space-y-3">
-                                    {isLoading && <Skeleton className="h-32 w-full animate-pulse" />}
-                                    {!isLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
+                                    {isClassesLoading && <Skeleton className="h-32 w-full animate-pulse" />}
+                                    {!isClassesLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
                                         classesByDay[day].map(c => (
                                             <ClassCard key={c.id} classData={c} />
                                         ))
