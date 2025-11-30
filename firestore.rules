@@ -81,7 +81,8 @@ service cloud.firestore {
     }
 
     match /config/{docId} {
-        allow read, write: if hasRole('admin');
+        allow read: if isSignedIn(); // Allow faculty/students to read some config if needed
+        allow write: if hasRole('admin');
     }
 
     match /audit_logs/{logId} {

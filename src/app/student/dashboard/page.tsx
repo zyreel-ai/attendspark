@@ -71,11 +71,11 @@ export default function StudentDashboard() {
 
   const alertsQuery = useMemoFirebase(() => {
       if (!firestore || !user) return null;
+      // This query now aligns with the updated security rule.
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid),
-          where('status', '==', 'pending'),
-          limit(3)
+          where('status', '==', 'pending')
       );
   }, [firestore, user]);
   const { data: alerts, isLoading: areAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
@@ -133,7 +133,7 @@ export default function StudentDashboard() {
                     <Skeleton className="h-12 w-full" />
                  ) : sortedAlerts && sortedAlerts.length > 0 ? (
                     <div className="space-y-2">
-                        {sortedAlerts.map(alert => (
+                        {sortedAlerts.slice(0, 3).map(alert => (
                              <Alert key={alert.id} variant="destructive">
                                 <ShieldAlert className="h-4 w-4" />
                                 <AlertTitle>{alert.reason}</AlertTitle>

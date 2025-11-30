@@ -220,7 +220,7 @@ export default function StudentTimetablePage() {
                     <Card className="max-w-md text-center">
                         <CardHeader><CardTitle>Profile Incomplete</CardTitle></CardHeader>
                         <CardContent>
-                            <p className="text-muted-foreground">Your academic details are missing. Please complete your profile or contact administration to have your profile updated before you can view your timetable.</p>
+                            <p className="text-muted-foreground">Your academic details are missing. Please contact administration to have your profile updated before you can view your timetable.</p>
                             <Button className="mt-4" onClick={() => router.push('/student/profile')}>Go to Profile</Button>
                         </CardContent>
                     </Card>
