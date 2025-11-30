@@ -1,3 +1,4 @@
+
 'use client';
 import { useMemo, useState } from 'react';
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
@@ -56,20 +57,16 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
         return [...new Set(attendanceRecords.map(r => r.studentId))];
     }, [attendanceRecords]);
 
+    // Corrected: useCollection can only handle one query at a time. For multiple 'in' queries, a custom hook would be needed.
+    // For this app's scale, we'll fetch all users and filter client-side, which is feasible for class-sized rosters.
     const usersQuery = useMemoFirebase(() => {
-        if (!firestore || studentIdsFromAttendance.length === 0) return null;
-        const batches = [];
-        for (let i = 0; i < studentIdsFromAttendance.length; i += 30) {
-            batches.push(studentIdsFromAttendance.slice(i, i + 30));
-        }
-        // For simplicity in this hook, we only query the first batch.
-        // A more complex hook would be needed for multiple 'in' queries.
-        return query(collection(firestore, 'public_profiles'), where('__name__', 'in', batches[0]));
-    }, [firestore, studentIdsFromAttendance]);
+        if (!firestore) return null;
+        return query(collection(firestore, 'public_profiles'));
+    }, [firestore]);
 
 
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
-    const { data: users, isLoading: isUsersLoading } = useCollection<PublicProfile>(usersQuery);
+    const { data: allUsers, isLoading: isUsersLoading } = useCollection<PublicProfile>(usersQuery);
 
     const isLoading = isSessionLoading || isAttendanceLoading || isUsersLoading;
 
@@ -83,9 +80,9 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
     }, [attendanceRecords]);
 
     const studentMap = useMemo(() => {
-        if (!users) return new Map();
-        return new Map(users.map(u => [u.id, u.name]));
-    }, [users]);
+        if (!allUsers) return new Map();
+        return new Map(allUsers.map(u => [u.id, u.name]));
+    }, [allUsers]);
 
     const combinedRoster = useMemo(() => {
         if (!attendanceRecords) return [];

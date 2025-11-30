@@ -92,7 +92,7 @@ service cloud.firestore {
       // Attendance records are written by server functions.
       // Readable by admins, faculty of the session, or the student who owns the record.
       match /attendance/{attendanceId} {
-        allow read: if isRole('admin') || isRole('faculty') || (isSignedIn() && request.auth.uid == attendanceId);
+        allow read: if isRole('admin') || (isRole('faculty') && get(/databases/$(database)/documents/sessions/$(sessionId)).data.facultyId == request.auth.uid) || (isSignedIn() && attendanceId == request.auth.uid);
         allow create, update, delete: if false; 
       }
     }
