@@ -22,7 +22,6 @@ export default function LoginPage() {
   const auth = useAuth();
   const router = useRouter();
 
-  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
 
@@ -30,34 +29,41 @@ export default function LoginPage() {
   const setupRecaptcha = useCallback(() => {
     if (!auth || !recaptchaContainerRef.current) return;
     
-    // If a verifier already exists, clear it before creating a new one
-    if (recaptchaVerifierRef.current) {
-        recaptchaVerifierRef.current.clear();
-    }
+    // Cleanup previous verifier if it exists
+    window.recaptchaVerifier?.clear();
 
-    // Create a new RecaptchaVerifier instance
-    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+    const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         'size': 'invisible'
     });
+    
+    window.recaptchaVerifier = verifier;
+    return verifier;
   }, [auth]);
 
-  // This effect runs when the component mounts and whenever `setupRecaptcha` changes.
+  // This effect runs when the component mounts to set up reCAPTCHA initially.
   useEffect(() => {
-    if (!showOtp) {
+    if (!window.recaptchaVerifier) {
         setupRecaptcha();
     }
-  }, [showOtp, setupRecaptcha]);
+  }, [setupRecaptcha]);
 
 
   const onSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !auth || !recaptchaVerifierRef.current) return;
+    if (loading || !auth) return;
 
     setLoading(true);
 
+    const appVerifier = window.recaptchaVerifier;
+    if (!appVerifier) {
+        toast.error("reCAPTCHA not initialized. Please refresh.");
+        setLoading(false);
+        return;
+    }
+
     const formattedPhoneNumber = `+91${phone}`;
     
-    signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifierRef.current)
+    signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
       .then((confirmationResult) => {
         confirmationResultRef.current = confirmationResult;
         setShowOtp(true);
@@ -65,9 +71,8 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-        // If sending fails, reset the state to allow the user to try again.
-        // This will trigger the useEffect to set up a fresh reCAPTCHA.
-        setShowOtp(false);
+        // If sending fails, reset the state and re-create the verifier to allow a retry.
+        setupRecaptcha(); 
       }).finally(() => {
         setLoading(false);
       });
@@ -94,6 +99,7 @@ export default function LoginPage() {
             toast.error('The verification code has expired. Please send a new one.');
             setShowOtp(false);
             setOtp('');
+            setupRecaptcha(); // Reset verifier on expired code
         } else {
             toast.error('Invalid OTP. Please try again.');
         }

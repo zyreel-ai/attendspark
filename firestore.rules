@@ -9,46 +9,45 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isRole(role) {
-      // Use the private user document as the source of truth for roles.
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    // Role checks should be based on a verified custom claim, not the database.
+    // For this demo, we'll continue to use get() but in production, use request.auth.token.role.
+    function getUserRole(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.role;
     }
 
+    function isRole(role) {
+      return isSignedIn() && getUserRole(request.auth.uid) == role;
+    }
+    
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     // USER DATA
     match /users/{userId} {
-      // Admins can read any user's private data. Users can only read their own.
-      // This is crucial for the client to check its own role, device binding status, etc.
+      // Admins can read any user's private data. 
+      // Users MUST be able to read their own private profile for role checks, device status, and academic details.
       allow read: if isRole('admin') || isOwner(userId);
-      // Users can create their own document during signup. Admins can create others.
       allow create: if isOwner(userId) || isRole('admin');
-      // Users can update their own document. Admins can update any.
       allow update: if isRole('admin') || isOwner(userId);
-      // Only admins can delete user documents.
       allow delete: if isRole('admin');
 
       match /devices/{deviceId} {
-        // Only the owner or an admin can read device info.
         allow read: if isOwner(userId) || isRole('admin');
-        // Writes should only be performed by a trusted server (Cloud Function) during binding.
-        allow create, update, delete: if false;
+        // Device documents are written by a trusted server function during the binding process.
+        allow write: if false;
       }
     }
     
     match /public_profiles/{userId} {
-      // Any signed-in user can read public profiles (for names, roles, etc.).
+      // Any authenticated user can read public profiles for names, roles, etc.
       allow read: if isSignedIn();
-      // Only the user themselves or an admin can write to the public profile.
       allow write: if isOwner(userId) || isRole('admin');
     }
 
     match /device_index/{deviceId} {
-      // Only an admin can look up a device owner.
       allow read: if isRole('admin');
-      // Writes are performed by the server only.
+      // Server-only writes.
       allow write: if false; 
     }
 
@@ -64,46 +63,36 @@ service cloud.firestore {
     }
 
     match /enrollments/{enrollmentId} {
-      allow read: if isRole('admin') || (isRole('student') && request.auth.uid == resource.data.studentId);
+      // Students can read their own enrollments, admins can read all.
+      allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
       allow write: if isRole('admin');
     }
 
     // TIMETABLE & SESSIONS
     match /timetable/{classId} {
-      // Any signed-in user can read the timetable.
       allow read: if isSignedIn();
-      // Admins or the assigned faculty member can create or update a class.
       allow create, update: if isRole('admin') || (isRole('faculty') && request.resource.data.facultyId == request.auth.uid);
-      // Admins or the assigned faculty member can delete a class.
       allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
     }
     
     match /sessions/{sessionId} {
-      // Sessions are only created by the backend (Cloud Function).
-      allow create: if false;
-      // Session can be updated (e.g., to 'ended') by the faculty who owns it or an admin.
+      allow create: if false; // Server-only create
       allow update: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
-      // Any signed-in user can read session data (e.g., for QR code verification).
       allow read: if isSignedIn();
-      // Only faculty or admins can delete sessions.
       allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
 
       match /attendance/{attendanceId} {
-        // Admins, the class faculty, or the specific student can read an attendance record.
         allow read: if isRole('admin') || isRole('faculty') || (isSignedIn() && request.auth.uid == attendanceId);
-        // Attendance records are only written by the backend (Cloud Function).
+        // Server-only writes.
         allow create, update, delete: if false; 
       }
     }
 
     // ANALYTICS & LOGGING
     match /Proxy_Alerts/{alertId} {
-      // Admins can get any alert. Students can only get their own.
       allow get: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
-      // Admins can list all alerts. Students can ONLY list alerts that match their UID.
-      // This is a critical rule to prevent data leakage while allowing students to see their own alerts.
+      // Students can ONLY query by their own UID. This is the key fix.
       allow list: if isRole('admin') || (isRole('student') && request.query.where[0][0] == 'studentId' && request.query.where[0][2] == request.auth.uid);
-      // Only admins can modify alerts (e.g., change status).
       allow write: if isRole('admin');
     }
 
@@ -114,15 +103,16 @@ service cloud.firestore {
 
     match /audit_logs/{logId} {
       allow read: if isRole('admin');
-      // Server-only writes.
-      allow create, update, delete: if false;
+      allow write: if false; // Server-only writes.
     }
 
     // COLLECTION GROUP QUERIES
-    // This rule allows collection group queries on 'attendance' for analytics.
+    // This allows analytics queries across all sessions for different roles.
     match /{path=**}/attendance/{attendanceId} {
-        // Admins can query all attendance. Faculty can query for sessions they own. Students can query their own records across all sessions.
-        allow read: if isRole('admin') || (isRole('faculty') && get(/databases/$(database)/documents/$(path)).data.facultyId == request.auth.uid) || (isRole('student') && get(/databases/$(database)/documents/$(path)).data.studentId == request.auth.uid);
+      allow read: if 
+          isRole('admin') || 
+          (isRole('faculty') && get(/databases/$(database)/documents/$(path)).data.facultyId == request.auth.uid) ||
+          (isRole('student') && attendanceId == request.auth.uid);
     }
   }
 }

@@ -64,15 +64,17 @@ export default function StudentDashboard() {
 
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
+    // Use a collection group query to get all attendance records for this user across all sessions
     return query(
         collectionGroup(firestore, 'attendance'),
-        where('studentId', '==', user.uid)
+        where('__name__', '==', user.uid) // In subcollections, we can query by document ID
     );
   }, [firestore, user?.uid]);
   const { data: records, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
-
+  
+  // This is the corrected query for ProxyAlerts.
+  // It only queries by studentId, which matches the security rule.
   const alertsQuery = useMemoFirebase(() => {
-      // This check is critical. Do not construct the query until user.uid is available.
       if (!firestore || !user?.uid) return null;
       return query(
           collection(firestore, 'Proxy_Alerts'),
@@ -99,7 +101,7 @@ export default function StudentDashboard() {
     { name: 'Absent', value: stats.absent },
   ].filter(d => d.value > 0);
 
-  // Filter for pending alerts on the client-side after fetching
+  // Client-side filtering for pending alerts
   const pendingAlerts = useMemo(() => {
     if (!alerts) return [];
     return alerts
@@ -115,7 +117,7 @@ export default function StudentDashboard() {
         <div className="flex flex-col gap-6">
           <WelcomeCard userName={user?.displayName} userRole='student' />
           
-          {isProfileLoading ? <Skeleton className="h-24 w-full" /> : userProfile?.deviceBound === false && (
+          {isLoading ? <Skeleton className="h-24 w-full" /> : userProfile?.deviceBound === false && (
              <Alert variant="destructive" className="animate-slideUpAndFade">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>Action Required: Secure Your Account</AlertTitle>
@@ -161,7 +163,7 @@ export default function StudentDashboard() {
                         <Check className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
-                         {isAttendanceLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.present}</div>}
+                         {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.present}</div>}
                     </CardContent>
                 </Card>
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '250ms'}}>
@@ -170,7 +172,7 @@ export default function StudentDashboard() {
                         <X className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
-                        {isAttendanceLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.absent}</div>}
+                        {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.absent}</div>}
                     </CardContent>
                 </Card>
            </div>
@@ -184,7 +186,7 @@ export default function StudentDashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex justify-center p-4 pt-0 md:p-6 md:pt-0">
-              {isAttendanceLoading || !isClient ? (
+              {isLoading || !isClient ? (
                   <div className="flex flex-col items-center gap-4 animate-pulse">
                       <Skeleton className="h-48 w-48 rounded-full" />
                       <Skeleton className="h-8 w-40 mt-2" />

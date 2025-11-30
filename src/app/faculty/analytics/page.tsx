@@ -22,9 +22,9 @@ interface AttendanceRecord {
     studentId: string;
     sessionId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
-    facultyId?: string;
-    subject?: string;
-    courseCode?: string;
+    facultyId: string;
+    subject: string;
+    courseCode: string;
     timestamp?: { toDate: () => Date };
 }
 
@@ -62,6 +62,7 @@ export default function AnalyticsPage() {
 
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
+        // Query the 'attendance' collection group for records where facultyId matches.
         return query(collectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
     }, [firestore, user]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
@@ -76,7 +77,7 @@ export default function AnalyticsPage() {
     
     const classesQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        return query(collection(firestore, 'timetable'), where('facultyId', '==', user.uid));
+        return query(collection(firestore, 'timetable'), where('facultyId', '==', user.uid), where('archived', '!=', true));
     }, [firestore, user]);
 
     const sessionsQuery = useMemoFirebase(() => {

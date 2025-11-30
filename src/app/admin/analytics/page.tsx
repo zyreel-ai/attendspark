@@ -20,11 +20,11 @@ interface AttendanceRecord {
     sessionId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
     timestamp?: { toDate: () => Date };
-    // Denormalized data from the session for easier querying
-    facultyId?: string;
-    facultyName?: string;
-    subject?: string;
-    courseCode?: string;
+    // These fields are expected to be on the record from the cloud function
+    facultyId: string;
+    facultyName: string;
+    subject: string;
+    courseCode: string;
 }
 
 interface PublicProfile {
@@ -51,6 +51,7 @@ export default function AnalyticsPage() {
         setIsClient(true);
     }, []);
 
+    // Use collectionGroup to query all attendance records across all sessions
     const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
@@ -86,16 +87,14 @@ export default function AnalyticsPage() {
         
         attendanceRecords.forEach(record => {
             if (!isCountableStatus(record.status) || !record.courseCode) return;
-            const classInfo = classes.find(c => c.courseCode === record.courseCode);
-            if (!classInfo) return;
-            
+            // Use denormalized data directly from the attendance record for efficiency
             if (!classStats[record.courseCode]) {
                 classStats[record.courseCode] = { 
                     present: 0, 
                     total: 0, 
-                    subject: classInfo.subject, 
-                    courseCode: classInfo.courseCode,
-                    facultyName: classInfo.facultyName
+                    subject: record.subject, 
+                    courseCode: record.courseCode,
+                    facultyName: record.facultyName
                 };
             }
             classStats[record.courseCode].total++;
@@ -119,11 +118,11 @@ export default function AnalyticsPage() {
             if (!isCountableStatus(record.status)) return;
             
             const studentProfile = userMap.get(record.studentId);
-            // Department should be based on the class, not the student's profile for accuracy
             const classInfo = classes.find(c => c.courseCode === record.courseCode);
-            const department = classInfo?.department;
+            // Prioritize department from class, fallback to student profile
+            const department = classInfo?.department || studentProfile?.department;
             
-            if (department && studentProfile) {
+            if (department) {
                 if (!deptStats[department]) {
                     deptStats[department] = { present: 0, total: 0, name: department };
                 }
@@ -143,14 +142,13 @@ export default function AnalyticsPage() {
 
 
     const statsByFaculty = useMemo(() => {
-        if (!attendanceRecords || !users) return [];
+        if (!attendanceRecords) return [];
         const facultyStats: Record<string, { present: number; total: number; name: string }> = {};
         
         attendanceRecords.forEach(record => {
             if (!record.facultyId || !isCountableStatus(record.status)) return;
             
-            const facultyProfile = userMap.get(record.facultyId);
-            const facultyName = facultyProfile?.name || record.facultyName || 'Unknown Faculty';
+            const facultyName = record.facultyName || 'Unknown Faculty';
 
             if (!facultyStats[record.facultyId]) {
                 facultyStats[record.facultyId] = { present: 0, total: 0, name: facultyName };
@@ -167,7 +165,7 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         }));
-    }, [attendanceRecords, users, userMap]);
+    }, [attendanceRecords]);
 
     const statsByStudent = useMemo(() => {
         if (!attendanceRecords || !users) return [];
@@ -195,7 +193,7 @@ export default function AnalyticsPage() {
     };
     
     const exportToCsv = () => {
-        if (!attendanceRecords || !users || !classes) {
+        if (!attendanceRecords || !users) {
             toast.error("Data not loaded yet.");
             return;
         }
@@ -208,15 +206,14 @@ export default function AnalyticsPage() {
             
             const student = userMap.get(record.studentId);
             const studentName = student?.name || 'Unknown Student';
-            const classInfo = classes.find(c => c.courseCode === record.courseCode);
             
             const recordDateStr = record.timestamp
                 ? record.timestamp.toDate().toLocaleDateString()
                 : 'N/A';
             
-            const subject = classInfo?.subject || record.subject || 'N/A';
+            const subject = record.subject || 'N/A';
             const courseCode = record.courseCode || 'N/A';
-            const facultyName = classInfo?.facultyName || record.facultyName || 'N/A';
+            const facultyName = record.facultyName || 'N/A';
             const status = isPresentStatus(record.status) ? 'Present' : 'Absent';
 
             const row = [recordDateStr, studentName, subject, courseCode, status, facultyName].map(escapeCsvCell).join(',');
