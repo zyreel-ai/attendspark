@@ -28,9 +28,10 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
-    const isPublic = publicRoutes.some(route => pathname === route || (route.length > 1 && pathname.startsWith(route)));
+    const isPublic = publicRoutes.some(route => pathname.startsWith(route));
     const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
     const isStudentOnboarding = pathname.startsWith('/student/onboarding');
+    const isRoot = pathname === '/';
 
     // Wait until all authentication and profile loading is complete
     if (isUserLoading || (user && isProfileLoading)) {
@@ -50,7 +51,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       }
       
       // If the user is on a public page, registration, or onboarding, redirect to their proper dashboard.
-      if (isPublic || isRegistering || isStudentOnboarding) {
+      if (isPublic || isRegistering || isStudentOnboarding || isRoot) {
         router.replace(dashboardPath);
         return;
       }
@@ -67,15 +68,15 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         router.replace('/register');
       }
     } else if (!user) { // No user is logged in
-      // If not on a public or registration page, redirect to login.
-      if (!isPublic && !isRegistering) {
-        router.replace('/login');
+      // If not on a public or registration page, redirect to landing.
+      if (!isPublic && !isRegistering && !isRoot) {
+        router.replace('/landing');
       }
     }
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
   const isLoading = isUserLoading || (user && isProfileLoading);
-  const isPublic = publicRoutes.some(route => pathname === route || (route.length > 1 && pathname.startsWith(route)));
+  const isPublic = publicRoutes.some(route => pathname.startsWith(route));
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
   // Show a loading spinner only on protected routes while we verify auth.
@@ -92,5 +93,3 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AuthGuard;
-
-    
