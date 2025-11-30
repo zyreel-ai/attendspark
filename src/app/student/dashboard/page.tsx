@@ -65,8 +65,6 @@ export default function StudentDashboard() {
 
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    // CORRECTED QUERY: Use collectionGroup and query by the 'studentId' field
-    // instead of the document ID ('__name__').
     return query(
         collectionGroup(firestore, 'attendance'),
         where('studentId', '==', user.uid)
