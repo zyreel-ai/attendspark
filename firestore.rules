@@ -30,7 +30,7 @@ service cloud.firestore {
 
       match /devices/{deviceId} {
         allow read: if isOwner(userId) || isRole('admin');
-        allow write: if false;
+        allow write: if false; // Can only be written by server functions
       }
     }
     
@@ -41,7 +41,7 @@ service cloud.firestore {
 
     match /device_index/{deviceId} {
       allow read: if isRole('admin');
-      allow write: if false; 
+      allow write: if false; // Can only be written by server functions
     }
 
     match /rooms/{roomId} {
@@ -66,14 +66,14 @@ service cloud.firestore {
     }
     
     match /sessions/{sessionId} {
-      allow create: if false;
+      allow create: if false; // Can only be created by server functions
       allow update: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
       allow read: if isSignedIn();
       allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
 
       match /attendance/{attendanceId} {
         allow read: if isRole('admin') || isRole('faculty') || (isSignedIn() && request.auth.uid == attendanceId);
-        allow create, update, delete: if false; 
+        allow create, update, delete: if false; // Can only be written by server functions
       }
     }
 
@@ -93,7 +93,7 @@ service cloud.firestore {
 
     match /audit_logs/{logId} {
       allow read: if isRole('admin');
-      allow write: if false;
+      allow write: if false; // Can only be written by server functions
     }
 
     // Collection group query for attendance
@@ -105,3 +105,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

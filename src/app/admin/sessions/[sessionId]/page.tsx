@@ -125,11 +125,11 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                         <CardTitle>Session Not Found</CardTitle>
                         <CardDescription>The session details could not be found.</CardDescription>
                     </CardHeader>
-                    <CardFooter>
+                    <CardContent>
                         <Button onClick={() => router.push('/admin/sessions')} className="w-full mt-4">
                             Back to Live Sessions
                         </Button>
-                    </CardFooter>
+                    </CardContent>
                 </Card>
             </div>
         );
@@ -243,3 +243,5 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default AdminSessionDetailPage;
+
+    
