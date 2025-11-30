@@ -101,13 +101,10 @@ service cloud.firestore {
     // System & Logging Collections
     // ===================================
     match /Proxy_Alerts/{alertId} {
-        // Allow individual document reads for the owner or an admin.
-        allow get: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
-
-        // Admins can list all alerts.
-        // Students can only list alerts if they are specifically querying for their own ID.
-        allow list: if isRole('admin') ||
-                     (isRole('student') && request.query.where.studentId == request.auth.uid);
+        // Explicitly allow both individual document reads (get) and collection queries (list).
+        // For list operations, Firestore checks this rule against *each document* to be returned.
+        // This ensures students can only list their own alerts, while admins can list all.
+        allow get, list: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
 
         // Only admins can create, update, or delete alerts.
         allow write: if isRole('admin');
