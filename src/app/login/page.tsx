@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { ConfirmationResult, signInWithPhoneNumber, RecaptchaVerifier } from 'firebase/auth';
@@ -26,15 +26,23 @@ export default function LoginPage() {
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
 
-
-  useEffect(() => {
-    if (!auth || !recaptchaContainerRef.current || recaptchaVerifierRef.current) return;
+  const setupRecaptcha = useCallback(() => {
+    if (!auth || !recaptchaContainerRef.current) return;
     
+    if (recaptchaVerifierRef.current) {
+        recaptchaVerifierRef.current.clear();
+    }
+
     recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         'size': 'invisible'
     });
-
   }, [auth]);
+
+  useEffect(() => {
+    if (!showOtp) {
+        setupRecaptcha();
+    }
+  }, [showOtp, setupRecaptcha]);
 
 
   const onSignInSubmit = (e: React.FormEvent) => {
@@ -53,12 +61,9 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-         // This logic to re-render is often problematic. 
-         // A better approach is to let the user retry, which implicitly handles re-verification.
-         recaptchaVerifierRef.current?.render().catch(() => {
-            // It's possible the verifier instance is bad, clearing it might help.
-            recaptchaVerifierRef.current?.clear();
-         });
+        // Reset the state to allow the user to try again, which will re-run the recaptcha setup
+        setShowOtp(false);
+        setupRecaptcha();
       }).finally(() => {
         setLoading(false);
       });
