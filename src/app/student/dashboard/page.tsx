@@ -65,7 +65,6 @@ export default function StudentDashboard() {
 
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    // Correctly query the 'attendance' collection group by the 'studentId' field.
     return query(
         collectionGroup(firestore, 'attendance'),
         where('studentId', '==', user.uid)
@@ -75,7 +74,6 @@ export default function StudentDashboard() {
   
   const alertsQuery = useMemoFirebase(() => {
       if (!firestore || !user?.uid) return null;
-      // This query now ONLY filters by studentId to match security rules.
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid),
@@ -230,5 +228,3 @@ export default function StudentDashboard() {
     </div>
   );
 }
-
-    

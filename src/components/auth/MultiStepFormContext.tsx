@@ -23,7 +23,6 @@ export const MultiStepFormProvider = ({ children }: { children: ReactNode }) => 
   const [formData, setFormDataState] = useState<FormData>({});
 
   const setFormData = (newData: Partial<FormData>) => {
-    // Correctly merge new data with existing data
     setFormDataState(prev => ({ ...prev, ...newData }));
   };
 
