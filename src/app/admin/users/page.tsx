@@ -138,7 +138,7 @@ export default function UserManagementPage() {
             const newUserDocRef = doc(firestore, 'users', newUserId);
             const newPublicProfileRef = doc(firestore, 'public_profiles', newUserId);
 
-            const privateUserData: Partial<User> & { id: string; role: User['role']; email: string; createdAt: any, phone: string } = {
+            const privateUserData: Partial<User> & { id: string; role: User['role']; email: string; createdAt: any, phone: string, deviceBound: boolean } = {
                 id: newUserId,
                 name: name,
                 email: email,
@@ -146,6 +146,7 @@ export default function UserManagementPage() {
                 department: department,
                 phone: payload.phone || '',
                 createdAt: serverTimestamp(),
+                deviceBound: false,
             };
 
             const publicProfileData: { name: string; role: User['role'] } = {

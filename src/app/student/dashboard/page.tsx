@@ -42,6 +42,7 @@ interface ProxyAlert {
     timestamp: {
         toDate: () => Date;
     };
+    status: 'pending' | 'approved' | 'denied';
 }
 
 export default function StudentDashboard() {
@@ -71,7 +72,6 @@ export default function StudentDashboard() {
 
   const alertsQuery = useMemoFirebase(() => {
       if (!firestore || !user) return null;
-      // This query now aligns with the updated security rule.
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid),
@@ -103,6 +103,8 @@ export default function StudentDashboard() {
     if (!alerts) return [];
     return [...alerts].sort((a, b) => b.timestamp.toDate().getTime() - a.timestamp.toDate().getTime());
   }, [alerts]);
+
+  const isLoading = isAuthLoading || isProfileLoading || isAttendanceLoading || areAlertsLoading;
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -138,7 +140,7 @@ export default function StudentDashboard() {
                                 <ShieldAlert className="h-4 w-4" />
                                 <AlertTitle>{alert.reason}</AlertTitle>
                                 <AlertDescription>
-                                    Flagged during {alert.sessionInfo?.subject} on {alert.timestamp.toDate().toLocaleDateString()}. Your attendance may be invalid.
+                                    Flagged during {alert.sessionInfo?.subject || 'a recent class'} on {alert.timestamp.toDate().toLocaleDateString()}. Your attendance may be invalid.
                                 </AlertDescription>
                             </Alert>
                         ))}
