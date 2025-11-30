@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import {
@@ -30,6 +31,7 @@ export interface NewUserPayload {
   department: string;
   year?: string;
   section?: string;
+  phone?: string;
 }
 
 interface UserFormDialogProps {
@@ -95,8 +97,8 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
       roleId: roleId || email, // Fallback for roleId
       password: password || undefined,
       department,
-      year: year || undefined,
-      section: section || undefined,
+      year: role === 'student' ? year : undefined,
+      section: role === 'student' ? section : undefined,
     };
     
     onSave(payload);

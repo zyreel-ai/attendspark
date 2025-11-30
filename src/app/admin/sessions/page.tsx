@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { collection, query, where, doc, onSnapshot } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,10 +17,10 @@ interface ActiveSession {
     subject: string;
     courseCode: string;
     expiresAt: { toDate: () => Date };
-    attendeeCount: number;
+    attendeeCount?: number;
 }
 
-const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForceStop: (id: string) => void }) => {
+const SessionCard = ({ session, onForceStop, attendeeCount }: { session: ActiveSession; onForceStop: (id: string) => void; attendeeCount: number }) => {
     const [countdown, setCountdown] = useState('');
 
     useEffect(() => {
@@ -60,7 +60,7 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
                 </div>
                  <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground flex items-center gap-2"><Users className="h-4 w-4" /> Attendees</span>
-                    <div>{session.attendeeCount ?? <Skeleton className="h-4 w-6 inline-block" />}</div>
+                    <div>{attendeeCount}</div>
                 </div>
             </CardContent>
             <CardFooter className="flex gap-2">
@@ -78,6 +78,7 @@ const SessionCard = ({ session, onForceStop }: { session: ActiveSession; onForce
 export default function SessionMonitoringPage() {
     const router = useRouter();
     const firestore = useFirestore();
+    const [attendeeCounts, setAttendeeCounts] = useState<Record<string, number>>({});
 
     const sessionsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -86,6 +87,20 @@ export default function SessionMonitoringPage() {
 
     const { data: sessions, isLoading } = useCollection<ActiveSession>(sessionsQuery);
     
+    useEffect(() => {
+        if (!firestore || !sessions) return;
+
+        const unsubscribers = sessions.map(session => {
+            const attRef = collection(firestore, `sessions/${session.id}/attendance`);
+            return onSnapshot(attRef, (snapshot) => {
+                setAttendeeCounts(prev => ({ ...prev, [session.id]: snapshot.size }));
+            });
+        });
+
+        return () => unsubscribers.forEach(unsub => unsub());
+
+    }, [sessions, firestore]);
+
     const handleForceStop = (sessionId: string) => {
         if (!firestore) return;
         if (confirm("Are you sure you want to force stop this session? This will prevent any further attendance marking.")) {
@@ -136,7 +151,7 @@ export default function SessionMonitoringPage() {
                         </div>
                     )}
                      {!isLoading && sessions?.map(session => (
-                        <SessionCard key={session.id} session={session} onForceStop={handleForceStop}/>
+                        <SessionCard key={session.id} session={session} onForceStop={handleForceStop} attendeeCount={attendeeCounts[session.id] || 0} />
                     ))}
                 </div>
             </main>

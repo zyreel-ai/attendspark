@@ -36,35 +36,3 @@
     position: relative;
     z-index: 1;
 }
-
-@property --x {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-
-@property --y {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-
-@keyframes slideUpAndFade {
-    from {
-      opacity: 0;
-      transform: translateY(15px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-}
-
-.animate-slideUpAndFade {
-    animation: slideUpAndFade 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
-    animation-fill-mode: both;
-}
-
-.animate-slideUpAndFade li {
-     transform: translateX(-10px);
-}

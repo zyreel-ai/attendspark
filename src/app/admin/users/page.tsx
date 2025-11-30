@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -8,7 +9,7 @@ import {
   useAuth
 } from '@/firebase';
 import { collection, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -37,7 +38,7 @@ export interface User {
 
 export default function UserManagementPage() {
   const firestore = useFirestore();
-  const auth = useAuth(); // Using the main auth instance for creating users
+  const auth = useAuth();
   const router = useRouter();
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -71,9 +72,6 @@ export default function UserManagementPage() {
             batch.delete(userDocRef);
             batch.delete(publicProfileRef);
 
-            // In a real app with more complex relationships, you'd use a cloud function to cascade deletes.
-            // This is a simplified client-side batch for demo purposes.
-
             await batch.commit();
             toast.success(`All database records for ${userToDelete.name} have been deleted.`);
         } catch (error) {
@@ -96,7 +94,7 @@ export default function UserManagementPage() {
               name: payload.name,
               department: payload.department
             };
-            const publicUpdate = { name: payload.name };
+            const publicUpdate: Partial<User> = { name: payload.name };
 
             if(editingUser.role === 'student'){
               privateUpdate.year = payload.year;
@@ -120,27 +118,37 @@ export default function UserManagementPage() {
                  return;
             }
             
-            toast.info("Creating authentication credential...");
+            toast.info("Creating user... This is a demo and may not work without server setup.");
 
-            // This would be a Cloud Function in a real app.
-            const userCredential = await createUserWithEmailAndPassword(auth, email, password || 'password');
-            const newUserId = userCredential.user.uid;
+            // In a real app, you would use a Cloud Function to create the auth user.
+            // This is a client-side approximation for the demo.
+            const functions = getFunctions();
+            const createUser = httpsCallable(functions, 'createUser'); // Assumes a 'createUser' cloud function
+
+            const { data: result }: any = await createUser({
+                email,
+                password,
+                displayName: name,
+            });
+
+            const newUserId = result.uid;
             
             const batch = writeBatch(firestore);
             
             const newUserDocRef = doc(firestore, 'users', newUserId);
             const newPublicProfileRef = doc(firestore, 'public_profiles', newUserId);
 
-            const privateUserData: Partial<User> & { id: string, role: User['role'], email: string, createdAt: any } = {
+            const privateUserData: Partial<User> & { id: string; role: User['role']; email: string; createdAt: any, phone: string } = {
                 id: newUserId,
                 name: name,
                 email: email,
                 role: role,
                 department: department,
+                phone: payload.phone || '',
                 createdAt: serverTimestamp(),
             };
 
-            const publicProfileData = {
+            const publicProfileData: { name: string; role: User['role'] } = {
               name: name,
               role: role,
             };
@@ -216,4 +224,3 @@ export default function UserManagementPage() {
     </div>
   );
 }
-    

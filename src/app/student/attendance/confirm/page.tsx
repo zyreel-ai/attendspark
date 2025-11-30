@@ -20,12 +20,6 @@ import { toast } from 'sonner';
 
 interface QrData {
     sessionId: string;
-    // These fields are no longer needed on the client, but keeping the interface for parsing
-    subject?: string;
-    courseCode?: string;
-    facultyName?: string;
-    expiresAt?: { toDate: () => Date };
-    issuedAt?: { toDate: () => Date };
     sig?: string;
 }
 
