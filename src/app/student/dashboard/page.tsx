@@ -70,11 +70,11 @@ export default function StudentDashboard() {
 
   const alertsQuery = useMemoFirebase(() => {
       if (!firestore || !user) return null;
+      // Removed orderBy to fix security rule issue. Sorting can be done client-side if needed.
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid),
           where('status', '==', 'pending'),
-          orderBy('timestamp', 'desc'),
           limit(3)
       );
   }, [firestore, user]);
@@ -97,6 +97,12 @@ export default function StudentDashboard() {
     { name: 'Present', value: stats.present },
     { name: 'Absent', value: stats.absent },
   ].filter(d => d.value > 0);
+
+  // Sort alerts client-side
+  const sortedAlerts = useMemo(() => {
+    if (!alerts) return [];
+    return [...alerts].sort((a, b) => b.timestamp.toDate().getTime() - a.timestamp.toDate().getTime());
+  }, [alerts]);
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -125,9 +131,9 @@ export default function StudentDashboard() {
             <CardContent className="p-4 pt-0">
                  {areAlertsLoading ? (
                     <Skeleton className="h-12 w-full" />
-                 ) : alerts && alerts.length > 0 ? (
+                 ) : sortedAlerts && sortedAlerts.length > 0 ? (
                     <div className="space-y-2">
-                        {alerts.map(alert => (
+                        {sortedAlerts.map(alert => (
                              <Alert key={alert.id} variant="destructive">
                                 <ShieldAlert className="h-4 w-4" />
                                 <AlertTitle>{alert.reason}</AlertTitle>
