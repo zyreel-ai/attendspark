@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc, query, orderBy, onSnapshot, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowLeft, CheckCircle2, XCircle, Loader2, Mic } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { ArrowLeft, CheckCircle2, XCircle, Loader2, Mic, Users, Clock } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -14,6 +14,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import QRCode from 'qrcode.react';
 import { UltrasonicTransmitter } from '@/lib/ultrasonic';
 import { Badge } from '../ui/badge';
+import Link from 'next/link';
 
 interface PublicProfile {
     id: string;
@@ -50,7 +51,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
   const [qrCodeValue, setQrCodeValue] = useState<string>('');
   const [ttl, setTtl] = useState(0);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isActionLoading, setIsActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const transmitterRef = useRef<UltrasonicTransmitter | null>(null);
@@ -81,6 +82,9 @@ export default function LiveSession({ session: initialSession }: { session: Clas
                         transmitterRef.current = new UltrasonicTransmitter();
                     }
                     transmitterRef.current.startContinuousTransmission(data.codeText);
+                } else {
+                    // Stop transmission if mode is QR-only or code is missing
+                    transmitterRef.current?.stopTransmission();
                 }
             }
 
@@ -114,16 +118,18 @@ export default function LiveSession({ session: initialSession }: { session: Clas
   
   // Countdown timer effect
   useEffect(() => {
-    const timer = setInterval(() => {
-        setTtl(s => Math.max(0, s - 1));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
+    if (ttl > 0) {
+      const timer = setInterval(() => {
+          setTtl(s => Math.max(0, s - 1));
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [ttl]);
 
   const handleEndSession = async () => {
     if (!liveSessionData?.id) return;
     if (!confirm("Are you sure you want to end this session? No more attendance can be marked.")) return;
-    setIsLoading(true);
+    setIsActionLoading(true);
     toast.info("Ending session...");
     try {
         const endSession = httpsCallable(functions, "endSession");
@@ -133,24 +139,23 @@ export default function LiveSession({ session: initialSession }: { session: Clas
     } catch(e: any) {
         toast.error(`Failed to end session: ${e.message}`);
         console.error(e);
-        setIsLoading(false);
+        setIsActionLoading(false);
     }
   };
 
   const handleRegenerate = async () => {
     if (!liveSessionData?.id) return;
-    setIsLoading(true);
+    setIsActionLoading(true);
     toast.info("Regenerating QR code...");
     try {
         const regen = httpsCallable(functions, "regenerateCode");
-        // The onSnapshot listener will automatically pick up the changes.
         await regen({ sessionId: liveSessionData.id });
         toast.success("Code has been regenerated.");
     } catch (e: any) {
         console.error(e);
         toast.error(`Failed to regenerate: ${e.message}`);
     } finally {
-        setIsLoading(false);
+        setIsActionLoading(false);
     }
   }
 
@@ -190,10 +195,16 @@ export default function LiveSession({ session: initialSession }: { session: Clas
   
   return (
     <main className="container mx-auto p-4 animate-fadeIn pb-20">
-      <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')} className="mb-4">
-        <ArrowLeft className="mr-2 h-4 w-4" />
-        Exit Session
-      </Button>
+      <div className="flex justify-between items-center mb-4">
+        <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Exit Session
+        </Button>
+        <Link href={`/faculty/analytics/${initialSession.id}`} passHref>
+            <Button variant="outline" size="sm">View Analytics</Button>
+        </Link>
+      </div>
+
       <div className="mb-4">
         <h1 className="text-2xl font-bold">{liveSessionData.subject} ({liveSessionData.courseCode})</h1>
         <div className="flex items-center gap-2">
@@ -208,19 +219,18 @@ export default function LiveSession({ session: initialSession }: { session: Clas
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="md:col-span-2">
+        <div className="md:col-span-2 space-y-4">
            <Card className="text-center">
             <CardHeader>
               <CardTitle>Scan QR Code or Enter Manual Code</CardTitle>
-              <CardDescription>{ttl > 0 ? `Session expires in ${Math.floor(ttl/60)}m ${ttl%60}s.` : "Session has expired."}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center gap-4 min-h-[350px]">
-                {(isLoading && !qrCodeValue) || !liveSessionData.codeText ? (
+                {(!qrCodeValue || !liveSessionData.codeText) ? (
                     <Loader2 className="h-12 w-12 animate-spin text-muted-foreground"/>
                 ) : (
                     <div className="flex flex-col items-center gap-4 animate-fadeIn">
                         <div className="relative p-2 border-2 rounded-lg bg-white">
-                            {qrCodeValue ? <QRCode value={qrCodeValue} size={256} /> : <div className="h-[256px] w-[256px] bg-gray-200 animate-pulse" />}
+                            <QRCode value={qrCodeValue} size={256} />
                         </div>
                         <div className="text-center mt-2">
                             <p className="text-muted-foreground">Or enter this code:</p>
@@ -229,15 +239,32 @@ export default function LiveSession({ session: initialSession }: { session: Clas
                     </div>
                 )}
             </CardContent>
-            <CardContent className="flex gap-2 justify-center">
-                 <Button onClick={handleRegenerate} disabled={isLoading || ttl === 0}>
-                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                    Regenerate Code
-                </Button>
-                 <Button onClick={handleEndSession} variant="destructive" className="w-fit" disabled={isLoading}>
-                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                    End Session
-                </Button>
+          </Card>
+          <Card>
+            <CardHeader>
+                <CardTitle>Session Controls</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-muted">
+                    <Users className="h-6 w-6 text-muted-foreground"/>
+                    <span className="text-2xl font-bold">{attendance.length}</span>
+                    <span className="text-sm text-muted-foreground">Attendees</span>
+                </div>
+                <div className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-muted">
+                    <Clock className="h-6 w-6 text-muted-foreground"/>
+                    <span className="text-2xl font-bold font-mono">{Math.floor(ttl/60)}m {ttl%60}s</span>
+                    <span className="text-sm text-muted-foreground">Time Left</span>
+                </div>
+                 <div className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg">
+                    <Button onClick={handleRegenerate} disabled={isActionLoading || ttl === 0} className="w-full">
+                        {isActionLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                        Regenerate
+                    </Button>
+                    <Button onClick={handleEndSession} variant="destructive" className="w-full" disabled={isActionLoading}>
+                        {isActionLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                        End Session
+                    </Button>
+                 </div>
             </CardContent>
           </Card>
         </div>
@@ -247,7 +274,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
               <CardTitle>Live Roster</CardTitle>
               <CardDescription>{attendance.length} Student(s) Marked</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 max-h-96 overflow-y-auto">
+            <CardContent className="space-y-2 max-h-[500px] overflow-y-auto">
               <Table>
                 <TableHeader><TableRow><TableHead>Student Name</TableHead><TableHead className="text-right">Status</TableHead></TableRow></TableHeader>
                 <TableBody>

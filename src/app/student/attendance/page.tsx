@@ -13,11 +13,13 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Camera, ArrowLeft, Loader2, Mic } from 'lucide-react';
+import { Camera, ArrowLeft, Loader2, Mic, FileInput } from 'lucide-react';
 import BottomNavigation from '@/components/BottomNavigation';
 import Link from 'next/link';
 import { UltrasonicReceiver } from '@/lib/ultrasonic';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
 
 function PageLoadingSkeleton() {
     return (
@@ -29,6 +31,43 @@ function PageLoadingSkeleton() {
         </div>
     )
 }
+
+function CodeTab() {
+  const [code, setCode] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (code.length < 6) {
+        toast.warning("Please enter a valid 6-character code.");
+        return;
+    }
+    setIsLoading(true);
+    router.push(`/student/attendance/code?code=${code.toUpperCase()}`);
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-4 pt-4">
+      <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4">
+        <Input
+          type="text"
+          placeholder="Enter 6-character code"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          className="text-center text-lg h-12 tracking-widest"
+          maxLength={6}
+          disabled={isLoading}
+        />
+        <Button type="submit" className="w-full" disabled={isLoading}>
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+          Verify Code
+        </Button>
+      </form>
+    </div>
+  )
+}
+
 
 function ScannerTab() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -139,14 +178,7 @@ function ScannerTab() {
   }, [handleScan, hasCameraPermission, handleReceivedAudioToken]);
 
   return (
-    <Card className="shadow-lg">
-      <CardHeader>
-        <CardTitle>Scan for Attendance</CardTitle>
-        <CardDescription>
-          Align the QR code inside the frame. Your device is also listening for a proximity signal.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col items-center gap-4">
+    <div className="flex flex-col items-center gap-4 pt-4">
         {hasCameraPermission === null ? (
           <div className="flex flex-col items-center justify-center h-64 w-full max-w-sm"><PageLoadingSkeleton /></div>
         ) : hasCameraPermission === false ? (
@@ -175,11 +207,9 @@ function ScannerTab() {
                     Listening for proximity signal...
                 </Badge>
             )}
-            <p className="text-sm text-muted-foreground">Having trouble? <Link href="/student/attendance/code" className="underline">Enter code manually</Link></p>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
   );
 }
 
@@ -194,9 +224,30 @@ export default function AttendancePage() {
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Dashboard
         </Button>
-         <Suspense fallback={<PageLoadingSkeleton />}>
-            <ScannerTab />
-        </Suspense>
+         <Card className="shadow-lg">
+            <CardHeader>
+                <CardTitle>Mark Your Attendance</CardTitle>
+                <CardDescription>
+                Scan the QR code or enter the manual code provided by your faculty.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Tabs defaultValue="scanner">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="scanner"><Camera className="w-4 h-4 mr-2"/>Scanner</TabsTrigger>
+                        <TabsTrigger value="code"><FileInput className="w-4 h-4 mr-2"/>Enter Code</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="scanner">
+                         <Suspense fallback={<PageLoadingSkeleton />}>
+                            <ScannerTab />
+                        </Suspense>
+                    </TabsContent>
+                     <TabsContent value="code">
+                        <CodeTab />
+                    </TabsContent>
+                </Tabs>
+            </CardContent>
+        </Card>
       </main>
       <BottomNavigation />
     </div>

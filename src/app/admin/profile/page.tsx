@@ -37,7 +37,7 @@ function ProfileSkeleton() {
                 <Card className="w-full max-w-2xl mx-auto">
                     <CardHeader>
                         <Skeleton className="h-8 w-48" />
-                        <Skeleton className="h-5 w-64 mt-2" />
+                        <div className="mt-2"><Skeleton className="h-5 w-64" /></div>
                     </CardHeader>
                     <CardContent className="space-y-8 pt-6">
                         <div className="space-y-4">
