@@ -123,7 +123,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
             <div className="flex min-h-screen flex-col items-center justify-center p-4">
                 <Card className="w-full max-w-md text-center p-6 animate-fadeIn">
                     <CardHeader>
-                        <CardTitle>Session Not Found</CardTitle>
+                        <CardTitle className="text-xl">Session Not Found</CardTitle>
                         <CardDescription>The session details could not be found.</CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -145,7 +145,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                 </Button>
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                     <CardHeader>
-                        <CardTitle>Live Session Details</CardTitle>
+                        <CardTitle className="text-xl">Live Session Details</CardTitle>
                         <CardDescription>
                              Real-time look-in for {session.subject} ({session.courseCode}) by {session.facultyName}.
                         </CardDescription>
@@ -184,7 +184,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 
                 <div className="grid md:grid-cols-2 gap-6 mt-6">
                     <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
-                        <CardHeader><CardTitle className="text-green-600">Present Students</CardTitle></CardHeader>
+                        <CardHeader><CardTitle className="text-green-600 text-xl">Present Students</CardTitle></CardHeader>
                         <CardContent className="max-h-[400px] overflow-y-auto">
                              <Table>
                                 <TableHeader>
@@ -211,7 +211,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                         </CardContent>
                     </Card>
                      <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
-                        <CardHeader><CardTitle className="text-red-600">Absent Students</CardTitle></CardHeader>
+                        <CardHeader><CardTitle className="text-red-600 text-xl">Absent Students</CardTitle></CardHeader>
                         <CardContent className="max-h-[400px] overflow-y-auto">
                             <Table>
                                 <TableHeader>
@@ -245,4 +245,3 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 
 export default AdminSessionDetailPage;
 
-    

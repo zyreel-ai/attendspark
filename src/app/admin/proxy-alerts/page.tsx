@@ -60,11 +60,11 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
                 break;
             case 'block-device':
                  onUpdate(alert.id, { status: 'device_blocked' });
-                 toast.warning(`Device for ${alert.studentName} has been blocked.`);
+                 toast.warning(`Device for ${alert.studentName} has been flagged for blocking.`);
                 break;
              case 'suspend-account':
                  onUpdate(alert.id, { status: 'account_suspended' });
-                 toast.warning(`Account for ${alert.studentName} has been suspended.`);
+                 toast.warning(`Account for ${alert.studentName} has been flagged for suspension.`);
                 break;
             case 'add-remark':
                 // In a real app, this would open a dialog
@@ -79,7 +79,7 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
         <Card className="animate-slideUpAndFade">
             <CardHeader className="flex flex-row items-start justify-between">
                 <div>
-                    <CardTitle>{alert.reason}</CardTitle>
+                    <CardTitle className="text-xl">{alert.reason}</CardTitle>
                     <CardDescription>{alert.studentName} in {alert.sessionInfo?.subject || 'N/A'}</CardDescription>
                 </div>
                 <Badge variant={levelVariant[alert.level]}>{alert.level}</Badge>
@@ -94,7 +94,7 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
                 </div>
             </CardContent>
             <CardFooter className="flex justify-between items-center">
-                 <Badge variant={statusVariant[alert.status]}>
+                 <Badge variant={statusVariant[alert.status]} className="capitalize">
                     Status: {alert.status.replace(/_/g, ' ')}
                 </Badge>
 
@@ -108,7 +108,7 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => handleAction('block-device')}><Ban className="mr-2 h-4 w-4" />Block Device</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleAction('suspend-account')} className="text-red-500"><UserX className="mr-2 h-4 w-4" />Suspend Account</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleAction('suspend-account')} className="text-red-500 focus:text-red-500"><UserX className="mr-2 h-4 w-4" />Suspend Account</DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleAction('add-remark')}><MessageSquare className="mr-2 h-4 w-4" />Add Remark</DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -165,7 +165,7 @@ export default function ProxyAlertsPage() {
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <Shield className="h-6 w-6" />
-                            <CardTitle>Alerts Panel</CardTitle>
+                            <CardTitle className="text-xl">Alerts Panel</CardTitle>
                         </div>
                         <CardDescription>
                             Review and act on suspicious activities detected by the anti-proxy engine.
@@ -195,4 +195,3 @@ export default function ProxyAlertsPage() {
     );
 }
 
-    
