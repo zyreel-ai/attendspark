@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, GraduationCap, Wifi, ShieldAlert, Server } from 'lucide-react';
+import { Users, GraduationCap, Wifi, ShieldAlert, Server, QrCode, Waves, KeyRound, Database } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -28,7 +28,7 @@ export default function AdminDashboard() {
   
   const isLoading = areStudentsLoading || areFacultyLoading || isSessionsLoading || isAlertsLoading;
   
-  const StatusIndicator = ({ status, label }: { status: 'Operational' | 'Degraded' | 'Offline', label: string }) => {
+  const StatusIndicator = ({ status, label, icon }: { status: 'Operational' | 'Degraded' | 'Offline', label: string, icon: React.ReactNode }) => {
     const statusConfig = {
       Operational: { color: 'bg-green-500', textColor: 'text-green-700', text: 'Operational' },
       Degraded: { color: 'bg-yellow-400', textColor: 'text-yellow-700', text: 'Degraded' },
@@ -38,10 +38,13 @@ export default function AdminDashboard() {
     return (
         <div className="flex items-center justify-between p-2 rounded-md transition-colors hover:bg-muted/50">
             <div className="flex items-center gap-2">
-                <div className={`h-2.5 w-2.5 rounded-full ${config.color}`} />
+                {icon}
                 <span className="text-sm font-medium">{label}</span>
             </div>
-            <span className={`text-sm font-semibold ${config.textColor}`}>{config.text}</span>
+            <div className="flex items-center gap-2">
+                <div className={`h-2.5 w-2.5 rounded-full ${config.color}`} />
+                <span className={`text-sm font-semibold ${config.textColor}`}>{config.text}</span>
+            </div>
         </div>
     );
   };
@@ -106,10 +109,10 @@ export default function AdminDashboard() {
                 <Server className="h-5 w-5 text-muted-foreground" />
             </CardHeader>
             <CardContent className="p-4 pt-0 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
-                    <StatusIndicator status="Operational" label="QR Engine" />
-                    <StatusIndicator status="Operational" label="Ultrasonic Engine" />
-                    <StatusIndicator status="Operational" label="Authentication Services" />
-                    <StatusIndicator status="Operational" label="Database Services" />
+                    <StatusIndicator status="Operational" label="QR Engine" icon={<QrCode className="h-4 w-4 text-muted-foreground" />} />
+                    <StatusIndicator status="Operational" label="Ultrasonic Engine" icon={<Waves className="h-4 w-4 text-muted-foreground" />} />
+                    <StatusIndicator status="Operational" label="Authentication" icon={<KeyRound className="h-4 w-4 text-muted-foreground" />} />
+                    <StatusIndicator status="Operational" label="Database" icon={<Database className="h-4 w-4 text-muted-foreground" />} />
             </CardContent>
             </Card>
         </div>
@@ -119,5 +122,3 @@ export default function AdminDashboard() {
     </div>
   );
 }
-
-    
