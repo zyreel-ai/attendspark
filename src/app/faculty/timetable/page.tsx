@@ -8,7 +8,7 @@ import { collection, query, where, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, PlusCircle, Trash2, Edit } from 'lucide-react';
+import { ArrowLeft, PlusCircle, Archive, Edit } from 'lucide-react';
 import BottomNavigation from '@/components/BottomNavigation';
 import { ClassFormDialog } from '@/components/admin/ClassFormDialog';
 import { toast } from 'sonner';
@@ -45,7 +45,7 @@ const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
     'ultrasonic-only': 'Ultrasonic'
 };
 
-const ClassCard = ({ classData, onEdit, onDelete }: { classData: Class, onEdit: (c: Class) => void, onDelete: (id: string, name: string) => void }) => {
+const ClassCard = ({ classData, onEdit, onArchive }: { classData: Class, onEdit: (c: Class) => void, onArchive: (id: string, name: string) => void }) => {
     const isToday = classData.dayOfWeek === daysOfWeek[new Date().getDay()];
     
     return (
@@ -60,8 +60,8 @@ const ClassCard = ({ classData, onEdit, onDelete }: { classData: Class, onEdit: 
                 <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => onEdit(classData)}>
                     <Edit className="mr-2 h-4 w-4" /> Edit
                 </Button>
-                <Button size="sm" variant="destructive" className="w-full sm:w-auto" onClick={() => onDelete(classData.id, classData.subject)}>
-                    <Trash2 className="mr-2 h-4 w-4" /> Archive
+                <Button size="sm" variant="destructive" className="w-full sm:w-auto" onClick={() => onArchive(classData.id, classData.subject)}>
+                    <Archive className="mr-2 h-4 w-4" /> Archive
                 </Button>
             </div>
         </div>
@@ -105,9 +105,9 @@ export default function FacultyTimetablePage() {
         setIsDialogOpen(true);
     };
 
-    const handleDeleteClass = (classId: string, className: string) => {
+    const handleArchiveClass = (classId: string, className: string) => {
         if (!firestore) return;
-        if(window.confirm(`Are you sure you want to archive "${className}"? This hides it but preserves past data.`)) {
+        if(window.confirm(`Are you sure you want to archive "${className}"? This hides it from your schedule but preserves all past attendance data.`)) {
             updateDocumentNonBlocking(doc(firestore, 'timetable', classId), { archived: true });
             toast.success(`Class "${className}" has been archived.`);
         }
@@ -181,10 +181,14 @@ export default function FacultyTimetablePage() {
                             {daysOfWeek.slice(1,7).map(day => (
                                 <TabsContent key={day} value={day} className="mt-4">
                                     <div className="space-y-3">
-                                    {isLoading && <Skeleton className="h-32 w-full animate-pulse" />}
-                                    {!isLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
+                                    {isLoading ? (
+                                        <>
+                                            <Skeleton className="h-28 w-full" />
+                                            <Skeleton className="h-28 w-full" />
+                                        </>
+                                    ) : classesByDay[day] && classesByDay[day].length > 0 ? (
                                         classesByDay[day].map(c => (
-                                            <ClassCard key={c.id} classData={c} onEdit={handleEditClass} onDelete={handleDeleteClass} />
+                                            <ClassCard key={c.id} classData={c} onEdit={handleEditClass} onArchive={handleArchiveClass} />
                                         ))
                                     ) : (
                                         <div className="text-center text-muted-foreground py-16">

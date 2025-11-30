@@ -79,7 +79,7 @@ export default function TimetablePage() {
         setIsDialogOpen(true);
     };
 
-    const handleDeleteClass = (classId: string, className: string) => {
+    const handleArchiveClass = (classId: string, className: string) => {
         if (!firestore) return;
         if(window.confirm('Are you sure you want to archive this class? This will hide it from all timetables but preserve analytics data.')) {
             updateDocumentNonBlocking(doc(firestore, 'timetable', classId), { archived: true });
@@ -136,9 +136,9 @@ export default function TimetablePage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {isLoading && Array.from({ length: 3 }).map((_, i) => (
+                                {isLoading && Array.from({ length: 5 }).map((_, i) => (
                                     <TableRow key={i} className="animate-pulse">
-                                        <TableCell colSpan={6}><Skeleton className="h-8 w-full" /></TableCell>
+                                        <TableCell colSpan={6}><Skeleton className="h-10 w-full" /></TableCell>
                                     </TableRow>
                                 ))}
                                 {!isLoading && classes?.length === 0 ? (
@@ -166,7 +166,7 @@ export default function TimetablePage() {
                                                 <Button variant="ghost" size="icon" onClick={() => handleEditClass(c)} title="Edit Class">
                                                     <Edit className="h-4 w-4" />
                                                 </Button>
-                                                <Button variant="ghost" size="icon" onClick={() => handleDeleteClass(c.id, c.subject)} title="Archive Class">
+                                                <Button variant="ghost" size="icon" onClick={() => handleArchiveClass(c.id, c.subject)} title="Archive Class">
                                                     <Archive className="h-4 w-4 text-destructive" />
                                                 </Button>
                                             </TableCell>
