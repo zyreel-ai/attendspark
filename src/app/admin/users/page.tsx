@@ -19,12 +19,13 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PlusCircle } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { PlusCircle, Search } from 'lucide-react';
 import { UserTable } from '@/components/admin/UserTable';
 import { UserFormDialog, type NewUserPayload } from '@/components/admin/UserFormDialog';
 import { UserProfileDialog } from '@/components/admin/UserProfileDialog';
 import { toast } from 'sonner';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export interface User {
   id: string;
@@ -45,12 +46,13 @@ export interface User {
 export default function UserManagementPage() {
   const firestore = useFirestore();
   const auth = useAuth();
-  const router = useRouter();
   
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [viewingUser, setViewingUser] = useState<User | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeTab, setActiveTab] = useState('all');
 
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -58,6 +60,37 @@ export default function UserManagementPage() {
   }, [firestore]);
 
   const { data: users, isLoading } = useCollection<User>(usersQuery);
+
+  const filteredUsers = useMemo(() => {
+    if (!users) return [];
+    
+    let filtered = users;
+
+    // Filter by role based on the active tab
+    if (activeTab !== 'all') {
+      filtered = filtered.filter(user => user.role === activeTab);
+    }
+    
+    // Filter by search term
+    if (searchTerm) {
+      filtered = filtered.filter(user =>
+        user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.email.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    return filtered;
+  }, [users, searchTerm, activeTab]);
+
+  const roleCounts = useMemo(() => {
+    if (!users) return { all: 0, student: 0, faculty: 0, admin: 0 };
+    return {
+        all: users.length,
+        student: users.filter(u => u.role === 'student').length,
+        faculty: users.filter(u => u.role === 'faculty').length,
+        admin: users.filter(u => u.role === 'admin').length,
+    }
+  }, [users]);
+
 
   const handleAddNewUser = () => {
     setEditingUser(null);
@@ -135,10 +168,8 @@ export default function UserManagementPage() {
             
             toast.info("Creating user... This is a demo and may not work without server setup.");
 
-            // In a real app, you would use a Cloud Function to create the auth user.
-            // This is a client-side approximation for the demo.
             const functions = getFunctions();
-            const createUser = httpsCallable(functions, 'createUser'); // Assumes a 'createUser' cloud function
+            const createUser = httpsCallable(functions, 'createUser'); 
 
             const { data: result }: any = await createUser({
                 email,
@@ -198,35 +229,76 @@ export default function UserManagementPage() {
   return (
     <div className="flex min-h-screen w-full flex-col">
        <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
-        <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-semibold">User Management</h1>
-           <Button size="sm" onClick={handleAddNewUser}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add New User
-           </Button>
+        <h1 className="text-2xl font-semibold">User Management</h1>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+             <Card className="animate-slideUpAndFade">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">All Users</CardTitle></CardHeader>
+                <CardContent>{isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{roleCounts.all}</div>}</CardContent>
+            </Card>
+             <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Students</CardTitle></CardHeader>
+                <CardContent>{isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{roleCounts.student}</div>}</CardContent>
+            </Card>
+             <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Faculty</CardTitle></CardHeader>
+                <CardContent>{isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{roleCounts.faculty}</div>}</CardContent>
+            </Card>
+             <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Admins</CardTitle></CardHeader>
+                <CardContent>{isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{roleCounts.admin}</div>}</CardContent>
+            </Card>
         </div>
-        <Card className="animate-slideUpAndFade">
+
+        <Card className="animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
           <CardHeader>
-            <CardTitle>All Users</CardTitle>
-            <CardDescription>
-              View, create, edit, and manage all user profiles and roles.
-            </CardDescription>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                 <div>
+                    <CardTitle>User Registry</CardTitle>
+                    <CardDescription>View, search, edit, and manage all user profiles and roles.</CardDescription>
+                </div>
+                 <div className="flex w-full sm:w-auto gap-2">
+                     <div className="relative flex-grow sm:flex-grow-0">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                        type="search"
+                        placeholder="Search by name or email..."
+                        className="pl-8 sm:w-[200px] md:w-[300px]"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+                     <Button size="sm" className="whitespace-nowrap" onClick={handleAddNewUser}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Add User
+                    </Button>
+                </div>
+            </div>
           </CardHeader>
           <CardContent>
-            {isLoading ? (
-                <div className="space-y-2 animate-pulse">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
+             <Tabs value={activeTab} onValueChange={setActiveTab}>
+                <TabsList>
+                    <TabsTrigger value="all">All</TabsTrigger>
+                    <TabsTrigger value="student">Students</TabsTrigger>
+                    <TabsTrigger value="faculty">Faculty</TabsTrigger>
+                    <TabsTrigger value="admin">Admins</TabsTrigger>
+                </TabsList>
+                <div className="mt-4">
+                     {isLoading ? (
+                        <div className="space-y-2 pt-4">
+                          <Skeleton className="h-12 w-full" />
+                          <Skeleton className="h-12 w-full" />
+                          <Skeleton className="h-12 w-full" />
+                        </div>
+                    ) : (
+                        <UserTable
+                          users={filteredUsers}
+                          onView={handleViewUser}
+                          onEdit={handleEditUser}
+                          onDelete={handleDeleteUser}
+                        />
+                    )}
                 </div>
-            ) : (
-                <UserTable
-                  users={users || []}
-                  onView={handleViewUser}
-                  onEdit={handleEditUser}
-                  onDelete={handleDeleteUser}
-                />
-            )}
+            </Tabs>
           </CardContent>
         </Card>
         <UserFormDialog
@@ -247,3 +319,5 @@ export default function UserManagementPage() {
     </div>
   );
 }
+
+    
