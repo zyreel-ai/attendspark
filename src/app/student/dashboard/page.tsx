@@ -72,7 +72,7 @@ export default function StudentDashboard() {
   const { data: records, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
   const alertsQuery = useMemoFirebase(() => {
-      // Critical fix: Ensure user and user.uid exist and is a non-empty string before creating the query.
+      // This check is critical. Do not construct the query until user.uid is available.
       if (!firestore || !user?.uid) return null;
       return query(
           collection(firestore, 'Proxy_Alerts'),
@@ -99,8 +99,8 @@ export default function StudentDashboard() {
     { name: 'Absent', value: stats.absent },
   ].filter(d => d.value > 0);
 
-  // Filter alerts on the client-side after fetching
-  const sortedAlerts = useMemo(() => {
+  // Filter for pending alerts on the client-side after fetching
+  const pendingAlerts = useMemo(() => {
     if (!alerts) return [];
     return alerts
       .filter(alert => alert.status === 'pending')
@@ -136,9 +136,9 @@ export default function StudentDashboard() {
             <CardContent className="p-4 pt-0">
                  {areAlertsLoading ? (
                     <Skeleton className="h-12 w-full" />
-                 ) : sortedAlerts && sortedAlerts.length > 0 ? (
+                 ) : pendingAlerts && pendingAlerts.length > 0 ? (
                     <div className="space-y-2">
-                        {sortedAlerts.slice(0, 3).map(alert => (
+                        {pendingAlerts.slice(0, 3).map(alert => (
                              <Alert key={alert.id} variant="destructive">
                                 <ShieldAlert className="h-4 w-4" />
                                 <AlertTitle>{alert.reason}</AlertTitle>
