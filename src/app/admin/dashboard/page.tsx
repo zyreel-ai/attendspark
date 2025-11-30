@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Users, GraduationCap, Wifi, ShieldAlert, Server } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function AdminDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
+  const { user } = useUser();
   
   const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
   const facultyQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'faculty')) : null, [firestore]);
@@ -26,11 +27,6 @@ export default function AdminDashboard() {
   const { data: proxyAlerts, isLoading: isAlertsLoading } = useCollection(proxyAlertsQuery);
   
   const isLoading = areStudentsLoading || areFacultyLoading || isSessionsLoading || isAlertsLoading;
-
-  const mockUser = {
-    displayName: 'Admin',
-    role: 'admin' as const
-  }
   
   const StatusIndicator = ({ status, label }: { status: 'Operational' | 'Degraded' | 'Offline', label: string }) => {
     const statusConfig = {
@@ -55,7 +51,7 @@ export default function AdminDashboard() {
       <main className="flex-1 overflow-y-auto p-4 md:p-6 animate-fadeIn">
         <h1 className="text-2xl font-semibold mb-4">Admin Dashboard</h1>
         <div className="flex flex-col gap-6">
-        <WelcomeCard userName={mockUser.displayName} userRole={mockUser.role} />
+        <WelcomeCard userName={user?.displayName} userRole='admin' />
         
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
@@ -123,3 +119,5 @@ export default function AdminDashboard() {
     </div>
   );
 }
+
+    

@@ -107,7 +107,7 @@ export default function AnalyticsPage() {
             id: code,
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
-        }));
+        })).sort((a, b) => b.percentage - a.percentage);
     }, [attendanceRecords, classes]);
     
     const statsByDepartment = useMemo(() => {
@@ -137,7 +137,7 @@ export default function AnalyticsPage() {
             id,
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
-        }));
+        })).sort((a, b) => b.percentage - a.percentage);
     }, [attendanceRecords, users, userMap, classes]);
 
 
@@ -164,7 +164,7 @@ export default function AnalyticsPage() {
             id,
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
-        }));
+        })).sort((a, b) => b.percentage - a.percentage);
     }, [attendanceRecords]);
 
     const statsByStudent = useMemo(() => {
@@ -176,7 +176,7 @@ export default function AnalyticsPage() {
             const total = recordsForStudent.length;
             const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
             return { ...s, present, total, percentage };
-        });
+        }).sort((a, b) => b.percentage - a.percentage);
     }, [attendanceRecords, users]);
 
     const chartData = [
@@ -389,3 +389,5 @@ export default function AnalyticsPage() {
         </div>
     );
 }
+
+    

@@ -124,7 +124,7 @@ service cloud.firestore {
     // ===================================
     // Collection Group Queries
     // ===================================
-    // THIS IS THE CRITICAL FIX: This rule allows analytics queries to work across all sessions.
+    // This rule allows analytics queries to work across all sessions for all roles.
     match /{path=**}/attendance/{attendanceId} {
        // A record can be read if the user is an Admin, the Faculty who took the class,
        // or the Student who owns the record. This is essential for analytics.
@@ -134,3 +134,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
