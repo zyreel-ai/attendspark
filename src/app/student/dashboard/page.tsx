@@ -26,6 +26,7 @@ const COLORS = ['#4CAF50', '#F44336'];
 interface AttendanceRecord {
   id: string;
   status: string;
+  studentId: string; // Ensure this field is present for the query
 }
 
 interface UserProfile {
@@ -64,16 +65,15 @@ export default function StudentDashboard() {
 
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    // Use a collection group query to get all attendance records for this user across all sessions
+    // CORRECTED QUERY: Use collectionGroup and query by the 'studentId' field
+    // instead of the document ID ('__name__').
     return query(
         collectionGroup(firestore, 'attendance'),
-        where('__name__', '==', user.uid) // In subcollections, we can query by document ID
+        where('studentId', '==', user.uid)
     );
   }, [firestore, user?.uid]);
   const { data: records, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
   
-  // This is the corrected query for ProxyAlerts.
-  // It only queries by studentId, which matches the security rule.
   const alertsQuery = useMemoFirebase(() => {
       if (!firestore || !user?.uid) return null;
       return query(
