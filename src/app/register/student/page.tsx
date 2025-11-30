@@ -59,12 +59,12 @@ const Step2 = () => {
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
 
   useEffect(() => {
-    if (!auth || recaptchaVerifierRef.current || !recaptchaContainerRef.current) return;
-    if (recaptchaContainerRef.current.innerHTML === '') {
-        recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
-            'size': 'invisible'
-        });
-    }
+    if (!auth || !recaptchaContainerRef.current || recaptchaVerifierRef.current) return;
+    
+    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+        'size': 'invisible'
+    });
+    
     return () => {
         recaptchaVerifierRef.current?.clear();
     }

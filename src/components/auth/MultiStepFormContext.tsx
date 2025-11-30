@@ -11,7 +11,7 @@ interface FormData {
 interface MultiStepFormContextProps {
   currentStep: number;
   formData: FormData;
-  setFormData: (data: FormData) => void;
+  setFormData: (data: Partial<FormData>) => void;
   nextStep: () => void;
   prevStep: () => void;
   goToStep: (step: number) => void;
@@ -26,7 +26,11 @@ export const MultiStepFormProvider = ({ children }: { children: ReactNode }) => 
   
   const initialStep = parseInt(searchParams.get('step') || '1', 10);
   const [currentStep, setCurrentStep] = useState(initialStep);
-  const [formData, setFormData] = useState<FormData>({});
+  const [formData, setFormDataState] = useState<FormData>({});
+
+  const setFormData = (newData: Partial<FormData>) => {
+    setFormDataState(prev => ({...prev, ...newData}));
+  };
 
   const updateUrl = (step: number) => {
     const params = new URLSearchParams(searchParams.toString());

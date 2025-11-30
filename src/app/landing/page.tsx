@@ -65,7 +65,7 @@ export default function LandingPage() {
             <p className="mt-6 text-lg leading-8 text-muted-foreground max-w-2xl mx-auto animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>
               The future of attendance management is here. Effortless, secure, and real-time tracking for modern educational institutions.
             </p>
-            <div className="mt-10 flex flex-col items-center justify-center gap-4 animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
+            <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
               <Link href="/login" passHref>
                 <Button size="lg">Get Started</Button>
               </Link>

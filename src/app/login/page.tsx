@@ -28,14 +28,11 @@ export default function LoginPage() {
 
 
   useEffect(() => {
-    if (!auth || !recaptchaContainerRef.current) return;
+    if (!auth || !recaptchaContainerRef.current || recaptchaVerifierRef.current) return;
     
-    // Ensure the verifier is created only once.
-    if (!recaptchaVerifierRef.current) {
-        recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
-            'size': 'invisible'
-        });
-    }
+    recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+        'size': 'invisible'
+    });
 
   }, [auth]);
 
@@ -56,9 +53,10 @@ export default function LoginPage() {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-         recaptchaVerifierRef.current?.render().then(widgetId => {
-            // RecaptchaVerifier was invalid, clear it and let it be re-initialized.
-            // In a production app, you might handle this more gracefully.
+         // This logic to re-render is often problematic. 
+         // A better approach is to let the user retry, which implicitly handles re-verification.
+         recaptchaVerifierRef.current?.render().catch(() => {
+            // It's possible the verifier instance is bad, clearing it might help.
             recaptchaVerifierRef.current?.clear();
          });
       }).finally(() => {
