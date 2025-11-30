@@ -73,7 +73,7 @@ export default function StudentDashboard() {
 
   const alertsQuery = useMemoFirebase(() => {
       // This check is critical. Do not construct the query until user.uid is available.
-      if (!firestore || !user?.uid) return null;
+      if (!firestore || !user || !user.uid) return null;
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid)
