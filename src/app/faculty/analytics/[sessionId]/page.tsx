@@ -1,4 +1,3 @@
-
 'use client';
 import { useMemo, useState } from 'react';
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
@@ -59,8 +58,13 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
 
     const usersQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsFromAttendance.length === 0) return null;
-        // Firestore 'in' queries are limited to 30 items. For larger classes, this might need pagination.
-        return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIdsFromAttendance.slice(0, 30)));
+        const batches = [];
+        for (let i = 0; i < studentIdsFromAttendance.length; i += 30) {
+            batches.push(studentIdsFromAttendance.slice(i, i + 30));
+        }
+        // For simplicity in this hook, we only query the first batch.
+        // A more complex hook would be needed for multiple 'in' queries.
+        return query(collection(firestore, 'public_profiles'), where('__name__', 'in', batches[0]));
     }, [firestore, studentIdsFromAttendance]);
 
 

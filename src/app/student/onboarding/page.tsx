@@ -1,4 +1,3 @@
-
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -138,7 +137,7 @@ export default function DeviceOnboardingPage() {
             });
             
             // Re-evaluates the AuthGuard which will now redirect to the dashboard.
-            router.refresh();
+            router.push('/student/dashboard');
 
 
         } catch (error: any) {
