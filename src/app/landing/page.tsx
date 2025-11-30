@@ -7,29 +7,29 @@ import { User, Briefcase, Shield, CheckCircle } from 'lucide-react';
 import '../landing-page.css';
 
 const studentFeatures = [
-    "Mark attendance securely using QR, Ultrasonic, or manual codes.",
-    "View your complete weekly timetable and attendance history in real-time.",
-    "Receive instant notifications for class updates and security alerts.",
-    "Bind your device for a password-free, tamper-proof experience.",
-    "Track personal attendance statistics across all subjects.",
+    "One-Tap Attendance: Mark attendance securely using QR, Ultrasonic, or manual codes.",
+    "Real-Time Timetable: View your complete weekly schedule with live class status updates.",
+    "Instant Analytics: Track your personal attendance percentage across all subjects in real-time.",
+    "Device Security: Cryptographically bind your device for a password-free, tamper-proof experience.",
+    "Security Alerts: Receive instant notifications for class updates and potential security issues.",
 ];
 
 const facultyFeatures = [
-    "Choose from QR-only, Ultrasonic, or Hybrid (QR + Ultrasonic) attendance modes per class.",
-    "Start and manage live sessions with real-time QR code regeneration.",
-    "Monitor a live roster of present and absent students as they check in.",
-    "Access detailed analytics for every class and individual student.",
-    "Perform manual attendance entries for special cases or technical issues.",
-    "Get real-time alerts for potential proxy attendance attempts.",
+    "Multi-Mode Attendance: Choose from QR-only, Ultrasonic, or Hybrid (QR + Ultrasonic) modes per class.",
+    "Live Session Control: Start, manage, and monitor sessions with auto-regenerating QR codes and live rosters.",
+    "Real-Time Roster: Watch as students check in, with a live count and list of present vs. absent students.",
+    "Detailed Analytics: Access historical data for every class and individual student performance.",
+    "Manual Entry: Handle special cases or technical issues with a secure manual attendance override.",
+    "Proxy Detection: Get real-time alerts for potential proxy attendance attempts flagged by the engine.",
 ];
 
 const adminFeatures = [
-    "Oversee all live sessions and campus-wide statistics in real-time.",
-    "Manage users, courses, rooms, and the master timetable centrally.",
-    "Review and act on critical proxy alerts flagged by the system.",
-    "Fine-tune the anti-proxy engine with adjustable security thresholds.",
-    "Perform system-wide diagnostics on all core services in real-time.",
-    "Cryptographically manage and revoke access for any user's device."
+    "Campus-Wide Dashboard: Oversee all live sessions, user counts, and campus-wide statistics in real-time.",
+    "Full User Management: Centrally create, edit, and manage all student, faculty, and admin profiles.",
+    "Master Timetable Control: Manage all courses, rooms, and the master class schedule for the institution.",
+    "Anti-Proxy Engine: Fine-tune the detection engine with adjustable security thresholds for QR, Ultrasonic, and device binding.",
+    "System Diagnostics: Perform real-time health checks on all core services, from QR generation to database integrity.",
+    "Advanced Security Panel: Monitor and manage cryptographic device binding and revoke access for any user's device."
 ];
 
 const FeatureCard = ({ icon, title, features, delay }: { icon: React.ReactNode, title: string, features: string[], delay: number }) => (
@@ -60,7 +60,7 @@ export default function LandingPage() {
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
       <div className="absolute inset-0 aurora-background"></div>
-      <div className="z-10 flex flex-col items-center text-center max-w-4xl animate-fadeIn">
+      <div className="z-10 flex flex-col items-center text-center max-w-5xl animate-fadeIn">
         
         {/* Header Section */}
         <div className="py-12">
@@ -83,7 +83,7 @@ export default function LandingPage() {
         </div>
 
         {/* Features Section */}
-        <div className="w-full max-w-5xl mx-auto mt-16">
+        <div className="w-full mx-auto mt-16">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <FeatureCard 
                     icon={<User className="h-8 w-8 text-blue-500" />}

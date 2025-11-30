@@ -155,8 +155,8 @@ export default function LoginPage() {
         <div className="z-10 flex flex-col items-center text-center max-w-md w-full">
             <Card className="w-full animate-slideUpAndFade">
                 <CardHeader>
-                    <CardTitle>Login</CardTitle>
-                    <CardDescription>{showOtp ? 'Enter the OTP sent to your phone.' : 'Enter your 10-digit phone number to log in.'}</CardDescription>
+                    <CardTitle>Login to AttendSpark</CardTitle>
+                    <CardDescription>{showOtp ? `Enter the OTP sent to +91${phone}` : 'Enter your 10-digit phone number to receive a one-time code.'}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {!showOtp ? (
@@ -172,7 +172,7 @@ export default function LoginPage() {
                                         id="phone" 
                                         name="phone" 
                                         type="tel" 
-                                        placeholder="9876543210" 
+                                        placeholder="98765 43210" 
                                         value={phone} 
                                         onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} 
                                         required
