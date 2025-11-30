@@ -1,7 +1,7 @@
 
 'use client';
-import { useState, useRef, useEffect, useMemo, useCallback, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
+import { useRouter } from 'next/navigation';
 import jsQR from 'jsqr';
 import {
   Card,
@@ -10,12 +10,10 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
-import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Mic, Camera, ArrowLeft, Loader2 } from 'lucide-react';
+import { Camera, ArrowLeft, Loader2 } from 'lucide-react';
 import BottomNavigation from '@/components/BottomNavigation';
 import Link from 'next/link';
 
@@ -33,9 +31,8 @@ function PageLoadingSkeleton() {
 function ScannerTab() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
   const router = useRouter();
 
   const handleScan = useCallback((data: string) => {
@@ -47,9 +44,11 @@ function ScannerTab() {
         setIsProcessing(true);
         toast.success("QR Code detected. Verifying...");
         localStorage.setItem('qrData', data);
-        // For demo purposes, we pass a placeholder audio token.
-        // In a real app, this would be a real token from an ultrasonic signal.
-        localStorage.setItem('audioToken', `ultrasonic_payload_for_${parsedData.sessionId}`);
+        // For QR-only scans, the audioToken will be a specific placeholder.
+        // For hybrid scans, a real token would have been captured.
+        const audioToken = localStorage.getItem('audioToken') || `qr_only_scan_${parsedData.sessionId}`;
+        localStorage.setItem('audioToken', audioToken);
+
         router.push('/student/attendance/confirm');
       } else {
          toast.error("Invalid QR code format.", { duration: 2000 });
@@ -63,17 +62,15 @@ function ScannerTab() {
     let animationFrameId: number;
     let stream: MediaStream | null = null;
     
-    const setupMedia = async () => {
+    const setupCamera = async () => {
       try {
-        // Only request video for QR scanning
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        setHasPermissions(true);
-        setMediaStream(stream);
+        setHasCameraPermission(true);
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
         }
       } catch (err) {
-        setHasPermissions(false);
+        setHasCameraPermission(false);
         console.error("Camera permission denied:", err);
       }
     };
@@ -101,21 +98,19 @@ function ScannerTab() {
       animationFrameId = requestAnimationFrame(tick);
     };
 
-    if (hasPermissions === null) {
-      setupMedia();
+    if (hasCameraPermission === null) {
+      setupCamera();
     }
     
-    if(hasPermissions) {
+    if(hasCameraPermission) {
       animationFrameId = requestAnimationFrame(tick);
     }
     
     return () => {
       cancelAnimationFrame(animationFrameId);
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-      }
+      stream?.getTracks().forEach(track => track.stop());
     };
-  }, [handleScan, hasPermissions]);
+  }, [handleScan, hasCameraPermission]);
 
   return (
     <Card className="shadow-lg">
@@ -126,13 +121,11 @@ function ScannerTab() {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
-        {hasPermissions === null ? (
+        {hasCameraPermission === null ? (
           <div className="flex flex-col items-center justify-center h-64 w-full max-w-sm"><PageLoadingSkeleton /></div>
-        ) : hasPermissions === false ? (
+        ) : hasCameraPermission === false ? (
           <Alert variant="destructive">
-            <div className="flex items-center gap-2 mb-2">
-                <Camera className="h-4 w-4" />
-            </div>
+            <Camera className="h-4 w-4" />
             <AlertTitle>Camera Permission Required</AlertTitle>
             <AlertDescription>Please enable camera access in your browser settings to scan the QR code.</AlertDescription>
           </Alert>

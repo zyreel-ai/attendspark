@@ -28,18 +28,15 @@ export default function LoginPage() {
 
 
   useEffect(() => {
-    if (!auth || recaptchaVerifierRef.current || !recaptchaContainerRef.current) return;
+    if (!auth || !recaptchaContainerRef.current) return;
     
-    // Ensure the container is empty before initializing
-    if (recaptchaContainerRef.current.innerHTML === '') {
+    // Ensure the verifier is created only once.
+    if (!recaptchaVerifierRef.current) {
         recaptchaVerifierRef.current = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
             'size': 'invisible'
         });
     }
 
-    return () => {
-        recaptchaVerifierRef.current?.clear();
-    };
   }, [auth]);
 
 
@@ -60,6 +57,8 @@ export default function LoginPage() {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
          recaptchaVerifierRef.current?.render().then(widgetId => {
+            // RecaptchaVerifier was invalid, clear it and let it be re-initialized.
+            // In a production app, you might handle this more gracefully.
             recaptchaVerifierRef.current?.clear();
          });
       }).finally(() => {
