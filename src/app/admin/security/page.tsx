@@ -61,8 +61,9 @@ export default function SecurityPage() {
         setTimeout(() => setEmulatorStatus('passed'), 800);
         // Simulate one failure for demonstration
         setTimeout(() => {
-            setDebugStatus(Math.random() > 0.5 ? 'passed' : 'failed');
-            if (debugStatus === 'failed') {
+            const isFailed = Math.random() > 0.8;
+            setDebugStatus(isFailed ? 'failed' : 'passed');
+            if (isFailed) {
                toast.warning("A potential security risk was detected and blocked.")
             }
         }, 1100);
@@ -71,7 +72,7 @@ export default function SecurityPage() {
         setTimeout(() => setHashStatus('passed'), 1200);
 
         setTimeout(() => toast.success("All security checks completed."), 1500);
-    }, [debugStatus]);
+    }, []);
 
     // Run checks on component mount
     useEffect(() => {
