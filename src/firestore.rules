@@ -1,0 +1,135 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===================================
+    // Helper Functions
+    // ===================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserRole(userId) {
+      // Use the private user document to get the authoritative role.
+      return get(/databases/$(database)/documents/users/$(userId)).data.role;
+    }
+
+    function isRole(role) {
+      return isSignedIn() && getUserRole(request.auth.uid) == role;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // ===================================
+    // User & Profile Collections
+    // ===================================
+    match /users/{userId} {
+      // Admins can manage any user doc. Users can manage their own.
+      allow read, update, create: if isOwner(userId) || isRole('admin');
+      allow delete: if isRole('admin');
+
+      // Device subcollection is written by server functions, readable by owner/admin.
+      match /devices/{deviceId} {
+        allow read: if isOwner(userId) || isRole('admin');
+        allow write: if false; 
+      }
+    }
+    
+    match /public_profiles/{userId} {
+      // Any signed-in user can read public profiles (for names, etc.).
+      allow read: if isSignedIn();
+      // Only the owner or an admin can write to a public profile.
+      allow write: if isOwner(userId) || isRole('admin');
+    }
+
+    match /device_index/{deviceId} {
+      // Admins can read the index to find a device owner.
+      allow read: if isRole('admin');
+      // Only server functions can create/update the index.
+      allow write: if false;
+    }
+
+    // ===================================
+    // Foundational Data Collections
+    // ===================================
+    match /rooms/{roomId} {
+      allow read: if isSignedIn();
+      allow write: if isRole('admin'); // Only admins manage rooms
+    }
+
+    match /courses/{courseId} {
+      allow read: if isSignedIn();
+      allow write: if isRole('admin'); // Only admins manage courses
+    }
+
+    match /enrollments/{enrollmentId} {
+      // Admins can read all. Students can read their own enrollments.
+      allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+      allow write: if isRole('admin');
+    }
+
+    // ===================================
+    // Timetable & Session Collections
+    // ===================================
+    match /timetable/{classId} {
+      allow read: if isSignedIn();
+      // Admins or the assigned faculty can manage a class schedule.
+      allow create, update: if isRole('admin') || (isRole('faculty') && request.resource.data.facultyId == request.auth.uid);
+      allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
+    }
+    
+    match /sessions/{sessionId} {
+      allow create: if false; // Can only be created by server functions
+      allow read: if isSignedIn();
+      // Admins or the assigned faculty can update (e.g., end) a session.
+      allow update: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
+      allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
+
+      // Attendance records are written by server functions.
+      // Readable by admins, faculty of the session, or the student who owns the record.
+      match /attendance/{attendanceId} {
+        allow read: if isRole('admin') || (isRole('faculty') && get(/databases/$(database)/documents/sessions/$(sessionId)).data.facultyId == request.auth.uid) || (isSignedIn() && attendanceId == request.auth.uid);
+        allow create, update, delete: if false; 
+      }
+    }
+
+    // ===================================
+    // System & Logging Collections
+    // ===================================
+    match /Proxy_Alerts/{alertId} {
+        // PERMANENT FIX: Allow get for single doc reads and list for queries.
+        // Firestore evaluates the condition for each document in the list result.
+        // This lets students query for their own alerts while admins can see all.
+        allow get, list: if isRole('admin') || 
+                          (isRole('student') && resource.data.studentId == request.auth.uid);
+
+        // Only admins can create, update, or delete alerts.
+        allow write: if isRole('admin');
+    }
+
+    match /config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isRole('admin'); // Only admins manage system config
+    }
+
+    match /audit_logs/{logId} {
+      allow read: if isRole('admin');
+      allow write: if false; // Server-only
+    }
+    
+    // ===================================
+    // Collection Group Queries
+    // ===================================
+    // This rule allows analytics queries to work across all sessions for all roles.
+    match /{path=**}/attendance/{attendanceId} {
+       // A record can be read if the user is an Admin, the Faculty who took the class,
+       // or the Student who owns the record. This is essential for analytics.
+      allow read: if isRole('admin') || 
+                  (isRole('faculty') && resource.data.facultyId == request.auth.uid) ||
+                  (isRole('student') && resource.data.studentId == request.auth.uid);
+    }
+  }
+}

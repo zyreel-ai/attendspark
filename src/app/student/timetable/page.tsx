@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -244,7 +243,7 @@ export default function StudentTimetablePage() {
                 <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <CardTitle>My Weekly Timetable</CardTitle>
-                        <CardDescription>Your schedule for the week. Live classes will be highlighted in green.</CardDescription>
+                        <CardDescription>Your schedule for the week. Live classes are highlighted in green.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Tabs defaultValue={today} className="w-full">
@@ -273,5 +272,3 @@ export default function StudentTimetablePage() {
         </div>
     );
 }
-
-    

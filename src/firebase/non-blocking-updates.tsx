@@ -1,4 +1,3 @@
-
 'use client';
     
 import {
@@ -108,5 +107,3 @@ export function commitBatchNonBlocking(batch: WriteBatch): Promise<void> {
     });
     return promise;
 }
-
-    
