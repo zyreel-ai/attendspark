@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select';
 import type { User } from '@/app/admin/users/page';
 import { toast } from 'sonner';
+import { Loader2 } from 'lucide-react';
 
 export interface NewUserPayload {
   name: string;
@@ -39,9 +40,10 @@ interface UserFormDialogProps {
   onOpenChange: (open: boolean) => void;
   user: User | null;
   onSave: (payload: NewUserPayload) => void;
+  isSaving: boolean;
 }
 
-export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormDialogProps) {
+export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }: UserFormDialogProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -122,7 +124,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={(open) => !isSaving && onOpenChange(open)}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{isEditing ? 'Edit User' : 'Add New User'}</DialogTitle>
@@ -133,28 +135,28 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
         <div className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
           <div className="space-y-2">
             <Label htmlFor="name">Full Name *</Label>
-            <Input id="name" value={name} onChange={e => setName(e.target.value)} />
+            <Input id="name" value={name} onChange={e => setName(e.target.value)} disabled={isSaving}/>
           </div>
            <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email Address *</Label>
-              <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} disabled={isEditing} />
+              <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} disabled={isEditing || isSaving} />
             </div>
              <div className="space-y-2">
               <Label htmlFor="phone">Phone Number</Label>
-              <Input id="phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91..." />
+              <Input id="phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91..." disabled={isSaving} />
             </div>
            </div>
            {!isEditing && (
                 <div className="space-y-2">
                     <Label htmlFor="password">Temporary Password *</Label>
-                    <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Set an initial password" />
+                    <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Set an initial password" disabled={isSaving}/>
                 </div>
             )}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="role">Role *</Label>
-              <Select onValueChange={(value) => setRole(value as User['role'])} value={role} disabled={isEditing}>
+              <Select onValueChange={(value) => setRole(value as User['role'])} value={role} disabled={isEditing || isSaving}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select a role" />
                 </SelectTrigger>
@@ -167,31 +169,35 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave }: UserFormD
             </div>
             <div className="space-y-2">
                 <Label htmlFor="roleId">{getRoleIdLabel()}</Label>
-                <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} placeholder={!role ? "Select role first" : "Enter unique ID"}/>
+                <Input id="roleId" value={roleId} onChange={e => setRoleId(e.target.value)} placeholder={!role ? "Select role first" : "Enter unique ID"} disabled={isSaving}/>
             </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="department">Department *</Label>
-            <Input id="department" value={department} onChange={e => setDepartment(e.target.value)} placeholder="e.g. Computer Science" />
+            <Input id="department" value={department} onChange={e => setDepartment(e.target.value)} placeholder="e.g. Computer Science" disabled={isSaving} />
           </div>
           {role === 'student' && (
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="year">Year *</Label>
-                  <Input id="year" value={year} onChange={e => setYear(e.target.value)} placeholder="e.g. 3rd" />
+                  <Input id="year" value={year} onChange={e => setYear(e.target.value)} placeholder="e.g. 3rd" disabled={isSaving} />
                 </div>
                  <div className="space-y-2">
                   <Label htmlFor="section">Section *</Label>
-                  <Input id="section" value={section} onChange={e => setSection(e.target.value)} placeholder="e.g. A" />
+                  <Input id="section" value={section} onChange={e => setSection(e.target.value)} placeholder="e.g. A" disabled={isSaving} />
                 </div>
              </div>
           )}
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={handleCancel}>Cancel</Button>
-          <Button onClick={handleSaveClick}>Save Changes</Button>
+          <Button variant="ghost" onClick={handleCancel} disabled={isSaving}>Cancel</Button>
+          <Button onClick={handleSaveClick} disabled={isSaving}>
+            {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Changes'}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+    

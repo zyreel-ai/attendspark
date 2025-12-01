@@ -114,7 +114,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
         return studentRoster.filter(s => !presentStudentIds.has(s.id));
     }, [studentRoster, presentStudentIds]);
 
-    if (isLoading) {
+    if (isLoading && !session) {
         return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
     }
 
@@ -244,3 +244,5 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default AdminSessionDetailPage;
+
+    

@@ -1,13 +1,13 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, query, doc, deleteDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -22,7 +22,7 @@ export interface Room {
     floor?: string;
 }
 
-function RoomFormDialog({ isOpen, onOpenChange, room, onSave }: { isOpen: boolean, onOpenChange: (open: boolean) => void, room: Room | null, onSave: (data: Omit<Room, 'id'>) => void }) {
+function RoomFormDialog({ isOpen, onOpenChange, room, onSave, isSaving }: { isOpen: boolean, onOpenChange: (open: boolean) => void, room: Room | null, onSave: (data: Omit<Room, 'id'>) => void, isSaving: boolean }) {
     const [code, setCode] = useState('');
     const [name, setName] = useState('');
     const [building, setBuilding] = useState('');
@@ -51,7 +51,7 @@ function RoomFormDialog({ isOpen, onOpenChange, room, onSave }: { isOpen: boolea
     };
 
     return (
-        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+        <Dialog open={isOpen} onOpenChange={(open) => !isSaving && onOpenChange(open)}>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{room ? 'Edit Room' : 'Add New Room'}</DialogTitle>
@@ -59,27 +59,29 @@ function RoomFormDialog({ isOpen, onOpenChange, room, onSave }: { isOpen: boolea
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                     <div className="space-y-2">
-                        <Label htmlFor="code">Room Code</Label>
-                        <Input id="code" value={code} onChange={e => setCode(e.target.value)} placeholder="e.g., ENG-101" />
+                        <Label htmlFor="code">Room Code *</Label>
+                        <Input id="code" value={code} onChange={e => setCode(e.target.value)} placeholder="e.g., ENG-101" disabled={isSaving}/>
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="name">Room Name</Label>
-                        <Input id="name" value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Engineering Block - Room 101" />
+                        <Label htmlFor="name">Room Name *</Label>
+                        <Input id="name" value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Engineering Block - Room 101" disabled={isSaving}/>
                     </div>
                      <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="building">Building</Label>
-                            <Input id="building" value={building} onChange={e => setBuilding(e.target.value)} placeholder="e.g., Engineering Block" />
+                            <Input id="building" value={building} onChange={e => setBuilding(e.target.value)} placeholder="e.g., Engineering Block" disabled={isSaving}/>
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="floor">Floor</Label>
-                            <Input id="floor" value={floor} onChange={e => setFloor(e.target.value)} placeholder="e.g., 1st Floor" />
+                            <Input id="floor" value={floor} onChange={e => setFloor(e.target.value)} placeholder="e.g., 1st Floor" disabled={isSaving}/>
                         </div>
                     </div>
                 </div>
                 <DialogFooter>
-                    <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSave}>Save Room</Button>
+                    <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancel</Button>
+                    <Button onClick={handleSave} disabled={isSaving}>
+                        {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Room'}
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -90,6 +92,7 @@ export default function RoomsPage() {
     const firestore = useFirestore();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingRoom, setEditingRoom] = useState<Room | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
 
     const roomsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms')) : null, [firestore]);
     const { data: rooms, isLoading } = useCollection<Room>(roomsQuery);
@@ -119,14 +122,20 @@ export default function RoomsPage() {
 
     const handleSave = (roomData: Omit<Room, 'id'>) => {
         if (!firestore) return;
-        if (editingRoom) {
-            updateDocumentNonBlocking(doc(firestore, 'rooms', editingRoom.id), roomData);
-            toast.success(`Room "${roomData.name}" has been updated.`);
-        } else {
-            addDocumentNonBlocking(collection(firestore, 'rooms'), roomData);
-            toast.success(`Room "${roomData.name}" has been added.`);
-        }
-        setIsDialogOpen(false);
+        setIsSaving(true);
+        const promise = editingRoom
+            ? updateDocumentNonBlocking(doc(firestore, 'rooms', editingRoom.id), roomData)
+            : addDocumentNonBlocking(collection(firestore, 'rooms'), roomData);
+        
+        promise.then(() => {
+            toast.success(`Room "${roomData.name}" has been ${editingRoom ? 'updated' : 'added'}.`);
+            setIsDialogOpen(false);
+        }).catch((error) => {
+            console.error("Error saving room:", error);
+            toast.error("Failed to save room.");
+        }).finally(() => {
+            setIsSaving(false);
+        });
     };
 
     return (
@@ -183,7 +192,10 @@ export default function RoomsPage() {
                 onOpenChange={setIsDialogOpen}
                 room={editingRoom}
                 onSave={handleSave}
+                isSaving={isSaving}
             />
         </div>
     );
 }
+
+    

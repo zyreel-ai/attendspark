@@ -54,6 +54,7 @@ export default function UserManagementPage() {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [viewingUser, setViewingUser] = useState<User | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
   
   const initialTab = searchParams.get('tab') || 'all';
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -141,6 +142,7 @@ export default function UserManagementPage() {
   const handleSaveUser = async (payload: NewUserPayload) => {
     if (!firestore || !auth) return;
 
+    setIsSaving(true);
     try {
         if (editingUser) { // Update existing user's info
             const batch = writeBatch(firestore);
@@ -234,6 +236,8 @@ export default function UserManagementPage() {
         toast.error("Failed to save user.", {
             description: error.code === 'auth/email-already-in-use' ? 'This email address is already in use.' : error.message
         });
+    } finally {
+        setIsSaving(false);
     }
   };
 
@@ -314,12 +318,10 @@ export default function UserManagementPage() {
         </Card>
         <UserFormDialog
             isOpen={isFormDialogOpen}
-            onOpenChange={(isOpen) => {
-                if(!isOpen) setEditingUser(null);
-                setIsFormDialogOpen(isOpen);
-            }}
+            onOpenChange={setIsFormDialogOpen}
             user={editingUser}
             onSave={handleSaveUser}
+            isSaving={isSaving}
         />
         <UserProfileDialog
             isOpen={isProfileDialogOpen}
