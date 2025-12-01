@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, GraduationCap, Monitor, ShieldAlert, BookOpen, AlertTriangle, ArrowRight, Calendar } from 'lucide-react';
+import { AlertTriangle, ArrowRight } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,36 +14,15 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-const StatCard = ({ title, value, icon, href, isLoading }: { title: string, value: number, icon: React.ReactNode, href: string, isLoading: boolean }) => (
-    <Link href={href} className="block">
-        <Card className="hover:bg-muted/50 transition-colors animate-slideUpAndFade">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{title}</CardTitle>
-                {icon}
-            </CardHeader>
-            <CardContent>
-                {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{value}</div>}
-            </CardContent>
-        </Card>
-    </Link>
-);
-
 export default function AdminDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
   const { user } = useUser();
-  const today = useMemo(() => daysOfWeek[new Date().getDay()], []);
   
-  const { data: students, isLoading: areStudentsLoading } = useCollection(useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]));
-  const { data: faculty, isLoading: areFacultyLoading } = useCollection(useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'faculty')) : null, [firestore]));
   const { data: activeSessions, isLoading: isSessionsLoading } = useCollection(useMemoFirebase(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active')) : null, [firestore]));
   const { data: proxyAlerts, isLoading: isAlertsLoading } = useCollection(useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending'), orderBy('timestamp', 'desc'), limit(5)) : null, [firestore]));
-  const { data: courses, isLoading: areCoursesLoading } = useCollection(useMemoFirebase(() => firestore ? collection(firestore, 'courses') : null, [firestore]));
-  const { data: todaysClasses, isLoading: areTodaysClassesLoading } = useCollection(useMemoFirebase(() => firestore ? query(collection(firestore, 'timetable'), where('dayOfWeek', '==', today), where('archived', '!=', true)) : null, [firestore, today]));
 
-  const isLoading = areStudentsLoading || areFacultyLoading || isSessionsLoading || isAlertsLoading || areCoursesLoading || areTodaysClassesLoading;
+  const isLoading = isSessionsLoading || isAlertsLoading;
   
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -51,13 +30,6 @@ export default function AdminDashboard() {
         <h1 className="text-2xl font-semibold mb-4">Admin Dashboard</h1>
         <div className="flex flex-col gap-6">
             <WelcomeCard userName={user?.displayName} userRole='admin' />
-
-             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard title="Total Students" value={students?.length ?? 0} icon={<Users className="h-4 w-4 text-muted-foreground"/>} href="/admin/users?tab=student" isLoading={isLoading} />
-                <StatCard title="Total Faculty" value={faculty?.length ?? 0} icon={<GraduationCap className="h-4 w-4 text-muted-foreground"/>} href="/admin/users?tab=faculty" isLoading={isLoading} />
-                <StatCard title="Total Courses" value={courses?.length ?? 0} icon={<BookOpen className="h-4 w-4 text-muted-foreground"/>} href="/admin/courses" isLoading={isLoading} />
-                <StatCard title="Today's Classes" value={todaysClasses?.length ?? 0} icon={<Calendar className="h-4 w-4 text-muted-foreground"/>} href="/admin/timetable" isLoading={isLoading} />
-            </div>
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
