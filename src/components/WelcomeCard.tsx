@@ -38,6 +38,14 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
         return () => clearInterval(timer);
     }, []); // Empty dependency array ensures this runs once on mount.
 
+    const getGreeting = (date: Date | null): string => {
+        if (!date) return "Welcome back";
+        const hours = date.getHours();
+        if (hours < 12) return "Good morning";
+        if (hours < 18) return "Good afternoon";
+        return "Good evening";
+    };
+
     const dailyQuote = useMemo(() => {
         // This logic is safe now because it depends on `currentTime`, which is only set on the client.
         if (!userRole || !currentTime) return "";
@@ -66,18 +74,27 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
         });
     };
 
+    const greeting = getGreeting(currentTime);
+    const displayName = userName || (userRole ? userRole.charAt(0).toUpperCase() + userRole.slice(1) : 'User');
+
+
     return (
         <Card className="animate-slideUpAndFade">
             <CardHeader className="p-4 md:p-6">
                 <div className="flex justify-between items-start">
                     <div>
-                        <CardTitle className="text-xl md:text-2xl">Welcome back, {userName || (userRole ? userRole.charAt(0).toUpperCase() + userRole.slice(1) : 'User')}!</CardTitle>
                         {currentTime ? (
-                             <CardDescription>
-                                {formatDate(currentTime)}
-                            </CardDescription>
+                            <>
+                                <CardTitle className="text-xl md:text-2xl">{greeting}, {displayName}.</CardTitle>
+                                <CardDescription className="mt-1">
+                                    {formatDate(currentTime)}
+                                </CardDescription>
+                            </>
                         ) : (
-                            <Skeleton className="h-5 w-48 mt-1" />
+                             <>
+                                <Skeleton className="h-8 w-64 mb-2" />
+                                <Skeleton className="h-5 w-48" />
+                            </>
                         )}
                     </div>
                     <RoleBadge role={userRole} />
