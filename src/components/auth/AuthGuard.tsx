@@ -29,6 +29,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     // 1. Exit early if auth or profile data is still loading.
+    // This is the core of the fix: wait for both auth and profile to settle.
     if (isUserLoading || (user && isProfileLoading)) {
       return; 
     }
@@ -67,7 +68,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       // 2b. User is authenticated but has no profile/role (mid-registration).
       else {
         // Allow them to be on registration pages, otherwise redirect to start registration.
-        if (!isRegistering) {
+        if (!pathname.startsWith('/register')) {
           router.replace('/register');
         }
       }
@@ -82,10 +83,11 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
   const isLoading = isUserLoading || (user && isProfileLoading);
-  const isPublicOrRoot = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
+  const isPublicOrRegister = publicRoutes.some(route => pathname.startsWith(route)) || registrationFlows.some(route => pathname.startsWith(route)) || pathname === '/';
+
 
   // Show a loading spinner only on protected routes while we verify auth state.
-  if (isLoading && !isPublicOrRoot) {
+  if (isLoading && !isPublicOrRegister) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />
@@ -98,5 +100,3 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AuthGuard;
-
-    
