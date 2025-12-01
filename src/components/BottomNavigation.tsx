@@ -2,23 +2,20 @@
 'use client';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor, QrCode, BarChart3, Edit, Settings, Calendar } from 'lucide-react';
+import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Settings, Calendar, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { Skeleton } from './ui/skeleton';
 
 const studentNavItems = [
     { href: '/student/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/student/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
-    { href: '/student/attendance', icon: <QrCode className="h-5 w-5" />, label: 'Scanner' },
+    { href: '/student/attendance', icon: <ShieldAlert className="h-5 w-5" />, label: 'Scanner' },
     { href: '/student/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
 const facultyNavItems = [
     { href: '/faculty/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/faculty/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
-    { href: '/faculty/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics' },
+    { href: '/faculty/analytics', icon: <ShieldAlert className="h-5 w-5" />, label: 'Analytics' },
     { href: '/faculty/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
@@ -26,21 +23,9 @@ const adminNavItems = [
     { href: '/admin/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/admin/users', icon: <Users className="h-5 w-5" />, label: 'Users' },
     { href: '/admin/timetable', icon: <Calendar className="h-5 w-5" />, label: 'Timetable' },
-    { href: '/admin/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
+    { href: '/admin/anti-proxy', icon: <Settings className="h-5 w-5" />, label: 'Anti-Proxy' },
+    { href: '/admin/profile', icon: <User className="h-5 w-5" />, label: 'Profile' },
 ];
-
-function NavigationSkeleton() {
-    return (
-        <div className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t bg-background/95 backdrop-blur-sm md:hidden">
-            {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="flex flex-col items-center justify-center gap-1 p-2 h-16 w-full">
-                    <Skeleton className="h-6 w-6 rounded-md" />
-                    <Skeleton className="h-3 w-12" />
-                </div>
-            ))}
-        </div>
-    )
-}
 
 export default function BottomNavigation() {
   const pathname = usePathname();

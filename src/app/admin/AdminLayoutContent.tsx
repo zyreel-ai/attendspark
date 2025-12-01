@@ -17,6 +17,7 @@ const navItems = [
   { href: '/admin/proxy-alerts', icon: ShieldAlert, label: 'Alerts' },
   { href: '/admin/sessions', icon: Monitor, label: 'Live Sessions' },
   { href: '/admin/devices', icon: Smartphone, label: 'Devices' },
+  { href: '/admin/anti-proxy', icon: Settings, label: 'Anti-Proxy' },
 ];
 
 function DesktopSidebar() {
@@ -49,16 +50,6 @@ function DesktopSidebar() {
                 </nav>
             </div>
             <div className="mt-auto p-4 space-y-2">
-                 <Link
-                    href="/admin/anti-proxy"
-                    className={cn(
-                        'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-                        pathname.startsWith('/admin/anti-proxy') && 'bg-muted text-primary'
-                    )}
-                    >
-                    <Settings className="h-4 w-4" />
-                    Anti-Proxy Engine
-                </Link>
                 <Link
                     href="/admin/diagnostics"
                     className={cn(
