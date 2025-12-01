@@ -29,8 +29,6 @@ interface AntiProxyConfig {
     sessionExpiryFallback?: string;
     freqHopping?: boolean;
     encryptionLevel?: string;
-    strictDeviceBinding?: boolean;
-    deviceChangeApproval?: boolean;
     autoBanRoot?: boolean;
     qrOnlyFail?: boolean;
     ultrasonicDelayLimit?: number;
@@ -53,8 +51,6 @@ export default function AntiProxyPage() {
                 sessionExpiryFallback: savedConfig.sessionExpiryFallback ?? "10",
                 freqHopping: savedConfig.freqHopping ?? true,
                 encryptionLevel: savedConfig.encryptionLevel ?? "aes-128",
-                strictDeviceBinding: savedConfig.strictDeviceBinding ?? true,
-                deviceChangeApproval: savedConfig.deviceChangeApproval ?? false,
                 autoBanRoot: savedConfig.autoBanRoot ?? true,
                 qrOnlyFail: savedConfig.qrOnlyFail ?? true,
                 ultrasonicDelayLimit: savedConfig.ultrasonicDelayLimit ?? 500,
@@ -126,25 +122,6 @@ export default function AntiProxyPage() {
                                             <SelectItem value="15">15 Minutes</SelectItem>
                                         </SelectContent>
                                     </Select>
-                                </SettingRow>
-                            </CardContent>
-                        </Card>
-
-                        {/* Device Binding */}
-                        <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
-                            <CardHeader>
-                                <CardTitle>Device Binding</CardTitle>
-                                <CardDescription>Rules for linking students to specific hardware.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <SettingRow label="Strict Device Binding" description="Prevent students from marking attendance on new, unbound devices.">
-                                    <Switch checked={config.strictDeviceBinding} onCheckedChange={(v) => setConfig(c => ({...c, strictDeviceBinding: v}))} />
-                                </SettingRow>
-                                <SettingRow label="Device-Change Requires Approval" description="If a student changes device, an alert is raised for admin approval.">
-                                    <Switch checked={config.deviceChangeApproval} onCheckedChange={(v) => setConfig(c => ({...c, deviceChangeApproval: v}))} />
-                                </SettingRow>
-                                <SettingRow label="Root/Jailbreak Auto-Ban" description="Automatically block attendance from compromised devices.">
-                                    <Switch checked={config.autoBanRoot} onCheckedChange={(v) => setConfig(c => ({...c, autoBanRoot: v}))} />
                                 </SettingRow>
                             </CardContent>
                         </Card>

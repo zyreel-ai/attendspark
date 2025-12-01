@@ -8,7 +8,6 @@ import { doc } from 'firebase/firestore';
 
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
-  deviceBound?: boolean;
 }
 
 const publicRoutes = ['/login', '/register', '/landing'];
@@ -29,14 +28,12 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     // 1. Exit early if auth or profile data is still loading.
-    // This is the core of the fix: wait for both auth and profile to settle.
     if (isUserLoading || (user && isProfileLoading)) {
       return; 
     }
 
     const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
     const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
-    const isStudentOnboarding = pathname.startsWith('/student/onboarding');
 
     // 2. Handle Authenticated Users
     if (user) {
@@ -44,17 +41,9 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       if (userProfile?.role) {
         const role = userProfile.role;
         const dashboardPath = `/${role}/dashboard`;
-
-        // Special case: Student must bind their device.
-        if (role === 'student' && userProfile.deviceBound === false) {
-          if (!isStudentOnboarding) {
-            router.replace('/student/onboarding');
-          }
-          return; // Stay on onboarding until complete.
-        }
         
-        // If user is on a public page, registration, or onboarding, redirect to their dashboard.
-        if (isPublic || isRegistering || isStudentOnboarding) {
+        // If user is on a public page or registration, redirect to their dashboard.
+        if (isPublic || isRegistering) {
           router.replace(dashboardPath);
           return;
         }

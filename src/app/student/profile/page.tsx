@@ -23,7 +23,6 @@ interface StudentProfile {
     department?: string;
     year?: string;
     section?: string;
-    deviceBound?: boolean;
     rollNo?: string;
 }
 
@@ -52,10 +51,6 @@ function ProfileSkeleton() {
                     </CardHeader>
                     <CardContent className="space-y-8 pt-6">
                         <div>
-                            <Skeleton className="h-6 w-40 mb-4" />
-                            <Skeleton className="h-16 w-full" />
-                        </div>
-                         <div>
                             <Skeleton className="h-6 w-48 mb-4" />
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                  <Skeleton className="h-12 w-full" />
@@ -143,7 +138,7 @@ export default function StudentProfilePage() {
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
                             <CardTitle>My Account</CardTitle>
-                            <CardDescription>Your personal, academic, and device security information.</CardDescription>
+                            <CardDescription>Your personal and academic information.</CardDescription>
                         </div>
                         {!isEditing && (
                             <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>Edit Name</Button>
@@ -166,26 +161,6 @@ export default function StudentProfilePage() {
                             </div>
                         ) : (
                             <div className="space-y-8">
-                                <div>
-                                    <h3 className="font-semibold text-lg mb-4">Device Security</h3>
-                                    <Link href="/student/settings" className="block">
-                                        <div className={cn(
-                                            "flex items-center justify-between gap-3 p-3 rounded-lg text-center transition-colors",
-                                            studentProfile?.deviceBound 
-                                                ? 'bg-green-100 text-green-800 hover:bg-green-200/70 dark:bg-green-900/50 dark:text-green-300' 
-                                                : 'bg-red-100 text-red-800 hover:bg-red-200/70 dark:bg-red-900/50 dark:text-red-300'
-                                        )}>
-                                            <div className="flex items-center gap-2">
-                                                {studentProfile?.deviceBound ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
-                                                <h4 className="font-semibold">{studentProfile?.deviceBound ? 'Device Ready & Bound' : 'Device Not Bound'}</h4>
-                                            </div>
-                                            <Button size="sm" variant="outline" className="bg-white/50 text-foreground hover:bg-white/80">
-                                                <Shield className="mr-2 h-4 w-4"/> Status
-                                            </Button>
-                                        </div>
-                                    </Link>
-                                </div>
-
                                 <div>
                                     <h3 className="font-semibold text-lg mb-4">Academic Details</h3>
                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">

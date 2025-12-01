@@ -3,14 +3,13 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle2, XCircle, Clock, Smartphone, Mic } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, Mic } from 'lucide-react';
 
 type Status = 'checking' | 'ok' | 'error';
 
 export default function DeviceStatusWidget() {
     const [micStatus, setMicStatus] = useState<Status>('checking');
     const [timeStatus, setTimeStatus] = useState<Status>('checking');
-    const [deviceBound, setDeviceBound] = useState<Status>('checking');
 
     useEffect(() => {
         // Check Microphone Permissions
@@ -24,10 +23,9 @@ export default function DeviceStatusWidget() {
             setMicStatus('error');
         });
         
-        // In a real app, you would check time sync against a server and device binding status
+        // In a real app, you would check time sync against a server
         // For this demo, we'll just mock them as 'ok' after a short delay
         setTimeout(() => setTimeStatus('ok'), 500);
-        setTimeout(() => setDeviceBound('ok'), 800);
 
     }, []);
 
@@ -60,7 +58,6 @@ export default function DeviceStatusWidget() {
             <CardContent className="p-2 pt-0 space-y-1">
                 <StatusItem icon={<Mic className="h-4 w-4" />} label="Microphone" status={micStatus} />
                 <StatusItem icon={<Clock className="h-4 w-4" />} label="Time Sync" status={timeStatus} />
-                <StatusItem icon={<Smartphone className="h-4 w-4" />} label="Device Bound" status={deviceBound} />
             </CardContent>
         </Card>
     );

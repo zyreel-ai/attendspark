@@ -16,7 +16,6 @@ const navItems = [
   { href: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
   { href: '/admin/proxy-alerts', icon: ShieldAlert, label: 'Alerts' },
   { href: '/admin/sessions', icon: Monitor, label: 'Live Sessions' },
-  { href: '/admin/devices', icon: Smartphone, label: 'Devices' },
   { href: '/admin/anti-proxy', icon: Settings, label: 'Anti-Proxy' },
 ];
 
@@ -97,5 +96,3 @@ export default function AdminLayoutContent({ children }: { children: React.React
     </div>
   );
 }
-
-    

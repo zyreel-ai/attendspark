@@ -35,138 +35,6 @@ async function validateToken(request: CallableRequest) {
 }
 
 // =======================================================
-//  Device Binding and Verification Functions
-// =======================================================
-
-/**
- * Generates a one-time nonce for a device to sign.
- */
-exports.requestDeviceNonce = onCall(async request => {
-  const uid = await validateToken(request);
-  const {deviceId} = request.data;
-  if (!deviceId) {
-    throw new HttpsError('invalid-argument', 'The deviceId is required.');
-  }
-
-  const nonce = randomBytes(16).toString('hex');
-  const nonceRef = db.collection('deviceNonces').doc(deviceId);
-  await nonceRef.set({uid, nonce, createdAt: FieldValue.serverTimestamp()});
-
-  // TTL for nonce can be handled by a separate cleanup function or by checking createdAt
-  return {nonce};
-});
-
-/**
- * Registers a device after verifying its signature.
- */
-exports.registerDevice = onCall(async request => {
-  const uid = await validateToken(request);
-  const {
-    deviceId,
-    publicKeyJwkOrPem,
-    signatureBase64,
-    platform,
-    model,
-    appVersion,
-    metadata,
-  } = request.data;
-
-  // Basic validation
-  if (
-    !deviceId ||
-    !publicKeyJwkOrPem ||
-    !signatureBase64 ||
-    !platform ||
-    !model
-  ) {
-    throw new HttpsError('invalid-argument', 'Missing required parameters.');
-  }
-
-  // Verify the nonce
-  const nonceRef = db.collection('deviceNonces').doc(deviceId);
-  const nonceDoc = await nonceRef.get();
-  if (!nonceDoc.exists || nonceDoc.data()?.uid !== uid) {
-    throw new HttpsError('not-found', 'Invalid or expired nonce.');
-  }
-  const {nonce} = nonceDoc.data()!;
-  await nonceRef.delete(); // Nonce is single-use
-
-  // Verify signature (Conceptual - requires crypto library on server)
-  // In a real implementation, you'd use a library like `jose` or `node-jose`
-  // For this demo, we assume signature is valid if it exists.
-  if (!signatureBase64) {
-    throw new HttpsError('permission-denied', 'Invalid signature.');
-  }
-
-  // If verification passes, create device binding
-  const now = FieldValue.serverTimestamp();
-  const deviceDocRef = db.doc(`users/${uid}/devices/${deviceId}`);
-  const deviceIndexRef = db.doc(`device_index/${deviceId}`);
-
-  const batch = db.batch();
-  batch.set(deviceDocRef, {
-    deviceId,
-    publicKey: publicKeyJwkOrPem,
-    createdAt: now,
-    lastSeenAt: now,
-    platform,
-    model,
-    appVersion,
-    metadata: metadata || {},
-    active: true,
-    revoked: false,
-  });
-
-  batch.set(deviceIndexRef, {
-    uid,
-    lastSeenAt: now,
-    active: true,
-  });
-
-  await batch.commit();
-
-  return {ok: true, message: 'Device registered successfully.'};
-});
-
-/**
- * Revokes a device binding.
- */
-exports.revokeDevice = onCall(async request => {
-  const adminUid = await validateToken(request);
-  const adminUser = await auth.getUser(adminUid);
-  if (adminUser.customClaims?.role !== 'admin') {
-    throw new HttpsError(
-      'permission-denied',
-      'Only admins can revoke devices.'
-    );
-  }
-
-  const {deviceId} = request.data;
-  if (!deviceId) {
-    throw new HttpsError('invalid-argument', 'The deviceId is required.');
-  }
-
-  const deviceIndexDoc = await db.doc(`device_index/${deviceId}`).get();
-  if (!deviceIndexDoc.exists) {
-    throw new HttpsError('not-found', 'Device not found in index.');
-  }
-  const ownerUid = deviceIndexDoc.data()?.uid;
-
-  const batch = db.batch();
-  batch.update(db.doc(`device_index/${deviceId}`), {active: false});
-  if (ownerUid) {
-    batch.update(db.doc(`users/${ownerUid}/devices/${deviceId}`), {
-      revoked: true,
-      active: false,
-    });
-  }
-
-  await batch.commit();
-
-  return {ok: true, message: 'Device revoked.'};
-});
-
-// =======================================================
 //  Attendance Session and Verification
 // =======================================================
 
@@ -288,7 +156,7 @@ exports.verifyAttendance = onCall(async request => {
   const studentUid = await validateToken(request);
   const {qrJson, evidence} = request.data;
 
-  if (!qrJson || !evidence || !evidence.deviceId) {
+  if (!qrJson || !evidence) {
     throw new HttpsError('invalid-argument', 'Missing QR data or evidence.');
   }
   
@@ -320,15 +188,8 @@ exports.verifyAttendance = onCall(async request => {
   if (!sessionDoc.exists || sessionDoc.data()?.status !== 'active') {
     throw new HttpsError('failed-precondition', 'Session is inactive or does not exist.');
   }
-
-  // 2. Check Device Binding
-  const deviceRef = db.doc(`users/${studentUid}/devices/${evidence.deviceId}`);
-  const deviceDoc = await deviceRef.get();
-  if (!deviceDoc.exists || deviceDoc.data()?.revoked) {
-      throw new HttpsError('permission-denied', 'This device is not bound or has been revoked.');
-  }
-
-  // 3. Record Attendance
+  
+  // 2. Record Attendance
   const attendanceRef = db.doc(`sessions/${sessionId}/attendance/${studentUid}`);
   const { subject, courseCode, facultyId, facultyName } = sessionDoc.data()!;
   
@@ -447,7 +308,7 @@ exports.createUser = onCall(async (request) => {
         createdAt: FieldValue.serverTimestamp(),
     };
     
-    const privateData: any = { ...commonData, id: userRecord.uid, deviceBound: false };
+    const privateData: any = { ...commonData, id: userRecord.uid };
     const publicData: any = { name: displayName, role: role, department: department || null };
 
     if (role === 'student') {

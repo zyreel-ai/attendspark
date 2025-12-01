@@ -11,7 +11,7 @@ import Link from 'next/link';
 
 type CheckStatus = 'checking' | 'ok' | 'failed';
 
-const CheckItem = ({ status, label, description, onFix }: { status: CheckStatus, label: string, description: string, onFix?: () => void }) => {
+const CheckItem = ({ status, label, description }: { status: CheckStatus, label: string, description: string }) => {
     
     const StatusIcon = () => {
         if (status === 'checking') return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;
@@ -27,9 +27,6 @@ const CheckItem = ({ status, label, description, onFix }: { status: CheckStatus,
                 <p className="text-sm text-muted-foreground">{description}</p>
             </div>
             <div className="flex items-center gap-4 ml-4">
-                {status === 'failed' && onFix && (
-                    <Button variant="destructive" size="sm" onClick={onFix}>Fix Now</Button>
-                )}
                 <StatusIcon />
             </div>
         </div>
@@ -41,7 +38,6 @@ export default function StudentSettingsPage() {
 
     const [ultrasonicHealth, setUltrasonicHealth] = useState<CheckStatus>('checking');
     const [cameraIntegrity, setCameraIntegrity] = useState<CheckStatus>('checking');
-    const [deviceBound, setDeviceBound] = useState<CheckStatus>('checking');
     const [tokenStatus, setTokenStatus] = useState<CheckStatus>('checking');
     const [proxyRisk, setProxyRisk] = useState<CheckStatus>('checking');
     const [trustScore, setTrustScore] = useState(0);
@@ -58,16 +54,8 @@ export default function StudentSettingsPage() {
             check.setter('checking');
         });
         setTrustScore(0);
-        setDeviceBound('checking');
 
-        // Check device binding from localStorage
-        const isBound = localStorage.getItem('deviceBound') === 'true';
-        setTimeout(() => {
-             setDeviceBound(isBound ? 'ok' : 'failed');
-        }, 600)
-       
-
-        let okCount = isBound ? 1 : 0;
+        let okCount = 0;
         const promises = checks.map(check => 
             new Promise<void>(resolve => {
                 setTimeout(() => {
@@ -80,7 +68,7 @@ export default function StudentSettingsPage() {
         );
         
         Promise.all(promises).then(() => {
-            const newScore = Math.round((okCount / (checks.length + 1)) * 100);
+            const newScore = Math.round((okCount / (checks.length)) * 100);
             setTrustScore(newScore);
         });
 
@@ -123,12 +111,6 @@ export default function StudentSettingsPage() {
                          <div className="space-y-3 pt-4">
                             <CheckItem status={ultrasonicHealth} label="Ultrasonic Health" description="Checks microphone for proximity checks." />
                             <CheckItem status={cameraIntegrity} label="Camera Integrity" description="Verifies camera feed for QR scanning." />
-                            <CheckItem 
-                                status={deviceBound} 
-                                label="Device Binding" 
-                                description="Ensures this is your registered device." 
-                                onFix={deviceBound === 'failed' ? () => router.push('/student/onboarding') : undefined}
-                            />
                             <CheckItem status={tokenStatus} label="Token Validity" description="Verifies your session authenticity." />
                             <CheckItem status={proxyRisk} label="Proxy Risk Assessment" description="Analyzes for common proxy methods." />
                         </div>
