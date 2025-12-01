@@ -19,6 +19,7 @@ import BottomNavigation from '@/components/BottomNavigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 interface Class {
     id: string;
@@ -153,7 +154,7 @@ function PageLoadingSkeleton() {
                         <Skeleton className="h-8 w-48" />
                         <Skeleton className="h-4 w-64 mt-2" />
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-4 pt-4">
                         <div className="flex items-center justify-center p-1 rounded-md bg-muted">
                            <Skeleton className="h-8 w-full" />
                         </div>
@@ -181,8 +182,10 @@ export default function StudentTimetablePage() {
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
 
      const classesQuery = useMemoFirebase(() => {
-        // THIS IS THE CRITICAL FIX: Only run query when all dependencies are available.
-        if (!firestore || !studentProfile || !studentProfile.department || !studentProfile.year || !studentProfile.section) return null;
+        // Run query only when all dependencies, especially from the profile, are available.
+        if (!firestore || !studentProfile || !studentProfile.department || !studentProfile.year || !studentProfile.section) {
+            return null;
+        }
         
         return query(
             collection(firestore, 'timetable'), 
@@ -211,14 +214,17 @@ export default function StudentTimetablePage() {
       return grouped;
     }, [classes]);
 
-    const isLoading = isUserLoading || isProfileLoading || (studentProfile?.department && isClassesLoading);
+    // Combined loading state: wait for auth, then profile, then classes if profile is valid.
+    const isLoading = isUserLoading || isProfileLoading || (!!studentProfile?.department && isClassesLoading);
 
-    if (isLoading) {
+    // This state specifically checks if the profile is loaded but lacks the necessary info.
+    const isProfileIncomplete = !isProfileLoading && !!studentProfile && !studentProfile.department;
+
+    if (isLoading && !isProfileIncomplete) {
         return <PageLoadingSkeleton />;
     }
     
-    // This state occurs when a student's profile is loaded but missing key academic info.
-    if (!isProfileLoading && !studentProfile?.department) {
+    if (isProfileIncomplete) {
         return (
              <div className="flex min-h-screen w-full flex-col">
                  <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn flex items-center justify-center">
