@@ -79,7 +79,7 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
         <Card className="animate-slideUpAndFade">
             <CardHeader className="flex flex-row items-start justify-between">
                 <div>
-                    <CardTitle className="text-xl">{alert.reason}</CardTitle>
+                    <CardTitle>{alert.reason}</CardTitle>
                     <CardDescription>{alert.studentName} in {alert.sessionInfo?.subject || 'N/A'}</CardDescription>
                 </div>
                 <Badge variant={levelVariant[alert.level]}>{alert.level}</Badge>
@@ -165,7 +165,7 @@ export default function ProxyAlertsPage() {
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <Shield className="h-6 w-6" />
-                            <CardTitle className="text-xl">Alerts Panel</CardTitle>
+                            <CardTitle>Alerts Panel</CardTitle>
                         </div>
                         <CardDescription>
                             Review and act on suspicious activities detected by the anti-proxy engine.

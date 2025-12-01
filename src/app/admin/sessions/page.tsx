@@ -50,7 +50,7 @@ const SessionCard = ({ session, onForceStop, attendeeCount }: { session: ActiveS
     return (
         <Card className="flex flex-col animate-slideUpAndFade">
             <CardHeader>
-                <CardTitle className="text-xl">{session.subject}</CardTitle>
+                <CardTitle>{session.subject}</CardTitle>
                 <CardDescription>{session.courseCode} by {session.facultyName}</CardDescription>
             </CardHeader>
             <CardContent className="flex-grow space-y-3">
@@ -122,7 +122,7 @@ export default function SessionMonitoringPage() {
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <Monitor className="h-6 w-6" />
-                            <CardTitle className="text-xl">Active Sessions</CardTitle>
+                            <CardTitle>Active Sessions</CardTitle>
                         </div>
                         <CardDescription>
                             Oversee all active attendance sessions across the campus in real-time.
