@@ -20,8 +20,8 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PlusCircle, Search } from 'lucide-react';
-import { UserTable } from '@/components/admin/UserTable';
+import { PlusCircle, Search, Users as UsersIcon, GraduationCap, Briefcase, UserShield } from 'lucide-react';
+import { UserGrid } from '@/components/admin/UserGrid';
 import { UserFormDialog, type NewUserPayload } from '@/components/admin/UserFormDialog';
 import { UserProfileDialog } from '@/components/admin/UserProfileDialog';
 import { toast } from 'sonner';
@@ -43,6 +43,18 @@ export interface User {
   // For admin
   designation?: string;
 }
+
+const StatCard = ({ title, value, icon, isLoading }: { title: string, value: number, icon: React.ReactNode, isLoading: boolean }) => (
+    <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">{title}</CardTitle>
+            <div className="text-muted-foreground">{icon}</div>
+        </CardHeader>
+        <CardContent>
+            {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{value}</div>}
+        </CardContent>
+    </Card>
+);
 
 export default function UserManagementPage() {
   const firestore = useFirestore();
@@ -87,7 +99,9 @@ export default function UserManagementPage() {
     if (searchTerm) {
       filtered = filtered.filter(user =>
         user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.email.toLowerCase().includes(searchTerm.toLowerCase())
+        user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.department?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.rollNo?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
     return filtered;
@@ -245,26 +259,15 @@ export default function UserManagementPage() {
     <div className="flex min-h-screen w-full flex-col">
        <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
         <h1 className="text-2xl font-semibold">User Management</h1>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-             <Card className="animate-slideUpAndFade">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">All Users</CardTitle></CardHeader>
-                <CardContent>{isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{roleCounts.all}</div>}</CardContent>
-            </Card>
-             <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Students</CardTitle></CardHeader>
-                <CardContent>{isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{roleCounts.student}</div>}</CardContent>
-            </Card>
-             <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Faculty</CardTitle></CardHeader>
-                <CardContent>{isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{roleCounts.faculty}</div>}</CardContent>
-            </Card>
-             <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Admins</CardTitle></CardHeader>
-                <CardContent>{isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{roleCounts.admin}</div>}</CardContent>
-            </Card>
+        
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 animate-slideUpAndFade">
+            <StatCard title="All Users" value={roleCounts.all} icon={<UsersIcon className="h-4 w-4"/>} isLoading={isLoading} />
+            <StatCard title="Students" value={roleCounts.student} icon={<GraduationCap className="h-4 w-4"/>} isLoading={isLoading} />
+            <StatCard title="Faculty" value={roleCounts.faculty} icon={<Briefcase className="h-4 w-4"/>} isLoading={isLoading} />
+            <StatCard title="Admins" value={roleCounts.admin} icon={<UserShield className="h-4 w-4"/>} isLoading={isLoading} />
         </div>
 
-        <Card className="animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
+        <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
           <CardHeader>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                  <div>
@@ -276,13 +279,13 @@ export default function UserManagementPage() {
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input
                         type="search"
-                        placeholder="Search by name or email..."
+                        placeholder="Search users..."
                         className="pl-8 sm:w-[200px] md:w-[300px]"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
-                     <Button size="sm" className="whitespace-nowrap" onClick={handleAddNewUser}>
+                     <Button size="sm" className="whitespace-nowrap shrink-0" onClick={handleAddNewUser}>
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Add User
                     </Button>
@@ -291,21 +294,19 @@ export default function UserManagementPage() {
           </CardHeader>
           <CardContent>
              <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList>
-                    <TabsTrigger value="all">All</TabsTrigger>
-                    <TabsTrigger value="student">Students</TabsTrigger>
-                    <TabsTrigger value="faculty">Faculty</TabsTrigger>
-                    <TabsTrigger value="admin">Admins</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto sm:h-10">
+                    <TabsTrigger value="all">All ({roleCounts.all})</TabsTrigger>
+                    <TabsTrigger value="student">Students ({roleCounts.student})</TabsTrigger>
+                    <TabsTrigger value="faculty">Faculty ({roleCounts.faculty})</TabsTrigger>
+                    <TabsTrigger value="admin">Admins ({roleCounts.admin})</TabsTrigger>
                 </TabsList>
                 <div className="mt-4">
                      {isLoading ? (
-                        <div className="space-y-2 pt-4">
-                          <Skeleton className="h-12 w-full" />
-                          <Skeleton className="h-12 w-full" />
-                          <Skeleton className="h-12 w-full" />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pt-4">
+                          {Array.from({length: 8}).map((_, i) => <Skeleton key={i} className="h-56 w-full" />)}
                         </div>
                     ) : (
-                        <UserTable
+                        <UserGrid
                           users={filteredUsers}
                           onView={handleViewUser}
                           onEdit={handleEditUser}
@@ -332,5 +333,3 @@ export default function UserManagementPage() {
     </div>
   );
 }
-
-    

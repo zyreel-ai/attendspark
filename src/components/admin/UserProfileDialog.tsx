@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { User } from '@/app/admin/users/page';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 
 interface UserProfileDialogProps {
   isOpen: boolean;
@@ -17,8 +18,18 @@ interface UserProfileDialogProps {
   user: User | null;
 }
 
+const getInitials = (name: string) => {
+    const names = name.split(' ');
+    if (names.length > 1) {
+        return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+};
+
 const DetailRow = ({ label, value }: { label: string; value?: string | number | string[] | null }) => {
-    if (!value || (Array.isArray(value) && value.length === 0)) return null;
+    if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) {
+        return null;
+    }
     return (
         <div>
             <p className="text-sm font-medium text-muted-foreground">{label}</p>
@@ -36,9 +47,13 @@ export function UserProfileDialog({ isOpen, onOpenChange, user }: UserProfileDia
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{user.name}</DialogTitle>
-          <DialogDescription>Role: {user.role.charAt(0).toUpperCase() + user.role.slice(1)}</DialogDescription>
+        <DialogHeader className="text-center items-center">
+            <Avatar className="h-20 w-20 text-2xl">
+                <AvatarImage src={`https://api.dicebear.com/8.x/initials/svg?seed=${user.name}`} alt={user.name} />
+                <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+            </Avatar>
+            <DialogTitle className="pt-2">{user.name}</DialogTitle>
+            <DialogDescription>Role: {user.role.charAt(0).toUpperCase() + user.role.slice(1)}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
             <h4 className="font-semibold text-lg border-b pb-2">Contact Information</h4>
