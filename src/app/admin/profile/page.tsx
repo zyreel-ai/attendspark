@@ -14,21 +14,22 @@ import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-
 interface AdminProfile {
-    collegeName?: string;
-    adminId?: string;
-    department?: string;
-    designation?: string;
-    officeContact?: string;
-    officialEmail?: string;
-    address?: string;
-    dateOfBirth?: string;
-    gender?: string;
-    fullName?: string;
     name?: string;
     email?: string;
+    designation?: string;
+    department?: string;
 }
+
+const DetailRow = ({ label, value }: { label: string; value?: string | null }) => {
+    if (!value) return null;
+    return (
+        <div className="flex flex-col space-y-1">
+            <p className="text-sm font-medium text-muted-foreground">{label}</p>
+            <p className="text-base">{value}</p>
+        </div>
+    );
+};
 
 function ProfileSkeleton() {
     return (
@@ -44,26 +45,11 @@ function ProfileSkeleton() {
                         <Skeleton className="h-10 w-24" />
                     </CardHeader>
                     <CardContent className="space-y-8 pt-6">
-                        <div className="space-y-4">
-                            <Skeleton className="h-7 w-32" />
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <Skeleton className="h-6 w-full" />
-                                <Skeleton className="h-6 w-full" />
-                                <Skeleton className="h-6 w-full" />
-                                <Skeleton className="h-6 w-full" />
-                                <Skeleton className="h-6 w-full col-span-2" />
-                            </div>
-                        </div>
-                        <div className="space-y-4">
-                            <Skeleton className="h-7 w-40" />
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <Skeleton className="h-6 w-full" />
-                                <Skeleton className="h-6 w-full" />
-                                <Skeleton className="h-6 w-full" />
-                                <Skeleton className="h-6 w-full" />
-                                <Skeleton className="h-6 w-full" />
-                                <Skeleton className="h-6 w-full" />
-                            </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <Skeleton className="h-12 w-full" />
+                            <Skeleton className="h-12 w-full" />
+                            <Skeleton className="h-12 w-full" />
+                            <Skeleton className="h-12 w-full" />
                         </div>
                     </CardContent>
                      <CardFooter className="flex justify-end pt-6">
@@ -161,32 +147,15 @@ export default function AdminProfilePage() {
                                 <p className="text-sm text-muted-foreground pt-4">Only your display name can be edited. For other changes, please contact support.</p>
                             </div>
                         ) : (
-                             <div className="space-y-6">
-                                <div className="space-y-4">
-                                    <h4 className="font-semibold text-lg">Personal Details</h4>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                        <div><span className="font-medium">Name:</span> {adminProfile.name || user?.displayName || 'N/A'}</div>
-                                        <div><span className="font-medium">Email:</span> {adminProfile.email || user?.email || 'N/A'}</div>
-                                        <div><span className="font-medium">Date of Birth:</span> {adminProfile.dateOfBirth || 'N/A'}</div>
-                                        <div><span className="font-medium">Gender:</span> {adminProfile.gender || 'N/A'}</div>
-                                        <div className="col-span-2"><span className="font-medium">Address:</span> {adminProfile.address || 'N/A'}</div>
-                                    </div>
-                                </div>
-                                <div className="space-y-4">
-                                     <h4 className="font-semibold text-lg">Administrative Details</h4>
-                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                        <div><span className="font-medium">College:</span> {adminProfile.collegeName || 'N/A'}</div>
-                                        <div><span className="font-medium">Admin ID:</span> {adminProfile.adminId || 'N/A'}</div>
-                                        <div><span className="font-medium">Department:</span> {adminProfile.department || 'N/A'}</div>
-                                        <div><span className="font-medium">Designation:</span> {adminProfile.designation || 'N/A'}</div>
-                                        <div><span className="font-medium">Office Contact:</span> {adminProfile.officeContact || 'N/A'}</div>
-                                        <div><span className="font-medium">Official Email:</span> {adminProfile.officialEmail || 'N/A'}</div>
-                                     </div>
-                                </div>
+                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
+                                <DetailRow label="Name" value={adminProfile.name || user?.displayName} />
+                                <DetailRow label="Email" value={adminProfile.email || user?.email} />
+                                <DetailRow label="Department" value={adminProfile.department} />
+                                <DetailRow label="Designation" value={adminProfile.designation} />
                             </div>
                         )}
                     </CardContent>
-                     <CardFooter className="flex justify-end gap-2">
+                     <CardFooter className="flex justify-end gap-2 pt-6">
                         {isEditing ? (
                             <>
                                 <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>Cancel</Button>

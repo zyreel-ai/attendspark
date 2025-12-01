@@ -18,21 +18,25 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
 interface StudentProfile {
-    collegeName?: string;
-    studentId?: string;
-    department?: string;
-    year?: string;
-    semester?: number;
-    section?: string;
-    admissionYear?: number;
-    address?: string;
-    dateOfBirth?: string;
-    gender?: string;
     name?: string;
     email?: string;
+    department?: string;
+    year?: string;
+    section?: string;
     deviceBound?: boolean;
     rollNo?: string;
 }
+
+const DetailRow = ({ label, value }: { label: string; value?: string | null }) => {
+    if (!value) return null;
+    return (
+        <div className="flex flex-col space-y-1">
+            <p className="text-sm font-medium text-muted-foreground">{label}</p>
+            <p className="text-base">{value}</p>
+        </div>
+    );
+};
+
 
 function ProfileSkeleton() {
     return (
@@ -45,13 +49,12 @@ function ProfileSkeleton() {
                         <div className="mt-2"><Skeleton className="h-5 w-72" /></div>
                     </CardHeader>
                     <CardContent className="space-y-4 pt-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-16 w-full" />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+                             <Skeleton className="h-12 w-full" />
+                             <Skeleton className="h-12 w-full" />
+                             <Skeleton className="h-12 w-full" />
+                             <Skeleton className="h-12 w-full" />
                         </div>
                     </CardContent>
                      <CardFooter className="flex justify-end pt-6">
@@ -153,52 +156,41 @@ export default function StudentProfilePage() {
                             </div>
                         ) : (
                             <div className="space-y-8">
-                                <div className="space-y-4">
-                                    <h3 className="font-semibold text-lg">Device Security</h3>
+                                <div>
+                                    <h3 className="font-semibold text-lg mb-4">Device Security</h3>
                                     <Link href="/student/settings" className="block">
                                         <div className={cn(
                                             "flex items-center justify-between gap-3 p-3 rounded-lg text-center transition-colors",
                                             studentProfile.deviceBound 
-                                                ? 'bg-green-100 text-green-800 hover:bg-green-200/70' 
-                                                : 'bg-red-100 text-red-800 hover:bg-red-200/70'
+                                                ? 'bg-green-100 text-green-800 hover:bg-green-200/70 dark:bg-green-900/50 dark:text-green-300' 
+                                                : 'bg-red-100 text-red-800 hover:bg-red-200/70 dark:bg-red-900/50 dark:text-red-300'
                                         )}>
                                             <div className="flex items-center gap-2">
                                                 {studentProfile.deviceBound ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
                                                 <h4 className="font-semibold">{studentProfile.deviceBound ? 'Device Ready & Bound' : 'Device Not Bound'}</h4>
                                             </div>
-                                            <Button size="sm" variant="outline" className="bg-white/50 text-foreground">
-                                                <Shield className="mr-2 h-4 w-4"/> View Status
+                                            <Button size="sm" variant="outline" className="bg-white/50 text-foreground hover:bg-white/80">
+                                                <Shield className="mr-2 h-4 w-4"/> Status
                                             </Button>
                                         </div>
                                     </Link>
                                 </div>
 
-                                <div className="space-y-4">
-                                    <h3 className="font-semibold text-lg">Personal Details</h3>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                        <div><span className="font-medium">Name:</span> {studentProfile.name || user?.displayName}</div>
-                                        <div><span className="font-medium">Email:</span> {studentProfile.email || user?.email}</div>
-                                        <div><span className="font-medium">Date of Birth:</span> {studentProfile.dateOfBirth || 'N/A'}</div>
-                                        <div><span className="font-medium">Gender:</span> {studentProfile.gender || 'N/A'}</div>
-                                        <div className="col-span-2"><span className="font-medium">Address:</span> {studentProfile.address || 'N/A'}</div>
-                                    </div>
-                                </div>
-                                <div className="space-y-4">
-                                     <h3 className="font-semibold text-lg">Academic Details</h3>
-                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                        <div><span className="font-medium">College:</span> {studentProfile.collegeName || 'N/A'}</div>
-                                        <div><span className="font-medium">Student ID:</span> {studentProfile.rollNo || user.uid}</div>
-                                        <div><span className="font-medium">Department:</span> {studentProfile.department || 'N/A'}</div>
-                                        <div><span className="font-medium">Admission Year:</span> {studentProfile.admissionYear || 'N/A'}</div>
-                                        <div><span className="font-medium">Year:</span> {studentProfile.year || 'N/A'}</div>
-                                        <div><span className="font-medium">Semester:</span> {studentProfile.semester || 'N/A'}</div>
-                                        <div><span className="font-medium">Section:</span> {studentProfile.section || 'N/A'}</div>
+                                <div>
+                                    <h3 className="font-semibold text-lg mb-4">Academic Details</h3>
+                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
+                                        <DetailRow label="Name" value={studentProfile.name || user?.displayName} />
+                                        <DetailRow label="Email" value={studentProfile.email || user?.email} />
+                                        <DetailRow label="Roll No." value={studentProfile.rollNo} />
+                                        <DetailRow label="Department" value={studentProfile.department} />
+                                        <DetailRow label="Year" value={studentProfile.year} />
+                                        <DetailRow label="Section" value={studentProfile.section} />
                                      </div>
                                 </div>
                             </div>
                         )}
                     </CardContent>
-                     <CardFooter className="flex justify-end gap-2">
+                     <CardFooter className="flex justify-end gap-2 pt-6">
                         {isEditing ? (
                             <>
                                 <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>Cancel</Button>
