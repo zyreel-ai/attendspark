@@ -108,7 +108,7 @@ export default function StudentDashboard() {
        <div className="flex min-h-screen w-full flex-col">
         <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-6 animate-pulse">
             <div className="flex flex-col gap-6">
-                 <Card><CardHeader><Skeleton className="h-8 w-48" /><Skeleton className="h-5 w-64 mt-2" /></CardHeader><CardContent><Skeleton className="h-6 w-full" /></CardContent></Card>
+                 <Card><CardHeader><Skeleton className="h-8 w-64 mb-2" /><Skeleton className="h-5 w-48" /></CardHeader><CardContent><blockquote className="border-l-2 pl-4"><Skeleton className="h-4 w-full" /></blockquote></CardContent></Card>
                  <Skeleton className="h-24 w-full" />
                  <Card><CardHeader className="text-center"><Skeleton className="h-8 w-48 mx-auto"/><Skeleton className="h-4 w-64 mt-2 mx-auto"/></CardHeader><CardContent className="flex justify-center"><Skeleton className="h-48 w-48 rounded-full" /></CardContent></Card>
             </div>
