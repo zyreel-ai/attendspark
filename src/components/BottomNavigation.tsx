@@ -26,7 +26,7 @@ const adminNavItems = [
     { href: '/admin/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/admin/users', icon: <Users className="h-5 w-5" />, label: 'Users' },
     { href: '/admin/timetable', icon: <Calendar className="h-5 w-5" />, label: 'Timetable' },
-    { href: '/admin/proxy-alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
+    { href: '/admin/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
 function NavigationSkeleton() {
@@ -77,7 +77,7 @@ export default function BottomNavigation() {
     <div className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t bg-background/95 backdrop-blur-sm md:hidden">
         {navItems.map((item) => {
           const itemBaseHref = item.href.split('?')[0];
-          const isActive = pathname === itemBaseHref || (itemBaseHref !== '/student/dashboard' && pathname.startsWith(itemBaseHref));
+          const isActive = pathname === itemBaseHref || (itemBaseHref !== '/admin/dashboard' && itemBaseHref !== '/student/dashboard' && itemBaseHref !== '/faculty/dashboard' && pathname.startsWith(itemBaseHref));
 
           return (
             <Link
