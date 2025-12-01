@@ -11,30 +11,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 type CheckStatus = 'idle' | 'checking' | 'passed' | 'failed' | 'warning';
 
 const logCategories = [
-    { id: 'token', title: 'Token Logs', icon: <KeyRound className="h-5 w-5" />, description: 'Authentication and session token events.', mockLogs: [
-        { level: 'Info', message: 'Session token issued for student_A.', time: '2m ago' },
-        { level: 'Info', message: 'Device token verified for faculty_B.', time: '5m ago' },
-    ]},
-    { id: 'binding', title: 'Device Binding Logs', icon: <Smartphone className="h-5 w-5" />, description: 'Device fingerprinting and binding events.', mockLogs: [
-        { level: 'Success', message: 'New device bound for student_C.', time: '1h ago' },
-        { level: 'Warning', message: 'Device change detected for student_D.', time: '3h ago' },
-    ]},
-    { id: 'ultrasonic', title: 'Ultrasonic Logs', icon: <Radio className="h-5 w-5" />, description: 'Ultrasonic proximity verification attempts.', mockLogs: [
-        { level: 'Success', message: 'Signal match for student_A in session_1.', time: '2m ago' },
-        { level: 'Error', message: 'High distortion detected for student_E.', time: '10m ago' },
-    ]},
-    { id: 'camera', title: 'Camera Integrity Logs', icon: <Camera className="h-5 w-5" />, description: 'Checks for screen recording and overlays.', mockLogs: [
-        { level: 'Info', message: 'Camera feed integrity check passed.', time: '1s ago' },
-    ]},
-    { id: 'proxy', title: 'Proxy Attempt Logs', icon: <ShieldAlert className="h-5 w-5" />, description: 'High-level proxy attempt flags.', mockLogs: [
-        { level: 'Critical', message: 'Critical proxy attempt flagged for student_F.', time: '2d ago' },
-    ]},
-    { id: 'qr', title: 'QR Scan Failures', icon: <AlertTriangle className="h-5 w-5" />, description: 'Failed or invalid QR code scans.', mockLogs: [
-        { level: 'Warning', message: 'Stale QR code scanned by student_G.', time: '1d ago' },
-    ]},
-    { id: 'session', title: 'Session Expiry Logs', icon: <Clock className="h-5 w-5" />, description: 'Session start, end, and expiry events.', mockLogs: [
-        { level: 'Info', message: 'Session_2 auto-expired.', time: '8h ago' },
-    ]},
+    { id: 'token', title: 'Token Logs', icon: <KeyRound className="h-5 w-5" />, description: 'Authentication and session token events.'},
+    { id: 'binding', title: 'Device Binding Logs', icon: <Smartphone className="h-5 w-5" />, description: 'Device fingerprinting and binding events.'},
+    { id: 'ultrasonic', title: 'Ultrasonic Logs', icon: <Radio className="h-5 w-5" />, description: 'Ultrasonic proximity verification attempts.'},
+    { id: 'camera', title: 'Camera Integrity Logs', icon: <Camera className="h-5 w-5" />, description: 'Checks for screen recording and overlays.'},
+    { id: 'proxy', title: 'Proxy Attempt Logs', icon: <ShieldAlert className="h-5 w-5" />, description: 'High-level proxy attempt flags.'},
+    { id: 'qr', title: 'QR Scan Failures', icon: <AlertTriangle className="h-5 w-5" />, description: 'Failed or invalid QR code scans.'},
+    { id: 'session', title: 'Session Expiry Logs', icon: <Clock className="h-5 w-5" />, description: 'Session start, end, and expiry events.'},
 ];
 
 const levelVariant: Record<string, 'default' | 'secondary' | 'destructive'> = {
@@ -306,24 +289,9 @@ export default function DiagnosticsPage() {
                             <CardDescription>{category.description}</CardDescription>
                         </CardHeader>
                         <CardContent className="max-h-48 overflow-y-auto">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-[80px]">Level</TableHead>
-                                        <TableHead>Message</TableHead>
-                                        <TableHead className="text-right w-[80px]">Time</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {category.mockLogs.map((log, logIndex) => (
-                                        <TableRow key={logIndex}>
-                                            <TableCell><Badge variant={levelVariant[log.level]}>{log.level}</Badge></TableCell>
-                                            <TableCell className="text-sm">{log.message}</TableCell>
-                                            <TableCell className="text-right text-xs text-muted-foreground">{log.time}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
+                            <div className="text-center text-muted-foreground py-10">
+                                No log data available for this category.
+                            </div>
                         </CardContent>
                     </Card>
                 ))}

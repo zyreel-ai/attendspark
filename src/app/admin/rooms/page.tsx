@@ -168,6 +168,13 @@ export default function RoomsPage() {
                                 {isLoading && Array.from({ length: 5 }).map((_, i) => (
                                     <TableRow key={i}><TableCell colSpan={4}><Skeleton className="h-8 w-full" /></TableCell></TableRow>
                                 ))}
+                                {!isLoading && rooms?.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                            No rooms found.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
                                 {!isLoading && rooms?.map(room => (
                                     <TableRow key={room.id}>
                                         <TableCell>{room.code}</TableCell>
@@ -181,9 +188,6 @@ export default function RoomsPage() {
                                 ))}
                             </TableBody>
                         </Table>
-                         {!isLoading && rooms?.length === 0 && (
-                            <div className="text-center p-8 text-muted-foreground">No rooms found.</div>
-                        )}
                     </CardContent>
                 </Card>
             </main>
@@ -197,5 +201,3 @@ export default function RoomsPage() {
         </div>
     );
 }
-
-    

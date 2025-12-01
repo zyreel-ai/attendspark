@@ -18,7 +18,7 @@ interface UserProfileDialogProps {
 }
 
 const DetailRow = ({ label, value }: { label: string; value?: string | number | string[] | null }) => {
-    if (!value) return null;
+    if (!value || (Array.isArray(value) && value.length === 0)) return null;
     return (
         <div>
             <p className="text-sm font-medium text-muted-foreground">{label}</p>

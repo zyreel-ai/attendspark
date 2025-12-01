@@ -150,7 +150,7 @@ export default function StudentDashboard() {
                                 <ShieldAlert className="h-4 w-4" />
                                 <AlertTitle>{alert.reason}</AlertTitle>
                                 <AlertDescription>
-                                    Flagged during {alert.sessionInfo?.subject || 'a recent class'} on {alert.timestamp.toDate().toLocaleDateString()}. Your attendance for this session may be invalid.
+                                    Flagged during {alert.sessionInfo?.subject ? `${alert.sessionInfo.subject} (${alert.sessionInfo.courseCode})` : 'a recent class'} on {alert.timestamp.toDate().toLocaleDateString()}. Your attendance for this session may be invalid.
                                 </AlertDescription>
                             </Alert>
                         ))}

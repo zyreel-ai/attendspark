@@ -104,7 +104,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }:
       password: password || undefined,
       department,
       year: role === 'student' ? year : undefined,
-      section: role === 'student' ? section : undefined,
+      section: role === 'student' ? section.toUpperCase() : undefined,
     };
     
     onSave(payload);
@@ -199,5 +199,3 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }:
     </Dialog>
   );
 }
-
-    

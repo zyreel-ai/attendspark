@@ -143,7 +143,9 @@ export default function TimetablePage() {
                                 ))}
                                 {!isLoading && classes?.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No classes scheduled yet.</TableCell>
+                                        <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                                            No classes scheduled yet.
+                                        </TableCell>
                                     </TableRow>
                                 ) : (
                                     classes?.sort((a,b) => daysOfWeek.indexOf(a.dayOfWeek) - daysOfWeek.indexOf(b.dayOfWeek) || a.startTime.localeCompare(b.startTime)).map(c => (
