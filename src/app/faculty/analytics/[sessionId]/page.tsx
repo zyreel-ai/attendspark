@@ -1,8 +1,8 @@
 
 'use client';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, query, doc } from 'firebase/firestore';
+import { collection, query, doc, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download, CheckCircle2, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -44,31 +44,30 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
         if (!firestore || !sessionId) return null;
         return doc(firestore, 'sessions', sessionId);
     }, [firestore, sessionId]);
+    const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
 
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !sessionId) return null;
         return query(collection(firestore, `sessions/${sessionId}/attendance`));
     }, [firestore, sessionId]);
-    
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
     const studentIdsFromAttendance = useMemo(() => {
-        if (!attendanceRecords) return [];
+        if (!attendanceRecords || attendanceRecords.length === 0) return [];
         return [...new Set(attendanceRecords.map(r => r.studentId))];
     }, [attendanceRecords]);
     
-    // We fetch all users because 'in' queries are limited and this is a historical report.
-    // For a large school, this should be paginated or fetched differently, but is fine for this app's scale.
-    const usersQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'public_profiles'));
-    }, [firestore]);
+    // OPTIMIZED: Fetch only the profiles for students who attended this session.
+    const studentProfilesQuery = useMemoFirebase(() => {
+        if (!firestore || studentIdsFromAttendance.length === 0) return null;
+        // Firestore 'in' queries are limited to 30 items per query.
+        // For this app's scale, we assume rosters are smaller than this.
+        return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIdsFromAttendance.slice(0, 30)));
+    }, [firestore, studentIdsFromAttendance]);
+    const { data: studentProfiles, isLoading: areProfilesLoading } = useCollection<PublicProfile>(studentProfilesQuery);
 
 
-    const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
-    const { data: allUsers, isLoading: isUsersLoading } = useCollection<PublicProfile>(usersQuery);
-
-    const isLoading = isSessionLoading || isAttendanceLoading || isUsersLoading;
+    const isLoading = isSessionLoading || isAttendanceLoading || areProfilesLoading;
 
     const summaryStats = useMemo(() => {
         if (!attendanceRecords) return { present: 0, absent: 0, total: 0 };
@@ -80,9 +79,9 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
     }, [attendanceRecords]);
 
     const studentMap = useMemo(() => {
-        if (!allUsers) return new Map();
-        return new Map(allUsers.map(u => [u.id, u.name]));
-    }, [allUsers]);
+        if (!studentProfiles) return new Map();
+        return new Map(studentProfiles.map(u => [u.id, u.name]));
+    }, [studentProfiles]);
 
     const combinedRoster = useMemo(() => {
         if (!attendanceRecords) return [];
@@ -127,7 +126,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
         toast.success("Session data has been exported.");
     };
 
-    if (isLoading) {
+    if (isLoading && !session) {
         return (
             <div className="flex min-h-screen items-center justify-center">
                 <LoadingSpinner />
@@ -141,7 +140,7 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
                 <Card className="w-full max-w-md text-center p-6 animate-fadeIn">
                     <CardHeader>
                         <CardTitle>Session Not Found</CardTitle>
-                        <CardDescription className="mt-2">The analytics for this session could not be found.</CardDescription>
+                        <CardDescription className="mt-2">The analytics for this session could not be found. It may have been deleted.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Button onClick={() => router.push('/faculty/analytics')} className="mt-4">
@@ -218,8 +217,8 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {isLoading && Array.from({length: 5}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
-                                    {combinedRoster.map(record => (
+                                    {(isAttendanceLoading || areProfilesLoading) && Array.from({length: 5}).map((_, i) => <TableRow key={i}><TableCell colSpan={2}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
+                                    {!isLoading && combinedRoster.map(record => (
                                         <TableRow key={record.id}>
                                             <TableCell>{record.studentName}</TableCell>
                                             <TableCell className="text-right">

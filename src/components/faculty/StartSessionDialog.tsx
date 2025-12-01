@@ -135,7 +135,7 @@ export function StartSessionDialog({
           <Button variant="secondary" onClick={handleManualEntry} disabled={isStarting}>
             Manual Entry
           </Button>
-          <div className="flex gap-2 justify-end">
+          <div className="flex gap-2 justify-end col-start-2">
             <Button variant="ghost" onClick={handleCancel} disabled={isStarting}>Cancel</Button>
             <Button onClick={handleStartSession} disabled={isStarting}>
                 {isStarting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Starting...</> : 'Start Live Session'}

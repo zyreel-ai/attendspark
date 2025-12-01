@@ -6,7 +6,7 @@ import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking
 import { collection, doc, query, orderBy, onSnapshot, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowLeft, CheckCircle2, XCircle, Loader2, Mic, Users, Clock } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, XCircle, Loader2, Mic, Users, Clock, BarChart2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -201,7 +201,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
             Exit Session
         </Button>
         <Link href={`/faculty/analytics/${initialSession.id}`} passHref>
-            <Button variant="outline" size="sm">View Analytics</Button>
+            <Button variant="outline" size="sm"><BarChart2 className="h-4 w-4 mr-2" /> View Analytics</Button>
         </Link>
       </div>
 
@@ -295,5 +295,3 @@ export default function LiveSession({ session: initialSession }: { session: Clas
     </main>
   );
 }
-
-    

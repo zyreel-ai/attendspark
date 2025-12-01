@@ -41,9 +41,12 @@ function ProfileSkeleton() {
             <main className="flex-1 p-4 md:p-8 pb-20 animate-pulse">
                  <Skeleton className="h-9 w-40 mb-4" />
                 <Card className="w-full max-w-lg mx-auto">
-                     <CardHeader>
-                        <CardTitle><Skeleton className="h-8 w-32" /></CardTitle>
-                         <CardDescription><Skeleton className="h-4 w-48" /></CardDescription>
+                     <CardHeader className="flex flex-row items-start justify-between">
+                        <div>
+                            <CardTitle><Skeleton className="h-8 w-32" /></CardTitle>
+                            <CardDescription><Skeleton className="h-4 w-48 mt-2" /></CardDescription>
+                        </div>
+                        <Skeleton className="h-9 w-24" />
                     </CardHeader>
                     <CardContent className="space-y-6 pt-6">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -81,11 +84,10 @@ export default function FacultyProfilePage() {
     const { data: facultyProfile, isLoading: isProfileLoading } = useDoc<FacultyProfile>(facultyDocRef);
 
     useEffect(() => {
-        if (user?.displayName) {
-            setName(user.displayName);
-        }
         if (facultyProfile?.name) {
             setName(facultyProfile.name);
+        } else if (user?.displayName) {
+            setName(user.displayName);
         }
     }, [facultyProfile?.name, user?.displayName]);
     
