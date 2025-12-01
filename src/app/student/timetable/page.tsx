@@ -147,20 +147,20 @@ function PageLoadingSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-pulse">
-                 <div className="flex flex-col gap-4">
-                    <Card>
-                        <CardHeader>
-                            <Skeleton className="h-8 w-48" />
-                            <Skeleton className="h-4 w-64 mt-2" />
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                            <Skeleton className="h-24 w-full" />
-                            <Skeleton className="h-24 w-full" />
-                            <Skeleton className="h-24 w-full" />
-                            <Skeleton className="h-24 w-full" />
-                        </CardContent>
-                    </Card>
-                </div>
+                 <Skeleton className="h-9 w-40 mb-4" />
+                 <Card>
+                    <CardHeader>
+                        <Skeleton className="h-8 w-48" />
+                        <Skeleton className="h-4 w-64 mt-2" />
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="flex items-center justify-center p-1 rounded-md bg-muted">
+                           <Skeleton className="h-8 w-full" />
+                        </div>
+                        <Skeleton className="h-32 w-full" />
+                        <Skeleton className="h-32 w-full" />
+                    </CardContent>
+                 </Card>
             </main>
             <BottomNavigation />
         </div>

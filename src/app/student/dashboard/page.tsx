@@ -108,13 +108,33 @@ export default function StudentDashboard() {
 
   const isLoading = isAuthLoading || isProfileLoading || isAttendanceLoading || areAlertsLoading;
 
+  if (isLoading) {
+    return (
+       <div className="flex min-h-screen w-full flex-col">
+        <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-6 animate-pulse">
+            <div className="flex flex-col gap-6">
+                 <Card><CardHeader><Skeleton className="h-8 w-48" /><Skeleton className="h-5 w-64 mt-2" /></CardHeader><CardContent><Skeleton className="h-6 w-full" /></CardContent></Card>
+                 <Skeleton className="h-24 w-full" />
+                 <Card><CardHeader><Skeleton className="h-6 w-32" /></CardHeader><CardContent><Skeleton className="h-12 w-full" /></CardContent></Card>
+                 <div className="grid gap-4 sm:grid-cols-2">
+                    <Card><CardHeader><Skeleton className="h-5 w-24" /></CardHeader><CardContent><Skeleton className="h-8 w-16" /></CardContent></Card>
+                    <Card><CardHeader><Skeleton className="h-5 w-24" /></CardHeader><CardContent><Skeleton className="h-8 w-16" /></CardContent></Card>
+                 </div>
+                 <Card><CardHeader className="text-center"><Skeleton className="h-8 w-48 mx-auto"/><Skeleton className="h-4 w-64 mt-2 mx-auto"/></CardHeader><CardContent className="flex justify-center"><Skeleton className="h-48 w-48 rounded-full" /></CardContent></Card>
+            </div>
+        </main>
+        <BottomNavigation />
+      </div>
+    )
+  }
+
   return (
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-6 animate-fadeIn">
         <div className="flex flex-col gap-6">
           <WelcomeCard userName={user?.displayName} userRole='student' />
           
-          {isLoading ? <Skeleton className="h-24 w-full" /> : userProfile?.deviceBound === false && (
+          {userProfile?.deviceBound === false && (
              <Alert variant="destructive" className="animate-slideUpAndFade">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>Action Required: Secure Your Account</AlertTitle>
@@ -160,7 +180,7 @@ export default function StudentDashboard() {
                         <Check className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
-                         {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.present}</div>}
+                         {isAttendanceLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.present}</div>}
                     </CardContent>
                 </Card>
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '250ms'}}>
@@ -169,7 +189,7 @@ export default function StudentDashboard() {
                         <X className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-4 pt-0">
-                        {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.absent}</div>}
+                        {isAttendanceLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.absent}</div>}
                     </CardContent>
                 </Card>
            </div>
@@ -183,7 +203,7 @@ export default function StudentDashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex justify-center p-4 pt-0 md:p-6 md:pt-0">
-              {isLoading || !isClient ? (
+              {isAttendanceLoading || !isClient ? (
                   <div className="flex flex-col items-center gap-4 animate-pulse">
                       <Skeleton className="h-48 w-48 rounded-full" />
                       <Skeleton className="h-8 w-40 mt-2" />

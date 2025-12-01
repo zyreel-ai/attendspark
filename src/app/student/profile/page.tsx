@@ -41,8 +41,8 @@ const DetailRow = ({ label, value }: { label: string; value?: string | null }) =
 function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex-1 p-4 md:p-8 animate-pulse">
-                <Skeleton className="h-9 w-40 mb-4" />
+            <main className="flex-1 p-4 md:p-8 pb-20 animate-pulse">
+                 <Skeleton className="h-9 w-40 mb-4" />
                 <Card className="w-full max-w-lg mx-auto">
                     <CardHeader>
                         <Skeleton className="h-8 w-32" />
