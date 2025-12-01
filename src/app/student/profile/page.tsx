@@ -189,7 +189,7 @@ export default function StudentProfilePage() {
                                 <div>
                                     <h3 className="font-semibold text-lg mb-4">Academic Details</h3>
                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
-                                        <DetailRow label="Name" value={studentProfile?.name || user?.displayName} />
+                                        <DetailRow label="Name" value={(studentProfile?.name || user?.displayName) ?? ''} />
                                         <DetailRow label="Email" value={studentProfile?.email || user?.email} />
                                         <DetailRow label="Roll No." value={studentProfile?.rollNo} />
                                         <DetailRow label="Department" value={studentProfile?.department} />
@@ -205,7 +205,7 @@ export default function StudentProfilePage() {
                             <>
                                 <Button variant="ghost" onClick={() => {
                                     setIsEditing(false);
-                                    setName(studentProfile?.name || user?.displayName || '');
+                                    setName((studentProfile?.name || user?.displayName) ?? '');
                                 }} disabled={isSaving}>Cancel</Button>
                                 <Button onClick={handleSave} disabled={isSaving || !name}>
                                     {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Changes'}

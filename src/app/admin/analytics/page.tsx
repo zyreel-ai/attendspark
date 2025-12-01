@@ -176,7 +176,7 @@ export default function AnalyticsPage() {
             const total = recordsForStudent.length;
             const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
             return { ...s, present, total, percentage };
-        }).sort((a, b) => b.percentage - a.percentage);
+        }).sort((a, b) => a.name.localeCompare(b.name));
     }, [attendanceRecords, users]);
 
     const chartData = [
@@ -393,5 +393,3 @@ export default function AnalyticsPage() {
         </div>
     );
 }
-
-    
