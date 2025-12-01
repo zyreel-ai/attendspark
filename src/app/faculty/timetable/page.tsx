@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import type { Course } from '@/app/admin/courses/page';
 import type { Room } from '@/app/admin/rooms/page';
 import { cn } from '@/lib/utils';
+import { StartSessionDialog } from '@/components/faculty/StartSessionDialog';
 
 export interface Class {
     id: string;
@@ -45,24 +46,84 @@ const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
     'ultrasonic-only': 'Ultrasonic'
 };
 
-const ClassCard = ({ classData, onEdit, onArchive }: { classData: Class, onEdit: (c: Class) => void, onArchive: (id: string, name: string) => void }) => {
-    const isToday = classData.dayOfWeek === daysOfWeek[new Date().getDay()];
+const ClassCard = ({ classData, onEdit, onArchive, onStartSession }: { classData: Class, onEdit: (c: Class) => void, onArchive: (id: string, name: string) => void, onStartSession: (c: Class) => void }) => {
+    const router = useRouter();
+    const [status, setStatus] = useState<'upcoming' | 'live' | 'completed'>('upcoming');
+
+    useEffect(() => {
+        const updateStatus = () => {
+            const now = new Date();
+            const today = daysOfWeek[now.getDay()];
+
+            if (classData.dayOfWeek !== today) {
+                 const classDayIndex = daysOfWeek.indexOf(classData.dayOfWeek);
+                const todayIndex = now.getDay();
+                if(classDayIndex < todayIndex && !(classDayIndex === 0 && todayIndex === 6) ) { // Handle week wrap around
+                    setStatus('completed');
+                } else {
+                    setStatus('upcoming');
+                }
+                return;
+            }
+
+            const [startHour, startMinute] = classData.startTime.split(':').map(Number);
+            const [endHour, endMinute] = classData.endTime.split(':').map(Number);
+            
+            const startTime = new Date(now);
+            startTime.setHours(startHour, startMinute, 0, 0);
+
+            const endTime = new Date(now);
+            endTime.setHours(endHour, endMinute, 0, 0);
+
+            if (now < startTime) {
+                setStatus('upcoming');
+            } else if (now >= startTime && now <= endTime) {
+                setStatus('live');
+            } else {
+                setStatus('completed');
+            }
+        };
+
+        updateStatus();
+        const interval = setInterval(updateStatus, 60000);
+        return () => clearInterval(interval);
+    }, [classData]);
+
+    const statusConfig = {
+        upcoming: { color: 'border-blue-500', label: `Starts at ${classData.startTime}`, disabled: true },
+        live: { color: 'border-green-500', label: 'Start Attendance', disabled: false },
+        completed: { color: 'border-gray-400', label: 'Class Over', disabled: true },
+    };
     
+    let { color, label, disabled } = statusConfig[status];
+
+    if (classData.dayOfWeek !== daysOfWeek[new Date().getDay()]) {
+        label = `On ${classData.dayOfWeek}`;
+        disabled = true;
+    }
+
     return (
-        <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors", isToday && "border-primary")}>
-            <div>
-                <h3 className="font-semibold">{classData.subject}</h3>
+        <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border p-4 bg-card hover:bg-muted/50 transition-colors border-l-4", color)}>
+             <div>
+                <div className="flex justify-between items-start">
+                    <h3 className="font-semibold">{classData.subject}</h3>
+                    {classData.mode && <Badge variant="outline">{attendanceModeMap[classData.mode] || classData.mode}</Badge>}
+                </div>
                 <p className="text-sm text-muted-foreground">{classData.courseCode} | Room: {classData.roomCode || 'N/A'}</p>
                 <p className="text-sm text-muted-foreground mt-1">{classData.startTime} - {classData.endTime}</p>
-                {classData.mode && <Badge variant="outline" className="mt-2">{attendanceModeMap[classData.mode] || classData.mode}</Badge>}
             </div>
-            <div className="mt-4 flex flex-col sm:flex-row justify-end gap-2 shrink-0">
-                <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => onEdit(classData)}>
-                    <Edit className="mr-2 h-4 w-4" /> Edit
+            <div className="mt-4 flex flex-col sm:flex-row justify-end items-center gap-2 shrink-0">
+                 <Button size="sm" className="w-full sm:w-auto" onClick={() => onStartSession(classData)} disabled={disabled}>
+                    {label}
                 </Button>
-                <Button size="sm" variant="destructive" className="w-full sm:w-auto" onClick={() => onArchive(classData.id, classData.subject)}>
-                    <Archive className="mr-2 h-4 w-4" /> Archive
-                </Button>
+                <div className="flex w-full sm:w-auto">
+                    <Button size="sm" variant="ghost" className="w-1/2 sm:w-auto" onClick={() => onEdit(classData)}>
+                        <Edit className="mr-2 h-4 w-4" /> Edit
+                    </Button>
+                    <Button size="sm" variant="ghost" className="w-1/2 sm:w-auto text-destructive hover:text-destructive" onClick={() => onArchive(classData.id, classData.subject)}>
+                        <Archive className="mr-2 h-4 w-4" /> Archive
+                    </Button>
+                </div>
             </div>
         </div>
     );
@@ -74,8 +135,11 @@ export default function FacultyTimetablePage() {
     const firestore = useFirestore();
     const { user } = useUser();
 
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
+    const [isSessionDialogOpen, setIsSessionDialogOpen] = useState(false);
     const [editingClass, setEditingClass] = useState<Class | null>(null);
+    const [selectedClass, setSelectedClass] = useState<Class | null>(null);
+
     const today = useMemo(() => daysOfWeek[new Date().getDay()], []);
 
     const classesQuery = useMemoFirebase(() => {
@@ -94,15 +158,20 @@ export default function FacultyTimetablePage() {
 
     const roomsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms')) : null, [firestore]);
     const { data: rooms, isLoading: areRoomsLoading } = useCollection<Room>(roomsQuery);
+    
+    const handleStartSessionClick = (classData: Class) => {
+        setSelectedClass(classData);
+        setIsSessionDialogOpen(true);
+    };
 
     const handleAddNewClass = () => {
         setEditingClass(null);
-        setIsDialogOpen(true);
+        setIsFormDialogOpen(true);
     };
 
     const handleEditClass = (classData: Class) => {
         setEditingClass(classData);
-        setIsDialogOpen(true);
+        setIsFormDialogOpen(true);
     };
 
     const handleArchiveClass = (classId: string, className: string) => {
@@ -130,7 +199,7 @@ export default function FacultyTimetablePage() {
             addDocumentNonBlocking(collection(firestore, 'timetable'), { ...finalClassData, archived: false });
             toast.success(`Class "${classData.subject}" has been added.`);
         }
-        setIsDialogOpen(false);
+        setIsFormDialogOpen(false);
         setEditingClass(null);
     };
     
@@ -171,7 +240,7 @@ export default function FacultyTimetablePage() {
                 <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <CardTitle>My Weekly Timetable</CardTitle>
-                        <CardDescription>Add, edit, or remove your class schedules. Classes for today are highlighted.</CardDescription>
+                        <CardDescription>Add, edit, or remove your class schedules. Live classes are highlighted in green.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Tabs defaultValue={today} className="w-full">
@@ -188,7 +257,13 @@ export default function FacultyTimetablePage() {
                                         </>
                                     ) : classesByDay[day] && classesByDay[day].length > 0 ? (
                                         classesByDay[day].map(c => (
-                                            <ClassCard key={c.id} classData={c} onEdit={handleEditClass} onArchive={handleArchiveClass} />
+                                            <ClassCard 
+                                                key={c.id} 
+                                                classData={c} 
+                                                onEdit={handleEditClass} 
+                                                onArchive={handleArchiveClass}
+                                                onStartSession={handleStartSessionClick}
+                                            />
                                         ))
                                     ) : (
                                         <div className="text-center text-muted-foreground py-16">
@@ -204,10 +279,10 @@ export default function FacultyTimetablePage() {
             </main>
             <BottomNavigation />
              <ClassFormDialog
-                isOpen={isDialogOpen}
+                isOpen={isFormDialogOpen}
                 onOpenChange={(isOpen) => {
                     if (!isOpen) setEditingClass(null);
-                    setIsDialogOpen(isOpen);
+                    setIsFormDialogOpen(isOpen);
                 }}
                 classData={editingClass}
                 faculty={[{ id: user.uid, name: user.displayName || 'Me', role: 'faculty'}]}
@@ -216,6 +291,13 @@ export default function FacultyTimetablePage() {
                 onSave={handleSaveClass}
                 isLoading={isLoading}
             />
+            {selectedClass && (
+                <StartSessionDialog 
+                    isOpen={isSessionDialogOpen}
+                    onOpenChange={setIsSessionDialogOpen}
+                    classData={selectedClass}
+                />
+            )}
         </div>
     );
 }
