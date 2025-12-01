@@ -193,7 +193,10 @@ export default function StudentProfilePage() {
                      <CardFooter className="flex justify-end gap-2 pt-6">
                         {isEditing ? (
                             <>
-                                <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>Cancel</Button>
+                                <Button variant="ghost" onClick={() => {
+                                    setIsEditing(false);
+                                    setName(studentProfile?.name || user?.displayName || '');
+                                }} disabled={isSaving}>Cancel</Button>
                                 <Button onClick={handleSave} disabled={isSaving || !name}>
                                     {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Changes'}
                                 </Button>
