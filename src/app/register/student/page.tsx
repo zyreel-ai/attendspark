@@ -211,11 +211,12 @@ const Step2 = () => {
                 value={otp}
                 onChange={setOtp}
                 numInputs={6}
-                containerStyle="justify-center"
+                containerStyle="justify-center gap-1 sm:gap-2"
                 renderInput={(props) => (
                     <input
                         {...props}
-                        className="h-12 w-10 sm:w-12 text-lg border-2 border-input rounded-md text-center mx-1 focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                        style={{ width: 'clamp(2.5rem, 10vw, 3.5rem)'}}
+                        className="h-14 sm:h-16 text-xl font-semibold border-2 border-input rounded-md text-center focus:border-primary focus:ring-1 focus:ring-primary transition-all"
                     />
                 )}
             />
