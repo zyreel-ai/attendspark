@@ -131,7 +131,6 @@ const Step2 = () => {
         const publicProfileData = {
           name: formData.name,
           role: 'admin',
-          email: formData.email,
         };
         batch.set(publicProfileRef, publicProfileData, { merge: true });
 

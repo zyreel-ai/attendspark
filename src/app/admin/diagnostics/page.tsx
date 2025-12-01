@@ -15,19 +15,10 @@ const logCategories = [
     { id: 'binding', title: 'Device Binding Logs', icon: <Smartphone className="h-5 w-5" />, description: 'Device fingerprinting and binding events.'},
     { id: 'ultrasonic', title: 'Ultrasonic Logs', icon: <Radio className="h-5 w-5" />, description: 'Ultrasonic proximity verification attempts.'},
     { id: 'camera', title: 'Camera Integrity Logs', icon: <Camera className="h-5 w-5" />, description: 'Checks for screen recording and overlays.'},
-    { id: 'proxy', title: 'Proxy Attempt Logs', icon: <ShieldAlert className="h-5 w-5" />, description: 'High-level proxy attempt flags.'},
+    { id: 'proxy', title: 'Proxy Attempt Logs', icon: <AlertTriangle className="h-5 w-5" />, description: 'High-level proxy attempt flags.'},
     { id: 'qr', title: 'QR Scan Failures', icon: <AlertTriangle className="h-5 w-5" />, description: 'Failed or invalid QR code scans.'},
     { id: 'session', title: 'Session Expiry Logs', icon: <Clock className="h-5 w-5" />, description: 'Session start, end, and expiry events.'},
 ];
-
-const levelVariant: Record<string, 'default' | 'secondary' | 'destructive'> = {
-    'Info': 'default',
-    'Success': 'default',
-    'Warning': 'secondary',
-    'Error': 'destructive',
-    'Critical': 'destructive'
-};
-
 
 const StatusIcon = ({ status }: { status: CheckStatus }) => {
     if (status === 'checking') return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;

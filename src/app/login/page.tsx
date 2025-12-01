@@ -32,35 +32,46 @@ export default function LoginPage() {
 
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
   
-  // Use state to hold the verifier instance
-  const [recaptchaVerifier, setRecaptchaVerifier] = useState<RecaptchaVerifier | null>(null);
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
 
   // Set up reCAPTCHA on component mount
-  useEffect(() => {
-    if (auth && !recaptchaVerifier) {
-      if (recaptchaContainerRef.current) {
-        const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
-          'size': 'invisible',
-          'callback': (response: any) => {
-              // reCAPTCHA solved, allow signInWithPhoneNumber.
-          },
-          'expired-callback': () => {
-              toast.info("reCAPTCHA expired. Please try sending the OTP again.");
-          }
-        });
-        setRecaptchaVerifier(verifier);
-      }
+  const setupRecaptcha = useCallback(() => {
+    if (!auth || !recaptchaContainerRef.current) return;
+    
+    // Cleanup previous instance if it exists
+    if (window.recaptchaVerifier) {
+      window.recaptchaVerifier.clear();
     }
-  }, [auth, recaptchaVerifier]);
+
+    const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+      'size': 'invisible',
+      'callback': () => {
+        // reCAPTCHA solved, allow signInWithPhoneNumber.
+      },
+      'expired-callback': () => {
+        toast.info("reCAPTCHA expired. Please try sending the OTP again.");
+      }
+    });
+    window.recaptchaVerifier = verifier;
+    return verifier;
+  }, [auth]);
+
+  useEffect(() => {
+    if (auth && !window.recaptchaVerifier) {
+      setupRecaptcha();
+    }
+  }, [auth, setupRecaptcha]);
 
 
   const onSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !auth || !firestore || !recaptchaVerifier) {
-      if (!recaptchaVerifier) {
-        toast.error("reCAPTCHA not ready. Please wait a moment and try again.");
-      }
+    if (loading || !auth || !firestore) {
+      return;
+    }
+    
+    const appVerifier = window.recaptchaVerifier || setupRecaptcha();
+    if (!appVerifier) {
+      toast.error("reCAPTCHA not ready. Please wait a moment and try again.");
       return;
     }
 
@@ -69,12 +80,7 @@ export default function LoginPage() {
     try {
         const formattedPhoneNumber = `+91${phone}`;
         
-        // This is a simplified check. A production app should query by a `phone` field.
-        // For now, we assume phone is not a unique identifier for a document ID.
-        // A better query is `query(collection(firestore, 'users'), where('phone', '==', formattedPhoneNumber))`
-        // But that requires an index. We will proceed with sending OTP and checking role on confirm.
-        
-        const confirmationResult = await signInWithPhoneNumber(auth, formattedPhoneNumber, recaptchaVerifier);
+        const confirmationResult = await signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier);
         confirmationResultRef.current = confirmationResult;
         setShowOtp(true);
         toast.success('OTP sent successfully!');
@@ -82,7 +88,7 @@ export default function LoginPage() {
     } catch (error: any) {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-        // Don't reset verifier here, let user retry.
+        setupRecaptcha(); // Reset on failure
     } finally {
         setLoading(false);
     }

@@ -83,12 +83,13 @@ export default function AnalyticsPage() {
     }, [firestore, user?.uid]);
     const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
 
-    // Fetch all sessions started by this faculty member
+    // Fetch all *ended* sessions started by this faculty member
     const sessionsQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(
             collection(firestore, 'sessions'), 
             where('facultyId', '==', user.uid),
+            where('status', '==', 'ended'), // Correctly query for ended sessions
             orderBy('issuedAt', 'desc')
         );
     }, [firestore, user?.uid]);
@@ -115,7 +116,7 @@ export default function AnalyticsPage() {
             const recordsForClass = attendanceRecords.filter(r => r.courseCode === c.courseCode && isCountableStatus(r.status));
             const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
             const total = recordsForClass.length;
-            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+            const percentage = total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
             return { ...c, present, total, percentage };
         });
     }, [attendanceRecords, classes]);

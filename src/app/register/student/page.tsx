@@ -140,7 +140,7 @@ const Step2 = () => {
           rollNo: formData.rollNo,
           department: formData.department,
           year: formData.year,
-          section: formData.section,
+          section: formData.section.toUpperCase(),
           createdAt: serverTimestamp(),
           deviceBound: false, // Explicitly set to false on creation
         };
@@ -152,7 +152,7 @@ const Step2 = () => {
           role: 'student',
           department: formData.department,
           year: formData.year,
-          section: formData.section,
+          section: formData.section.toUpperCase(),
         };
         batch.set(publicProfileRef, publicProfileData, { merge: true });
 
