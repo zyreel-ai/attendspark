@@ -1,4 +1,3 @@
-
 'use strict';
 import {initializeApp, App} from 'firebase-admin/app';
 import {getFirestore, FieldValue} from 'firebase-admin/firestore';

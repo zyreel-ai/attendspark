@@ -1,4 +1,3 @@
-
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
@@ -107,18 +106,30 @@ export default function AnalyticsPage() {
         const total = countableRecords.length;
         const absent = total - present;
         const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-        return { present, absent, percentage, total: total };
+        return { present, absent, percentage, total };
     }, [attendanceRecords]);
 
     const statsByClass = useMemo(() => {
         if (!attendanceRecords || !classes) return [];
-        return classes.map(c => {
-            const recordsForClass = attendanceRecords.filter(r => r.courseCode === c.courseCode && isCountableStatus(r.status));
-            const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
-            const total = recordsForClass.length;
-            const percentage = total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
-            return { ...c, present, total, percentage };
+        const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string }> = {};
+
+        attendanceRecords.forEach(record => {
+            if (!isCountableStatus(record.status) || !record.courseCode) return;
+            if (!classStats[record.courseCode]) {
+                classStats[record.courseCode] = { present: 0, total: 0, subject: record.subject, courseCode: record.courseCode };
+            }
+            classStats[record.courseCode].total++;
+            if (isPresentStatus(record.status)) {
+                classStats[record.courseCode].present++;
+            }
         });
+
+        return Object.entries(classStats).map(([code, stats]) => ({
+            id: code,
+            ...stats,
+            percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
+        })).sort((a,b) => b.percentage - a.percentage);
+
     }, [attendanceRecords, classes]);
     
     const statsByStudent = useMemo(() => {

@@ -120,15 +120,16 @@ service cloud.firestore {
     // Collection Group Queries
     // ===================================
     match /{path=**}/attendance/{attendanceId} {
+      // Allow GET for a single document if the user is an admin, the session faculty, or the student themselves.
       allow get: if isRole('admin') || 
                   (isRole('faculty') && resource.data.facultyId == request.auth.uid) ||
                   (isRole('student') && resource.data.studentId == request.auth.uid);
       
+      // Allow LIST (queries) only if a 'where' clause restricts it to the user's own records.
+      // This is critical for security and performance.
       allow list: if isRole('admin') || 
-                  (isRole('faculty') && request.query.where.facultyId == request.auth.uid) ||
-                  (isRole('student') && request.query.where.studentId == request.auth.uid);
+                   (isRole('faculty') && request.query.where.facultyId == request.auth.uid) ||
+                   (isRole('student') && request.query.where.studentId == request.auth.uid);
     }
   }
 }
-
-    
