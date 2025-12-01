@@ -14,34 +14,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-interface StatCardProps {
-  title: string;
-  value: number | string;
-  icon: React.ReactNode;
-  href: string;
-  isLoading: boolean;
-  delay: number;
-}
-
-const StatCard = ({ title, value, icon, href, isLoading, delay }: StatCardProps) => {
-    const router = useRouter();
-    return (
-        <Card 
-            className="animate-slideUpAndFade hover:bg-muted/50 transition-colors cursor-pointer" 
-            style={{ animationDelay: `${delay}ms` }}
-            onClick={() => router.push(href)}
-        >
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{title}</CardTitle>
-                {icon}
-            </CardHeader>
-            <CardContent>
-                {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{value}</div>}
-            </CardContent>
-        </Card>
-    );
-};
-
 export default function AdminDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
@@ -63,16 +35,8 @@ export default function AdminDashboard() {
         <div className="flex flex-col gap-6">
             <WelcomeCard userName={user?.displayName} userRole='admin' />
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                <StatCard title="Total Students" value={students?.length ?? 0} icon={<Users className="h-4 w-4 text-muted-foreground" />} href="/admin/users?tab=student" isLoading={isLoading} delay={100} />
-                <StatCard title="Total Faculty" value={faculty?.length ?? 0} icon={<GraduationCap className="h-4 w-4 text-muted-foreground" />} href="/admin/users?tab=faculty" isLoading={isLoading} delay={150} />
-                <StatCard title="Total Courses" value={courses?.length ?? 0} icon={<BookOpen className="h-4 w-4 text-muted-foreground" />} href="/admin/courses" isLoading={isLoading} delay={200} />
-                <StatCard title="Active Sessions" value={activeSessions?.length ?? 0} icon={<Monitor className="h-4 w-4 text-muted-foreground" />} href="/admin/sessions" isLoading={isLoading} delay={250} />
-                <StatCard title="Pending Alerts" value={proxyAlerts?.length ?? 0} icon={<ShieldAlert className="h-4 w-4 text-muted-foreground" />} href="/admin/proxy-alerts" isLoading={isLoading} delay={300} />
-            </div>
-
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                <Card className="animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
+                <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0">
                          <div>
                             <CardTitle>Ongoing Activity</CardTitle>
@@ -117,7 +81,7 @@ export default function AdminDashboard() {
                     </CardContent>
                 </Card>
 
-                 <Card className="animate-slideUpAndFade" style={{animationDelay: '500ms'}}>
+                 <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0">
                         <div>
                             <CardTitle>Recent Proxy Alerts</CardTitle>
