@@ -128,7 +128,7 @@ service cloud.firestore {
     match /{path=**}/attendance/{attendanceId} {
        // A record can be read if the user is an Admin, the Faculty who took the class,
        // or the Student who owns the record. This is essential for analytics.
-       allow get: if isRole('admin') || 
+      allow get: if isRole('admin') || 
                   (isRole('faculty') && resource.data.facultyId == request.auth.uid) ||
                   (isRole('student') && resource.data.studentId == request.auth.uid);
       
@@ -140,3 +140,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
