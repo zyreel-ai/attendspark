@@ -65,7 +65,7 @@ export default function StudentDashboard() {
 
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    // THIS IS THE CRITICAL FIX: Use collectionGroup to query all attendance subcollections.
+    // THIS IS THE CRITICAL FIX: Use collectionGroup to query all attendance subcollections for this user.
     return query(
         collectionGroup(firestore, 'attendance'),
         where('studentId', '==', user.uid)
@@ -78,11 +78,11 @@ export default function StudentDashboard() {
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid),
+          where('status', '==', 'pending'), // Only show pending alerts
           orderBy('timestamp', 'desc')
       );
   }, [firestore, user?.uid]);
-  const { data: alerts, isLoading: areAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
-
+  const { data: pendingAlerts, isLoading: areAlertsLoading } = useCollection<ProxyAlert>(alertsQuery);
 
   const stats = useMemo(() => {
     if (!records) return { present: 0, absent: 0, percentage: 0, total: 0 };
@@ -101,11 +101,6 @@ export default function StudentDashboard() {
     { name: 'Absent', value: stats.absent },
   ].filter(d => d.value > 0);
 
-  const pendingAlerts = useMemo(() => {
-    if (!alerts) return [];
-    return alerts.filter(alert => alert.status === 'pending');
-  }, [alerts]);
-
   const isLoading = isAuthLoading || isProfileLoading || isAttendanceLoading || areAlertsLoading;
 
   if (isLoading) {
@@ -115,11 +110,6 @@ export default function StudentDashboard() {
             <div className="flex flex-col gap-6">
                  <Card><CardHeader><Skeleton className="h-8 w-48" /><Skeleton className="h-5 w-64 mt-2" /></CardHeader><CardContent><Skeleton className="h-6 w-full" /></CardContent></Card>
                  <Skeleton className="h-24 w-full" />
-                 <Card><CardHeader><Skeleton className="h-6 w-32" /></CardHeader><CardContent><Skeleton className="h-12 w-full" /></CardContent></Card>
-                 <div className="grid gap-4 sm:grid-cols-2">
-                    <Card><CardHeader><Skeleton className="h-5 w-24" /></CardHeader><CardContent><Skeleton className="h-8 w-16" /></CardContent></Card>
-                    <Card><CardHeader><Skeleton className="h-5 w-24" /></CardHeader><CardContent><Skeleton className="h-8 w-16" /></CardContent></Card>
-                 </div>
                  <Card><CardHeader className="text-center"><Skeleton className="h-8 w-48 mx-auto"/><Skeleton className="h-4 w-64 mt-2 mx-auto"/></CardHeader><CardContent className="flex justify-center"><Skeleton className="h-48 w-48 rounded-full" /></CardContent></Card>
             </div>
         </main>
@@ -147,99 +137,94 @@ export default function StudentDashboard() {
             </Alert>
           )}
 
-          <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle>Recent Notifications</CardTitle>
-                <Bell className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent className="p-4 pt-0">
-                 {areAlertsLoading ? (
-                    <Skeleton className="h-12 w-full" />
-                 ) : pendingAlerts && pendingAlerts.length > 0 ? (
+          {pendingAlerts && pendingAlerts.length > 0 && (
+            <Card className="animate-slideUpAndFade border-destructive" style={{animationDelay: '100ms'}}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
+                    <CardTitle>Security Notifications</CardTitle>
+                    <Bell className="h-4 w-4 text-destructive" />
+                </CardHeader>
+                <CardContent className="p-4 pt-0">
                     <div className="space-y-2">
                         {pendingAlerts.slice(0, 3).map(alert => (
-                             <Alert key={alert.id} variant="destructive">
+                            <Alert key={alert.id} variant="destructive">
                                 <ShieldAlert className="h-4 w-4" />
                                 <AlertTitle>{alert.reason}</AlertTitle>
                                 <AlertDescription>
-                                    Flagged during {alert.sessionInfo?.subject || 'a recent class'} on {alert.timestamp.toDate().toLocaleDateString()}. Your attendance may be invalid.
+                                    Flagged during {alert.sessionInfo?.subject || 'a recent class'} on {alert.timestamp.toDate().toLocaleDateString()}. Your attendance for this session may be invalid.
                                 </AlertDescription>
                             </Alert>
                         ))}
                     </div>
-                 ) : (
-                    <p className="text-sm text-muted-foreground text-center py-4">No new security alerts.</p>
-                 )}
-            </CardContent>
-          </Card>
+                </CardContent>
+            </Card>
+          )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-                <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                        <CardTitle className="text-sm font-medium">Classes Attended</CardTitle>
-                        <Check className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent className="p-4 pt-0">
-                         {isAttendanceLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.present}</div>}
-                    </CardContent>
-                </Card>
-                <Card className="animate-slideUpAndFade" style={{animationDelay: '250ms'}}>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                        <CardTitle className="text-sm font-medium">Classes Missed</CardTitle>
-                        <X className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent className="p-4 pt-0">
-                        {isAttendanceLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.absent}</div>}
-                    </CardContent>
-                </Card>
-           </div>
+           <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
+              <CardHeader className="text-center p-4 md:p-6">
+                <CardTitle>My Attendance Overview</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col md:flex-row items-center justify-center gap-6 p-4 pt-0 md:p-6 md:pt-0">
+                {isAttendanceLoading || !isClient ? (
+                  <div className="flex flex-col items-center gap-4 animate-pulse w-full">
+                      <Skeleton className="h-48 w-48 rounded-full" />
+                  </div>
+                ) : (
+                  <>
+                    <div className="h-48 w-48 shrink-0">
+                        <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                            <Pie
+                            data={chartData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={false}
+                            outerRadius={80}
+                            fill="#8884d8"
+                            dataKey="value"
+                            >
+                            {chartData.map((entry, index) => (
+                                <Cell
+                                key={`cell-${index}`}
+                                fill={COLORS[index % COLORS.length]}
+                                />
+                            ))}
+                            </Pie>
+                            <Tooltip />
+                            <Legend />
+                        </PieChart>
+                        </ResponsiveContainer>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4 w-full">
+                        <div className="flex flex-col items-center justify-center p-4 bg-muted rounded-lg">
+                            <span className="text-3xl font-bold">{stats.percentage}%</span>
+                            <span className="text-sm text-muted-foreground">Present Rate</span>
+                        </div>
+                         <div className="flex flex-col items-center justify-center p-4 bg-muted rounded-lg">
+                            <span className="text-3xl font-bold">{stats.total}</span>
+                            <span className="text-sm text-muted-foreground">Total Classes</span>
+                        </div>
+                         <div className="flex flex-col items-center justify-center p-4 bg-green-50 rounded-lg dark:bg-green-900/30">
+                            <span className="text-3xl font-bold text-green-600">{stats.present}</span>
+                            <span className="text-sm text-muted-foreground">Attended</span>
+                        </div>
+                         <div className="flex flex-col items-center justify-center p-4 bg-red-50 rounded-lg dark:bg-red-900/30">
+                            <span className="text-3xl font-bold text-red-600">{stats.absent}</span>
+                            <span className="text-sm text-muted-foreground">Missed</span>
+                        </div>
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
           
            <Link href="/student/timetable" className="block">
             <Card className="animate-slideUpAndFade hover:bg-muted/50 transition-colors" style={{animationDelay: '300ms'}}>
               <CardHeader className="text-center p-4 md:p-6">
-                <CardTitle>Attendance Overview</CardTitle>
+                <CardTitle>View Full Timetable</CardTitle>
                 <CardDescription>
-                  Your attendance summary so far. Click to see more details.
+                  Check your weekly schedule and join live classes.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="flex justify-center p-4 pt-0 md:p-6 md:pt-0">
-              {isAttendanceLoading || !isClient ? (
-                  <div className="flex flex-col items-center gap-4 animate-pulse">
-                      <Skeleton className="h-48 w-48 rounded-full" />
-                      <Skeleton className="h-8 w-40 mt-2" />
-                  </div>
-              ) : (
-                  <div className="flex flex-col items-center gap-2">
-                      <div className="h-48 w-48">
-                          <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
-                              <Pie
-                              data={chartData}
-                              cx="50%"
-                              cy="50%"
-                              labelLine={false}
-                              outerRadius={80}
-                              fill="#8884d8"
-                              dataKey="value"
-                              >
-                              {chartData.map((entry, index) => (
-                                  <Cell
-                                  key={`cell-${index}`}
-                                  fill={COLORS[index % COLORS.length]}
-                                  />
-                              ))}
-                              </Pie>
-                              <Tooltip />
-                              <Legend />
-                          </PieChart>
-                          </ResponsiveContainer>
-                      </div>
-                      <div className="text-2xl font-bold">
-                          {stats.percentage}% Present
-                      </div>
-                  </div>
-              )}
-              </CardContent>
             </Card>
           </Link>
         </div>
