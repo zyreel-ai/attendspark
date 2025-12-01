@@ -2,7 +2,7 @@
 'use client';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor, QrCode, BarChart3, Edit, Settings } from 'lucide-react';
+import { Home, CalendarCheck, UserCircle, Users, ShieldAlert, Monitor, QrCode, BarChart3, Edit, Settings, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -25,6 +25,7 @@ const facultyNavItems = [
 const adminNavItems = [
     { href: '/admin/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/admin/users', icon: <Users className="h-5 w-5" />, label: 'Users' },
+    { href: '/admin/timetable', icon: <Calendar className="h-5 w-5" />, label: 'Timetable' },
     { href: '/admin/sessions', icon: <Monitor className="h-5 w-5" />, label: 'Sessions'},
     { href: '/admin/proxy-alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
 ];
