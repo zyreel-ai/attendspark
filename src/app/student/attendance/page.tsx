@@ -51,14 +51,14 @@ function CodeTab() {
       <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4">
         <Input
           type="text"
-          placeholder="Enter 6-character code"
+          placeholder="ENTER CODE"
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
           className="text-center text-lg h-12 tracking-widest"
           maxLength={6}
           disabled={isLoading}
         />
-        <Button type="submit" className="w-full" disabled={isLoading}>
+        <Button type="submit" className="w-full" disabled={isLoading || code.length < 6}>
           {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
           Verify Code
         </Button>
