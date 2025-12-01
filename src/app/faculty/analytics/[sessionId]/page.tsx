@@ -11,8 +11,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import BottomNavigation from '@/components/BottomNavigation';
-import LoadingSpinner from '@/components/LoadingSpinner';
-
 
 interface AttendanceRecord {
     id: string;
@@ -34,6 +32,45 @@ interface PublicProfile {
 }
 
 const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
+
+function SessionAnalyticsSkeleton() {
+    return (
+        <div className="flex min-h-screen w-full flex-col animate-pulse">
+            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 pb-20">
+                <div className="flex items-center justify-between">
+                    <Skeleton className="h-9 w-40" />
+                    <Skeleton className="h-9 w-32" />
+                </div>
+                <Card>
+                    <CardHeader>
+                        <Skeleton className="h-8 w-48" />
+                        <Skeleton className="h-5 w-64 mt-2" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid gap-4 sm:grid-cols-3">
+                            <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                            <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                            <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                        <Skeleton className="h-8 w-40" />
+                        <Skeleton className="h-5 w-56 mt-2" />
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                    </CardContent>
+                </Card>
+            </main>
+            <BottomNavigation />
+        </div>
+    );
+}
+
 
 function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
     const router = useRouter();
@@ -126,12 +163,8 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
         toast.success("Session data has been exported.");
     };
 
-    if (isLoading && !session) {
-        return (
-            <div className="flex min-h-screen items-center justify-center">
-                <LoadingSpinner />
-            </div>
-        )
+    if (isLoading) {
+        return <SessionAnalyticsSkeleton />;
     }
 
     if (!session && !isLoading) {

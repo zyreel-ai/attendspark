@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, CheckCircle2, XCircle, UserCheck, UserX } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import LoadingSpinner from '@/components/LoadingSpinner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 
@@ -41,6 +40,33 @@ interface TimetableClass {
     department?: string;
     year?: string;
     section?: string;
+}
+
+function AdminSessionDetailSkeleton() {
+    return (
+        <div className="flex min-h-screen w-full flex-col animate-pulse">
+            <main className="flex-1 p-4 md:p-8">
+                <Skeleton className="h-9 w-40 mb-4" />
+                <Card>
+                    <CardHeader>
+                        <Skeleton className="h-8 w-48" />
+                        <Skeleton className="h-5 w-72 mt-2" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid gap-4 sm:grid-cols-3">
+                            <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                            <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                            <Card><CardHeader><Skeleton className="h-6 w-24" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                        </div>
+                    </CardContent>
+                </Card>
+                 <div className="grid md:grid-cols-2 gap-6 mt-6">
+                    <Card><CardHeader><Skeleton className="h-8 w-40" /></CardHeader><CardContent className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></CardContent></Card>
+                    <Card><CardHeader><Skeleton className="h-8 w-40" /></CardHeader><CardContent className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></CardContent></Card>
+                </div>
+            </main>
+        </div>
+    );
 }
 
 function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
@@ -114,8 +140,8 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
         return studentRoster.filter(s => !presentStudentIds.has(s.id));
     }, [studentRoster, presentStudentIds]);
 
-    if (isLoading && !session) {
-        return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>;
+    if (isLoading) {
+        return <AdminSessionDetailSkeleton />;
     }
 
     if (!session && !isLoading) {
@@ -244,5 +270,3 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 }
 
 export default AdminSessionDetailPage;
-
-    

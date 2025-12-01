@@ -129,11 +129,42 @@ const ClassCard = ({ classData, onEdit, onArchive, onStartSession }: { classData
     );
 };
 
+function TimetableSkeleton() {
+    return (
+        <div className="flex min-h-screen w-full flex-col">
+            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-pulse">
+                <div className="flex items-center justify-between mb-4">
+                    <Skeleton className="h-9 w-40" />
+                    <Skeleton className="h-9 w-32" />
+                </div>
+                <Card>
+                    <CardHeader>
+                        <Skeleton className="h-8 w-48" />
+                        <Skeleton className="h-5 w-72 mt-2" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex items-center justify-center p-1 rounded-md bg-muted h-10">
+                            <div className="grid w-full grid-cols-3 md:grid-cols-6 gap-1">
+                                {Array.from({length: 6}).map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}
+                            </div>
+                        </div>
+                        <div className="mt-4 space-y-3">
+                            <Skeleton className="h-28 w-full" />
+                            <Skeleton className="h-28 w-full" />
+                            <Skeleton className="h-28 w-full" />
+                        </div>
+                    </CardContent>
+                </Card>
+            </main>
+            <BottomNavigation />
+        </div>
+    );
+}
 
 export default function FacultyTimetablePage() {
     const router = useRouter();
     const firestore = useFirestore();
-    const { user } = useUser();
+    const { user, isUserLoading } = useUser();
 
     const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
     const [isSessionDialogOpen, setIsSessionDialogOpen] = useState(false);
@@ -219,9 +250,11 @@ export default function FacultyTimetablePage() {
       return grouped;
     }, [classes]);
 
-    const isLoading = isClassesLoading || areCoursesLoading || areRoomsLoading;
+    const isLoading = isUserLoading || isClassesLoading || areCoursesLoading || areRoomsLoading;
 
-    if (!user) return null;
+    if (isLoading) {
+        return <TimetableSkeleton />;
+    }
 
     return (
         <div className="flex min-h-screen w-full flex-col">
@@ -250,7 +283,7 @@ export default function FacultyTimetablePage() {
                             {daysOfWeek.slice(1,7).map(day => (
                                 <TabsContent key={day} value={day} className="mt-4">
                                     <div className="space-y-3">
-                                    {isLoading ? (
+                                    {isClassesLoading ? (
                                         <>
                                             <Skeleton className="h-28 w-full" />
                                             <Skeleton className="h-28 w-full" />
@@ -285,11 +318,11 @@ export default function FacultyTimetablePage() {
                     setIsFormDialogOpen(isOpen);
                 }}
                 classData={editingClass}
-                faculty={[{ id: user.uid, name: user.displayName || 'Me', role: 'faculty'}]}
+                faculty={user ? [{ id: user.uid, name: user.displayName || 'Me', role: 'faculty'}] : []}
                 courses={courses || []}
                 rooms={rooms || []}
                 onSave={handleSaveClass}
-                isLoading={isLoading}
+                isLoading={areCoursesLoading || areRoomsLoading}
             />
             {selectedClass && (
                 <StartSessionDialog 

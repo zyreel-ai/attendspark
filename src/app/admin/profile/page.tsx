@@ -114,7 +114,7 @@ export default function AdminProfilePage() {
         });
     }
 
-    if (isUserLoading || isProfileLoading || !adminProfile) {
+    if (isUserLoading || isProfileLoading) {
         return <ProfileSkeleton />;
     }
 
@@ -148,10 +148,10 @@ export default function AdminProfilePage() {
                             </div>
                         ) : (
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
-                                <DetailRow label="Name" value={adminProfile.name || user?.displayName} />
-                                <DetailRow label="Email" value={adminProfile.email || user?.email} />
-                                <DetailRow label="Department" value={adminProfile.department} />
-                                <DetailRow label="Designation" value={adminProfile.designation} />
+                                <DetailRow label="Name" value={adminProfile?.name || user?.displayName} />
+                                <DetailRow label="Email" value={adminProfile?.email || user?.email} />
+                                <DetailRow label="Department" value={adminProfile?.department} />
+                                <DetailRow label="Designation" value={adminProfile?.designation} />
                             </div>
                         )}
                     </CardContent>

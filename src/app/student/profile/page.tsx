@@ -37,24 +37,34 @@ const DetailRow = ({ label, value }: { label: string; value?: string | null }) =
     );
 };
 
-
 function ProfileSkeleton() {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex-1 p-4 md:p-8 pb-20 animate-pulse">
                  <Skeleton className="h-9 w-40 mb-4" />
                 <Card className="w-full max-w-lg mx-auto">
-                    <CardHeader>
-                        <Skeleton className="h-8 w-32" />
-                        <div className="mt-2"><Skeleton className="h-5 w-72" /></div>
+                    <CardHeader className="flex flex-row items-start justify-between">
+                        <div>
+                            <Skeleton className="h-8 w-32" />
+                            <div className="mt-2"><Skeleton className="h-5 w-72" /></div>
+                        </div>
+                        <Skeleton className="h-9 w-24" />
                     </CardHeader>
-                    <CardContent className="space-y-4 pt-6">
-                        <Skeleton className="h-16 w-full" />
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
-                             <Skeleton className="h-12 w-full" />
-                             <Skeleton className="h-12 w-full" />
-                             <Skeleton className="h-12 w-full" />
-                             <Skeleton className="h-12 w-full" />
+                    <CardContent className="space-y-8 pt-6">
+                        <div>
+                            <Skeleton className="h-6 w-40 mb-4" />
+                            <Skeleton className="h-16 w-full" />
+                        </div>
+                         <div>
+                            <Skeleton className="h-6 w-48 mb-4" />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                 <Skeleton className="h-12 w-full" />
+                                 <Skeleton className="h-12 w-full" />
+                                 <Skeleton className="h-12 w-full" />
+                                 <Skeleton className="h-12 w-full" />
+                                 <Skeleton className="h-12 w-full" />
+                                 <Skeleton className="h-12 w-full" />
+                            </div>
                         </div>
                     </CardContent>
                      <CardFooter className="flex justify-end pt-6">
@@ -118,7 +128,7 @@ export default function StudentProfilePage() {
         });
     }
 
-    if (isUserLoading || isProfileLoading || !studentProfile) {
+    if (isUserLoading || isProfileLoading) {
         return <ProfileSkeleton />;
     }
 
@@ -161,13 +171,13 @@ export default function StudentProfilePage() {
                                     <Link href="/student/settings" className="block">
                                         <div className={cn(
                                             "flex items-center justify-between gap-3 p-3 rounded-lg text-center transition-colors",
-                                            studentProfile.deviceBound 
+                                            studentProfile?.deviceBound 
                                                 ? 'bg-green-100 text-green-800 hover:bg-green-200/70 dark:bg-green-900/50 dark:text-green-300' 
                                                 : 'bg-red-100 text-red-800 hover:bg-red-200/70 dark:bg-red-900/50 dark:text-red-300'
                                         )}>
                                             <div className="flex items-center gap-2">
-                                                {studentProfile.deviceBound ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
-                                                <h4 className="font-semibold">{studentProfile.deviceBound ? 'Device Ready & Bound' : 'Device Not Bound'}</h4>
+                                                {studentProfile?.deviceBound ? <CheckCircle className="h-5 w-5"/> : <XCircle className="h-5 w-5" />}
+                                                <h4 className="font-semibold">{studentProfile?.deviceBound ? 'Device Ready & Bound' : 'Device Not Bound'}</h4>
                                             </div>
                                             <Button size="sm" variant="outline" className="bg-white/50 text-foreground hover:bg-white/80">
                                                 <Shield className="mr-2 h-4 w-4"/> Status
@@ -179,12 +189,12 @@ export default function StudentProfilePage() {
                                 <div>
                                     <h3 className="font-semibold text-lg mb-4">Academic Details</h3>
                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
-                                        <DetailRow label="Name" value={studentProfile.name || user?.displayName} />
-                                        <DetailRow label="Email" value={studentProfile.email || user?.email} />
-                                        <DetailRow label="Roll No." value={studentProfile.rollNo} />
-                                        <DetailRow label="Department" value={studentProfile.department} />
-                                        <DetailRow label="Year" value={studentProfile.year} />
-                                        <DetailRow label="Section" value={studentProfile.section} />
+                                        <DetailRow label="Name" value={studentProfile?.name || user?.displayName} />
+                                        <DetailRow label="Email" value={studentProfile?.email || user?.email} />
+                                        <DetailRow label="Roll No." value={studentProfile?.rollNo} />
+                                        <DetailRow label="Department" value={studentProfile?.department} />
+                                        <DetailRow label="Year" value={studentProfile?.year} />
+                                        <DetailRow label="Section" value={studentProfile?.section} />
                                      </div>
                                 </div>
                             </div>
