@@ -1,3 +1,4 @@
+
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -116,7 +117,7 @@ export default function DeviceOnboardingPage() {
             const registerDevice = httpsCallable(functions, 'registerDevice');
             await registerDevice({
                 deviceId,
-                publicKeyJwkOrPem: publicKeyJwk,
+                publicKeyJwkOrPem: JSON.stringify(publicKeyJwk),
                 signatureBase64,
                 platform: 'web',
                 model: navigator.userAgent,
