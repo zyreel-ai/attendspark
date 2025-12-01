@@ -75,7 +75,7 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
     };
 
     const greeting = getGreeting(currentTime);
-    const displayName = userName || (userRole ? userRole.charAt(0).toUpperCase() + userRole.slice(1) : 'User');
+    const displayName = userName || (userRole ? userRole.charAt(0).toUpperCase() + userRole.slice(1) : '');
 
 
     return (
@@ -85,7 +85,7 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
                     <div>
                         {currentTime ? (
                             <>
-                                <CardTitle className="text-xl md:text-2xl">{greeting}, {displayName}.</CardTitle>
+                                <CardTitle className="text-xl md:text-2xl">{greeting}{displayName ? `, ${displayName}` : ''}.</CardTitle>
                                 <CardDescription className="mt-1">
                                     {formatDate(currentTime)}
                                 </CardDescription>
