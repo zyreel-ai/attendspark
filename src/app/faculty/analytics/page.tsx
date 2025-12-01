@@ -1,3 +1,4 @@
+
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
@@ -67,13 +68,13 @@ export default function AnalyticsPage() {
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
     // Fetch all users to map student IDs to names.
-    const allUsersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);
-    const { data: allUsers, isLoading: isUsersLoading } = useCollection<PublicProfile>(allUsersQuery);
+    const allUsersQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
+    const { data: allStudents, isLoading: isStudentsLoading } = useCollection<PublicProfile>(allUsersQuery);
 
     const userMap = useMemo(() => {
-        if (!allUsers) return new Map();
-        return new Map(allUsers.map(u => [u.id, u]));
-    }, [allUsers]);
+        if (!allStudents) return new Map();
+        return new Map(allStudents.map(u => [u.id, u]));
+    }, [allStudents]);
     
     // Fetch all classes taught by this faculty member
     const classesQuery = useMemoFirebase(() => {
@@ -94,7 +95,7 @@ export default function AnalyticsPage() {
     }, [firestore, user?.uid]);
     const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
 
-    const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading || isSessionsLoading;
+    const isLoading = isAttendanceLoading || isStudentsLoading || isClassesLoading || isSessionsLoading;
 
     const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
     const isCountableStatus = (status: AttendanceRecord['status']) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
@@ -133,14 +134,14 @@ export default function AnalyticsPage() {
     }, [attendanceRecords, classes]);
     
     const statsByStudent = useMemo(() => {
-        if (!attendanceRecords || !allUsers) return [];
+        if (!attendanceRecords || !allStudents) return [];
         const studentStats: Record<string, { present: number; total: number; name: string, id: string }> = {};
 
         attendanceRecords.forEach(record => {
             if (!isCountableStatus(record.status)) return;
             
             const studentUser = userMap.get(record.studentId);
-            if (studentUser && studentUser.role === 'student') {
+            if (studentUser) {
                 if (!studentStats[record.studentId]) {
                     studentStats[record.studentId] = { id: record.studentId, name: studentUser.name, present: 0, total: 0 };
                 }
@@ -155,7 +156,7 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         })).sort((a, b) => a.name.localeCompare(b.name));
-    }, [attendanceRecords, allUsers, userMap]);
+    }, [attendanceRecords, allStudents, userMap]);
 
     const chartData = [
         { name: 'Present', value: overallStats.present },
@@ -171,7 +172,7 @@ export default function AnalyticsPage() {
     };
     
     const exportToCsv = () => {
-        if (!attendanceRecords || !allUsers) {
+        if (!attendanceRecords || !allStudents) {
             toast.error("Data not loaded yet.");
             return;
         }
