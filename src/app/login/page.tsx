@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Loader2, Phone, ShieldCheck } from 'lucide-react';
+import { Loader2, Phone, ShieldCheck, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import OtpInput from 'react-otp-input';
 
@@ -143,6 +143,11 @@ export default function LoginPage() {
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
         <div id="recaptcha-container" ref={recaptchaContainerRef}></div>
         <div className="absolute inset-0 aurora-background"></div>
+        <Link href="/landing" passHref>
+          <Button variant="ghost" size="icon" className="absolute top-4 left-4 z-20">
+            <ArrowLeft className="h-6 w-6" />
+          </Button>
+        </Link>
         <div className="z-10 flex flex-col items-center text-center max-w-md w-full">
             <Card className="w-full animate-fadeIn">
                 <CardHeader>
