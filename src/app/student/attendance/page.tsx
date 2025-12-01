@@ -15,7 +15,6 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Camera, ArrowLeft, Loader2, Mic, FileInput } from 'lucide-react';
 import BottomNavigation from '@/components/BottomNavigation';
-import Link from 'next/link';
 import { UltrasonicReceiver } from '@/lib/ultrasonic';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';

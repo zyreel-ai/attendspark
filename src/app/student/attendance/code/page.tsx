@@ -23,8 +23,8 @@ function CodeVerificationPageContent() {
         }
 
         async function verifyCode() {
-            if (code.length !== 6 || !/^\d{6}$/.test(code)) {
-                toast.error('Invalid code format. Please enter a 6-digit number.');
+            if (code.length !== 6) {
+                toast.error('Invalid code format. Please enter a 6-character code.');
                 router.push('/student/attendance?tab=code');
                 return;
             }
@@ -42,7 +42,7 @@ function CodeVerificationPageContent() {
 
                 if (querySnapshot.empty) {
                     toast.error('Invalid or expired code. Please try again.');
-                    router.push('/student/attendance');
+                    router.push('/student/attendance?tab=code');
                     return;
                 } 
                 
@@ -54,7 +54,7 @@ function CodeVerificationPageContent() {
 
                 if (now > expiry) {
                     toast.error('This attendance code has expired.');
-                    router.push('/student/attendance');
+                    router.push('/student/attendance?tab=code');
                 } else {
                     localStorage.setItem('qrData', JSON.stringify({ ...sessionData, sessionId: sessionDoc.id }));
                     // For code entry, we provide a placeholder audio token to flag it as a manual entry for auditing.
@@ -65,7 +65,7 @@ function CodeVerificationPageContent() {
             } catch (error) {
                 console.error('Error verifying code:', error);
                 toast.error('An error occurred while verifying the code. Please try again.');
-                router.push('/student/attendance');
+                router.push('/student/attendance?tab=code');
             }
         }
 
