@@ -6,11 +6,10 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
-  CollectionReference,
-  DocumentReference,
-  SetOptions,
-  writeBatch,
-  WriteBatch,
+  type CollectionReference,
+  type DocumentReference,
+  type SetOptions,
+  type WriteBatch,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
