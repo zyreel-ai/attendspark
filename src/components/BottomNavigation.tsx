@@ -26,7 +26,6 @@ const adminNavItems = [
     { href: '/admin/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/admin/users', icon: <Users className="h-5 w-5" />, label: 'Users' },
     { href: '/admin/timetable', icon: <Calendar className="h-5 w-5" />, label: 'Timetable' },
-    { href: '/admin/sessions', icon: <Monitor className="h-5 w-5" />, label: 'Sessions'},
     { href: '/admin/proxy-alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
 ];
 
