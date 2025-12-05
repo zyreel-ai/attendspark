@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Link from 'next/link';
-import { ShieldCheck, QrCode, Waves, BarChart3, Users, CheckCircle, Smartphone, Briefcase, User, Server } from 'lucide-react';
+import { ShieldCheck, QrCode, Waves, BarChart3, Users, CheckCircle, Smartphone, Briefcase, User, Server, Shield } from 'lucide-react';
 
 const FeatureCard = ({ icon, title, description, delay }: { icon: React.ReactNode, title: string, description: string, delay: number }) => (
      <div className="flex items-start gap-4 animate-slideUpAndFade" style={{ animationDelay: `${delay}ms`}}>
