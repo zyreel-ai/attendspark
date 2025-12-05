@@ -16,8 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
-import { Check, X, ShieldAlert, Bell } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ShieldAlert, Bell } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const COLORS = ['#4CAF50', '#F44336'];
@@ -29,7 +28,7 @@ interface AttendanceRecord {
 }
 
 interface UserProfile {
-  // No deviceBound property needed anymore
+  // No specific properties needed here for now
 }
 
 interface ProxyAlert {
@@ -64,7 +63,7 @@ export default function StudentDashboard() {
 
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    // THIS IS THE CRITICAL FIX: Use collectionGroup to query all attendance subcollections for this user.
+    // Query the 'attendance' collection group for records where studentId matches.
     return query(
         collectionGroup(firestore, 'attendance'),
         where('studentId', '==', user.uid)
