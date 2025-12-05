@@ -303,6 +303,21 @@
         "timestamp"
       ]
     },
+    "Message": {
+      "title": "Message",
+      "description": "A direct message between administrative roles.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "recipientId": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "message": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "read": { "type": "boolean" }
+      },
+      "required": ["senderId", "senderName", "recipientId", "message", "timestamp"]
+    },
     "SystemConfig": {
       "title": "SystemConfig",
       "description": "A document for storing global system-wide configuration.",
@@ -414,6 +429,14 @@
         }
       },
       {
+        "path": "/messages/{messageId}",
+        "definition": {
+          "entityName": "Message",
+          "schema": { "$ref": "#/entities/Message" },
+          "description": "Direct messages between administrative users."
+        }
+      },
+      {
         "path": "/config/{configId}",
         "definition": {
           "entityName": "SystemConfig",
@@ -464,6 +487,6 @@
         }
       }
     ],
-    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. The new device_index collection provides a fast, server-side lookup to prevent device sharing, a core part of the anti-proxy logic. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session."
+    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. The new device_index collection provides a fast, server-side lookup to prevent device sharing, a core part of the anti-proxy logic. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session. A new 'messages' collection has been added to support direct messaging between admin roles."
   }
 }

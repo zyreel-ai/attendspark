@@ -105,6 +105,12 @@ service cloud.firestore {
         allow write: if isRole('admin');
     }
 
+    match /messages/{messageId} {
+        allow read: if isRole('admin') && (resource.data.recipientId == request.auth.uid || resource.data.senderId == request.auth.uid);
+        allow create: if isRole('admin') && request.resource.data.senderId == request.auth.uid;
+        allow update, delete: if false;
+    }
+
     match /config/{docId} {
       allow read: if isSignedIn();
       allow write: if isRole('admin'); // Only admins manage system config
@@ -123,7 +129,6 @@ service cloud.firestore {
                   (isRole('faculty') && resource.data.facultyId == request.auth.uid) ||
                   (isRole('student') && resource.data.studentId == request.auth.uid);
       
-      // Allow faculty/students to query their own records, and admins to query any.
       allow list: if isRole('admin') || 
                    (isRole('faculty') && request.query.where.facultyId == request.auth.uid) ||
                    (isRole('student') && request.query.where.studentId == request.auth.uid);
