@@ -7,17 +7,26 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { GraduationCap, ShieldAlert, CheckCircle, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, collectionGroup } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
-// Mock Data
-const eligibilityData = [
-    { id: '21CS045', name: 'Mark Anderson', dept: 'CSE', attendance: 72, status: 'At Risk', forecast: 74 },
-    { id: '20EC112', name: 'Sarah Lee', dept: 'ECE', attendance: 64, status: 'Not Eligible', forecast: 66 },
-    { id: '22ME089', name: 'John Smith', dept: 'MECH', attendance: 80, status: 'Eligible', forecast: 82 },
-    { id_ '21CV033', name: 'Emily White', dept: 'CIVIL', attendance: 74, status: 'At Risk', forecast: 76 },
-    { id: '21IT005', name: 'David Green', dept: 'IT', attendance: 61, status: 'Not Eligible', forecast: 63 },
-    { id: '20CS210', name: 'Jessica Blue', dept: 'CSE', attendance: 95, status: 'Eligible', forecast: 96 },
-    { id: '22EE015', name: 'Michael Brown', dept: 'EEE', attendance: 76, status: 'Eligible', forecast: 78 },
-];
+interface StudentProfile {
+    id: string;
+    name: string;
+    department: string;
+    attendance?: number; // Simulated
+    status?: 'Eligible' | 'At Risk' | 'Not Eligible';
+    forecast?: number;
+}
+
+interface AttendanceRecord {
+    id: string;
+    studentId: string;
+    status: 'present' | 'absent' | 'accepted' | 'rejected';
+}
+
+const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
 
 const statusColors: Record<string, string> = {
     'Eligible': 'bg-green-100 text-green-800',
@@ -26,12 +35,50 @@ const statusColors: Record<string, string> = {
 }
 
 export default function EligibilityPage() {
+    const firestore = useFirestore();
     const [departmentFilter, setDepartmentFilter] = useState('all');
+
+    const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where => where('role', '==', 'student')) : null, [firestore]);
+    const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
+
+    const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
+    const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+    
+    const eligibilityData = useMemo((): StudentProfile[] => {
+        if (!allStudents || !attendanceRecords) return [];
+        const studentStats: Record<string, { present: number, total: number }> = {};
+        
+        attendanceRecords.forEach(rec => {
+            if (!studentStats[rec.studentId]) {
+                studentStats[rec.studentId] = { present: 0, total: 0 };
+            }
+            studentStats[rec.studentId].total++;
+            if(isPresentStatus(rec.status)) {
+                studentStats[rec.studentId].present++;
+            }
+        });
+
+        return allStudents.map(student => {
+            const stats = studentStats[student.id];
+            const attendance = stats && stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 100;
+            let status: StudentProfile['status'] = 'Eligible';
+            if (attendance < 65) status = 'Not Eligible';
+            else if (attendance < 75) status = 'At Risk';
+            
+            return { 
+                ...student, 
+                attendance, 
+                status, 
+                forecast: Math.min(100, attendance + 2) // Simple forecast simulation
+            };
+        });
+    }, [allStudents, attendanceRecords]);
+
 
     const filteredData = useMemo(() => {
         if (departmentFilter === 'all') return eligibilityData;
-        return eligibilityData.filter(s => s.dept === departmentFilter);
-    }, [departmentFilter]);
+        return eligibilityData.filter(s => s.department === departmentFilter);
+    }, [departmentFilter, eligibilityData]);
     
     const stats = useMemo(() => {
         const data = filteredData;
@@ -46,8 +93,9 @@ export default function EligibilityPage() {
         toast.warning(`Hall ticket for ${studentId} has been blocked.`);
     }
 
-    const uniqueDepartments = ['all', ...new Set(eligibilityData.map(s => s.dept))];
-
+    const uniqueDepartments = useMemo(() => ['all', ...new Set(allStudents?.map(s => s.department) || [])], [allStudents]);
+    
+    const isLoading = studentsLoading || attendanceLoading;
 
     return (
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
@@ -62,21 +110,21 @@ export default function EligibilityPage() {
                         <CardTitle className="text-sm font-medium">Eligible</CardTitle>
                         <CheckCircle className="h-4 w-4 text-green-500" />
                     </CardHeader>
-                    <CardContent><div className="text-2xl font-bold">{stats.eligible}</div></CardContent>
+                    <CardContent>{isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{stats.eligible}</div>}</CardContent>
                 </Card>
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">At Risk</CardTitle>
                          <ShieldAlert className="h-4 w-4 text-yellow-500" />
                     </CardHeader>
-                    <CardContent><div className="text-2xl font-bold">{stats.atRisk}</div></CardContent>
+                    <CardContent>{isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{stats.atRisk}</div>}</CardContent>
                 </Card>
                  <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Not Eligible</CardTitle>
                         <GraduationCap className="h-4 w-4 text-red-500" />
                     </CardHeader>
-                    <CardContent><div className="text-2xl font-bold text-red-600">{stats.notEligible}</div></CardContent>
+                    <CardContent>{isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold text-red-600">{stats.notEligible}</div>}</CardContent>
                 </Card>
             </div>
             
@@ -88,15 +136,15 @@ export default function EligibilityPage() {
                             <CardDescription>Hall ticket block/unblock manager.</CardDescription>
                         </div>
                         <div className="flex items-center gap-4">
-                             <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+                             <Select value={departmentFilter} onValueChange={setDepartmentFilter} disabled={isLoading}>
                                 <SelectTrigger className="w-[180px]">
                                     <SelectValue placeholder="Filter Department..." />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {uniqueDepartments.map(d => <SelectItem key={d} value={d}>{d === 'all' ? 'All Departments' : d}</SelectItem>)}
+                                    {uniqueDepartments.map(d => d && <SelectItem key={d} value={d}>{d === 'all' ? 'All Departments' : d}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                            <Button><Download className="mr-2 h-4 w-4"/> Export Report</Button>
+                            <Button disabled={isLoading}><Download className="mr-2 h-4 w-4"/> Export Report</Button>
                         </div>
                     </div>
                 </CardHeader>
@@ -113,12 +161,13 @@ export default function EligibilityPage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredData.map(s => (
+                                 {isLoading && Array.from({length:5}).map((_, i) => <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
+                                {!isLoading && filteredData.map(s => (
                                     <TableRow key={s.id}>
-                                        <TableCell>{s.name} ({s.id})</TableCell>
-                                        <TableCell>{s.dept}</TableCell>
+                                        <TableCell>{s.name} ({(s as any).rollNo || s.id.substring(0,6)})</TableCell>
+                                        <TableCell>{s.department}</TableCell>
                                         <TableCell>{s.attendance}% <span className="text-xs text-muted-foreground">(Est. {s.forecast}%)</span></TableCell>
-                                        <TableCell><Badge className={statusColors[s.status]}>{s.status}</Badge></TableCell>
+                                        <TableCell><Badge className={statusColors[s.status!]}>{s.status}</Badge></TableCell>
                                         <TableCell className="text-right">
                                             {s.status !== 'Eligible' && (
                                                 <Button variant="destructive" size="sm" onClick={() => handleBlock(s.id)}>Block Hall Ticket</Button>
@@ -126,6 +175,7 @@ export default function EligibilityPage() {
                                         </TableCell>
                                     </TableRow>
                                 ))}
+                                {!isLoading && filteredData.length === 0 && <TableRow><TableCell colSpan={5} className="h-24 text-center">No students to display.</TableCell></TableRow>}
                             </TableBody>
                         </Table>
                     </div>

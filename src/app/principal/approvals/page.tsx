@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Check, X, FileText, ChevronDown, CheckSquare, XSquare } from 'lucide-react';
+import { Check, X, FileText, CheckSquare, XSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 
@@ -26,7 +26,7 @@ const priorityColors: Record<string, string> = {
 
 const ApprovalCard = ({ request, onAction }: { request: Approval, onAction: (id: number, action: 'approve' | 'reject') => void }) => {
     return (
-        <Card>
+        <Card className="animate-slideUpAndFade">
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
@@ -124,7 +124,7 @@ export default function PrincipalApprovalsPage() {
                         filteredRequests.map(req => <ApprovalCard key={req.id} request={req} onAction={handleAction} />)
                     ) : (
                         <div className="text-center py-16 text-muted-foreground">
-                            <CheckCircle className="h-12 w-12 mx-auto mb-4" />
+                            <CheckSquare className="h-12 w-12 mx-auto mb-4" />
                             <p>No pending approvals. Your inbox is clear!</p>
                         </div>
                     )}

@@ -1,23 +1,27 @@
 'use client';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Check, X, FileText, CheckSquare, XSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
-// Mock Data
-const approvalRequests = [
-    { id: 1, type: 'Attendance Correction', priority: 'Medium', dept: 'CSE', requestor: 'Dr. Anjali Verma', details: 'Student Mark (21CS045) was present but system marked absent due to network issue.', date: '2024-07-28' },
-    { id: 2, type: 'Resource Request', priority: 'Low', dept: 'MECH', requestor: 'Lab Assistant', details: 'Request for 5 new multimeters for the basic electronics lab.', date: '2024-07-27' },
-    { id: 3, type: 'Special Student Permission', priority: 'High', dept: 'CIVIL', requestor: 'Dean Academics', details: 'Permission for student (19CV012) to attend special workshop during class hours.', date: '2024-07-26' },
-    { id: 4, type: 'Timetable Change', priority: 'Medium', dept: 'IT', requestor: 'HOD', details: 'Swap afternoon labs for 3rd Year Section B on Wednesdays.', date: '2024-07-25' },
-    { id: 5, type: 'Course Structure Modification', priority: 'High', dept: 'CSE', requestor: 'HOD', details: 'Proposal to add a new elective "Advanced AI" for final year.', date: '2024-07-24' },
+// Represents an escalated correction or a high-level request
+interface ApprovalRequest {
+    id: string;
+    type: 'Attendance Correction' | 'Resource Request' | 'Special Student Permission' | 'Timetable Change' | 'Course Structure Modification';
+    priority: 'High' | 'Medium' | 'Low';
+    dept: string;
+    requestor: string;
+    details: string;
+    date: string; // ISO string
+    status: 'pending' | 'approved' | 'rejected';
+}
 
-];
-
-type Approval = typeof approvalRequests[0];
 
 const priorityColors: Record<string, string> = {
     High: 'bg-red-100 text-red-800 border-red-200',
@@ -25,9 +29,9 @@ const priorityColors: Record<string, string> = {
     Low: 'bg-blue-100 text-blue-800 border-blue-200',
 }
 
-const ApprovalCard = ({ request, onAction }: { request: Approval, onAction: (id: number, action: 'approve' | 'reject') => void }) => {
+const ApprovalCard = ({ request, onAction }: { request: ApprovalRequest, onAction: (id: string, action: 'approve' | 'reject') => void }) => {
     return (
-        <Card>
+        <Card className="animate-slideUpAndFade">
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
@@ -51,13 +55,33 @@ const ApprovalCard = ({ request, onAction }: { request: Approval, onAction: (id:
 }
 
 export default function DeanApprovalsPage() {
-    const [requests, setRequests] = useState(approvalRequests);
+    const firestore = useFirestore();
     const [typeFilter, setTypeFilter] = useState('all');
     const [priorityFilter, setPriorityFilter] = useState('all');
 
-    const handleAction = (id: number, action: 'approve' | 'reject') => {
+    // In a real app, this query would be more complex, fetching from a dedicated 'approvals' collection
+    // For now, we simulate by fetching users and creating mock requests.
+    const mockQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'faculty')) : null, [firestore]);
+    const { data: faculty, isLoading } = useCollection(mockQuery);
+
+    const [requests, setRequests] = useState<ApprovalRequest[]>([]);
+    
+    // Generate mock data when faculty data loads
+    useMemo(() => {
+        if(faculty) {
+            const mockRequests: ApprovalRequest[] = [
+                { id: '1', type: 'Attendance Correction', priority: 'Medium', dept: 'CSE', requestor: faculty[0]?.name || 'Dr. Anjali Verma', details: 'Student Mark (21CS045) was present but system marked absent due to network issue.', date: new Date().toISOString(), status: 'pending' },
+                { id: '2', type: 'Special Student Permission', priority: 'High', dept: 'CIVIL', requestor: 'Principal', details: 'Permission for student (19CV012) to attend special workshop during class hours.', date: new Date(Date.now() - 86400000).toISOString(), status: 'pending'},
+                { id: '3', type: 'Course Structure Modification', priority: 'High', dept: 'CSE', requestor: 'HOD CSE', details: 'Proposal to add a new elective "Advanced AI" for final year.', date: new Date(Date.now() - 172800000).toISOString(), status: 'pending'},
+            ];
+            setRequests(mockRequests);
+        }
+    }, [faculty]);
+
+
+    const handleAction = (id: string, action: 'approve' | 'reject') => {
         setRequests(prev => prev.filter(r => r.id !== id));
-        toast.success(`Request #${id} has been ${action}d.`);
+        toast.success(`Request #${id.substring(0,4)} has been ${action}d.`);
     }
 
     const handleBulkApprove = () => {
@@ -75,13 +99,15 @@ export default function DeanApprovalsPage() {
         }
     }
 
-    const filteredRequests = requests.filter(r => {
-        const typeMatch = typeFilter === 'all' || r.type === typeFilter;
-        const priorityMatch = priorityFilter === 'all' || r.priority === priorityFilter;
-        return typeMatch && priorityMatch;
-    });
+    const filteredRequests = useMemo(() => {
+        return requests.filter(r => {
+            const typeMatch = typeFilter === 'all' || r.type === typeFilter;
+            const priorityMatch = priorityFilter === 'all' || r.priority === priorityFilter;
+            return typeMatch && priorityMatch;
+        });
+    }, [requests, typeFilter, priorityFilter]);
 
-    const uniqueTypes = ['all', ...new Set(approvalRequests.map(r => r.type))];
+    const uniqueTypes = ['all', ...new Set(requests.map(r => r.type))];
     const uniquePriorities = ['all', 'High', 'Medium', 'Low'];
 
     return (
@@ -96,7 +122,7 @@ export default function DeanApprovalsPage() {
             <Card>
                 <CardHeader className="flex-col sm:flex-row justify-between items-center gap-4">
                     <div className="flex gap-4">
-                        <Select value={typeFilter} onValueChange={setTypeFilter}>
+                        <Select value={typeFilter} onValueChange={setTypeFilter} disabled={isLoading}>
                             <SelectTrigger className="w-full sm:w-[220px]">
                                 <SelectValue placeholder="Filter by Type..." />
                             </SelectTrigger>
@@ -104,7 +130,7 @@ export default function DeanApprovalsPage() {
                                 {uniqueTypes.map(t => <SelectItem key={t} value={t}>{t === 'all' ? 'All Types' : t}</SelectItem>)}
                             </SelectContent>
                         </Select>
-                        <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+                        <Select value={priorityFilter} onValueChange={setPriorityFilter} disabled={isLoading}>
                             <SelectTrigger className="w-full sm:w-[180px]">
                                 <SelectValue placeholder="Filter by Priority..." />
                             </SelectTrigger>
@@ -113,15 +139,16 @@ export default function DeanApprovalsPage() {
                             </SelectContent>
                         </Select>
                     </div>
-                     {filteredRequests.length > 0 && (
+                     {!isLoading && filteredRequests.length > 0 && (
                         <div className="flex gap-2">
-                             <Button variant="outline" onClick={handleBulkApprove}><CheckSquare className="mr-2 h-4 w-4"/> Approve All ({filteredRequests.length})</Button>
-                             <Button variant="destructive" onClick={handleBulkReject}><XSquare className="mr-2 h-4 w-4"/> Reject All</Button>
+                             <Button variant="outline" onClick={handleBulkApprove}><CheckSquare className="mr-2 h-4 w-4"/> Bulk Approve ({filteredRequests.length})</Button>
+                             <Button variant="destructive" onClick={handleBulkReject}><XSquare className="mr-2 h-4 w-4"/> Bulk Reject</Button>
                         </div>
                     )}
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    {filteredRequests.length > 0 ? (
+                     {isLoading && Array.from({length:3}).map((_, i) => <Skeleton key={i} className="h-48 w-full" />)}
+                    {!isLoading && filteredRequests.length > 0 ? (
                         filteredRequests.map(req => <ApprovalCard key={req.id} request={req} onAction={handleAction} />)
                     ) : (
                         <div className="text-center py-16 text-muted-foreground">

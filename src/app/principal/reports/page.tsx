@@ -1,7 +1,7 @@
 'use client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Download, FileText, FileSpreadsheet } from 'lucide-react';
+import { FileText, FileSpreadsheet } from 'lucide-react';
 import { toast } from 'sonner';
 
 const reports = [
@@ -38,7 +38,7 @@ const reports = [
 ];
 
 const ReportCard = ({ title, description, onGenerate }: { title: string; description: string; onGenerate: (format: 'PDF' | 'Excel') => void }) => (
-    <Card>
+    <Card className="animate-slideUpAndFade">
         <CardHeader>
             <CardTitle>{title}</CardTitle>
             <CardDescription>{description}</CardDescription>
@@ -73,7 +73,7 @@ export default function PrincipalReportsPage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {reports.map(report => (
+                {reports.map((report, index) => (
                     <ReportCard 
                         key={report.id}
                         title={report.title} 

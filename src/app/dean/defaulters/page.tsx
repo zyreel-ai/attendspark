@@ -4,28 +4,72 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Slider } from '@/components/ui/slider';
-import { UserX, MessageSquare, Download, Users } from 'lucide-react';
+import { UserX, MessageSquare, Download, Users, GraduationCap } from 'lucide-react';
 import { toast } from 'sonner';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, collectionGroup } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
-// Mock Data
-const allStudents = [
-    { id: '21CS045', name: 'Mark Anderson', dept: 'CSE', attendance: 72 },
-    { id: '20EC112', name: 'Sarah Lee', dept: 'ECE', attendance: 64 },
-    { id: '22ME089', name: 'John Smith', dept: 'MECH', attendance: 80 },
-    { id: '21CV033', name: 'Emily White', dept: 'CIVIL', attendance: 74 },
-    { id: '21IT005', name: 'David Green', dept: 'IT', attendance: 61 },
-    { id: '20CS210', name: 'Jessica Blue', dept: 'CSE', attendance: 55 },
-    { id: '22EE015', name: 'Michael Brown', dept: 'EEE', attendance: 90 },
-];
+interface StudentProfile {
+    id: string;
+    name: string;
+    role: 'student';
+    department: string;
+    attendance?: number; // Simulated property
+}
+
+interface AttendanceRecord {
+    id: string;
+    studentId: string;
+    status: 'present' | 'absent' | 'accepted' | 'rejected';
+}
+
+const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
 
 export default function DefaultersPage() {
+    const firestore = useFirestore();
     const [threshold, setThreshold] = useState(75);
 
-    const defaulters = useMemo(() => allStudents.filter(s => s.attendance < threshold).sort((a,b) => a.attendance - b.attendance), [threshold]);
+    const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where => where('role', '==', 'student')) : null, [firestore]);
+    const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
+
+    const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
+    const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+
+    const studentAttendanceData = useMemo(() => {
+        if (!allStudents || !attendanceRecords) return [];
+        const studentStats: Record<string, { present: number, total: number }> = {};
+        
+        attendanceRecords.forEach(rec => {
+            if (!studentStats[rec.studentId]) {
+                studentStats[rec.studentId] = { present: 0, total: 0 };
+            }
+            studentStats[rec.studentId].total++;
+            if(isPresentStatus(rec.status)) {
+                studentStats[rec.studentId].present++;
+            }
+        });
+
+        return allStudents.map(student => {
+            const stats = studentStats[student.id];
+            if (!stats || stats.total === 0) return { ...student, attendance: 100 };
+            const attendance = Math.round((stats.present / stats.total) * 100);
+            return { ...student, attendance };
+        });
+    }, [allStudents, attendanceRecords]);
+
+    const defaulters = useMemo(() => studentAttendanceData.filter(s => s.attendance < threshold).sort((a,b) => a.attendance - b.attendance), [threshold, studentAttendanceData]);
 
     const handleBulkWarning = () => {
+        if (defaulters.length === 0) return;
         toast.info(`Sending warning messages to ${defaulters.length} students and their parents.`);
     };
+
+    const isLoading = studentsLoading || attendanceLoading;
+
+    const criticalDefaulters = useMemo(() => studentAttendanceData.filter(s => s.attendance < 65).length, [studentAttendanceData]);
+    const totalDefaulters = useMemo(() => studentAttendanceData.filter(s => s.attendance < 75).length, [studentAttendanceData]);
+
 
     return (
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
@@ -42,21 +86,21 @@ export default function DefaultersPage() {
                         <CardTitle className="text-sm font-medium">Total Defaulters (&lt;75%)</CardTitle>
                         <UserX className="h-4 w-4 text-destructive" />
                     </CardHeader>
-                    <CardContent><div className="text-2xl font-bold">{allStudents.filter(s => s.attendance < 75).length}</div></CardContent>
+                    <CardContent>{isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{totalDefaulters}</div>}</CardContent>
                 </Card>
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Critical Defaulters (&lt;60%)</CardTitle>
+                        <CardTitle className="text-sm font-medium">Critical Defaulters (&lt;65%)</CardTitle>
                         <UserX className="h-4 w-4 text-red-700" />
                     </CardHeader>
-                    <CardContent><div className="text-2xl font-bold text-red-700">{allStudents.filter(s => s.attendance < 60).length}</div></CardContent>
+                    <CardContent>{isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold text-red-700">{criticalDefaulters}</div>}</CardContent>
                 </Card>
                  <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Students</CardTitle>
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
-                    <CardContent><div className="text-2xl font-bold">{allStudents.length}</div></CardContent>
+                    <CardContent>{isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{allStudents?.length || 0}</div>}</CardContent>
                 </Card>
             </div>
             
@@ -75,8 +119,8 @@ export default function DefaultersPage() {
                 </CardHeader>
                 <CardContent>
                     <div className="flex justify-end gap-2 mb-4">
-                        <Button variant="outline" onClick={handleBulkWarning} disabled={defaulters.length === 0}><MessageSquare className="mr-2 h-4 w-4" /> Bulk Warn</Button>
-                        <Button disabled={defaulters.length === 0}><Download className="mr-2 h-4 w-4" /> Export List</Button>
+                        <Button variant="outline" onClick={handleBulkWarning} disabled={defaulters.length === 0 || isLoading}><MessageSquare className="mr-2 h-4 w-4" /> Bulk Warn</Button>
+                        <Button disabled={defaulters.length === 0 || isLoading}><Download className="mr-2 h-4 w-4" /> Export List</Button>
                     </div>
                     <div className="border rounded-md">
                     <Table>
@@ -90,18 +134,19 @@ export default function DefaultersPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {defaulters.length > 0 ? defaulters.map(student => (
+                            {isLoading && Array.from({length:5}).map((_, i) => <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
+                            {!isLoading && defaulters.length > 0 ? defaulters.map(student => (
                                 <TableRow key={student.id}>
                                     <TableCell className="font-medium">{student.name}</TableCell>
-                                    <TableCell>{student.id}</TableCell>
-                                    <TableCell>{student.dept}</TableCell>
+                                    <TableCell>{(student as any).rollNo || 'N/A'}</TableCell>
+                                    <TableCell>{student.department}</TableCell>
                                     <TableCell className={`text-right font-bold ${student.attendance < 65 ? 'text-red-600' : 'text-yellow-600'}`}>{student.attendance}%</TableCell>
                                     <TableCell className="text-center">
                                         <Button variant="ghost" size="sm">View Profile</Button>
                                     </TableCell>
                                 </TableRow>
                             )) : (
-                                <TableRow>
+                                !isLoading && <TableRow>
                                     <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                                         No students found below {threshold}%.
                                     </TableCell>
