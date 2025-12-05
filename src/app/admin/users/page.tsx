@@ -158,6 +158,9 @@ export default function UserManagementPage() {
 
     setIsSaving(true);
     try {
+        const functions = getFunctions();
+        const createUserFn = httpsCallable(functions, 'createUser');
+        
         if (editingUser) { // Update existing user's info
             const batch = writeBatch(firestore);
             const userDocRef = doc(firestore, 'users', editingUser.id);
@@ -183,9 +186,9 @@ export default function UserManagementPage() {
             await batch.commit();
             toast.success("User updated successfully.");
         } else { // Create new user
-            const { email, role, name, roleId, password, department, year, section, phone } = payload;
-            if (!email || !role || !name || !department) {
-                toast.error("All fields except Year and Section are required for a new user.");
+            const { email, role, name, roleId, password, department, year, section } = payload;
+            if (!email || !role || !name || !department || !password) {
+                toast.error("All fields are required for a new user.");
                 return;
             }
             if (role === 'student' && (!year || !section || !roleId)) {
@@ -193,54 +196,19 @@ export default function UserManagementPage() {
                  return;
             }
             
-            toast.info("Creating user... This is a demo and may not work without server setup.");
-
-            const functions = getFunctions();
-            const createUser = httpsCallable(functions, 'createUser'); 
-
-            const { data: result }: any = await createUser({
+            await createUserFn({
                 email,
                 password,
                 displayName: name,
+                role,
+                department,
+                year,
+                section,
+                roleId
             });
 
-            const newUserId = result.uid;
-            
-            const batch = writeBatch(firestore);
-            
-            const newUserDocRef = doc(firestore, 'users', newUserId);
-            const newPublicProfileRef = doc(firestore, 'public_profiles', newUserId);
-
-            const privateUserData: Partial<User> & { id: string; role: User['role']; email: string; createdAt: any, phone: string, deviceBound: boolean } = {
-                id: newUserId,
-                name: name,
-                email: email,
-                role: role,
-                department: department,
-                phone: phone || '',
-                createdAt: serverTimestamp(),
-                deviceBound: false,
-            };
-
-            const publicProfileData: { name: string; role: User['role'], department?: string } = {
-              name: name,
-              role: role,
-              department: department
-            };
-            
-            if(role === 'student') {
-              privateUserData.rollNo = roleId;
-              privateUserData.year = year;
-              privateUserData.section = section;
-            }
-            
-            batch.set(newUserDocRef, privateUserData);
-            batch.set(newPublicProfileRef, publicProfileData);
-            
-            await batch.commit();
-
-            toast.success("New user created successfully.", {
-                description: `Auth UID: ${newUserId}. The user can now log in.`
+            toast.success("New user created successfully via cloud function.", {
+                description: `The user can now log in with the credentials provided.`
             });
         }
         setIsFormDialogOpen(false);

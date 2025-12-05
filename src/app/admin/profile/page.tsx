@@ -125,7 +125,7 @@ export default function AdminProfilePage() {
                  <Card className="w-full max-w-2xl mx-auto animate-slideUpAndFade">
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
-                            <CardTitle>Admin Profile</CardTitle>
+                            <CardTitle>{adminProfile?.name || user?.displayName}</CardTitle>
                             <CardDescription>Your personal and administrative information.</CardDescription>
                         </div>
                          {!isEditing && (
@@ -148,10 +148,9 @@ export default function AdminProfilePage() {
                             </div>
                         ) : (
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
-                                <DetailRow label="Name" value={adminProfile?.name || user?.displayName} />
                                 <DetailRow label="Email" value={adminProfile?.email || user?.email} />
                                 <DetailRow label="Department" value={adminProfile?.department} />
-                                <DetailRow label="Designation" value={adminProfile?.designation} />
+                                <DetailRow label="Designation" value={adminProfile?.designation || adminProfile?.role} />
                             </div>
                         )}
                     </CardContent>

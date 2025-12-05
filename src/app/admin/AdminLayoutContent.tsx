@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, SlidersHorizontal, Lock, Smartphone, Book, MapPin } from 'lucide-react';
+import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, SlidersHorizontal, Lock, Smartphone, Book, MapPin, Award } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
 
@@ -49,6 +49,16 @@ function DesktopSidebar() {
                 </nav>
             </div>
             <div className="mt-auto p-4 space-y-2">
+                 <Link
+                    href="/admin/roles"
+                    className={cn(
+                        'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                        pathname.startsWith('/admin/roles') && 'bg-muted text-primary'
+                    )}
+                    >
+                    <Award className="h-4 w-4" />
+                    Admin Roles
+                </Link>
                 <Link
                     href="/admin/diagnostics"
                     className={cn(
