@@ -32,6 +32,10 @@
             "admin"
           ]
         },
+        "designation": {
+          "type": "string",
+          "description": "A specific title or sub-role, e.g., 'Professor', 'HOD'."
+        },
         "rollNo": {
           "type": "string",
           "description": "Student's roll number. Only applicable if role is 'student'."
@@ -88,6 +92,10 @@
             "faculty",
             "admin"
           ]
+        },
+        "designation": {
+            "type": "string",
+            "description": "A specific public title or sub-role."
         },
         "department": {
           "type": "string"

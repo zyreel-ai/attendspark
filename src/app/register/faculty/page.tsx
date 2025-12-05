@@ -15,6 +15,7 @@ import OtpInput from 'react-otp-input';
 import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 
 declare global {
     interface Window {
@@ -74,6 +75,12 @@ const Step1 = () => {
                 {departments.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
             </SelectContent>
         </Select>
+      </div>
+       <div className="flex items-center space-x-2">
+        <Checkbox id="is-professor" checked={formData.isProfessor} onCheckedChange={(checked) => setFormData({ isProfessor: checked })} />
+        <Label htmlFor="is-professor" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+          Register as a senior Professor with administrative duties
+        </Label>
       </div>
       <div className="space-y-2">
           <Label htmlFor="courses">Courses Handled (Optional)</Label>
@@ -163,12 +170,14 @@ const Step2 = () => {
         const batch = writeBatch(firestore);
 
         const userDocRef = doc(firestore, 'users', user.uid);
-        const userData = {
+        const designation = formData.isProfessor ? 'Professor' : 'Faculty';
+        const userData: any = {
           id: user.uid,
           name: formData.name,
           phone: `+91${formData.phone}`,
           email: `${formData.name.replace(/\s+/g, '.').toLowerCase()}@institution.edu`,
           role: 'faculty',
+          designation: designation,
           department: formData.department,
           courses: formData.courses || [],
           createdAt: serverTimestamp(),
@@ -179,6 +188,7 @@ const Step2 = () => {
         const publicProfileData = {
           name: formData.name,
           role: 'faculty',
+          designation: designation,
           department: formData.department,
         };
         batch.set(publicProfileRef, publicProfileData, { merge: true });
@@ -283,5 +293,3 @@ export default function FacultyRegistrationPage() {
         </MultiStepFormProvider>
     )
 }
-
-    

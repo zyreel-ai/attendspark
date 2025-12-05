@@ -3,16 +3,15 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, SlidersHorizontal, Lock, Smartphone, Book, MapPin, Award, School } from 'lucide-react';
+import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, SlidersHorizontal, Lock, Book, MapPin, Award, School } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
-import { useUser } from '@/firebase';
 
 type NavItem = {
     href: string;
     icon: React.ElementType;
     label: string;
-    roles: ('Principal' | 'Dean' | 'HOD' | 'Admin' | 'AllAdmins')[]; // 'AllAdmins' is a catch-all for any admin type
+    roles: ('Principal' | 'Dean' | 'HOD' | 'Professor' | 'Admin' | 'AllAdmins')[]; // 'AllAdmins' is a catch-all for any admin type
 };
 
 const allNavItems: NavItem[] = [
@@ -39,6 +38,14 @@ const allNavItems: NavItem[] = [
   { href: '/hod/students', icon: Users, label: 'My Students', roles: ['HOD'] },
   { href: '/hod/timetable', icon: Calendar, label: 'My Timetable', roles: ['HOD'] },
 
+  // Professor
+  { href: '/professor/dashboard', icon: Home, label: 'Dashboard', roles: ['Professor'] },
+  { href: '/professor/analytics', icon: BarChart3, label: 'Dept. Analytics', roles: ['Professor'] },
+  { href: '/professor/faculty', icon: Users, label: 'Dept. Faculty', roles: ['Professor'] },
+  { href: '/professor/students', icon: Users, label: 'Dept. Students', roles: ['Professor'] },
+  { href: '/professor/approvals', icon: ShieldAlert, label: 'Approvals', roles: ['Professor'] },
+
+
   // Common Admin items
   { href: '/admin/roles', icon: Award, label: 'Roles', roles: ['AllAdmins'] },
   { href: '/admin/diagnostics', icon: SlidersHorizontal, label: 'Diagnostics', roles: ['AllAdmins'] },
@@ -50,20 +57,31 @@ function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string
   const pathname = usePathname();
 
   const getFilteredNavItems = () => {
-    if(userRole !== 'admin') return [];
+    if (userRole !== 'admin' && userRole !== 'faculty') return [];
     
-    return allNavItems.filter(item => 
-      item.roles.includes(userDesignation as any) || item.roles.includes('AllAdmins')
-    );
+    // For faculty with designation 'Professor'
+    if (userRole === 'faculty' && userDesignation === 'Professor') {
+      return allNavItems.filter(item => item.roles.includes('Professor'));
+    }
+
+    // For admins (Principal, Dean, HOD)
+    if (userRole === 'admin') {
+      return allNavItems.filter(item => 
+        item.roles.includes(userDesignation as any) || item.roles.includes('AllAdmins')
+      );
+    }
+    
+    return [];
   };
   
   const navItems = getFilteredNavItems();
+  const dashboardLink = `/${userDesignation.toLowerCase().replace(' ', '-')}/dashboard`;
 
   return (
     <div className="hidden border-r bg-muted/40 md:block">
         <div className="flex h-full max-h-screen flex-col gap-2">
             <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
-                <Link href={`/${userDesignation.toLowerCase()}/dashboard`} className="flex items-center gap-2 font-semibold">
+                <Link href={dashboardLink} className="flex items-center gap-2 font-semibold">
                     <School className="h-6 w-6" />
                     <span>AttendSpark {userDesignation}</span>
                 </Link>
@@ -91,7 +109,7 @@ function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string
 }
 
 export default function DashboardLayout({ children, userDesignation, userRole }: { children: React.ReactNode, userDesignation: string, userRole: string }) {
-  if (userRole !== 'admin') {
+  if (userRole !== 'admin' && userRole !== 'faculty') {
       return <div className="flex items-center justify-center min-h-screen">Access Denied</div>;
   }
   return (

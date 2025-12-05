@@ -8,7 +8,7 @@ import { doc } from 'firebase/firestore';
 
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
-  designation?: 'Principal' | 'Dean' | 'HOD' | 'Managing Director';
+  designation?: 'Principal' | 'Dean' | 'HOD' | 'Managing Director' | 'Professor';
 }
 
 const publicRoutes = ['/login', '/register', '/landing'];
@@ -17,6 +17,7 @@ const roleDashboards: { [key: string]: string } = {
     'Dean': '/dean/dashboard',
     'HOD': '/hod/dashboard',
     'Managing Director': '/md/dashboard',
+    'Professor': '/professor/dashboard',
     'student': '/student/dashboard',
     'faculty': '/faculty/dashboard',
 };
@@ -44,12 +45,15 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     if (user) {
       if (userProfile?.role) {
         let dashboardPath = '/';
-        if (userProfile.role === 'admin' && userProfile.designation) {
-            dashboardPath = roleDashboards[userProfile.designation] || '/admin/dashboard';
-        } else if (userProfile.role === 'student' || userProfile.role === 'faculty') {
-            dashboardPath = roleDashboards[userProfile.role];
+        const designation = userProfile.designation;
+        const role = userProfile.role;
+
+        if ((role === 'admin' || role === 'faculty') && designation && roleDashboards[designation]) {
+            dashboardPath = roleDashboards[designation];
+        } else if (role === 'student' || role === 'faculty') {
+            dashboardPath = roleDashboards[role];
         } else {
-            // Fallback for general admin or incomplete profile
+            // Fallback for general admin or other cases
             dashboardPath = '/admin/dashboard'; 
         }
 
@@ -58,8 +62,8 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
           return;
         }
 
-        const currentRolePath = `/${(userProfile.designation?.toLowerCase().replace(' ', '-') || userProfile.role)}`;
-        if (!pathname.startsWith(currentRolePath) && !pathname.startsWith('/admin')) {
+        const currentRolePath = `/${(designation?.toLowerCase().replace(' ', '-') || role)}`;
+        if (!pathname.startsWith(currentRolePath) && (role === 'admin' || designation === 'Professor') && !pathname.startsWith('/admin') ) {
              router.replace(dashboardPath);
              return;
         }
