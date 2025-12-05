@@ -7,9 +7,8 @@ import {
   useFirestore,
   useCollection,
   useMemoFirebase,
-  useAuth
 } from '@/firebase';
-import { collection, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, writeBatch } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Button } from '@/components/ui/button';
 import {
@@ -58,7 +57,6 @@ const StatCard = ({ title, value, icon, isLoading }: { title: string, value: num
 
 export default function UserManagementPage() {
   const firestore = useFirestore();
-  const auth = useAuth();
   const searchParams = useSearchParams();
   
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
@@ -154,7 +152,7 @@ export default function UserManagementPage() {
   };
 
   const handleSaveUser = async (payload: NewUserPayload) => {
-    if (!firestore || !auth) return;
+    if (!firestore) return;
 
     setIsSaving(true);
     try {
@@ -189,10 +187,12 @@ export default function UserManagementPage() {
             const { email, role, name, roleId, password, department, year, section } = payload;
             if (!email || !role || !name || !department || !password) {
                 toast.error("All fields are required for a new user.");
+                setIsSaving(false);
                 return;
             }
             if (role === 'student' && (!year || !section || !roleId)) {
                  toast.error("Year, Section, and Roll Number are required for students.");
+                 setIsSaving(false);
                  return;
             }
             
@@ -216,7 +216,7 @@ export default function UserManagementPage() {
     } catch(error: any) {
         console.error("Error saving user:", error);
         toast.error("Failed to save user.", {
-            description: error.code === 'auth/email-already-in-use' ? 'This email address is already in use.' : error.message
+            description: error.code === 'functions/already-exists' ? 'This email address is already in use.' : (error.message || "An unknown error occurred.")
         });
     } finally {
         setIsSaving(false);

@@ -1,13 +1,14 @@
+
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Slider } from '@/components/ui/slider';
-import { UserX, MessageSquare, Download, Users, GraduationCap } from 'lucide-react';
+import { UserX, MessageSquare, Download, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, collectionGroup } from 'firebase/firestore';
+import { collection, query, where, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface StudentProfile {
@@ -15,7 +16,8 @@ interface StudentProfile {
     name: string;
     role: 'student';
     department: string;
-    attendance?: number; // Simulated property
+    rollNo?: string;
+    attendance?: number;
 }
 
 interface AttendanceRecord {
@@ -25,12 +27,14 @@ interface AttendanceRecord {
 }
 
 const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
+const isCountableStatus = (status: AttendanceRecord['status']) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
+
 
 export default function DefaultersPage() {
     const firestore = useFirestore();
     const [threshold, setThreshold] = useState(75);
 
-    const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where => where('role', '==', 'student')) : null, [firestore]);
+    const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
     const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
 
     const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
@@ -38,9 +42,11 @@ export default function DefaultersPage() {
 
     const studentAttendanceData = useMemo(() => {
         if (!allStudents || !attendanceRecords) return [];
+        
         const studentStats: Record<string, { present: number, total: number }> = {};
         
         attendanceRecords.forEach(rec => {
+            if (!isCountableStatus(rec.status)) return;
             if (!studentStats[rec.studentId]) {
                 studentStats[rec.studentId] = { present: 0, total: 0 };
             }
@@ -138,7 +144,7 @@ export default function DefaultersPage() {
                             {!isLoading && defaulters.length > 0 ? defaulters.map(student => (
                                 <TableRow key={student.id}>
                                     <TableCell className="font-medium">{student.name}</TableCell>
-                                    <TableCell>{(student as any).rollNo || 'N/A'}</TableCell>
+                                    <TableCell>{student.rollNo || 'N/A'}</TableCell>
                                     <TableCell>{student.department}</TableCell>
                                     <TableCell className={`text-right font-bold ${student.attendance < 65 ? 'text-red-600' : 'text-yellow-600'}`}>{student.attendance}%</TableCell>
                                     <TableCell className="text-center">

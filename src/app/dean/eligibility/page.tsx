@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -8,13 +9,14 @@ import { GraduationCap, ShieldAlert, CheckCircle, Download } from 'lucide-react'
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, collectionGroup } from 'firebase/firestore';
+import { collection, query, where, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface StudentProfile {
     id: string;
     name: string;
     department: string;
+    rollNo?: string;
     attendance?: number; // Simulated
     status?: 'Eligible' | 'At Risk' | 'Not Eligible';
     forecast?: number;
@@ -27,6 +29,7 @@ interface AttendanceRecord {
 }
 
 const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
+const isCountableStatus = (status: AttendanceRecord['status']) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
 
 const statusColors: Record<string, string> = {
     'Eligible': 'bg-green-100 text-green-800',
@@ -38,7 +41,7 @@ export default function EligibilityPage() {
     const firestore = useFirestore();
     const [departmentFilter, setDepartmentFilter] = useState('all');
 
-    const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where => where('role', '==', 'student')) : null, [firestore]);
+    const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
     const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
 
     const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
@@ -49,6 +52,7 @@ export default function EligibilityPage() {
         const studentStats: Record<string, { present: number, total: number }> = {};
         
         attendanceRecords.forEach(rec => {
+             if (!isCountableStatus(rec.status)) return;
             if (!studentStats[rec.studentId]) {
                 studentStats[rec.studentId] = { present: 0, total: 0 };
             }
@@ -65,12 +69,10 @@ export default function EligibilityPage() {
             if (attendance < 65) status = 'Not Eligible';
             else if (attendance < 75) status = 'At Risk';
             
-            return { 
-                ...student, 
-                attendance, 
-                status, 
-                forecast: Math.min(100, attendance + 2) // Simple forecast simulation
-            };
+            // Simple forecast simulation: add 2% assuming good attendance for the rest of the semester
+            const forecast = Math.min(100, attendance + 2); 
+            
+            return { ...student, attendance, status, forecast };
         });
     }, [allStudents, attendanceRecords]);
 
@@ -93,7 +95,7 @@ export default function EligibilityPage() {
         toast.warning(`Hall ticket for ${studentId} has been blocked.`);
     }
 
-    const uniqueDepartments = useMemo(() => ['all', ...new Set(allStudents?.map(s => s.department) || [])], [allStudents]);
+    const uniqueDepartments = useMemo(() => ['all', ...new Set(allStudents?.map(s => s.department).filter(Boolean) as string[])], [allStudents]);
     
     const isLoading = studentsLoading || attendanceLoading;
 
@@ -164,7 +166,7 @@ export default function EligibilityPage() {
                                  {isLoading && Array.from({length:5}).map((_, i) => <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-8 w-full" /></TableCell></TableRow>)}
                                 {!isLoading && filteredData.map(s => (
                                     <TableRow key={s.id}>
-                                        <TableCell>{s.name} ({(s as any).rollNo || s.id.substring(0,6)})</TableCell>
+                                        <TableCell>{s.name} ({s.rollNo || s.id.substring(0,6)})</TableCell>
                                         <TableCell>{s.department}</TableCell>
                                         <TableCell>{s.attendance}% <span className="text-xs text-muted-foreground">(Est. {s.forecast}%)</span></TableCell>
                                         <TableCell><Badge className={statusColors[s.status!]}>{s.status}</Badge></TableCell>

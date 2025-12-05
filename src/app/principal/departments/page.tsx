@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -6,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { TrendingUp, TrendingDown, Minus, MessageSquare, Download } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface DepartmentData {
@@ -14,8 +15,6 @@ interface DepartmentData {
     name: string;
     hod?: string; // HOD name
     attendance: number;
-    academicScore: number;
-    disciplineScore: number;
 }
 
 interface PublicProfile {
@@ -30,8 +29,12 @@ interface AttendanceRecord {
     id: string;
     studentId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
-    department?: string; // Denormalized for easier querying
+    department?: string; // This assumes department is denormalized
 }
+
+const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
+const isCountableStatus = (status: AttendanceRecord['status']) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
+
 
 const getPerformanceIndicator = (score: number) => {
     if (score >= 85) return { color: 'bg-green-500', Icon: TrendingUp, label: 'Excellent' };
@@ -40,8 +43,7 @@ const getPerformanceIndicator = (score: number) => {
 };
 
 const DepartmentCard = ({ dept }: { dept: DepartmentData }) => {
-    const overallScore = Math.round((dept.attendance + dept.academicScore + dept.disciplineScore) / 3);
-    const { color, Icon, label } = getPerformanceIndicator(overallScore);
+    const { color, Icon, label } = getPerformanceIndicator(dept.attendance);
 
     return (
         <Card className="flex flex-col animate-slideUpAndFade">
@@ -57,18 +59,10 @@ const DepartmentCard = ({ dept }: { dept: DepartmentData }) => {
                     </div>
                 </div>
             </CardHeader>
-            <CardContent className="flex-grow grid grid-cols-3 gap-4 text-center">
+            <CardContent className="flex-grow grid grid-cols-1 gap-4 text-center">
                  <div>
-                    <p className="text-2xl font-bold">{dept.attendance}%</p>
+                    <p className="text-3xl font-bold">{dept.attendance}%</p>
                     <p className="text-xs text-muted-foreground">Attendance</p>
-                </div>
-                <div>
-                    <p className="text-2xl font-bold">{dept.academicScore}%</p>
-                    <p className="text-xs text-muted-foreground">Academics</p>
-                </div>
-                <div>
-                    <p className="text-2xl font-bold">{dept.disciplineScore}%</p>
-                    <p className="text-xs text-muted-foreground">Discipline</p>
                 </div>
             </CardContent>
              <CardContent>
@@ -85,22 +79,24 @@ export default function PrincipalDepartmentsPage() {
     const profilesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles')) : null, [firestore]);
     const { data: profiles, isLoading: profilesLoading } = useCollection<PublicProfile>(profilesQuery);
     
-    // In a real app, this would be a more complex aggregation. For now, we simulate scores.
-    const departmentData = useMemo((): DepartmentData[] => {
-        if (!profiles) return [];
+    const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
+    const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
-        const departments: Record<string, { name: string; hod?: string; students: Set<string> }> = {};
+    const departmentData = useMemo((): DepartmentData[] => {
+        if (!profiles || !attendanceRecords) return [];
+
+        const departments: Record<string, { name: string; hod?: string; studentIds: Set<string> }> = {};
         const hods: Record<string, string> = {};
 
         profiles.forEach(p => {
             if (p.department) {
                 if (!departments[p.department]) {
-                    departments[p.department] = { name: p.department, students: new Set() };
+                    departments[p.department] = { name: p.department, studentIds: new Set(), hod: 'N/A' };
                 }
                 if (p.role === 'student') {
-                    departments[p.department].students.add(p.id);
+                    departments[p.department].studentIds.add(p.id);
                 }
-                if (p.designation === 'HOD' && p.department) {
+                if (p.designation === 'HOD') {
                     hods[p.department] = p.name;
                 }
             }
@@ -112,24 +108,39 @@ export default function PrincipalDepartmentsPage() {
             }
         });
 
-        // This is where real attendance and score data would be calculated.
-        // We'll use mock scores for demonstration.
-        return Object.entries(departments).map(([id, data]) => ({
-            id,
-            name: data.name,
-            hod: data.hod,
-            attendance: 70 + Math.floor(Math.random() * 25), // 70-95%
-            academicScore: 75 + Math.floor(Math.random() * 20), // 75-95%
-            disciplineScore: 80 + Math.floor(Math.random() * 18), // 80-98%
-        }));
+        const deptStats: Record<string, { present: number; total: number }> = {};
+        attendanceRecords.forEach(rec => {
+            const student = profiles.find(p => p.id === rec.studentId);
+            if (!student || !student.department || !isCountableStatus(rec.status)) return;
+            
+            const dept = student.department;
+            if (!deptStats[dept]) {
+                deptStats[dept] = { present: 0, total: 0 };
+            }
+            deptStats[dept].total++;
+            if (isPresentStatus(rec.status)) {
+                deptStats[dept].present++;
+            }
+        });
+        
+        return Object.entries(departments).map(([id, data]) => {
+            const stats = deptStats[data.name];
+            const attendance = stats && stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
+            return {
+                id,
+                name: data.name,
+                hod: data.hod,
+                attendance,
+            };
+        });
 
-    }, [profiles]);
+    }, [profiles, attendanceRecords]);
 
     const sortedDepartments = useMemo(() => {
-        return [...departmentData].sort((a, b) => (b as any)[sortBy] - (a as any)[sortBy]);
-    }, [departmentData, sortBy]);
+        return [...departmentData].sort((a, b) => b.attendance - a.attendance);
+    }, [departmentData]);
     
-    const isLoading = profilesLoading;
+    const isLoading = profilesLoading || attendanceLoading;
 
     return (
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
@@ -139,16 +150,6 @@ export default function PrincipalDepartmentsPage() {
                     <p className="text-muted-foreground">Compare all departments and evaluate HOD performance in real time.</p>
                 </div>
                 <div className="flex items-center gap-4">
-                     <Select value={sortBy} onValueChange={setSortBy}>
-                        <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder="Sort by..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="attendance">Attendance</SelectItem>
-                            <SelectItem value="academicScore">Academics</SelectItem>
-                            <SelectItem value="disciplineScore">Discipline</SelectItem>
-                        </SelectContent>
-                    </Select>
                     <Button disabled={isLoading}><Download className="mr-2 h-4 w-4"/> Export Report</Button>
                 </div>
             </div>
@@ -156,13 +157,14 @@ export default function PrincipalDepartmentsPage() {
              <Card>
                 <CardHeader>
                     <CardTitle>Department Leaderboard</CardTitle>
-                    <CardDescription>Departments ranked by {sortBy.replace('Score', '')}.</CardDescription>
+                    <CardDescription>Departments ranked by attendance.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {isLoading && Array.from({length:6}).map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}
-                    {!isLoading && sortedDepartments.map((dept, index) => (
+                    {!isLoading && sortedDepartments.map((dept) => (
                         <DepartmentCard key={dept.id} dept={dept} />
                     ))}
+                     {!isLoading && sortedDepartments.length === 0 && <p className="col-span-full text-center text-muted-foreground py-10">No department data available.</p>}
                 </CardContent>
             </Card>
 
@@ -181,7 +183,6 @@ export default function PrincipalDepartmentsPage() {
                             <Tooltip />
                             <Legend />
                             <Bar dataKey="attendance" fill="#8884d8" name="Attendance %" />
-                            <Bar dataKey="academicScore" fill="#82ca9d" name="Academic Score %" />
                             </BarChart>
                         </ResponsiveContainer>
                      )}
