@@ -1,3 +1,4 @@
+
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -10,7 +11,6 @@ interface UserProfile {
 }
 
 const publicRoutes = ['/login', '/register', '/landing'];
-const registrationFlows = ['/register/student', '/register/faculty', '/register/admin'];
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isUserLoading } = useUser();

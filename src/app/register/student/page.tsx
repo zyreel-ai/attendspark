@@ -142,7 +142,6 @@ const Step2 = () => {
           year: formData.year,
           section: formData.section.toUpperCase(),
           createdAt: serverTimestamp(),
-          deviceBound: false, // Explicitly set to false on creation
         };
         batch.set(userDocRef, userData, { merge: true });
 
