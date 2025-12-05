@@ -276,10 +276,8 @@ const FacultyRegistrationFlow = () => {
 
 export default function FacultyRegistrationPage() {
     return (
-        <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><Loader2 className="animate-spin"/></div>}>
-            <MultiStepFormProvider>
-                <FacultyRegistrationFlow />
-            </MultiStepFormProvider>
-        </Suspense>
+        <MultiStepFormProvider>
+            <FacultyRegistrationFlow />
+        </MultiStepFormProvider>
     )
 }

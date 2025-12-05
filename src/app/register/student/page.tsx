@@ -134,13 +134,13 @@ const Step2 = () => {
         const userData = {
           id: user.uid,
           name: formData.name,
-          email: `${formData.rollNo}@institution.edu`, // Placeholder email
+          email: `${String(formData.rollNo).toLowerCase()}@institution.edu`, // Placeholder email
           phone: `+91${formData.phone}`,
           role: 'student',
           rollNo: formData.rollNo,
           department: formData.department,
           year: formData.year,
-          section: formData.section.toUpperCase(),
+          section: String(formData.section).toUpperCase(),
           createdAt: serverTimestamp(),
         };
         batch.set(userDocRef, userData, { merge: true });
@@ -151,7 +151,7 @@ const Step2 = () => {
           role: 'student',
           department: formData.department,
           year: formData.year,
-          section: formData.section.toUpperCase(),
+          section: String(formData.section).toUpperCase(),
         };
         batch.set(publicProfileRef, publicProfileData, { merge: true });
 
@@ -253,10 +253,8 @@ const StudentRegistrationFlow = () => {
 
 export default function StudentRegistrationPage() {
     return (
-        <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><Loader2 className="animate-spin"/></div>}>
-            <MultiStepFormProvider>
-                <StudentRegistrationFlow />
-            </MultiStepFormProvider>
-        </Suspense>
+        <MultiStepFormProvider>
+            <StudentRegistrationFlow />
+        </MultiStepFormProvider>
     )
 }
