@@ -84,7 +84,7 @@ function DesktopSidebar({ userDesignation }: { userDesignation: string }) {
   // if (userDesignation === 'Principal') {
   //     navItems.push(...commonAdminItems);
   // }
-  const dashboardLink = `/${userDesignation.toLowerCase().replace(/\s+/g, '-')}/dashboard`;
+  const dashboardLink = navItems.length > 0 ? navItems[0].href : '/';
 
   return (
     <div className="hidden border-r bg-muted/40 md:block">
@@ -126,7 +126,7 @@ export default function DashboardLayout({ children, userDesignation, userRole }:
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
       <DesktopSidebar userDesignation={userDesignation} />
       <div className="flex flex-col">
-        <main className="flex-1 overflow-y-auto pb-16 md:pb-0">{children}</main>
+        <main className="flex-1 overflow-y-auto">{children}</main>
         <BottomNavigation />
       </div>
     </div>

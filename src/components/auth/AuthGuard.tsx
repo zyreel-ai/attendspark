@@ -20,6 +20,7 @@ const roleDashboards: { [key: string]: string } = {
     'Professor': '/professor/dashboard',
     'student': '/student/dashboard',
     'faculty': '/faculty/dashboard',
+    'admin': '/admin/dashboard'
 };
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
@@ -44,17 +45,11 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
     if (user) {
       if (userProfile?.role) {
-        let dashboardPath = '/';
-        const designation = userProfile.designation;
-        const role = userProfile.role;
-
-        if ((role === 'admin' || role === 'faculty') && designation && roleDashboards[designation]) {
+        const { role, designation } = userProfile;
+        
+        let dashboardPath = roleDashboards[role] || '/';
+        if (designation && roleDashboards[designation]) {
             dashboardPath = roleDashboards[designation];
-        } else if (role === 'student' || role === 'faculty') {
-            dashboardPath = roleDashboards[role];
-        } else {
-            // Fallback for general admin or other cases
-            dashboardPath = '/admin/dashboard'; 
         }
 
         if (isPublic) {
@@ -62,10 +57,18 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
           return;
         }
 
-        const currentRolePath = `/${(designation?.toLowerCase().replace(' ', '-') || role)}`;
-        if (!pathname.startsWith(currentRolePath) && (role === 'admin' || designation === 'Professor') && !pathname.startsWith('/admin') ) {
-             router.replace(dashboardPath);
-             return;
+        const rolePath = `/${(designation?.toLowerCase().replace(/\s+/g, '-') || role)}`;
+        if (role === 'admin' || role === 'faculty') {
+            if (!pathname.startsWith(rolePath)) {
+                // Allow access to the generic /admin route for certain tasks if needed
+                if (!(role === 'admin' && pathname.startsWith('/admin'))) {
+                    router.replace(dashboardPath);
+                    return;
+                }
+            }
+        } else if (role === 'student' && !pathname.startsWith(`/${role}`)) {
+            router.replace(dashboardPath);
+            return;
         }
 
       } else {

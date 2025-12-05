@@ -34,7 +34,7 @@
         },
         "designation": {
           "type": "string",
-          "description": "A specific title or sub-role, e.g., 'Professor', 'HOD'."
+          "description": "A specific title or sub-role, e.g., 'Professor', 'HOD', 'Dean', 'Associate Professor', 'Assistant Professor'."
         },
         "rollNo": {
           "type": "string",
