@@ -123,6 +123,7 @@ service cloud.firestore {
                   (isRole('faculty') && resource.data.facultyId == request.auth.uid) ||
                   (isRole('student') && resource.data.studentId == request.auth.uid);
       
+      // Allow faculty/students to query their own records, and admins to query any.
       allow list: if isRole('admin') || 
                    (isRole('faculty') && request.query.where.facultyId == request.auth.uid) ||
                    (isRole('student') && request.query.where.studentId == request.auth.uid);
