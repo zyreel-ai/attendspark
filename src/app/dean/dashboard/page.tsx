@@ -1,16 +1,73 @@
-
 'use client';
-
+import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import WelcomeCard from '@/components/WelcomeCard';
-import { useUser } from '@/firebase';
+import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users } from 'lucide-react';
+import { Users, UserX, CheckSquare, ShieldAlert } from 'lucide-react';
+import { collection, query, collectionGroup, where } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
+
+interface StudentProfile {
+    id: string;
+    name: string;
+    role: 'student';
+}
+
+interface AttendanceRecord {
+    id: string;
+    studentId: string;
+    status: 'present' | 'absent' | 'accepted' | 'rejected';
+}
+
+const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
+const isCountableStatus = (status: AttendanceRecord['status']) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
 
 export default function DeanDashboard() {
   const router = useRouter();
   const { user } = useUser();
+  const firestore = useFirestore();
+
+  const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
+  const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
+
+  const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
+  const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+
+  const alertsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending')) : null, [firestore]);
+  const { data: pendingAlerts, isLoading: alertsLoading } = useCollection(alertsQuery);
+  
+  // Hardcoded for now until request system is built
+  const pendingCorrections = 3; 
+
+  const studentAttendanceData = useMemo(() => {
+      if (!allStudents || !attendanceRecords) return [];
+      
+      const studentStats: Record<string, { present: number, total: number }> = {};
+      
+      attendanceRecords.forEach(rec => {
+          if (!isCountableStatus(rec.status)) return;
+          if (!studentStats[rec.studentId]) {
+              studentStats[rec.studentId] = { present: 0, total: 0 };
+          }
+          studentStats[rec.studentId].total++;
+          if(isPresentStatus(rec.status)) {
+              studentStats[rec.studentId].present++;
+          }
+      });
+
+      return allStudents.map(student => {
+          const stats = studentStats[student.id];
+          if (!stats || stats.total === 0) return { ...student, attendance: 100 };
+          const attendance = Math.round((stats.present / stats.total) * 100);
+          return { ...student, attendance };
+      });
+  }, [allStudents, attendanceRecords]);
+
+  const studentsBelow75 = useMemo(() => studentAttendanceData.filter(s => s.attendance < 75).length, [studentAttendanceData]);
+
+  const isLoading = studentsLoading || attendanceLoading || alertsLoading;
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -29,30 +86,30 @@ export default function DeanDashboard() {
                          <Card>
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                 <CardTitle className="text-sm font-medium">Students Below 75%</CardTitle>
-                                <Users className="h-4 w-4 text-destructive" />
+                                <UserX className="h-4 w-4 text-destructive" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-2xl font-bold text-destructive">0</div>
+                                {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold text-destructive">{studentsBelow75}</div>}
                                 <p className="text-xs text-muted-foreground">At risk of ineligibility</p>
                             </CardContent>
                         </Card>
                          <Card>
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                 <CardTitle className="text-sm font-medium">Pending Corrections</CardTitle>
-                                 <Users className="h-4 w-4 text-yellow-600" />
+                                 <CheckSquare className="h-4 w-4 text-yellow-600" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-2xl font-bold text-yellow-600">0</div>
+                                <div className="text-2xl font-bold text-yellow-600">{pendingCorrections}</div>
                                  <p className="text-xs text-muted-foreground">Academic requests</p>
                             </CardContent>
                         </Card>
                          <Card>
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                 <CardTitle className="text-sm font-medium">Today's Proxy Alerts</CardTitle>
-                                 <Users className="h-4 w-4 text-muted-foreground" />
+                                 <ShieldAlert className="h-4 w-4 text-muted-foreground" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-2xl font-bold">0</div>
+                                {isLoading ? <Skeleton className="h-8 w-12"/> : <div className="text-2xl font-bold">{pendingAlerts?.length || 0}</div>}
                                  <p className="text-xs text-muted-foreground">Suspicious activities detected</p>
                             </CardContent>
                         </Card>
