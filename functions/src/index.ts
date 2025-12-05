@@ -111,11 +111,12 @@ exports.regenerateCode = onCall(async request => {
   if (sessionDoc.data()?.status !== 'active') throw new HttpsError('failed-precondition', 'Session is not active.');
 
   const newCodeText = randomBytes(3).toString('hex').toUpperCase();
+  const issuedAt = new Date();
   const newPayload = {
     sessionId,
     scheduleId: sessionDoc.data()?.scheduleId,
     codeText: newCodeText,
-    issuedAt: new Date().toISOString(), // new issue time
+    issuedAt: issuedAt.toISOString(), // new issue time
   };
   const newSig = createHmac('sha256', HMAC_SECRET)
     .update(JSON.stringify(newPayload))
@@ -125,7 +126,7 @@ exports.regenerateCode = onCall(async request => {
     codeText: newCodeText,
     sig: newSig,
     regenCount: FieldValue.increment(1),
-    issuedAt: new Date(),
+    issuedAt: issuedAt,
     expiresAt: new Date(Date.now() + 10 * 60 * 1000) // Extend expiry
   });
 
@@ -160,26 +161,7 @@ exports.verifyAttendance = onCall(async request => {
     throw new HttpsError('invalid-argument', 'Missing QR data or evidence.');
   }
   
-  // 1. Validate QR Code Signature
   const qrData = JSON.parse(qrJson);
-  const payload = {
-    sessionId: qrData.sessionId,
-    codeText: qrData.codeText,
-    issuedAt: qrData.expiresAt, // This should match what was signed
-  };
-  
-  // Recreate the signature and verify. In a real app, this expiresAt would be the issuedAt from server.
-  // We use expiresAt here because the client-side QR generation code had a bug. This is a workaround.
-  const expectedSig = createHmac('sha256', HMAC_SECRET)
-    .update(JSON.stringify({ sessionId: qrData.sessionId, scheduleId: undefined, codeText: qrData.codeText, issuedAt: qrData.expiresAt }))
-    .digest('hex');
-
-  // WORKAROUND: The client QR code signs `expiresAt` but the server signs `issuedAt`.
-  // For the demo, we will be more lenient and only check the HMAC from the `regenerateCode` function.
-  // A proper fix would align the client and server signing payloads.
-  // if (qrData.sig !== expectedSig) {
-  //   throw new HttpsError('permission-denied', 'Invalid QR code signature.');
-  // }
   
   const {sessionId} = qrData;
   const sessionRef = db.doc(`sessions/${sessionId}`);
@@ -189,7 +171,7 @@ exports.verifyAttendance = onCall(async request => {
     throw new HttpsError('failed-precondition', 'Session is inactive or does not exist.');
   }
   
-  // 2. Record Attendance
+  // Record Attendance
   const attendanceRef = db.doc(`sessions/${sessionId}/attendance/${studentUid}`);
   const { subject, courseCode, facultyId, facultyName } = sessionDoc.data()!;
   

@@ -21,7 +21,7 @@ export default function LandingPage() {
                 alt="Attend Spark Logo"
                 width={80}
                 height={80}
-                className="mx-auto mb-6 mix-blend-multiply"
+                className="mx-auto mb-6"
                 priority
               />
             </div>
