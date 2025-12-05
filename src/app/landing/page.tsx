@@ -1,7 +1,9 @@
+
 'use client';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import Image from 'next/image';
+import { GraduationCap, Briefcase, Shield } from 'lucide-react';
 
 export default function LandingPage() {
   return (
@@ -19,7 +21,7 @@ export default function LandingPage() {
                 alt="Attend Spark Logo"
                 width={80}
                 height={80}
-                className="mx-auto mb-6"
+                className="mx-auto mb-6 mix-blend-multiply"
                 priority
               />
             </div>
