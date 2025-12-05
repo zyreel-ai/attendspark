@@ -1,9 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight, School, Users, Landmark } from 'lucide-react';
+import { Card, CardTitle } from '@/components/ui/card';
+import { ArrowRight, School, Users, Landmark, Briefcase } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Briefcase } from 'lucide-react';
 
 const RoleCard = ({ href, icon, title, description, colorClass }: { href: string; icon: React.ReactNode; title: string; description: string; colorClass: string; }) => (
   <Link href={href} className="block group">

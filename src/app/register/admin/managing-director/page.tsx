@@ -24,8 +24,8 @@ const Step1 = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.email) {
-      toast.error('Please enter your full name and email.');
+    if (!formData.name) {
+      toast.error('Please enter your full name.');
       return;
     }
     nextStep();
@@ -42,7 +42,7 @@ const Step1 = () => {
         <Input id="name" value={formData.name || ''} onChange={(e) => setFormData({ name: e.target.value })} placeholder="e.g., Mr. Ashok Kumar" />
       </div>
        <div className="space-y-2">
-        <Label htmlFor="email">Official Email Address</Label>
+        <Label htmlFor="email">Official Email Address (Optional)</Label>
         <Input id="email" type="email" value={formData.email || ''} onChange={(e) => setFormData({ email: e.target.value })} placeholder="e.g., chairman@institution.edu" />
       </div>
       <Button type="submit" className="w-full">Continue</Button>
