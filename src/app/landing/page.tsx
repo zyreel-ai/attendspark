@@ -1,10 +1,7 @@
 
 'use client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Link from 'next/link';
-import { ShieldCheck, BarChart3, Users, CheckCircle, Smartphone, Briefcase, User, Server, ArrowRight } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function LandingPage() {
   return (
@@ -18,7 +15,7 @@ export default function LandingPage() {
               Attend Spark
             </h1>
             <p className="mt-6 text-lg md:text-xl leading-8 text-muted-foreground max-w-3xl mx-auto animate-slideUpAndFade" style={{ animationDelay: '250ms' }}>
-              The intelligent platform that fuses seamless attendance marking with fortified, real-time security for the modern educational landscape.
+              Redefining Campus Presence with Secure, Instant, and Insightful Attendance.
             </p>
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 animate-slideUpAndFade" style={{ animationDelay: '400ms' }}>
               <Link href="/login" passHref>
