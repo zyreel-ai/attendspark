@@ -6,10 +6,12 @@ import Link from 'next/link';
 export default function LandingPage() {
   return (
     <main className="flex min-h-screen w-full flex-col items-center bg-background relative overflow-hidden">
+      {/* Background Gradient Animation */}
       <div className="absolute inset-0 aurora-background"></div>
+      
       <div className="z-10 flex flex-col items-center max-w-6xl w-full px-4">
         
-        {/* Header Section */}
+        {/* Hero Section */}
         <div className="py-24 sm:py-32 text-center">
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/70 animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
               Attend Spark
@@ -19,10 +21,10 @@ export default function LandingPage() {
             </p>
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 animate-slideUpAndFade" style={{ animationDelay: '400ms' }}>
               <Link href="/login" passHref>
-                <Button size="lg" className="w-full sm:w-auto">Log In & Get Started</Button>
+                <Button size="lg" className="w-full sm:w-auto transition-transform duration-200 hover:-translate-y-1 hover:shadow-lg">Log In & Get Started</Button>
               </Link>
               <Link href="/register" passHref>
-                <Button size="lg" variant="outline" className="w-full sm:w-auto">Register Your Account</Button>
+                <Button size="lg" variant="outline" className="w-full sm:w-auto transition-transform duration-200 hover:-translate-y-1 hover:shadow-lg">Register Your Account</Button>
               </Link>
             </div>
         </div>
