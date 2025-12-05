@@ -6,18 +6,17 @@ import { User, Briefcase, Shield, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 const RoleCard = ({ href, icon, title, features }: { href: string; icon: React.ReactNode; title: string; features: string[]; }) => (
-  <Link href={href} className="block group">
-    <Card className="h-full text-center hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-        <CardHeader className="flex flex-col items-center gap-4 z-10 relative">
+  <Link href={href} className="block group h-full">
+    <Card className="h-full flex flex-col text-center hover:shadow-primary/10 hover:shadow-lg hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-1 relative overflow-hidden">
+        <CardHeader className="flex flex-col items-center gap-3 z-10 relative pt-8">
             {icon}
-            <CardTitle>{title}</CardTitle>
+            <CardTitle className="text-xl">{title}</CardTitle>
         </CardHeader>
-        <CardContent className="z-10 relative">
-            <ul className="space-y-2 text-muted-foreground text-sm">
+        <CardContent className="z-10 relative flex-grow flex flex-col justify-center items-center pt-2 pb-8">
+            <ul className="space-y-2 text-muted-foreground text-sm text-left">
                 {features.map((feature, i) => (
-                    <li key={i} className="flex items-center justify-center gap-2">
-                        <ArrowRight className="h-4 w-4 text-primary/50" />
+                    <li key={i} className="flex items-start gap-2">
+                        <ArrowRight className="h-4 w-4 text-primary/50 mt-0.5 shrink-0" />
                         <span>{feature}</span>
                     </li>
                 ))}
@@ -42,7 +41,7 @@ export default function RegistrationRoleSelectionPage() {
           </p>
         </div>
 
-        <div className="w-full max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="w-full max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>
             <RoleCard
               href="/register/student"
