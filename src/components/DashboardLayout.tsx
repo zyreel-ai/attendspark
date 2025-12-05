@@ -3,9 +3,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, SlidersHorizontal, Lock, Book, MapPin, Award, School, FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap } from 'lucide-react';
+import { 
+    Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, 
+    SlidersHorizontal, Lock, Book, MapPin, Award, School, FileText, CheckSquare, 
+    TrendingUp, Megaphone, UserX, GraduationCap 
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
+import React from 'react';
 
 type NavItem = {
     href: string;
@@ -48,7 +53,7 @@ const professorNavItems: NavItem[] = [
   { href: '/professor/analytics', icon: BarChart3, label: 'Dept. Analytics' },
   { href: '/professor/faculty', icon: Users, label: 'Dept. Faculty' },
   { href: '/professor/students', icon: GraduationCap, label: 'Dept. Students' },
-  { href: '/professor/approvals', icon: ShieldAlert, label: 'Approvals' },
+  { href: '/professor/approvals', icon: CheckSquare, label: 'Approvals' },
 ];
 
 const commonAdminItems: NavItem[] = [
@@ -59,32 +64,50 @@ const commonAdminItems: NavItem[] = [
 ];
 
 
-function DesktopSidebar({ userDesignation }: { userDesignation: string }) {
+function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string, userRole: string }) {
   const pathname = usePathname();
 
   const getNavItems = (): NavItem[] => {
-    switch (userDesignation) {
-        case 'Principal':
-            return principalNavItems;
-        case 'Dean':
-            return deanNavItems;
-        case 'HOD':
-            return hodNavItems;
-        case 'Managing Director':
-            return mdNavItems;
-        case 'Professor':
-            return professorNavItems;
-        default: // Fallback for a generic "Admin"
-            return principalNavItems; 
+    // This switch now handles all roles and designations to select the correct nav items.
+    if (userRole === 'admin') {
+        switch (userDesignation) {
+            case 'Principal':
+                return principalNavItems;
+            case 'Dean':
+                return deanNavItems;
+            case 'HOD':
+                return hodNavItems;
+            case 'Managing Director':
+                return mdNavItems;
+            default: // A generic admin gets a comprehensive set of links
+                return [
+                    { href: '/admin/dashboard', icon: Home, label: 'Home' },
+                     ...commonAdminItems,
+                ];
+        }
+    } else if (userRole === 'faculty') {
+         switch (userDesignation) {
+            case 'Professor':
+                return professorNavItems;
+            // Add cases for other faculty designations here if they have unique sidebars
+            // case 'Associate Professor':
+            //     return associateProfessorNavItems;
+            default:
+                // Fallback for general faculty
+                return []; // No desktop sidebar for general faculty
+        }
     }
+    return [];
   };
   
   const navItems = getNavItems();
-  // The 'common' items could be appended for roles like Principal, but for now we follow the user spec strictly.
-  // if (userDesignation === 'Principal') {
-  //     navItems.push(...commonAdminItems);
-  // }
-  const dashboardLink = navItems.length > 0 ? navItems[0].href : '/';
+  
+  // No sidebar for roles that don't have specific desktop navigation defined.
+  if (navItems.length === 0) {
+      return null;
+  }
+  
+  const dashboardLink = navItems[0].href;
 
   return (
     <div className="hidden border-r bg-muted/40 md:block">
@@ -119,14 +142,20 @@ function DesktopSidebar({ userDesignation }: { userDesignation: string }) {
 }
 
 export default function DashboardLayout({ children, userDesignation, userRole }: { children: React.ReactNode, userDesignation: string, userRole: string }) {
-  if (userRole !== 'admin' && userRole !== 'faculty') {
+  // Determine if a sidebar should be shown.
+  // We hide it for general faculty to give more space, as their primary navigation is the bottom bar.
+  const showDesktopSidebar = userRole === 'admin' || userDesignation === 'Professor';
+  
+  if (!userRole) {
       return <div className="flex items-center justify-center min-h-screen">Access Denied</div>;
   }
+  
   return (
-    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
-      <DesktopSidebar userDesignation={userDesignation} />
+    <div className={cn("grid min-h-screen w-full", showDesktopSidebar && "md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]")}>
+      {showDesktopSidebar && <DesktopSidebar userDesignation={userDesignation} userRole={userRole} />}
       <div className="flex flex-col">
         <main className="flex-1 overflow-y-auto">{children}</main>
+        {/* BottomNavigation is now independent and has its own logic */}
         <BottomNavigation />
       </div>
     </div>
