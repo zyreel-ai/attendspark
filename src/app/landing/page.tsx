@@ -3,21 +3,8 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Link from 'next/link';
-import { ShieldCheck, QrCode, Waves, BarChart3, Users, CheckCircle, Smartphone, Briefcase, User, Server, ArrowRight } from 'lucide-react';
+import { ShieldCheck, BarChart3, Users, CheckCircle, Smartphone, Briefcase, User, Server, ArrowRight } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { cn } from '@/lib/utils';
-
-const FeatureCard = ({ icon, title, description, delay }: { icon: React.ReactNode, title: string, description: string, delay: number }) => (
-     <div className="flex flex-col items-center text-center p-6 animate-slideUpAndFade" style={{ animationDelay: `${delay}ms`}}>
-        <div className="flex-shrink-0 h-14 w-14 mb-4 flex items-center justify-center rounded-full bg-primary/10 text-primary">
-            {icon}
-        </div>
-        <div>
-            <h3 className="text-xl font-semibold">{title}</h3>
-            <p className="mt-2 text-muted-foreground">{description}</p>
-        </div>
-    </div>
-);
 
 const RoleFeature = ({ icon, text }: { icon: React.ReactNode, text: string }) => (
     <div className="flex items-center gap-3">
@@ -49,30 +36,6 @@ export default function LandingPage() {
                 <Button size="lg" variant="outline" className="w-full sm:w-auto">Create an Account</Button>
               </Link>
             </div>
-        </div>
-        
-        {/* Core Pillars Section */}
-        <div className="py-16 sm:py-24 w-full">
-             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
-                <FeatureCard 
-                    icon={<Smartphone size={28}/>} 
-                    title="Seamless Experience" 
-                    description="An intuitive, role-based interface ensures students, faculty, and admins can get their tasks done in seconds." 
-                    delay={500}
-                />
-                 <FeatureCard 
-                    icon={<ShieldCheck size={28}/>} 
-                    title="Ironclad Security" 
-                    description="Multi-factor proximity verification using QR and Ultrasonic tokens to eliminate proxy attendance." 
-                    delay={650}
-                />
-                 <FeatureCard 
-                    icon={<BarChart3 size={28}/>} 
-                    title="Actionable Insights" 
-                    description="Real-time analytics provide deep insights into attendance trends for quick and informed decision-making." 
-                    delay={800}
-                />
-             </div>
         </div>
 
         {/* Role-Based Features Section */}
@@ -110,7 +73,7 @@ export default function LandingPage() {
                             <CardDescription>Full control over your sessions with powerful analytics at your fingertips.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <RoleFeature icon={<QrCode className="h-5 w-5 text-primary" />} text="Choose from QR, Ultrasonic, or Hybrid attendance modes." />
+                            <RoleFeature icon={<Smartphone className="h-5 w-5 text-primary" />} text="Choose from QR, Ultrasonic, or Hybrid attendance modes." />
                             <RoleFeature icon={<Users className="h-5 w-5 text-primary" />} text="Watch the live roster fill up as students check in." />
                             <RoleFeature icon={<BarChart3 className="h-5 w-5 text-primary" />} text="Analyze attendance data by class or individual student." />
                         </CardContent>
