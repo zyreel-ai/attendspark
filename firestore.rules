@@ -30,6 +30,12 @@ service cloud.firestore {
       // Admins can manage any user doc. Users can manage their own.
       allow read, update, create: if isOwner(userId) || isRole('admin');
       allow delete: if isRole('admin');
+
+      // Device subcollection is written by server functions, readable by owner/admin.
+      match /devices/{deviceId} {
+        allow read: if isOwner(userId) || isRole('admin');
+        allow write: if false; 
+      }
     }
     
     match /public_profiles/{userId} {
@@ -37,6 +43,13 @@ service cloud.firestore {
       allow read: if isSignedIn();
       // Only the owner or an admin can write to a public profile.
       allow write: if isOwner(userId) || isRole('admin');
+    }
+
+    match /device_index/{deviceId} {
+      // Admins can read the index to find a device owner.
+      allow read: if isRole('admin');
+      // Only server functions can create/update the index.
+      allow write: if false;
     }
 
     // ===================================
@@ -106,13 +119,10 @@ service cloud.firestore {
     // Collection Group Queries
     // ===================================
     match /{path=**}/attendance/{attendanceId} {
-      // Allow GET for a single document if the user is an admin, the session faculty, or the student themselves.
       allow get: if isRole('admin') || 
                   (isRole('faculty') && resource.data.facultyId == request.auth.uid) ||
                   (isRole('student') && resource.data.studentId == request.auth.uid);
       
-      // Allow LIST (queries) only if a 'where' clause restricts it to the user's own records.
-      // This is critical for security and performance.
       allow list: if isRole('admin') || 
                    (isRole('faculty') && request.query.where.facultyId == request.auth.uid) ||
                    (isRole('student') && request.query.where.studentId == request.auth.uid);

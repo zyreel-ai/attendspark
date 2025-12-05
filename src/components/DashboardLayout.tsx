@@ -144,7 +144,7 @@ function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string
 export default function DashboardLayout({ children, userDesignation, userRole }: { children: React.ReactNode, userDesignation: string, userRole: string }) {
   // Determine if a sidebar should be shown.
   // We hide it for general faculty to give more space, as their primary navigation is the bottom bar.
-  const showDesktopSidebar = userRole === 'admin' || userDesignation === 'Professor';
+  const showDesktopSidebar = userRole === 'admin' || userDesignation === 'Professor' || userDesignation === 'Dean' || userDesignation === 'HOD' || userDesignation === 'Managing Director';
   
   if (!userRole) {
       return <div className="flex items-center justify-center min-h-screen">Access Denied</div>;

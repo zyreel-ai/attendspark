@@ -31,11 +31,11 @@ const reportGroups = [
         ]
     },
     {
-        category: 'Geo-Fencing',
+        category: 'Anti-Proxy',
         reports: [
-            { id: 'geo_pass_fail', title: 'Validation Pass/Fail Ratio' },
-            { id: 'geo_device', title: 'Device Mismatch Logs' },
-            { id: 'geo_loc', title: 'Location Mismatch Summary' },
+            { id: 'proxy_validation', title: 'Validation Pass/Fail Ratio' },
+            { id: 'proxy_device', title: 'Device Mismatch Logs' },
+            { id: 'proxy_summary', title: 'Proxy Attempt Summary' },
         ]
     }
 ];

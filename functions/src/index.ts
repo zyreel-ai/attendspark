@@ -171,6 +171,42 @@ exports.verifyAttendance = onCall(async request => {
     throw new HttpsError('failed-precondition', 'Session is inactive or does not exist.');
   }
   
+  // Anti-Proxy Check: Device Binding
+  const deviceId = evidence.deviceId;
+  if (!deviceId) {
+      throw new HttpsError('invalid-argument', 'Device ID is missing from evidence.');
+  }
+
+  const deviceIndexRef = db.doc(`device_index/${deviceId}`);
+  const deviceIndexDoc = await deviceIndexRef.get();
+  let status: 'present' | 'flagged' = 'present';
+
+  if (deviceIndexDoc.exists) {
+      if (deviceIndexDoc.data()?.userId !== studentUid) {
+          // Device is bound to another user - CRITICAL PROXY ATTEMPT
+          await db.collection('Proxy_Alerts').add({
+              studentId: studentUid,
+              sessionId: sessionId,
+              reason: `Device ID ${deviceId.substring(0,8)}... already bound to user ${deviceIndexDoc.data()?.userId.substring(0,6)}...`,
+              level: 'Critical',
+              status: 'pending',
+              timestamp: FieldValue.serverTimestamp(),
+              evidence: evidence,
+          });
+          status = 'flagged'; // Mark attendance as flagged for review
+      }
+  } else {
+      // First time this device is seen. Bind it.
+      const batch = db.batch();
+      // 1. Add to the global device index
+      batch.set(deviceIndexRef, { userId: studentUid, lastUsed: FieldValue.serverTimestamp() });
+      // 2. Add to the user's private list of devices
+      const userDeviceRef = db.doc(`users/${studentUid}/devices/${deviceId}`);
+      batch.set(userDeviceRef, { boundOn: FieldValue.serverTimestamp(), lastUsed: FieldValue.serverTimestamp() });
+      await batch.commit();
+  }
+
+
   // Record Attendance
   const attendanceRef = db.doc(`sessions/${sessionId}/attendance/${studentUid}`);
   const { subject, courseCode, facultyId, facultyName } = sessionDoc.data()!;
@@ -178,8 +214,8 @@ exports.verifyAttendance = onCall(async request => {
   await attendanceRef.set({
     studentId: studentUid,
     timestamp: FieldValue.serverTimestamp(),
-    status: 'present',
-    score: 1.0, // Placeholder score
+    status: status, // Use the status determined by the device binding check
+    score: status === 'present' ? 1.0 : 0.0, // Placeholder score
     evidence: evidence,
     // Denormalize session info for easier analytics
     subject,
@@ -188,6 +224,10 @@ exports.verifyAttendance = onCall(async request => {
     facultyName,
     sessionId,
   }, { merge: true });
+
+  if (status === 'flagged') {
+      return {ok: true, message: 'Attendance marked but has been flagged for review due to a device mismatch.'};
+  }
 
   return {ok: true, message: 'Attendance marked successfully.'};
 });

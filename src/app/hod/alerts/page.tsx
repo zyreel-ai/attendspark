@@ -1,42 +1,80 @@
 'use client';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ShieldAlert, GpsFixed, UserX, WifiOff, AlertTriangle } from 'lucide-react';
+import { ShieldAlert, UserX, AlertTriangle, Smartphone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
+import { useFirestore, useCollection, useMemoFirebase, useUser, updateDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
-const mockAlerts = [
-    { id: 'a1', type: 'Proxy Suspicion', person: 'Ravi Kumar (21CS088)', severity: 'Critical', timestamp: '2024-07-29 10:05 AM' },
-    { id: 'a2', type: 'GPS Mismatch', person: 'Dr. Anjali Verma', severity: 'Warning', timestamp: '2024-07-29 09:31 AM' },
-    { id: 'a3', type: 'Faculty Absence', person: 'Mr. Suresh Kumar', severity: 'Critical', timestamp: '2024-07-29 09:00 AM' },
-    { id: 'a4', type: 'Device Spoofing', person: 'Priya Singh (22EC012)', severity: 'Warning', timestamp: '2024-07-28 02:15 PM' },
-    { id: 'a5', type: 'High Absence Rate', person: 'Ankit Sharma (20ME045)', severity: 'Low', timestamp: '2024-07-28 05:00 PM' },
-];
+interface ProxyAlert {
+    id: string;
+    studentId: string;
+    sessionId: string;
+    reason: string;
+    level: 'Low' | 'Medium' | 'Critical';
+    status: 'pending' | 'approved' | 'denied';
+    timestamp: { toDate: () => Date };
+}
 
-const severityColors: Record<string, string> = {
-    Critical: 'bg-red-100 text-red-800 border-red-200',
-    Warning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-    Low: 'bg-blue-100 text-blue-800 border-blue-200',
+interface UserProfile {
+    id: string;
+    name: string;
+    department?: string;
+}
+
+const severityColors: Record<string, 'destructive' | 'secondary' | 'default'> = {
+    Critical: 'destructive',
+    Medium: 'secondary',
+    Low: 'default',
 }
 
 const alertIcons: Record<string, React.ReactNode> = {
-    'Proxy Suspicion': <ShieldAlert className="h-5 w-5 text-red-500" />,
-    'GPS Mismatch': <GpsFixed className="h-5 w-5 text-yellow-500" />,
-    'Faculty Absence': <WifiOff className="h-5 w-5 text-red-600" />,
-    'Device Spoofing': <UserX className="h-5 w-5 text-yellow-600" />,
-    'High Absence Rate': <AlertTriangle className="h-5 w-5 text-blue-500" />,
+    'Device ID Mismatch': <Smartphone className="h-5 w-5 text-red-500" />,
+    'Multiple Devices': <Smartphone className="h-5 w-5 text-yellow-500" />,
+    'Timestamp Anomaly': <AlertTriangle className="h-5 w-5 text-yellow-500" />,
 }
 
 export default function HODAlertsPage() {
+    const firestore = useFirestore();
+    const { user } = useUser();
     
-    const handleResolve = (alertId: string) => {
-        toast.success(`Alert ${alertId} marked as resolved.`);
+    const hodProfileQuery = useMemoFirebase(() => firestore && user ? query(collection(firestore, 'users'), where('__name__', '==', user.uid)) : null, [firestore, user]);
+    const { data: hodProfileData, isLoading: hodProfileLoading } = useCollection<UserProfile>(hodProfileQuery);
+    const hodDepartment = hodProfileData?.[0]?.department;
+
+    const studentProfilesQuery = useMemoFirebase(() => {
+        if (!firestore || !hodDepartment) return null;
+        return query(collection(firestore, 'public_profiles'), where('department', '==', hodDepartment));
+    }, [firestore, hodDepartment]);
+    const { data: studentProfiles, isLoading: profilesLoading } = useCollection<UserProfile>(studentProfilesQuery);
+
+    const studentIdsInDept = useMemo(() => studentProfiles?.map(s => s.id) || [], [studentProfiles]);
+
+    const alertsQuery = useMemoFirebase(() => {
+        if (!firestore || studentIdsInDept.length === 0) return null;
+        return query(collection(firestore, 'Proxy_Alerts'), where('studentId', 'in', studentIdsInDept.slice(0, 30)));
+    }, [firestore, studentIdsInDept]);
+    
+    const { data: alerts, isLoading: alertsLoading } = useCollection<ProxyAlert>(alertsQuery);
+
+    const studentNameMap = useMemo(() => new Map(studentProfiles?.map(s => [s.id, s.name]) || []), [studentProfiles]);
+    
+    const isLoading = hodProfileLoading || profilesLoading || alertsLoading;
+    
+    const handleResolve = (alertId: string, resolution: 'approved' | 'denied') => {
+        if (!firestore) return;
+        const alertRef = doc(firestore, 'Proxy_Alerts', alertId);
+        updateDocumentNonBlocking(alertRef, { status: resolution });
+        toast.success(`Alert has been ${resolution}.`);
     }
 
-    const criticalAlerts = mockAlerts.filter(a => a.severity === 'Critical').length;
-    const warningAlerts = mockAlerts.filter(a => a.severity === 'Warning').length;
+    const criticalAlerts = alerts?.filter(a => a.level === 'Critical' && a.status === 'pending').length || 0;
+    const warningAlerts = alerts?.filter(a => a.level === 'Medium' && a.status === 'pending').length || 0;
+    const pendingAlerts = alerts?.filter(a => a.status === 'pending') || [];
 
     return (
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
@@ -51,20 +89,20 @@ export default function HODAlertsPage() {
                         <CardTitle className="text-sm font-medium">Critical Alerts</CardTitle>
                         <ShieldAlert className="h-4 w-4 text-red-500" />
                     </CardHeader>
-                    <CardContent><div className="text-2xl font-bold text-red-600">{criticalAlerts}</div></CardContent>
+                    <CardContent>{isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold text-red-600">{criticalAlerts}</div>}</CardContent>
                 </Card>
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Warnings</CardTitle>
                          <AlertTriangle className="h-4 w-4 text-yellow-500" />
                     </CardHeader>
-                    <CardContent><div className="text-2xl font-bold text-yellow-600">{warningAlerts}</div></CardContent>
+                    <CardContent>{isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold text-yellow-600">{warningAlerts}</div>}</CardContent>
                 </Card>
                  <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Pending</CardTitle>
                     </CardHeader>
-                    <CardContent><div className="text-2xl font-bold">{mockAlerts.length}</div></CardContent>
+                    <CardContent>{isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{pendingAlerts.length}</div>}</CardContent>
                 </Card>
             </div>
             
@@ -86,17 +124,20 @@ export default function HODAlertsPage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {mockAlerts.map(alert => (
+                               {isLoading && Array.from({ length: 5 }).map((_, i) => <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-10 w-full"/></TableCell></TableRow>)}
+                               {!isLoading && pendingAlerts.length === 0 && <TableRow><TableCell colSpan={5} className="h-24 text-center">No pending alerts.</TableCell></TableRow>}
+                               {!isLoading && pendingAlerts.map(alert => (
                                     <TableRow key={alert.id}>
                                         <TableCell className="font-medium flex items-center gap-2">
-                                            {alertIcons[alert.type] || <AlertTriangle className="h-5 w-5"/>}
-                                            {alert.type}
+                                            {alertIcons[alert.reason] || <AlertTriangle className="h-5 w-5"/>}
+                                            {alert.reason}
                                         </TableCell>
-                                        <TableCell>{alert.person}</TableCell>
-                                        <TableCell><Badge className={severityColors[alert.severity]}>{alert.severity}</Badge></TableCell>
-                                        <TableCell>{alert.timestamp}</TableCell>
+                                        <TableCell>{studentNameMap.get(alert.studentId) || alert.studentId.substring(0, 8)}</TableCell>
+                                        <TableCell><Badge variant={severityColors[alert.level]}>{alert.level}</Badge></TableCell>
+                                        <TableCell>{alert.timestamp.toDate().toLocaleString()}</TableCell>
                                         <TableCell className="text-right">
-                                            <Button variant="outline" size="sm" onClick={() => handleResolve(alert.id)}>Resolve</Button>
+                                            <Button variant="outline" size="sm" onClick={() => handleResolve(alert.id, 'approved')}>Approve</Button>
+                                             <Button variant="destructive" size="sm" className="ml-2" onClick={() => handleResolve(alert.id, 'denied')}>Deny</Button>
                                         </TableCell>
                                     </TableRow>
                                 ))}
