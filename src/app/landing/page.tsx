@@ -15,7 +15,7 @@ export default function LandingPage() {
               Attend Spark
             </h1>
             <p className="mt-6 text-lg md:text-xl leading-8 text-muted-foreground max-w-3xl mx-auto animate-slideUpAndFade" style={{ animationDelay: '250ms' }}>
-              Redefining Campus Presence with Secure, Instant, and Insightful Attendance.
+              Brightening the Future of Attendance Automation
             </p>
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 animate-slideUpAndFade" style={{ animationDelay: '400ms' }}>
               <Link href="/login" passHref>
