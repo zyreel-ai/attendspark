@@ -1,7 +1,7 @@
-
 'use client';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import Image from 'next/image';
 
 export default function LandingPage() {
   return (
@@ -13,6 +13,16 @@ export default function LandingPage() {
         
         {/* Hero Section */}
         <div className="py-24 sm:py-32 text-center">
+            <div className="animate-slideUpAndFade" style={{ animationDelay: '50ms' }}>
+              <Image 
+                src="/logo.png" 
+                alt="Attend Spark Logo"
+                width={80}
+                height={80}
+                className="mx-auto mb-6"
+                priority
+              />
+            </div>
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/70 animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
               Attend Spark
             </h1>
