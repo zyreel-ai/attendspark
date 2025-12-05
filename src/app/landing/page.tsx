@@ -3,7 +3,9 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Link from 'next/link';
-import { ShieldCheck, QrCode, Waves, BarChart3, Users, CheckCircle, Smartphone, Briefcase, User, Server, Shield } from 'lucide-react';
+import { ShieldCheck, QrCode, Waves, BarChart3, Users, CheckCircle, Smartphone, Briefcase, User, Server, ArrowRight } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 
 const FeatureCard = ({ icon, title, description, delay }: { icon: React.ReactNode, title: string, description: string, delay: number }) => (
      <div className="flex items-start gap-4 animate-slideUpAndFade" style={{ animationDelay: `${delay}ms`}}>
@@ -27,10 +29,10 @@ export default function LandingPage() {
         {/* Header Section */}
         <div className="py-20 sm:py-28 text-center">
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
-              ATTEND SPARK<span className="text-4xl">✨</span>
+              Attend Spark
             </h1>
             <p className="mt-6 text-lg leading-8 text-muted-foreground max-w-3xl mx-auto animate-slideUpAndFade" style={{ animationDelay: '250ms' }}>
-              The intelligent platform that fuses seamless attendance marking with fortified, real-time security for the modern educational landscape.
+             The intelligent platform that fuses seamless attendance marking with fortified, real-time security for the modern educational landscape.
             </p>
             <div className="mt-10 flex items-center justify-center gap-x-4 animate-slideUpAndFade" style={{ animationDelay: '400ms' }}>
               <Link href="/login" passHref>
@@ -81,7 +83,7 @@ export default function LandingPage() {
                 {/* For Admins */}
                  <Card className="bg-card/60 backdrop-blur-sm animate-slideUpAndFade" style={{ animationDelay: '900ms' }}>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-3 text-xl"><Shield className="h-6 w-6 text-purple-500" />For Admins</CardTitle>
+                        <CardTitle className="flex items-center gap-3 text-xl"><ShieldCheck className="h-6 w-6 text-purple-500" />For Admins</CardTitle>
                          <CardDescription>Campus-wide oversight, user management, and system security.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
