@@ -1,3 +1,4 @@
+
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -7,9 +8,18 @@ import { doc } from 'firebase/firestore';
 
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
+  designation?: 'Principal' | 'Dean' | 'HOD' | 'Managing Director';
 }
 
 const publicRoutes = ['/login', '/register', '/landing'];
+const roleDashboards: { [key: string]: string } = {
+    'Principal': '/principal/dashboard',
+    'Dean': '/dean/dashboard',
+    'HOD': '/hod/dashboard',
+    'Managing Director': '/md/dashboard',
+    'student': '/student/dashboard',
+    'faculty': '/faculty/dashboard',
+};
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isUserLoading } = useUser();
@@ -25,43 +35,42 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   useEffect(() => {
-    // 1. Exit early if auth or profile data is still loading.
     if (isUserLoading || (user && isProfileLoading)) {
       return; 
     }
 
     const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
 
-    // 2. Handle Authenticated Users
     if (user) {
-      // 2a. User has a role, they are fully registered.
       if (userProfile?.role) {
-        const role = userProfile.role;
-        const dashboardPath = `/${role}/dashboard`;
-        
-        // If user is on a public page (login, register, landing), redirect to their dashboard.
+        let dashboardPath = '/';
+        if (userProfile.role === 'admin' && userProfile.designation) {
+            dashboardPath = roleDashboards[userProfile.designation] || '/admin/dashboard';
+        } else if (userProfile.role === 'student' || userProfile.role === 'faculty') {
+            dashboardPath = roleDashboards[userProfile.role];
+        } else {
+            // Fallback for general admin or incomplete profile
+            dashboardPath = '/admin/dashboard'; 
+        }
+
         if (isPublic) {
           router.replace(dashboardPath);
           return;
         }
-      
-        // If user is on a path that doesn't match their role, redirect them.
-        if (!pathname.startsWith(`/${role}`)) {
-          router.replace(dashboardPath);
-          return;
+
+        const currentRolePath = `/${(userProfile.designation?.toLowerCase().replace(' ', '-') || userProfile.role)}`;
+        if (!pathname.startsWith(currentRolePath) && !pathname.startsWith('/admin')) {
+             router.replace(dashboardPath);
+             return;
         }
-      } 
-      // 2b. User is authenticated but has no profile/role (mid-registration).
-      else {
-        // Allow them to be on registration pages, otherwise redirect to start registration.
+
+      } else {
         if (!pathname.startsWith('/register')) {
           router.replace('/register');
         }
       }
     } 
-    // 3. Handle Unauthenticated Users
     else {
-      // If the user is not logged in and not on a public page, send them to the landing page.
       if (!isPublic) {
         router.replace('/landing');
       }
@@ -71,8 +80,6 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const isLoading = isUserLoading || (user && isProfileLoading);
   const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
 
-
-  // Show a loading spinner only on protected routes while we verify auth state.
   if (isLoading && !isPublic) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -81,7 +88,6 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  // Render children immediately for public routes or once loading is complete for protected routes.
   return <>{children}</>;
 };
 
