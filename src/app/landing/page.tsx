@@ -1,4 +1,3 @@
-
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -83,7 +82,7 @@ export default function LandingPage() {
                 {/* For Admins */}
                  <Card className="bg-card/60 backdrop-blur-sm animate-slideUpAndFade" style={{ animationDelay: '900ms' }}>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-3 text-xl"><ShieldCheck className="h-6 w-6 text-purple-500" />For Admins</CardTitle>
+                        <CardTitle className="flex items-center gap-3 text-xl"><Server className="h-6 w-6 text-purple-500" />For Admins</CardTitle>
                          <CardDescription>Campus-wide oversight, user management, and system security.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
