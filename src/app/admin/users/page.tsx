@@ -20,7 +20,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PlusCircle, Search, Users as UsersIcon, GraduationCap, Briefcase, UserShield } from 'lucide-react';
+import { PlusCircle, Search, Users as UsersIcon, GraduationCap, Briefcase, ShieldCheck } from 'lucide-react';
 import { UserGrid } from '@/components/admin/UserGrid';
 import { UserFormDialog, type NewUserPayload } from '@/components/admin/UserFormDialog';
 import { UserProfileDialog } from '@/components/admin/UserProfileDialog';
@@ -232,7 +232,7 @@ export default function UserManagementPage() {
             <StatCard title="All Users" value={roleCounts.all} icon={<UsersIcon className="h-4 w-4"/>} isLoading={isLoading} />
             <StatCard title="Students" value={roleCounts.student} icon={<GraduationCap className="h-4 w-4"/>} isLoading={isLoading} />
             <StatCard title="Faculty" value={roleCounts.faculty} icon={<Briefcase className="h-4 w-4"/>} isLoading={isLoading} />
-            <StatCard title="Admins" value={roleCounts.admin} icon={<UserShield className="h-4 w-4"/>} isLoading={isLoading} />
+            <StatCard title="Admins" value={roleCounts.admin} icon={<ShieldCheck className="h-4 w-4"/>} isLoading={isLoading} />
         </div>
 
         <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
