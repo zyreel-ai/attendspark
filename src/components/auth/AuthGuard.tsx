@@ -1,4 +1,3 @@
-
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -33,7 +32,6 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     }
 
     const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
-    const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
     // 2. Handle Authenticated Users
     if (user) {
@@ -42,8 +40,8 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         const role = userProfile.role;
         const dashboardPath = `/${role}/dashboard`;
         
-        // If user is on a public page or registration, redirect to their dashboard.
-        if (isPublic || isRegistering) {
+        // If user is on a public page (login, register, landing), redirect to their dashboard.
+        if (isPublic) {
           router.replace(dashboardPath);
           return;
         }
@@ -64,19 +62,19 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     } 
     // 3. Handle Unauthenticated Users
     else {
-      // If the user is not logged in and not on a public/registration page, send them to the landing page.
-      if (!isPublic && !isRegistering) {
+      // If the user is not logged in and not on a public page, send them to the landing page.
+      if (!isPublic) {
         router.replace('/landing');
       }
     }
   }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
   const isLoading = isUserLoading || (user && isProfileLoading);
-  const isPublicOrRegister = publicRoutes.some(route => pathname.startsWith(route)) || registrationFlows.some(route => pathname.startsWith(route)) || pathname === '/';
+  const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
 
 
   // Show a loading spinner only on protected routes while we verify auth state.
-  if (isLoading && !isPublicOrRegister) {
+  if (isLoading && !isPublic) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />
