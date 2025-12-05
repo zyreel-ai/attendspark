@@ -12,6 +12,7 @@ import { signInWithPhoneNumber, ConfirmationResult, RecaptchaVerifier } from 'fi
 import { toast } from 'sonner';
 import OtpInput from 'react-otp-input';
 import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 declare global {
     interface Window {
@@ -19,13 +20,24 @@ declare global {
     }
 }
 
+const departments = [
+    "Dean Academics",
+    "Computer Science & Engineering",
+    "Electronics & Communication Engineering",
+    "Mechanical Engineering",
+    "Civil Engineering",
+    "Electrical & Electronics Engineering",
+    "Information Technology",
+    "Business Administration",
+];
+
 const Step1 = () => {
   const { formData, setFormData, nextStep } = useMultiStepForm();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.email) {
-      toast.error('Please enter your full name and email.');
+    if (!formData.name || !formData.email || !formData.department) {
+      toast.error('Please fill in all required fields.');
       return;
     }
     nextStep();
@@ -38,13 +50,22 @@ const Step1 = () => {
         <Input id="role" value="Dean" disabled />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="name">Full Name</Label>
+        <Label htmlFor="name">Full Name *</Label>
         <Input id="name" value={formData.name || ''} onChange={(e) => setFormData({ name: e.target.value })} placeholder="e.g., Dr. Jane Smith" />
       </div>
        <div className="space-y-2">
-        <Label htmlFor="email">Official Email Address</Label>
+        <Label htmlFor="email">Official Email Address *</Label>
         <Input id="email" type="email" value={formData.email || ''} onChange={(e) => setFormData({ email: e.target.value })} placeholder="e.g., dean.academics@institution.edu" />
       </div>
+        <div className="space-y-2">
+            <Label htmlFor="department">Department / Role *</Label>
+            <Select value={formData.department} onValueChange={(value) => setFormData({ department: value })}>
+                <SelectTrigger><SelectValue placeholder="Select role or department" /></SelectTrigger>
+                <SelectContent>
+                    {departments.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                </SelectContent>
+            </Select>
+        </div>
       <Button type="submit" className="w-full">Continue</Button>
     </form>
   );
@@ -123,6 +144,7 @@ const Step2 = () => {
           email: formData.email,
           role: 'admin',
           designation: 'Dean',
+          department: formData.department,
           createdAt: serverTimestamp(),
         };
         batch.set(userDocRef, userData, {merge: true});
@@ -132,6 +154,7 @@ const Step2 = () => {
           name: formData.name,
           role: 'admin',
           designation: 'Dean',
+          department: formData.department,
         };
         batch.set(publicProfileRef, publicProfileData, { merge: true });
 
