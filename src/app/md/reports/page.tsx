@@ -1,5 +1,5 @@
 'use client';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Download, Mail, CalendarPlus } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
@@ -32,7 +32,6 @@ export default function MDReportsPage() {
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
              <div>
                 <h1 className="text-2xl font-semibold">Executive Reports</h1>
-                <p className="text-muted-foreground">One-page monthly visual health check for management.</p>
             </div>
             
             <div className="space-y-8">

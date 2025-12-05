@@ -1,5 +1,5 @@
 'use client';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileText, FileSpreadsheet } from 'lucide-react';
 import { toast } from 'sonner';
@@ -41,7 +41,6 @@ const ReportCard = ({ title, description, onGenerate }: { title: string; descrip
     <Card className="animate-slideUpAndFade">
         <CardHeader>
             <CardTitle>{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onGenerate('Excel')}><FileSpreadsheet className="mr-2 h-4 w-4" /> Export Excel</Button>
@@ -66,7 +65,6 @@ export default function DeanReportsPage() {
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-2xl font-semibold">Academic Report Generator</h1>
-                    <p className="text-muted-foreground">Generate reports related to academic performance and integrity.</p>
                 </div>
             </div>
 

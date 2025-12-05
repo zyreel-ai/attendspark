@@ -4,7 +4,7 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, collectionGroup } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Download, Percent, Users, BookOpen } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
@@ -304,7 +304,6 @@ export default function AnalyticsPage() {
                      <Card className="lg:col-span-5 animate-slideUpAndFade" style={{animationDelay: '600ms'}}>
                         <CardHeader>
                             <CardTitle>Detailed Breakdown</CardTitle>
-                             <CardDescription>View attendance data by different categories.</CardDescription>
                         </CardHeader>
                          <CardContent className="max-h-[400px] overflow-y-auto">
                              <Tabs defaultValue="class">

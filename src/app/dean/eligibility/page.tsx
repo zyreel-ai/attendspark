@@ -1,7 +1,6 @@
-
 'use client';
 import { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -103,7 +102,6 @@ export default function EligibilityPage() {
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
             <div>
                 <h1 className="text-2xl font-semibold">Exam Eligibility Tracker</h1>
-                <p className="text-muted-foreground">Real-time eligibility status with AI-powered forecasting.</p>
             </div>
 
              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -135,7 +133,6 @@ export default function EligibilityPage() {
                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
                             <CardTitle>Student Eligibility List</CardTitle>
-                            <CardDescription>Hall ticket block/unblock manager.</CardDescription>
                         </div>
                         <div className="flex items-center gap-4">
                              <Select value={departmentFilter} onValueChange={setDepartmentFilter} disabled={isLoading}>

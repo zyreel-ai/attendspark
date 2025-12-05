@@ -1,4 +1,3 @@
-
 'use client';
 import { useMemo, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -6,7 +5,7 @@ import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase
 import { collection, query, where, doc, onSnapshot } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, CheckCircle2, XCircle, UserCheck, UserX } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
@@ -50,7 +49,6 @@ function AdminSessionDetailSkeleton() {
                 <Card>
                     <CardHeader>
                         <Skeleton className="h-8 w-48" />
-                        <Skeleton className="h-5 w-72 mt-2" />
                     </CardHeader>
                     <CardContent>
                         <div className="grid gap-4 sm:grid-cols-3">
@@ -150,7 +148,6 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                 <Card className="w-full max-w-md text-center p-6 animate-fadeIn">
                     <CardHeader>
                         <CardTitle>Session Not Found</CardTitle>
-                        <CardDescription>The session details could not be found.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Button onClick={() => router.push('/principal/sessions')} className="w-full mt-4">
@@ -172,9 +169,6 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                     <CardHeader>
                         <CardTitle>Live Session Details</CardTitle>
-                        <CardDescription>
-                             Real-time look-in for {session.subject} ({session.courseCode}) by {session.facultyName}.
-                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="grid gap-4 sm:grid-cols-3">

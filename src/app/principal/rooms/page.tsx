@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
 import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, query, doc, deleteDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PlusCircle, Edit, Trash2, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -55,7 +54,6 @@ function RoomFormDialog({ isOpen, onOpenChange, room, onSave, isSaving }: { isOp
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{room ? 'Edit Room' : 'Add New Room'}</DialogTitle>
-                    <DialogDescription>Fill in the details for the physical room location.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                     <div className="space-y-2">
@@ -152,7 +150,6 @@ export default function RoomsPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>All Rooms</CardTitle>
-                        <CardDescription>Manage all physical locations and their verification anchors (Wi-Fi, BLE, GPS).</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Table>

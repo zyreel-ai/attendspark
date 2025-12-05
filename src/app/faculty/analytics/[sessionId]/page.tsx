@@ -1,4 +1,3 @@
-
 'use client';
 import { useMemo, useState } from 'react';
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
@@ -6,7 +5,7 @@ import { collection, query, doc, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download, CheckCircle2, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
@@ -44,7 +43,6 @@ function SessionAnalyticsSkeleton() {
                 <Card>
                     <CardHeader>
                         <Skeleton className="h-8 w-48" />
-                        <Skeleton className="h-5 w-64 mt-2" />
                     </CardHeader>
                     <CardContent>
                         <div className="grid gap-4 sm:grid-cols-3">
@@ -57,7 +55,6 @@ function SessionAnalyticsSkeleton() {
                 <Card>
                     <CardHeader>
                         <Skeleton className="h-8 w-40" />
-                        <Skeleton className="h-5 w-56 mt-2" />
                     </CardHeader>
                     <CardContent className="space-y-2">
                         <Skeleton className="h-12 w-full" />
@@ -173,7 +170,6 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
                 <Card className="w-full max-w-md text-center p-6 animate-fadeIn">
                     <CardHeader>
                         <CardTitle>Session Not Found</CardTitle>
-                        <CardDescription className="mt-2">The analytics for this session could not be found. It may have been deleted.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Button onClick={() => router.push('/faculty/analytics')} className="mt-4">
@@ -202,9 +198,6 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
                  <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                     <CardHeader>
                         <CardTitle>Session Summary</CardTitle>
-                        <CardDescription>
-                             Detailed report for {session.subject} ({session.courseCode}) on {session.issuedAt.toDate().toLocaleString()}.
-                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                          <div className="grid gap-4 sm:grid-cols-3">
@@ -239,7 +232,6 @@ function SessionAnalyticsPage({ params }: { params: { sessionId: string } }) {
                  <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                         <CardHeader>
                             <CardTitle>Detailed Roster</CardTitle>
-                            <CardDescription>Status of each student for this session.</CardDescription>
                         </CardHeader>
                          <CardContent className="max-h-[500px] overflow-y-auto">
                             <Table>

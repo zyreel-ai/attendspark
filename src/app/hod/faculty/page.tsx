@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TrendingUp, TrendingDown, UserCheck, UserX } from 'lucide-react';
@@ -73,7 +73,6 @@ export default function HODFacultyPage() {
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
             <div>
                 <h1 className="text-2xl font-semibold">Faculty Performance</h1>
-                <p className="text-muted-foreground">Monitor and measure teaching efficiency and attendance for your department.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -98,7 +97,6 @@ export default function HODFacultyPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Faculty List</CardTitle>
-                    <CardDescription>Detailed statistics for all faculty in your department.</CardDescription>
                 </CardHeader>
                 <CardContent>
                      <div className="border rounded-md">

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -16,7 +15,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PlusCircle, Search, Users as UsersIcon, GraduationCap, Briefcase, ShieldCheck } from 'lucide-react';
@@ -240,7 +238,6 @@ export default function UserManagementPage() {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                  <div>
                     <CardTitle>User Registry</CardTitle>
-                    <CardDescription>View, search, edit, and manage all user profiles and roles.</CardDescription>
                 </div>
                  <div className="flex w-full sm:w-auto gap-2">
                      <div className="relative flex-grow sm:flex-grow-0">

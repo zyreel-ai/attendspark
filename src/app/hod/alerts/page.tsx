@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ShieldAlert, UserX, AlertTriangle, Smartphone } from 'lucide-react';
@@ -80,7 +80,6 @@ export default function HODAlertsPage() {
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
             <div>
                 <h1 className="text-2xl font-semibold">Department Alerts</h1>
-                <p className="text-muted-foreground">Suspicious or abnormal activities detected within your department.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -109,7 +108,6 @@ export default function HODAlertsPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Alerts Inbox</CardTitle>
-                    <CardDescription>Review and resolve all pending alerts for your department.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="border rounded-md">

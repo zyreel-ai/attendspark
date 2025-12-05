@@ -1,11 +1,10 @@
-
 'use client';
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, doc, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, Settings, Check, X, Shield, MoreVertical, User, UserX, MessageSquare, Ban } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -80,7 +79,6 @@ const AlertCard = ({ alert, onUpdate }: { alert: ProxyAlert; onUpdate: (id: stri
             <CardHeader className="flex flex-row items-start justify-between">
                 <div>
                     <CardTitle>{alert.reason}</CardTitle>
-                    <CardDescription>{alert.studentName} in {alert.sessionInfo?.subject || 'N/A'}</CardDescription>
                 </div>
                 <Badge variant={levelVariant[alert.level]}>{alert.level}</Badge>
             </CardHeader>
@@ -167,9 +165,6 @@ export default function ProxyAlertsPage() {
                             <Shield className="h-6 w-6" />
                             <CardTitle>Alerts Panel</CardTitle>
                         </div>
-                        <CardDescription>
-                            Review and act on suspicious activities detected by the anti-proxy engine.
-                        </CardDescription>
                     </CardHeader>
                 </Card>
 

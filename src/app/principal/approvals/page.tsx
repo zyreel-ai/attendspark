@@ -1,7 +1,6 @@
-
 'use client';
 import { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Check, X, FileText, CheckSquare, XSquare } from 'lucide-react';
@@ -35,7 +34,6 @@ const ApprovalCard = ({ request, onAction }: { request: ProxyAlert, onAction: (i
                 <div className="flex justify-between items-start">
                     <div>
                         <CardTitle className="text-base">{request.reason}</CardTitle>
-                        <CardDescription>Student: {request.studentName || request.studentId}</CardDescription>
                     </div>
                     <Badge className={priorityColors[request.level]}>{request.level}</Badge>
                 </div>
@@ -47,7 +45,7 @@ const ApprovalCard = ({ request, onAction }: { request: ProxyAlert, onAction: (i
             <CardContent className="flex justify-end gap-2">
                  <Button variant="ghost" size="sm"><FileText className="mr-2 h-4 w-4"/> View Details</Button>
                  <Button variant="outline" size="sm" onClick={() => onAction(request.id, 'denied')}><X className="mr-2 h-4 w-4"/> Deny</Button>
-                 <Button size="sm" onClick={() => onAction(request.id, 'approved')}><Check className="mr-2 h-4 w-4"/> Approve</Button>
+                 <Button size="sm" onClick={() => onAction(request.id, 'approve')}><Check className="mr-2 h-4 w-4"/> Approve</Button>
             </CardContent>
         </Card>
     )
@@ -115,7 +113,6 @@ export default function PrincipalApprovalsPage() {
              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold">Approvals Hub</h1>
-                    <p className="text-muted-foreground">Central hub for reviewing and acting on flagged activities.</p>
                 </div>
             </div>
             

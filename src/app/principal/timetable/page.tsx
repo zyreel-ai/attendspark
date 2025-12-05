@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Archive, PlusCircle, Edit } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -120,7 +119,6 @@ export default function TimetablePage() {
                 <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <CardTitle>All Scheduled Classes</CardTitle>
-                        <CardDescription>View, create, edit, and manage all scheduled classes for the institution.</CardDescription>
                     </CardHeader>
                     <CardContent className="pt-2">
                         <div className="border rounded-md overflow-x-auto">

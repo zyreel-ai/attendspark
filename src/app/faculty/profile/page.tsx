@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -6,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useFirestore, updateDocumentNonBlocking, useDoc, useUser, useAuth, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
@@ -44,7 +43,6 @@ function ProfileSkeleton() {
                      <CardHeader className="flex flex-row items-start justify-between">
                         <div>
                             <CardTitle><Skeleton className="h-8 w-32" /></CardTitle>
-                            <CardDescription><Skeleton className="h-4 w-48 mt-2" /></CardDescription>
                         </div>
                         <Skeleton className="h-9 w-24" />
                     </CardHeader>
@@ -133,7 +131,6 @@ export default function FacultyProfilePage() {
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
                             <CardTitle>My Profile</CardTitle>
-                            <CardDescription>Your personal and professional information.</CardDescription>
                         </div>
                         {!isEditing && (
                             <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>Edit Name</Button>

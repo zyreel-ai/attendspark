@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useRouter } from 'next/navigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import { useUser } from '@/firebase';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, Shield, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -29,7 +28,6 @@ export default function MDDashboard() {
              <Card className="animate-slideUpAndFade bg-gray-800/50 border-gray-700" style={{animationDelay: '100ms'}}>
                 <CardHeader>
                     <CardTitle>Institution Health</CardTitle>
-                    <CardDescription>A real-time AI-calculated score of campus performance.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex items-center justify-center p-10">
                     <div className="relative h-48 w-48">

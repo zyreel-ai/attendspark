@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Check, X, FileText, CheckSquare, XSquare } from 'lucide-react';
@@ -36,7 +36,6 @@ const ApprovalCard = ({ request, onAction }: { request: ApprovalRequest, onActio
                 <div className="flex justify-between items-start">
                     <div>
                         <CardTitle className="text-base">{request.type}</CardTitle>
-                        <CardDescription>From: {request.requestor} ({request.dept})</CardDescription>
                     </div>
                     <Badge className={priorityColors[request.priority]}>{request.priority}</Badge>
                 </div>
@@ -115,7 +114,6 @@ export default function DeanApprovalsPage() {
              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold">Academic Requests Hub</h1>
-                    <p className="text-muted-foreground">Central hub for approving all academic-related requests.</p>
                 </div>
             </div>
             

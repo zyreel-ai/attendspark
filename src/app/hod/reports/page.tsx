@@ -1,5 +1,5 @@
 'use client';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { toast } from 'sonner';
@@ -55,7 +55,6 @@ export default function HODReportsPage() {
          <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
             <div>
                 <h1 className="text-2xl font-semibold">Department Reports</h1>
-                <p className="text-muted-foreground">Generate all necessary department-level reports.</p>
             </div>
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

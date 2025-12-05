@@ -1,7 +1,6 @@
-
 'use client';
 import { useState, useEffect, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Skeleton } from './ui/skeleton';
 import { studentQuotes, facultyQuotes, adminQuotes } from '@/lib/quotes';
 
@@ -86,9 +85,6 @@ export default function WelcomeCard({ userName, userRole }: WelcomeCardProps) {
                         {currentTime ? (
                             <>
                                 <CardTitle className="text-xl md:text-2xl">{greeting}{displayName ? `, ${displayName}` : ''}.</CardTitle>
-                                <CardDescription className="mt-1">
-                                    {formatDate(currentTime)}
-                                </CardDescription>
                             </>
                         ) : (
                              <>

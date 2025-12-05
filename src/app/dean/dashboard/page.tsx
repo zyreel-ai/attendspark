@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, UserX, CheckSquare, ShieldAlert } from 'lucide-react';
 import { collection, query, collectionGroup, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -79,7 +79,6 @@ export default function DeanDashboard() {
              <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                 <CardHeader>
                     <CardTitle>Academic Integrity Overview</CardTitle>
-                    <CardDescription>Monitor student attendance trends and exam eligibility.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

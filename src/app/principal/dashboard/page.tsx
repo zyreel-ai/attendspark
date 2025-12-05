@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where, orderBy, limit } from 'firebase/firestore';
@@ -35,7 +34,6 @@ export default function PrincipalDashboard() {
                     <CardHeader className="flex flex-row items-center justify-between space-y-0">
                          <div>
                             <CardTitle>Ongoing Activity</CardTitle>
-                            <CardDescription>A live look at current campus sessions.</CardDescription>
                         </div>
                         <Button variant="outline" size="sm" onClick={() => router.push('/principal/sessions')}>View All Sessions</Button>
                     </CardHeader>
@@ -80,7 +78,6 @@ export default function PrincipalDashboard() {
                     <CardHeader className="flex flex-row items-center justify-between space-y-0">
                         <div>
                             <CardTitle>Recent Proxy Alerts</CardTitle>
-                            <CardDescription>Suspicious activities that need review.</CardDescription>
                         </div>
                         <Button variant="outline" size="sm" onClick={() => router.push('/principal/proxy-alerts')}>View All Alerts</Button>
                     </CardHeader>

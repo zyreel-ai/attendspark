@@ -1,11 +1,10 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc, onSnapshot } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Monitor, Wifi, Users, Clock, PowerOff } from 'lucide-react';
 import { toast } from 'sonner';
@@ -51,7 +50,6 @@ const SessionCard = ({ session, onForceStop, attendeeCount }: { session: ActiveS
         <Card className="flex flex-col animate-slideUpAndFade">
             <CardHeader>
                 <CardTitle>{session.subject}</CardTitle>
-                <CardDescription>{session.courseCode} by {session.facultyName}</CardDescription>
             </CardHeader>
             <CardContent className="flex-grow space-y-3">
                 <div className="flex items-center justify-between text-sm">
@@ -124,9 +122,6 @@ export default function SessionMonitoringPage() {
                             <Monitor className="h-6 w-6" />
                             <CardTitle>Active Sessions</CardTitle>
                         </div>
-                        <CardDescription>
-                            Oversee all active attendance sessions across the campus in real-time.
-                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                          <div className="flex items-center justify-between text-sm text-muted-foreground p-3 bg-muted/50 rounded-lg">

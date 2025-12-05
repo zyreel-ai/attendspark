@@ -1,7 +1,6 @@
-
 'use client';
 import { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TrendingUp, TrendingDown, Minus, MessageSquare, Download } from 'lucide-react';
@@ -51,7 +50,6 @@ const DepartmentCard = ({ dept }: { dept: DepartmentData }) => {
                 <div className="flex justify-between items-start">
                     <div>
                         <CardTitle>{dept.name}</CardTitle>
-                        <CardDescription>HOD: {dept.hod || 'N/A'}</CardDescription>
                     </div>
                     <div className={`flex items-center gap-2 text-sm font-semibold text-white px-2 py-1 rounded-full ${color}`}>
                         <Icon className="h-4 w-4" />
@@ -147,7 +145,6 @@ export default function PrincipalDepartmentsPage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold">Departments Summary</h1>
-                    <p className="text-muted-foreground">Compare all departments and evaluate HOD performance in real time.</p>
                 </div>
                 <div className="flex items-center gap-4">
                     <Button disabled={isLoading}><Download className="mr-2 h-4 w-4"/> Export Report</Button>
@@ -157,7 +154,6 @@ export default function PrincipalDepartmentsPage() {
              <Card>
                 <CardHeader>
                     <CardTitle>Department Leaderboard</CardTitle>
-                    <CardDescription>Departments ranked by attendance.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {isLoading && Array.from({length:6}).map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}
@@ -171,7 +167,6 @@ export default function PrincipalDepartmentsPage() {
              <Card>
                 <CardHeader>
                     <CardTitle>Department Trends</CardTitle>
-                    <CardDescription>Performance Comparison</CardDescription>
                 </CardHeader>
                 <CardContent className="h-[300px]">
                      {isLoading ? <Skeleton className="h-full w-full" /> : (

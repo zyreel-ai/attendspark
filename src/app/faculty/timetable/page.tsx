@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, updateDocumentNonBlocking, addDocumentNonBlocking, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, PlusCircle, Archive, Edit } from 'lucide-react';
@@ -140,7 +139,6 @@ function TimetableSkeleton() {
                 <Card>
                     <CardHeader>
                         <Skeleton className="h-8 w-48" />
-                        <Skeleton className="h-5 w-72 mt-2" />
                     </CardHeader>
                     <CardContent>
                         <div className="flex items-center justify-center p-1 rounded-md bg-muted h-10">
@@ -273,7 +271,6 @@ export default function FacultyTimetablePage() {
                 <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <CardTitle>My Weekly Timetable</CardTitle>
-                        <CardDescription>Add, edit, or remove your class schedules. Live classes are highlighted in green.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Tabs defaultValue={today} className="w-full">

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore, updateDocumentNonBlocking } from '@/firebase';
 import { doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, X, Plus } from 'lucide-react';
@@ -155,7 +155,6 @@ export default function FacultyProfileCompletionPage() {
                 <Card className="w-full max-w-md animate-fadeIn">
                     <CardHeader>
                     <CardTitle>Complete Your Profile</CardTitle>
-                    <CardDescription>Please provide a few more details to set up your faculty account.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <ProfileCompletionForm />

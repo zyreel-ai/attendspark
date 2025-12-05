@@ -1,10 +1,9 @@
-
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ShieldAlert, Info } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -88,10 +87,6 @@ export default function AntiProxyPage() {
                             <ShieldAlert className="h-6 w-6" />
                             <CardTitle>Engine Settings</CardTitle>
                         </div>
-                        <CardDescription>
-                            Fine-tune the detection parameters for all attendance modes. 
-                            Changes will apply globally to new sessions.
-                        </CardDescription>
                     </CardHeader>
                 </Card>
 
@@ -102,7 +97,6 @@ export default function AntiProxyPage() {
                         <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                             <CardHeader>
                                 <CardTitle>QR Engine</CardTitle>
-                                <CardDescription>Controls for QR code generation and validation.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <SettingRow label="Refresh Interval" description="How often the QR code regenerates. Shorter is more secure.">
@@ -133,7 +127,6 @@ export default function AntiProxyPage() {
                         <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                             <CardHeader>
                                 <CardTitle>Ultrasonic Engine</CardTitle>
-                                <CardDescription>Configuration for proximity verification via audio.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <SettingRow label="Frequency Hopping" description="Periodically change the ultrasonic frequency to prevent recordings.">
@@ -158,7 +151,6 @@ export default function AntiProxyPage() {
                         <Card className="animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
                             <CardHeader>
                                 <CardTitle>Proxy Detection Thresholds</CardTitle>
-                                <CardDescription>Define automatic failure conditions for suspicious activity.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <SettingRow label="QR-Only Scan → Auto Fail" description="If Hybrid mode is active, fail any attempt that lacks an ultrasonic token.">

@@ -1,8 +1,7 @@
-
 'use client';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle, XCircle, Loader2, Play, Camera, Shield, KeyRound, Lightbulb, LightbulbOff, Download, Trash2, RefreshCcw, Radio, Smartphone, AlertTriangle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -179,7 +178,6 @@ export default function DiagnosticsPage() {
              <Card className="animate-slideUpAndFade">
                 <CardHeader>
                     <CardTitle>Log Management</CardTitle>
-                    <CardDescription>Access and manage system-wide diagnostic logs. For debugging and student support.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col sm:flex-row gap-2">
                     <Button onClick={handleDownloadLogs}><Download className="mr-2 h-4 w-4" /> Download All Logs</Button>
@@ -194,7 +192,6 @@ export default function DiagnosticsPage() {
                 <Card className="animate-slideUpAndFade" style={{ animationDelay: '100ms' }}>
                     <CardHeader>
                         <CardTitle>Ultrasonic Health Check</CardTitle>
-                        <CardDescription>Tests the device's ability to securely handle ultrasonic signals for proximity verification.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="flex items-center justify-between p-3 rounded-lg border">
@@ -216,7 +213,6 @@ export default function DiagnosticsPage() {
                 <Card className="animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>
                     <CardHeader>
                         <CardTitle>Secure QR Scanner Test</CardTitle>
-                        <CardDescription>Verifies the integrity of the camera feed to prevent screenshot or emulator-based proxy.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="flex flex-col items-center justify-center p-3 rounded-lg border gap-4">
@@ -244,7 +240,6 @@ export default function DiagnosticsPage() {
                 <Card className="animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
                     <CardHeader>
                         <CardTitle>Token Authenticity Checker</CardTitle>
-                        <CardDescription>Ensures that the cryptographic tokens used for sessions are valid and untampered.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
                         <div className="flex items-center justify-between p-3 rounded-lg border">
@@ -277,7 +272,6 @@ export default function DiagnosticsPage() {
                                 {category.icon}
                                 <CardTitle>{category.title}</CardTitle>
                             </div>
-                            <CardDescription>{category.description}</CardDescription>
                         </CardHeader>
                         <CardContent className="max-h-48 overflow-y-auto">
                             <div className="text-center text-muted-foreground py-10">

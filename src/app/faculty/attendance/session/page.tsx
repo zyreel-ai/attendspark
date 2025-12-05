@@ -1,4 +1,3 @@
-
 'use client';
 import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -6,7 +5,7 @@ import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import LiveSession from '@/components/faculty/LiveSession';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
@@ -55,10 +54,11 @@ function LiveSessionPageContent() {
         <div className="flex min-h-screen flex-col items-center justify-center p-4">
             <Card className="w-full max-w-md text-center p-6">
                 <CardTitle>Session Not Found</CardTitle>
-                <CardDescription className="mt-2">This session may have expired or is invalid.</CardDescription>
-                <Button onClick={() => router.push('/faculty/dashboard')} className="mt-4">
-                    Return to Dashboard
-                </Button>
+                <CardContent>
+                    <Button onClick={() => router.push('/faculty/dashboard')} className="mt-4">
+                        Return to Dashboard
+                    </Button>
+                </CardContent>
             </Card>
         </div>
        )

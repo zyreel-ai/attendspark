@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, BarChart2, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
@@ -272,7 +272,6 @@ export default function AnalyticsPage() {
                      <Card className="lg:col-span-5 animate-slideUpAndFade" style={{animationDelay: '500ms'}}>
                         <CardHeader>
                             <CardTitle>Detailed Breakdown</CardTitle>
-                             <CardDescription>View attendance data for your classes and students.</CardDescription>
                         </CardHeader>
                          <CardContent className="max-h-[400px] overflow-y-auto">
                              <Tabs defaultValue="class">
@@ -322,7 +321,6 @@ export default function AnalyticsPage() {
                  <Card className="animate-slideUpAndFade" style={{animationDelay: '600ms'}}>
                     <CardHeader>
                         <CardTitle>Recent Sessions</CardTitle>
-                        <CardDescription>Review analytics for individual past sessions.</CardDescription>
                     </CardHeader>
                     <CardContent>
                          <Table>

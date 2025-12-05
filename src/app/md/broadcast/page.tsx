@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -38,14 +38,12 @@ export default function MDBroadcastPage() {
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
             <div>
                 <h1 className="text-2xl font-semibold">Broadcast Center</h1>
-                <p className="text-muted-foreground">One-tap institution-wide emergency & important announcements.</p>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <Card className="lg:col-span-2">
                     <CardHeader>
                         <CardTitle>Broadcast Composer</CardTitle>
-                        <CardDescription>Type your message here...</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <Textarea
@@ -93,7 +91,6 @@ export default function MDBroadcastPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><History className="h-5 w-5"/> Sent History</CardTitle>
-                        <CardDescription>Last 50 broadcasts sent.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
                         {sentHistory.map(item => (

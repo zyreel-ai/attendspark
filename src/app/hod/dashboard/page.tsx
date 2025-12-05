@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, ShieldAlert, Percent } from 'lucide-react';
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -95,7 +95,6 @@ export default function HODDashboard() {
              <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                 <CardHeader>
                     <CardTitle>Department Overview</CardTitle>
-                    <CardDescription>Your department's live attendance and faculty status.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

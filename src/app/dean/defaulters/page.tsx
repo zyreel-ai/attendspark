@@ -1,7 +1,6 @@
-
 'use client';
 import { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Slider } from '@/components/ui/slider';
@@ -82,7 +81,6 @@ export default function DefaultersPage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold">Defaulter Management</h1>
-                    <p className="text-muted-foreground">Track and manage students with low attendance across all departments.</p>
                 </div>
             </div>
 
@@ -115,7 +113,6 @@ export default function DefaultersPage() {
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
                             <CardTitle>Defaulter List</CardTitle>
-                            <CardDescription>Showing students with attendance below {threshold}%.</CardDescription>
                         </div>
                         <div className="flex items-center gap-4 w-full sm:w-auto">
                             <Slider value={[threshold]} onValueChange={(v) => setThreshold(v[0])} max={90} min={50} step={1} className="w-full sm:w-64" />

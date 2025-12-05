@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore, useDoc, useUser, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { signOut } from 'firebase/auth';
@@ -40,7 +39,6 @@ function ProfileSkeleton() {
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
                              <CardTitle><Skeleton className="h-8 w-48" /></CardTitle>
-                             <CardDescription><Skeleton className="h-5 w-64 mt-2" /></CardDescription>
                         </div>
                         <Skeleton className="h-10 w-24" />
                     </CardHeader>
@@ -126,7 +124,6 @@ export default function AdminProfilePage() {
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
                             <CardTitle>{adminProfile?.name || user?.displayName}</CardTitle>
-                            <CardDescription>Your personal and administrative information.</CardDescription>
                         </div>
                          {!isEditing && (
                             <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>Edit Name</Button>

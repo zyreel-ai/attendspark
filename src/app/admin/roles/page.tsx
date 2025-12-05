@@ -1,5 +1,5 @@
 'use client';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle } from 'lucide-react';
 
 const roles = [
@@ -76,9 +76,6 @@ export default function AdminRolesPage() {
              <Card className="animate-slideUpAndFade">
                 <CardHeader>
                     <CardTitle>Understanding Admin Roles</CardTitle>
-                    <CardDescription>
-                        AttendSpark provides a granular permission system based on the standard hierarchy of an engineering college. Each role has a specific set of capabilities.
-                    </CardDescription>
                 </CardHeader>
             </Card>
 
@@ -87,7 +84,6 @@ export default function AdminRolesPage() {
                     <Card key={role.title} className="animate-slideUpAndFade" style={{ animationDelay: `${100 * (index + 1)}ms` }}>
                         <CardHeader>
                             <CardTitle>{role.title}</CardTitle>
-                            <CardDescription>{role.level}</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <h4 className="font-semibold mb-3">Key Permissions:</h4>

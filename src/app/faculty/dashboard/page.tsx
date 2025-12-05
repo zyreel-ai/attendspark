@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -7,7 +6,7 @@ import Link from 'next/link';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart3, Edit } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -203,9 +202,6 @@ export default function FacultyDashboard() {
                 <div className="flex justify-between items-center">
                     <div>
                         <CardTitle>Today's Schedule ({today})</CardTitle>
-                        <CardDescription>
-                          Quickly start attendance for your classes today.
-                        </CardDescription>
                     </div>
                     <Link href="/faculty/timetable" passHref>
                         <Button variant="outline" size="sm">
@@ -243,9 +239,6 @@ export default function FacultyDashboard() {
                     <BarChart3 className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
-                    <CardDescription>
-                    View and analyze attendance data for all your classes.
-                    </CardDescription>
                 </CardContent>
                 </Card>
             </Link>

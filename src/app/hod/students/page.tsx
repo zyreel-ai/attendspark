@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { User, UserX, AlertTriangle, Search } from 'lucide-react';
@@ -107,7 +107,6 @@ export default function HODStudentsPage() {
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
             <div>
                 <h1 className="text-2xl font-semibold">Student Performance</h1>
-                <p className="text-muted-foreground">Monitor student academic attendance and identify problem areas.</p>
             </div>
             
              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -129,7 +128,6 @@ export default function HODStudentsPage() {
                 <CardHeader className="flex-col sm:flex-row justify-between items-center">
                     <div>
                         <CardTitle>Student List</CardTitle>
-                        <CardDescription>All students in your department.</CardDescription>
                     </div>
                      <div className="flex flex-wrap gap-2 mt-4 sm:mt-0">
                          <div className="relative">

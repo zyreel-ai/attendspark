@@ -1,7 +1,6 @@
-
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle, XCircle, Loader2, ShieldCheck, ShieldAlert, Shield, Camera, Mic, Smartphone, Folder, LocateFixed, ScreenShare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -92,9 +91,6 @@ export default function SecurityPage() {
                         <Shield className="h-6 w-6" />
                         <CardTitle>Global Security Status</CardTitle>
                     </div>
-                    <CardDescription>
-                        Real-time overview of app permissions, device integrity, and anti-tamper measures across the user base.
-                    </CardDescription>
                 </CardHeader>
             </Card>
 
@@ -104,7 +100,6 @@ export default function SecurityPage() {
                 <Card className="animate-slideUpAndFade" style={{ animationDelay: '200ms' }}>
                     <CardHeader>
                         <CardTitle>Permission Status</CardTitle>
-                        <CardDescription>Status of permissions required for core functionality.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
                         <CheckItem icon={<Camera className="h-5 w-5 text-blue-500" />} status={cameraStatus} label="Camera Access" description="Required for QR code scanning." />
@@ -118,7 +113,6 @@ export default function SecurityPage() {
                 <Card className="animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
                     <CardHeader>
                         <CardTitle>Anti-Tamper Protection</CardTitle>
-                        <CardDescription>Monitors for device and runtime modifications.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
                         <CheckItem icon={<Smartphone className="h-5 w-5 text-green-500" />} status={rootStatus} label="Root/Jailbreak" description="Verifies OS integrity." />
@@ -131,7 +125,6 @@ export default function SecurityPage() {
                 <Card className="animate-slideUpAndFade" style={{ animationDelay: '400ms' }}>
                     <CardHeader>
                         <CardTitle>App Integrity Verification</CardTitle>
-                        <CardDescription>Ensures the application has not been modified.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
                         <CheckItem icon={<ShieldCheck className="h-5 w-5 text-purple-500" />} status={signatureStatus} label="App Signature" description="Verifies the app's signing certificate." />
