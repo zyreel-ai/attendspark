@@ -1,3 +1,4 @@
+
 'use client';
 import { Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { MultiStepFormProvider, useMultiStepForm } from '@/components/auth/MultiStepFormContext';
@@ -141,7 +142,16 @@ const Step2 = () => {
         router.push('/login');
       }).catch((error) => {
         console.error("OTP Error:", error);
-        toast.error('Invalid OTP or failed to create account.');
+        if (error.code === 'auth/code-expired') {
+            toast.error('The verification code has expired. Please request a new one.', {
+                description: 'For security, codes are only valid for a few minutes.'
+            });
+            setShowOtp(false);
+            setOtp('');
+            setupRecaptcha();
+        } else {
+            toast.error('Invalid OTP or failed to create account.');
+        }
       }).finally(() => {
         setLoading(false);
       });
@@ -230,3 +240,5 @@ export default function PrincipalRegistrationPage() {
         </Suspense>
     )
 }
+
+    

@@ -190,7 +190,9 @@ const Step2 = () => {
       }).catch((error) => {
         console.error("OTP Error:", error);
         if (error.code === 'auth/code-expired') {
-            toast.error('The verification code has expired. Please try again.');
+            toast.error('The verification code has expired. Please request a new one.', {
+                description: 'For security, codes are only valid for a few minutes.'
+            });
             setShowOtp(false);
             setOtp('');
             setupRecaptcha();
@@ -281,3 +283,5 @@ export default function FacultyRegistrationPage() {
         </MultiStepFormProvider>
     )
 }
+
+    
