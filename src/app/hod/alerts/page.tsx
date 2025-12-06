@@ -74,9 +74,10 @@ export default function HODAlertsPage() {
         toast.success(`Alert has been ${resolution}.`);
     }
 
-    const criticalAlerts = alerts?.filter(a => a.level === 'Critical' && a.status === 'pending').length || 0;
-    const warningAlerts = alerts?.filter(a => a.level === 'Medium' && a.status === 'pending').length || 0;
     const pendingAlerts = alerts?.filter(a => a.status === 'pending') || [];
+    const criticalAlerts = pendingAlerts.filter(a => a.level === 'Critical').length || 0;
+    const warningAlerts = pendingAlerts.filter(a => a.level === 'Medium').length || 0;
+
 
     return (
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">

@@ -65,7 +65,7 @@ export default function DeanDashboard() {
       let atRiskCount = 0;
       allStudents.forEach(student => {
           const stats = studentStats[student.id];
-          if (stats && stats.total > 5) {
+          if (stats && stats.total > 5) { // Only count students with a reasonable number of records
               const percentage = Math.round((stats.present / stats.total) * 100);
               if (percentage < 75) {
                   atRiskCount++;

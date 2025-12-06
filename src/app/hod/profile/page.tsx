@@ -83,7 +83,7 @@ export default function HODProfilePage() {
         } else if (user?.displayName) {
             setName(user.displayName);
         }
-    }, [adminProfile?.name, user?.displayName]);
+    }, [adminProfile, user]);
 
     const handleSave = async () => {
         if (!user || !firestore) return;
@@ -96,12 +96,12 @@ export default function HODProfilePage() {
             await updateDocumentNonBlocking(publicProfileRef, { name });
             
             toast.success("Profile updated successfully!");
+            setIsEditing(false);
         } catch(error) {
             console.error("Error updating profile:", error);
             toast.error("Failed to update profile.");
         } finally {
             setIsSaving(false);
-            setIsEditing(false);
         }
     };
 
