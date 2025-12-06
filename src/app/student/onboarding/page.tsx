@@ -1,3 +1,4 @@
+
 'use client';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -59,8 +60,8 @@ export default function StudentOnboardingPage() {
     }, [user, isUserLoading, firestore, router]);
 
     return (
-        <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4">
-            <Card className="w-full max-w-sm text-center">
+        <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 animate-fadeIn">
+            <Card className="w-full max-w-sm text-center animate-slideUpAndFade">
                 <CardHeader>
                     <div className="flex justify-center mb-4">
                         <div className="relative">

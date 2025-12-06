@@ -163,7 +163,7 @@ function ConfirmAttendance() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4 animate-fadeIn">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md animate-slideUpAndFade">
         <CardHeader>
           <CardTitle>Confirm Attendance</CardTitle>
           <CardDescription>

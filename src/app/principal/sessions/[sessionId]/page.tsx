@@ -28,18 +28,15 @@ interface ClassSession {
     issuedAt: { toDate: () => Date; };
     scheduleId: string;
     status: 'active' | 'ended';
+    department?: string;
+    year?: string;
+    section?: string;
 }
 
 interface AttendanceRecord {
     id: string;
     studentId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
-}
-
-interface TimetableClass {
-    department?: string;
-    year?: string;
-    section?: string;
 }
 
 function AdminSessionDetailSkeleton() {
@@ -73,13 +70,11 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     const firestore = useFirestore();
     const sessionId = params.sessionId;
 
-    const [presentStudentIds, setPresentStudentIds] = useState<Set<string>>(new Set());
+    const [liveAttendance, setLiveAttendance] = useState<AttendanceRecord[]>([]);
 
-    // Fetch session details IN REAL-TIME
-    const sessionDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'sessions', sessionId) : null, [firestore, sessionId]);
+    const sessionDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'attendance_sessions', sessionId) : null, [firestore, sessionId]);
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
     
-    // Effect to redirect if session ends
     useEffect(() => {
         if (session && session.status !== 'active') {
             toast.info("Session Ended", {
@@ -89,55 +84,43 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
         }
     }, [session, router]);
     
-    // Fetch class details to get expected roster
-    const classDocRef = useMemoFirebase(() => firestore && session?.scheduleId ? doc(firestore, 'timetable', session.scheduleId) : null, [firestore, session]);
-    const { data: classDetails, isLoading: isClassLoading } = useDoc<TimetableClass>(classDocRef);
-    
-    // Fetch all students belonging to the class's department/year/section
     const studentRosterQuery = useMemoFirebase(() => {
-        if (!firestore || !classDetails?.department || !classDetails.year || !classDetails.section) return null;
+        if (!firestore || !session?.department || !session.year || !session.section) return null;
         return query(
             collection(firestore, 'public_profiles'),
             where('role', '==', 'student'),
-            where('department', '==', classDetails.department),
-            where('year', '==', classDetails.year),
-            where('section', '==', classDetails.section)
+            where('department', '==', session.department),
+            where('year', '==', session.year),
+            where('section', '==', session.section)
         );
-    }, [firestore, classDetails]);
+    }, [firestore, session]);
     const { data: studentRoster, isLoading: isRosterLoading } = useCollection<PublicProfile>(studentRosterQuery);
 
-    // Listen for real-time attendance records for this session
     useEffect(() => {
         if (!firestore || !sessionId) return;
-        
-        const attRef = collection(firestore, `sessions/${sessionId}/attendance`);
-        const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
-        
-        const unsubscribe = onSnapshot(attRef, (querySnapshot) => {
-            const newPresentIds = new Set<string>();
-            querySnapshot.forEach((doc) => {
-                const record = doc.data() as AttendanceRecord;
-                if (isPresentStatus(record.status)) {
-                    newPresentIds.add(doc.id); // In this subcollection, studentId is the doc id
-                }
-            });
-            setPresentStudentIds(newPresentIds);
+        const q = query(collection(firestore, `attendance_sessions/${sessionId}/students`));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const records: AttendanceRecord[] = [];
+            snapshot.forEach(doc => records.push({ id: doc.id, ...doc.data() } as AttendanceRecord));
+            setLiveAttendance(records);
         });
-
         return () => unsubscribe();
     }, [firestore, sessionId]);
 
-    const isLoading = isSessionLoading || isClassLoading || isRosterLoading;
-    
+    const isLoading = isSessionLoading || isRosterLoading;
+
     const presentStudents = useMemo(() => {
-        if (!studentRoster) return [];
-        return studentRoster.filter(s => presentStudentIds.has(s.id));
-    }, [studentRoster, presentStudentIds]);
+        if (!studentRoster || !liveAttendance) return [];
+        const presentIds = new Set(liveAttendance.filter(r => r.status === 'accepted' || r.status === 'present').map(r => r.id));
+        return studentRoster.filter(s => presentIds.has(s.id));
+    }, [studentRoster, liveAttendance]);
 
     const absentStudents = useMemo(() => {
-        if (!studentRoster) return [];
-        return studentRoster.filter(s => !presentStudentIds.has(s.id));
-    }, [studentRoster, presentStudentIds]);
+        if (!studentRoster || !liveAttendance) return [];
+        const presentIds = new Set(liveAttendance.map(r => r.id));
+        return studentRoster.filter(s => !presentIds.has(s.id));
+    }, [studentRoster, liveAttendance]);
+
 
     if (isLoading) {
         return <AdminSessionDetailSkeleton />;

@@ -70,7 +70,6 @@ export default function StudentHomePage() {
 
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    // This now queries the subcollection across all sessions
     return query(
         collectionGroup(firestore, 'students'),
         where('studentId', '==', user.uid)
@@ -139,23 +138,15 @@ export default function StudentHomePage() {
           <WelcomeCard userName={user?.displayName} userRole='student' />
           
           {pendingAlerts && pendingAlerts.length > 0 && (
-            <Card className="animate-slideUpAndFade border-destructive" style={{animationDelay: '100ms'}}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                    <CardTitle>Security Notifications ({pendingAlerts.length})</CardTitle>
-                    <Bell className="h-4 w-4 text-destructive" />
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                    <div className="space-y-2">
-                         <Alert variant="destructive">
-                            <ShieldAlert className="h-4 w-4" />
-                            <AlertTitle>You have {pendingAlerts.length} pending security alert(s)!</AlertTitle>
-                            <AlertDescription>
-                                Your attendance for one or more sessions may be invalid. Please contact administration.
-                            </AlertDescription>
-                        </Alert>
-                    </div>
-                </CardContent>
-            </Card>
+            <div className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+                 <Alert variant="destructive">
+                    <ShieldAlert className="h-4 w-4" />
+                    <AlertTitle>You have {pendingAlerts.length} pending security alert(s)!</AlertTitle>
+                    <AlertDescription>
+                        Your attendance for one or more sessions may be invalid. Please contact administration.
+                    </AlertDescription>
+                </Alert>
+            </div>
           )}
 
            <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
@@ -238,5 +229,3 @@ export default function StudentHomePage() {
     </div>
   );
 }
-
-    

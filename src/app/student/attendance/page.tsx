@@ -47,7 +47,7 @@ function CodeTab() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 pt-4">
+    <div className="flex flex-col items-center gap-4 pt-4 animate-slideUpAndFade">
       <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4">
         <Input
           type="text"
@@ -177,7 +177,7 @@ function ScannerTab() {
   }, [handleScan, hasCameraPermission, handleReceivedAudioToken]);
 
   return (
-    <div className="flex flex-col items-center gap-4 pt-4">
+    <div className="flex flex-col items-center gap-4 pt-4 animate-slideUpAndFade">
         {hasCameraPermission === null ? (
           <div className="flex flex-col items-center justify-center h-64 w-full max-w-sm"><PageLoadingSkeleton /></div>
         ) : hasCameraPermission === false ? (
@@ -223,7 +223,7 @@ export default function AttendancePage() {
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Dashboard
         </Button>
-         <Card className="shadow-lg">
+         <Card>
             <CardHeader>
                 <CardTitle>Mark Your Attendance</CardTitle>
                 <CardDescription>
