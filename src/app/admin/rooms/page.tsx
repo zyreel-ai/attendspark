@@ -2,14 +2,14 @@
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, doc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, doc, deleteDoc, serverTimestamp, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PlusCircle, Edit, Trash2, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -47,30 +47,32 @@ function InvoiceFormDialog({ isOpen, onOpenChange, invoice, onSave, isSaving, st
     const [dueDate, setDueDate] = useState('');
 
     useEffect(() => {
-        if (invoice) {
-            setStudentId(invoice.studentId);
-            setPlanId(invoice.planId);
-            setAmountDue(invoice.amountDue);
-            setStatus(invoice.status);
-            setDueDate(invoice.dueDate);
-        } else {
-            setStudentId('');
-            setPlanId('');
-            setAmountDue('');
-            setStatus('pending');
-            setDueDate('');
+        if (isOpen) {
+            if (invoice) {
+                setStudentId(invoice.studentId);
+                setPlanId(invoice.planId);
+                setAmountDue(invoice.amountDue);
+                setStatus(invoice.status);
+                setDueDate(invoice.dueDate);
+            } else {
+                setStudentId('');
+                setPlanId('');
+                setAmountDue('');
+                setStatus('pending');
+                setDueDate('');
+            }
         }
     }, [invoice, isOpen]);
     
     useEffect(() => {
-        if (planId) {
+        if (planId && !invoice) { // Only auto-fill for new invoices
             const selectedPlan = feePlans.find(p => p.id === planId);
             if (selectedPlan) {
                 setAmountDue(selectedPlan.amount);
                 setDueDate(selectedPlan.dueDate);
             }
         }
-    }, [planId, feePlans]);
+    }, [planId, feePlans, invoice]);
 
     const handleSave = () => {
         if (!studentId || !planId || amountDue === '' || !status || !dueDate) {
@@ -112,21 +114,22 @@ function InvoiceFormDialog({ isOpen, onOpenChange, invoice, onSave, isSaving, st
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="amountDue">Amount Due (INR) *</Label>
-                            <Input id="amountDue" type="number" value={amountDue} onChange={e => setAmountDue(Number(e.target.value))} placeholder="Amount" disabled={isSaving || !!planId} />
+                            <Input id="amountDue" type="number" value={amountDue} onChange={e => setAmountDue(Number(e.target.value))} placeholder="Amount" disabled={isSaving || (!!planId && !invoice)} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="dueDate">Due Date *</Label>
-                            <Input id="dueDate" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} disabled={isSaving || !!planId} />
+                            <Input id="dueDate" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} disabled={isSaving || (!!planId && !invoice)} />
                         </div>
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="status">Status *</Label>
-                        <Select value={status} onValueChange={(v) => setStatus(v as FeeInvoice['status'])} disabled={isSaving}>
+                        <Select value={status} onValueChange={(v) => setStatus(v as FeeInvoice['status'])} disabled={isSaving || invoice?.status === 'paid' || invoice?.status === 'partial'}>
                             <SelectTrigger id="status"><SelectValue placeholder="Select status" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="pending">Pending</SelectItem>
                                 <SelectItem value="overdue">Overdue</SelectItem>
                                 <SelectItem value="cancelled">Cancelled</SelectItem>
+                                {invoice && (invoice.status === 'paid' || invoice.status === 'partial') && <SelectItem value={invoice.status} disabled>{invoice.status}</SelectItem>}
                             </SelectContent>
                         </Select>
                     </div>

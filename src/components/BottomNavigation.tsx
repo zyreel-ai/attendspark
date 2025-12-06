@@ -60,7 +60,7 @@ const studentNavItems = [
     { href: '/student/dashboard', icon: <Home className="h-5 w-5" />, label: 'Home' },
     { href: '/student/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Classes' },
     { href: '/student/attendance', icon: <ShieldAlert className="h-5 w-5" />, label: 'Scanner' },
-    { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Messages' },
+    { href: '/student/fees', icon: <Banknote className="h-5 w-5" />, label: 'My Fees' },
     { href: '/student/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
