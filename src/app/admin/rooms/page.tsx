@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
-import { collection, query, doc, deleteDoc } from 'firebase/firestore';
+import { useState, useMemo } from 'react';
+import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase, useUser } from '@/firebase';
+import { collection, query, doc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export interface FeeInvoice {
     id: string;
@@ -25,7 +26,20 @@ export interface FeeInvoice {
     issuedBy?: string;
 }
 
-function InvoiceFormDialog({ isOpen, onOpenChange, invoice, onSave, isSaving }: { isOpen: boolean, onOpenChange: (open: boolean) => void, invoice: FeeInvoice | null, onSave: (data: Omit<FeeInvoice, 'id' | 'issuedAt' | 'issuedBy' | 'amountPaid'>) => void, isSaving: boolean }) {
+export interface User {
+  id: string;
+  name: string;
+}
+
+export interface FeePlan {
+  id: string;
+  title: string;
+  amount: number;
+  dueDate: string;
+}
+
+
+function InvoiceFormDialog({ isOpen, onOpenChange, invoice, onSave, isSaving, students, feePlans }: { isOpen: boolean, onOpenChange: (open: boolean) => void, invoice: FeeInvoice | null, onSave: (data: Omit<FeeInvoice, 'id' | 'issuedAt' | 'issuedBy' | 'amountPaid'>) => void, isSaving: boolean, students: User[], feePlans: FeePlan[] }) {
     const [studentId, setStudentId] = useState('');
     const [planId, setPlanId] = useState('');
     const [amountDue, setAmountDue] = useState<number | ''>('');
@@ -47,6 +61,16 @@ function InvoiceFormDialog({ isOpen, onOpenChange, invoice, onSave, isSaving }: 
             setDueDate('');
         }
     }, [invoice, isOpen]);
+    
+    useEffect(() => {
+        if (planId) {
+            const selectedPlan = feePlans.find(p => p.id === planId);
+            if (selectedPlan) {
+                setAmountDue(selectedPlan.amount);
+                setDueDate(selectedPlan.dueDate);
+            }
+        }
+    }, [planId, feePlans]);
 
     const handleSave = () => {
         if (!studentId || !planId || amountDue === '' || !status || !dueDate) {
@@ -62,12 +86,50 @@ function InvoiceFormDialog({ isOpen, onOpenChange, invoice, onSave, isSaving }: 
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !isSaving && onOpenChange(open)}>
-            <DialogContent>
+            <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle>{invoice ? 'Edit Fee Invoice' : 'Create New Fee Invoice'}</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
-                    {/* Add form fields for studentId, planId, amountDue, status, dueDate */}
+                    <div className="space-y-2">
+                        <Label htmlFor="planId">Fee Plan *</Label>
+                        <Select value={planId} onValueChange={setPlanId} disabled={isSaving}>
+                            <SelectTrigger id="planId"><SelectValue placeholder="Select a fee plan" /></SelectTrigger>
+                            <SelectContent>
+                                {feePlans.map(plan => <SelectItem key={plan.id} value={plan.id}>{plan.title}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="studentId">Student *</Label>
+                        <Select value={studentId} onValueChange={setStudentId} disabled={isSaving}>
+                            <SelectTrigger id="studentId"><SelectValue placeholder="Select a student" /></SelectTrigger>
+                            <SelectContent>
+                                {students.map(student => <SelectItem key={student.id} value={student.id}>{student.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="amountDue">Amount Due (INR) *</Label>
+                            <Input id="amountDue" type="number" value={amountDue} onChange={e => setAmountDue(Number(e.target.value))} placeholder="Amount" disabled={isSaving || !!planId} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="dueDate">Due Date *</Label>
+                            <Input id="dueDate" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} disabled={isSaving || !!planId} />
+                        </div>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="status">Status *</Label>
+                        <Select value={status} onValueChange={(v) => setStatus(v as FeeInvoice['status'])} disabled={isSaving}>
+                            <SelectTrigger id="status"><SelectValue placeholder="Select status" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="pending">Pending</SelectItem>
+                                <SelectItem value="overdue">Overdue</SelectItem>
+                                <SelectItem value="cancelled">Cancelled</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </div>
                 <DialogFooter>
                     <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancel</Button>
@@ -82,12 +144,24 @@ function InvoiceFormDialog({ isOpen, onOpenChange, invoice, onSave, isSaving }: 
 
 export default function FeeInvoicesPage() {
     const firestore = useFirestore();
+    const { user } = useUser();
+
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingInvoice, setEditingInvoice] = useState<FeeInvoice | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
     const invoicesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'fee_invoices')) : null, [firestore]);
-    const { data: invoices, isLoading } = useCollection<FeeInvoice>(invoicesQuery);
+    const { data: invoices, isLoading: isLoadingInvoices } = useCollection<FeeInvoice>(invoicesQuery);
+    
+    const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'users'), where('role', '==', 'student')) : null, [firestore]);
+    const { data: students, isLoading: isLoadingStudents } = useCollection<User>(studentsQuery);
+    
+    const feePlansQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'fees_plans')) : null, [firestore]);
+    const { data: feePlans, isLoading: isLoadingPlans } = useCollection<FeePlan>(feePlansQuery);
+    
+    const studentMap = useMemo(() => new Map(students?.map(s => [s.id, s.name])), [students]);
+    
+    const isLoading = isLoadingInvoices || isLoadingStudents || isLoadingPlans;
 
     const handleAddNew = () => {
         setEditingInvoice(null);
@@ -113,7 +187,7 @@ export default function FeeInvoicesPage() {
     };
 
     const handleSave = (invoiceData: Omit<FeeInvoice, 'id' | 'issuedAt' | 'issuedBy' | 'amountPaid'>) => {
-        if (!firestore) return;
+        if (!firestore || !user) return;
         setIsSaving(true);
         const promise = editingInvoice
             ? updateDocumentNonBlocking(doc(firestore, 'fee_invoices', editingInvoice.id), invoiceData)
@@ -121,6 +195,7 @@ export default function FeeInvoicesPage() {
                 ...invoiceData,
                 amountPaid: 0,
                 issuedAt: serverTimestamp(),
+                issuedBy: user.uid,
             });
         
         promise.then(() => {
@@ -153,8 +228,9 @@ export default function FeeInvoicesPage() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Student ID</TableHead>
+                                    <TableHead>Student</TableHead>
                                     <TableHead>Amount Due</TableHead>
+                                    <TableHead>Amount Paid</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Due Date</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
@@ -162,19 +238,20 @@ export default function FeeInvoicesPage() {
                             </TableHeader>
                             <TableBody>
                                 {isLoading && Array.from({ length: 5 }).map((_, i) => (
-                                    <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-8 w-full" /></TableCell></TableRow>
+                                    <TableRow key={i}><TableCell colSpan={6}><Skeleton className="h-8 w-full" /></TableCell></TableRow>
                                 ))}
                                 {!isLoading && invoices?.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                                        <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                                             No invoices found.
                                         </TableCell>
                                     </TableRow>
                                 )}
                                 {!isLoading && invoices?.map(invoice => (
                                     <TableRow key={invoice.id}>
-                                        <TableCell>{invoice.studentId}</TableCell>
+                                        <TableCell>{studentMap.get(invoice.studentId) || invoice.studentId}</TableCell>
                                         <TableCell>{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(invoice.amountDue)}</TableCell>
+                                        <TableCell>{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(invoice.amountPaid)}</TableCell>
                                         <TableCell>{invoice.status}</TableCell>
                                         <TableCell>{new Date(invoice.dueDate).toLocaleDateString()}</TableCell>
                                         <TableCell className="text-right">
@@ -194,6 +271,8 @@ export default function FeeInvoicesPage() {
                 invoice={editingInvoice}
                 onSave={handleSave}
                 isSaving={isSaving}
+                students={students || []}
+                feePlans={feePlans || []}
             />
         </div>
     );

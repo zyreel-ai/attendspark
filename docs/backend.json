@@ -208,67 +208,6 @@
             "createdAt": { "type": "string", "format": "date-time" }
         },
         "required": ["action", "actorId", "createdAt"]
-    },
-    "TimetableClass": {
-      "title": "TimetableClass",
-      "description": "A scheduled class in the master timetable.",
-      "type": "object",
-      "properties": {
-        "courseId": {"type": "string"},
-        "courseCode": {"type": "string"},
-        "subject": {"type": "string"},
-        "facultyId": {"type": "string"},
-        "facultyName": {"type": "string"},
-        "roomId": {"type": "string"},
-        "roomCode": {"type": "string"},
-        "dayOfWeek": {"type": "string"},
-        "startTime": {"type": "string"},
-        "endTime": {"type": "string"},
-        "department": {"type": "string"},
-        "year": {"type": "string"},
-        "section": {"type": "string"},
-        "mode": {
-          "type": "string",
-          "enum": [
-            "qr-only",
-            "ultrasonic-only",
-            "qr+ultrasonic"
-          ]
-        },
-        "archived": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "courseId",
-        "courseCode",
-        "subject",
-        "facultyId",
-        "facultyName",
-        "roomId",
-        "roomCode",
-        "dayOfWeek",
-        "startTime",
-        "endTime",
-        "department",
-        "year",
-        "section"
-      ]
-    },
-     "TimetableClash": {
-        "title": "TimetableClash",
-        "description": "A record of a scheduling conflict detected by the system.",
-        "type": "object",
-        "properties": {
-            "classId": {"type": "string"},
-            "conflictingClassId": {"type": "string"},
-            "type": {"type": "string", "enum": ["faculty", "room", "section"]},
-            "message": {"type": "string"},
-            "department": {"type": "string"},
-            "resolved": {"type": "boolean"},
-            "detectedAt": {"type": "string", "format": "date-time"}
-        },
-        "required": ["classId", "type", "message", "department", "detectedAt"]
     }
   },
   "auth": {
@@ -285,14 +224,6 @@
       {
         "path": "/public_profiles/{userId}",
         "definition": { "schema": { "$ref": "#/entities/PublicProfile" } }
-      },
-      {
-        "path": "/timetable/{classId}",
-        "definition": { "schema": { "$ref": "#/entities/TimetableClass" } }
-      },
-      {
-        "path": "/clashes/{clashId}",
-        "definition": { "schema": { "$ref": "#/entities/TimetableClash" } }
       },
       {
         "path": "/fees_plans/{planId}",
@@ -319,6 +250,6 @@
         "definition": { "schema": { "$ref": "#/entities/AuditLog" } }
       }
     ],
-    "reasoning": "Data model updated to support a comprehensive Fee Management System. Added entities for FeePlan, FeeInvoice, FeePayment, FeeReceipt, and FeeAdjustment. This structure separates fee templates from individual invoices and payment records, which is crucial for scalability and auditing. The existing user and timetable models are preserved."
+    "reasoning": "Data model updated to support a comprehensive Fee Management System. Added entities for FeePlan, FeeInvoice, FeePayment, FeeReceipt, and FeeAdjustment. This structure separates fee templates from individual invoices and payment records, which is crucial for scalability and auditing."
   }
 }
