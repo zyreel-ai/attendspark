@@ -74,7 +74,7 @@ export function useCollection<T = any>(
             if ('path' in memoizedTargetRefOrQuery) {
               // This works for CollectionReference
               path = (memoizedTargetRefOrQuery as any).path;
-            } else if ('_query' in memoizedTargetRefOrQuery && (memoizedTargetRefOrQuery as any)._query.path) {
+            } else if ((memoizedTargetRefOrQuery as any)._query?.path) {
                 // This is a common internal property for Query objects
                 path = (memoizedTargetRefOrQuery as any)._query.path.toString();
             }

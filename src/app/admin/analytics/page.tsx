@@ -52,7 +52,7 @@ export default function AnalyticsPage() {
     }, []);
 
     // Use collectionGroup to query all attendance records across all sessions
-    const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
+    const attendanceQuery = useMemoFirebase(() => firestore ? query(collectionGroup(firestore, 'attendance')) : null, [firestore]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
     const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);

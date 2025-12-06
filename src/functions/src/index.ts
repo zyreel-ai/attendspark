@@ -315,13 +315,13 @@ exports.startSession = onCall(async (request) => {
     const classData = classDocSnap.data();
 
     const codeText = generateCode();
-    const sessionId = db.collection('attendance_sessions').doc().id;
+    const sessionId = db.collection('sessions').doc().id;
     const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
     
     const tokenPayload = { sessionId, codeText, facultyId, scheduleId, exp: Math.floor(expiresAt.getTime() / 1000) };
     const sig = jwt.sign(tokenPayload, JWT_SECRET);
 
-    await db.doc(`attendance_sessions/${sessionId}`).set({
+    await db.doc(`sessions/${sessionId}`).set({
         scheduleId,
         facultyId,
         facultyName: classData?.facultyName,
@@ -347,7 +347,7 @@ exports.regenerateCode = onCall(async (request) => {
     if (!sessionId) throw new HttpsError('invalid-argument', 'Session ID is required.');
     if (!JWT_SECRET) throw new HttpsError('internal', 'Server is not configured for signing tokens.');
 
-    const sessionRef = db.doc(`attendance_sessions/${sessionId}`);
+    const sessionRef = db.doc(`sessions/${sessionId}`);
     const sessionSnap = await sessionRef.get();
     if (!sessionSnap.exists() || sessionSnap.data()?.facultyId !== facultyId) {
         throw new HttpsError('permission-denied', 'You do not own this session.');
@@ -367,7 +367,7 @@ exports.endSession = onCall(async (request) => {
     const { sessionId } = request.data;
     if (!sessionId) throw new HttpsError('invalid-argument', 'Session ID is required.');
 
-    const sessionRef = db.doc(`attendance_sessions/${sessionId}`);
+    const sessionRef = db.doc(`sessions/${sessionId}`);
     const sessionSnap = await sessionRef.get();
     if (!sessionSnap.exists() || sessionSnap.data()?.facultyId !== facultyId) {
         throw new HttpsError('permission-denied', 'You do not own this session.');
@@ -404,7 +404,7 @@ exports.verifyAttendance = onCall(async (request) => {
     if (!sessionId) throw new HttpsError('invalid-argument', 'Invalid token payload.');
     
     // 3. Verify Session Exists and is Active
-    const sessionRef = db.doc(`attendance_sessions/${sessionId}`);
+    const sessionRef = db.doc(`sessions/${sessionId}`);
     const sessionSnap = await sessionRef.get();
     if (!sessionSnap.exists() || sessionSnap.data()?.status !== 'active') {
         throw new HttpsError('not-found', 'Session is not active or does not exist.');
@@ -427,7 +427,7 @@ exports.verifyAttendance = onCall(async (request) => {
     }
 
     // 5. Mark Attendance in Sub-Collection
-    const attendanceRef = db.doc(`attendance_sessions/${sessionId}/students/${studentId}`);
+    const attendanceRef = db.doc(`sessions/${sessionId}/attendance/${studentId}`);
     await attendanceRef.set({
         studentId: studentId,
         status: 'accepted',
@@ -471,7 +471,7 @@ exports.manualMark = onCall(async (request) => {
     const batch = db.batch();
     const now = FieldValue.serverTimestamp();
 
-    const sessionRef = db.collection('attendance_sessions').doc();
+    const sessionRef = db.collection('sessions').doc();
     batch.set(sessionRef, {
         scheduleId: classId,
         facultyId: facultyId,
@@ -483,25 +483,22 @@ exports.manualMark = onCall(async (request) => {
         reason: reason,
         issuedAt: now,
         expiresAt: now,
-        department: classData.department,
-        year: classData.year,
-        section: classData.section,
+        department: classData.department, // Denormalize department
     });
     
     for (const record of attendanceData) {
-        const attendanceRef = sessionRef.collection('students').doc(record.studentId);
+        const attendanceRef = sessionRef.collection('attendance').doc(record.studentId);
         batch.set(attendanceRef, {
             studentId: record.studentId,
-            status: record.status, // 'present' or 'absent'
+            status: record.status,
             timestamp: now,
             manual: true,
             markedBy: facultyId,
-            // Denormalize for analytics
             facultyId: facultyId,
             facultyName: classData.facultyName,
             subject: classData.subject,
             courseCode: classData.courseCode,
-            department: classData.department,
+            department: classData.department, // Denormalize department
         });
     }
 
@@ -541,7 +538,6 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
         const classId = context.params.classId;
         const newData = change.after.exists ? change.after.data() : null;
         
-        // Resolve all existing clashes involving this classId
         const clashQuery1 = db.collection('clashes').where('classId1', '==', classId).where('resolved', '==', false);
         const clashQuery2 = db.collection('clashes').where('classId2', '==', classId).where('resolved', '==', false);
         const [snap1, snap2] = await Promise.all([clashQuery1.get(), clashQuery2.get()]);
@@ -550,26 +546,23 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
         snap2.docs.forEach(doc => existingClashBatch.update(doc.ref, { resolved: true }));
         await existingClashBatch.commit();
         
-        // If the class was deleted or archived, we're done.
         if (!newData || newData.archived === true) {
             return;
         }
 
-        // Now check for new clashes
         const existingClassesSnap = await db.collection('timetable')
             .where('dayOfWeek', '==', newData.dayOfWeek)
             .where('archived', '!=', true)
             .get();
         
         const batch = db.batch();
-        const detectedClashes = new Map<string, boolean>();
+        const detectedClashes = new Map();
 
         for (const doc of existingClassesSnap.docs) {
             if (doc.id === classId) continue;
             const existingClass = doc.data();
             
             if (isOverlap(newData, existingClass)) {
-                // Faculty clash
                 if (newData.facultyId === existingClass.facultyId) {
                     const clashKey = ['Faculty', newData.facultyId, newData.dayOfWeek].sort().join('-');
                     if (!detectedClashes.has(clashKey)) {
@@ -586,7 +579,6 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         detectedClashes.set(clashKey, true);
                     }
                 }
-                // Room clash
                 if (newData.roomId === existingClass.roomId) {
                      const clashKey = ['Room', newData.roomId, newData.dayOfWeek].sort().join('-');
                      if (!detectedClashes.has(clashKey)) {
@@ -603,7 +595,6 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         detectedClashes.set(clashKey, true);
                     }
                 }
-                // Section clash
                  if (newData.year === existingClass.year && newData.section === existingClass.section) {
                      const clashKey = ['Section', newData.year, newData.section, newData.dayOfWeek].sort().join('-');
                      if (!detectedClashes.has(clashKey)) {

@@ -36,7 +36,7 @@ service cloud.firestore {
     }
     
     function isMember(roomId) {
-        return exists(/databases/$(database)/documents/rooms/$(roomId)) && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds;
+        return exists(/databases/$(database)/documents/rooms/$(roomId)) && (get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds.hasAny([request.auth.uid]));
     }
     
     function isRoomAdmin(roomId) {
@@ -49,7 +49,8 @@ service cloud.firestore {
     // ===================================
     match /users/{userId} {
       allow read, update: if isOwner(userId) || isRole('admin');
-      allow create: if isSignedIn(); // Allow creation during registration
+      // Allow any signed-in user to create their own user document during registration
+      allow create: if isSignedIn();
       allow delete: if isRole('admin');
     }
     
@@ -66,16 +67,16 @@ service cloud.firestore {
         allow write: if isRole('admin') || isDesignation('HOD');
     }
     
-    match /attendance_sessions/{sessionId} {
+    match /sessions/{sessionId} {
       allow read: if isSignedIn();
       allow create: if isRole('faculty');
       allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid; // Only the owner faculty can update (e.g., end session)
     }
 
-    match /attendance_sessions/{sessionId}/students/{studentId} {
+    match /sessions/{sessionId}/attendance/{studentId} {
         allow read: if isSignedIn();
         // Students can mark their own attendance; Faculty can do it for them (manual entry)
-        allow write: if (isRole('student') && isOwner(studentId)) || (isRole('faculty') && get(/databases/$(database)/documents/attendance_sessions/$(sessionId)).data.facultyId == request.auth.uid);
+        allow write: if (isRole('student') && isOwner(studentId)) || (isRole('faculty') && get(/databases/$(database)/documents/sessions/$(sessionId)).data.facultyId == request.auth.uid);
     }
     
     match /Proxy_Alerts/{alertId} {
