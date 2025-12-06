@@ -25,8 +25,8 @@ const RoleCard = ({ href, icon, title, colorClass }: { href: string; icon: React
 export default function RegistrationRoleSelectionPage() {
     const router = useRouter();
   return (
-    <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
-      <div className="absolute inset-0 aurora-background"></div>
+    <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 relative overflow-hidden">
+      
       <div className="z-10 flex flex-col items-center text-center max-w-2xl w-full animate-fadeIn">
         <div className="py-12">
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight animate-slideUpAndFade">

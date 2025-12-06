@@ -21,8 +21,7 @@ export default function LandingPage() {
   }, [user, isUserLoading, router]);
 
   return (
-    <main className="flex min-h-screen w-full flex-col items-center bg-background relative overflow-hidden">
-      <div className="absolute inset-0 aurora-background"></div>
+    <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 relative overflow-hidden">
       
       <div className="z-10 flex flex-col items-center max-w-6xl w-full px-4">
         

@@ -239,7 +239,7 @@ const StudentRegistrationFlow = () => {
   const { currentStep } = useMultiStepForm();
   
   return (
-     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 animate-fadeIn">
+     <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 animate-fadeIn">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Student Registration</CardTitle>
@@ -265,5 +265,3 @@ export default function StudentRegistrationPage() {
         </Suspense>
     )
 }
-
-    

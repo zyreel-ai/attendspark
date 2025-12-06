@@ -142,9 +142,9 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
+    <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 relative overflow-hidden">
         <div id="recaptcha-container" ref={recaptchaContainerRef}></div>
-        <div className="absolute inset-0 aurora-background"></div>
+        
         <Link href="/landing" passHref>
           <Button variant="ghost" size="icon" className="absolute top-4 left-4 z-20">
             <ArrowLeft className="h-6 w-6" />

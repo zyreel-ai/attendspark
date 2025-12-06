@@ -271,7 +271,7 @@ const FacultyRegistrationFlow = () => {
   const { currentStep } = useMultiStepForm();
   
   return (
-     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4">
+     <main className="flex min-h-screen w-full flex-col items-center justify-center p-4">
       <Card className="w-full max-w-md animate-fadeIn">
         <CardHeader>
           <CardTitle>Faculty Registration</CardTitle>
