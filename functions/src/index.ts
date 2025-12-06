@@ -186,7 +186,22 @@ exports.razorpayWebhook = functions.https.onRequest(async (req, res) => {
 
         const batch = db.batch();
         
-        // 1. Create payment document
+        // 1. Create Audit Log Entry
+        const auditLogRef = db.collection('audit_logs').doc();
+        batch.set(auditLogRef, {
+            action: 'payment.captured',
+            actorId: studentId,
+            targetType: 'fee_payment',
+            targetId: paymentEntity.id,
+            meta: {
+                gateway: 'razorpay',
+                amount: amountPaid,
+                invoiceId,
+            },
+            createdAt: FieldValue.serverTimestamp()
+        });
+
+        // 2. Create payment document
         const paymentRef = db.collection('fee_payments').doc(paymentEntity.id);
         batch.set(paymentRef, {
             invoiceId,
@@ -202,7 +217,7 @@ exports.razorpayWebhook = functions.https.onRequest(async (req, res) => {
             gatewayPayload: paymentEntity
         });
 
-        // 2. Update invoice
+        // 3. Update invoice
         const invoiceRef = db.doc(`fee_invoices/${invoiceId}`);
         const invoiceSnap = await invoiceRef.get();
         if (invoiceSnap.exists()) {
@@ -215,7 +230,7 @@ exports.razorpayWebhook = functions.https.onRequest(async (req, res) => {
                 status: newStatus
             });
             
-             // 3. Create receipt
+             // 4. Create receipt
             const receiptRef = db.collection('fee_receipts').doc();
             batch.set(receiptRef, {
                 paymentId: paymentEntity.id,

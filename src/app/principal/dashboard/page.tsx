@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowRight, MessageSquare, CheckSquare, Users, Percent, ShieldAlert, Megaphone, UserCheck } from 'lucide-react';
+import { ArrowRight, MessageSquare, CheckSquare, Users, Percent, ShieldAlert, Megaphone, UserCheck, BookOpen } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where, orderBy, limit, onSnapshot, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -231,7 +231,7 @@ export default function PrincipalDashboard() {
                     <CardContent className="flex flex-wrap gap-2">
                         <Button onClick={() => setIsComposeOpen(true)}><Megaphone className="mr-2 h-4 w-4"/> Compose Message</Button>
                         <Button variant="outline" asChild><Link href="/principal/departments"><Users className="mr-2 h-4 w-4"/> Review Departments</Link></Button>
-                        <Button variant="outline" asChild><Link href="/principal/proxy-alerts"><ShieldAlert className="mr-2 h-4 w-4" /> View All Alerts</Link></Button>
+                        <Button variant="outline" asChild><Link href="/principal/audit-log"><BookOpen className="mr-2 h-4 w-4"/> View Audit Log</Link></Button>
                     </CardContent>
                 </Card>
 

@@ -6,11 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import { FileEdit, Trash2, PlusCircle, AlertTriangle } from 'lucide-react';
+import { FileEdit, Trash2, PlusCircle, AlertTriangle, Banknote } from 'lucide-react';
 
 interface AuditLog {
     id: string;
-    action: 'timetable_created' | 'timetable_updated' | 'timetable_deleted' | 'message_created';
+    action: 'timetable_created' | 'timetable_updated' | 'timetable_deleted' | 'message_created' | 'payment.captured';
     actorId: string;
     createdAt: { toDate: () => Date };
     meta: {
@@ -21,6 +21,10 @@ interface AuditLog {
         startTime?: string;
         // For messages
         messageId?: string;
+        // For payments
+        gateway?: string;
+        amount?: number;
+        invoiceId?: string;
     };
     targetId: string;
     targetType: string;
@@ -31,6 +35,7 @@ const actionIcons = {
     timetable_updated: <FileEdit className="h-4 w-4 text-blue-600" />,
     timetable_deleted: <Trash2 className="h-4 w-4 text-red-600" />,
     message_created: <PlusCircle className="h-4 w-4 text-blue-600" />,
+    'payment.captured': <Banknote className="h-4 w-4 text-green-600" />,
     default: <AlertTriangle className="h-4 w-4" />,
 };
 
@@ -44,6 +49,8 @@ const getActionDescription = (log: AuditLog): string => {
             return `A class for ${log.meta.department} (ID: ${log.targetId.substring(0,6)}...) was deleted.`;
         case 'message_created':
              return `A new message was sent in room ${log.targetId.substring(0,6)}...`;
+        case 'payment.captured':
+            return `Payment of ₹${log.meta.amount} via ${log.meta.gateway} for invoice ${log.meta.invoiceId?.substring(0,8)}...`;
         default:
             return `An action of type "${log.action}" was performed.`;
     }
