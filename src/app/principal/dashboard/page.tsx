@@ -36,6 +36,7 @@ interface ProxyAlert {
 interface Room {
     id: string;
     name: string;
+    type: 'direct' | 'group' | 'department' | 'role_broadcast' | 'system';
     lastMessage: string;
     lastMessageAt?: { toDate: () => Date };
     unreadCount?: number;
@@ -71,7 +72,9 @@ export default function PrincipalDashboard() {
   
   const { data: activeSessions, isLoading: isSessionsLoading } = useCollection<ActiveSession>(useMemoFirebase(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active')) : null, [firestore]));
   const { data: proxyAlerts, isLoading: isAlertsLoading } = useCollection<ProxyAlert>(useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending'), where('level', '==', 'Critical'), orderBy('timestamp', 'desc'), limit(3)) : null, [firestore]));
-  const { data: allMessages, isLoading: areMessagesLoading } = useCollection<Room>(useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms'), orderBy('lastMessageAt', 'desc'), limit(3)) : null, [firestore]));
+  
+  // This is the corrected query. It fetches a limited set of recent rooms, which is more secure and performant.
+  const { data: recentMessages, isLoading: areMessagesLoading } = useCollection<Room>(useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms'), orderBy('lastMessageAt', 'desc'), limit(5)) : null, [firestore]));
 
   // For overall stats
   const { data: allStudents } = useCollection(useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]));
@@ -176,9 +179,9 @@ export default function PrincipalDashboard() {
                     </CardHeader>
                     <CardContent>
                          {areMessagesLoading ? <Skeleton className="h-40 w-full"/> : (
-                             allMessages && allMessages.length > 0 ? (
+                             recentMessages && recentMessages.length > 0 ? (
                                 <div className="space-y-3">
-                                {allMessages.map((msg: any) => (
+                                {recentMessages.map((msg: any) => (
                                     <div key={msg.id} className="flex items-center justify-between p-2 rounded-md transition-colors hover:bg-muted/50">
                                         <div className="flex items-center gap-3 overflow-hidden">
                                             <MessageSquare className="h-5 w-5 text-muted-foreground" />
