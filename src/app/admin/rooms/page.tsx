@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, doc, deleteDoc, serverTimestamp, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';

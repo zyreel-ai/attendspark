@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PlusCircle, Edit, Trash2, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -29,11 +29,11 @@ function FeePlanFormDialog({ isOpen, onOpenChange, plan, onSave, isSaving }: { i
     const [dueDate, setDueDate] = useState('');
     
     useEffect(() => {
-        if (plan) {
+        if (plan && isOpen) {
             setTitle(plan.title);
             setAmount(plan.amount);
             setDueDate(plan.dueDate);
-        } else {
+        } else if (isOpen) {
             setTitle('');
             setAmount('');
             setDueDate('');
