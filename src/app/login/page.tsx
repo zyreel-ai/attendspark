@@ -115,10 +115,12 @@ export default function LoginPage() {
             const userProfile = userDocSnap.data();
             const role = userProfile.role;
             if (role) {
-                router.push(`/${role}/dashboard`);
+                // The AuthGuard will handle the final redirection logic.
+                // We just need to navigate to a generic authenticated route.
+                router.push(`/${role}/dashboard`); 
             } else {
                 toast.error("User role not found. Redirecting to role selection.");
-                router.push('/role-selection');
+                router.push('/register');
             }
         } else {
              toast.error("User profile not found. Please complete registration.");

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useCollection, useDoc, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, where, getFunctions, httpsCallable } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Search, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -87,7 +87,7 @@ function ManualAttendanceContent() {
     };
 
     const handleSubmit = async () => {
-        if (!user || !classDetails || !firestore || !studentRoster) {
+        if (!user || !classId || !firestore || !studentRoster) {
             toast.error("Missing required information to submit attendance.");
             return;
         }
@@ -115,7 +115,7 @@ function ManualAttendanceContent() {
 
         try {
             await manualMark({
-                classId: classDetails.id, // Pass classId for server to fetch details
+                classId: classId,
                 attendanceData: attendanceList,
                 reason: `Manual Entry: ${reason}`,
             });
@@ -230,7 +230,7 @@ function ManualAttendanceContent() {
             </Card>
             <div className="mt-6 flex justify-end">
                 <Button onClick={handleSubmit} disabled={isSubmitting || isLoading || !studentRoster || studentRoster.length === 0}>
-                    {isSubmitting ? 'Submitting...' : 'Submit Attendance'}
+                    {isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Submitting...</> : 'Submit Attendance'}
                 </Button>
             </div>
         </div>

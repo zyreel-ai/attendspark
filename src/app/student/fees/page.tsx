@@ -170,7 +170,7 @@ function InvoiceCard({ invoice, planTitle, user }: { invoice: FeeInvoice, planTi
                     </Button>
                 )}
                  {invoice.status === 'paid' && (
-                    <Button className="w-full" variant="outline">
+                    <Button className="w-full" variant="outline" disabled>
                         Download Receipt
                     </Button>
                 )}
@@ -205,7 +205,7 @@ export default function StudentFeesPage() {
                      <Button variant="secondary" size="sm" asChild>
                         <Link href="/student/fees/adjustments">
                             <FileText className="mr-2 h-4 w-4" />
-                            Request Concession
+                            Request Adjustment
                         </Link>
                     </Button>
                 </div>
@@ -233,5 +233,3 @@ export default function StudentFeesPage() {
         </div>
     );
 }
-
-    

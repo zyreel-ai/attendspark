@@ -2,11 +2,12 @@
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Check, X, FileText, CheckSquare } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Check, X, FileText, CheckSquare, XSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { collection, query, where, doc, writeBatch } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface FeeAdjustment {
@@ -19,6 +20,12 @@ interface FeeAdjustment {
     studentName?: string; // This will be enriched
     currentApprover?: 'Dean' | 'Principal' | 'Accountant';
 }
+
+interface PublicProfile {
+    id: string;
+    name: string;
+}
+
 
 const statusColors: Record<string, string> = {
     Approved: 'bg-green-100 text-green-800 border-green-200',
@@ -46,7 +53,7 @@ const ApprovalCard = ({ request, onAction }: { request: FeeAdjustment, onAction:
             </CardContent>
             {request.status === 'Pending' && (
                 <CardContent className="flex justify-end gap-2">
-                    <Button variant="ghost" size="sm"><FileText className="mr-2 h-4 w-4"/> View Documents</Button>
+                    <Button variant="ghost" size="sm" disabled><FileText className="mr-2 h-4 w-4"/> View Documents</Button>
                     <Button variant="outline" size="sm" onClick={() => onAction(request.id, 'Rejected')}><X className="mr-2 h-4 w-4"/> Reject</Button>
                     <Button size="sm" onClick={() => onAction(request.id, 'Recommended')}><Check className="mr-2 h-4 w-4"/> Recommend</Button>
                 </CardContent>
@@ -72,7 +79,7 @@ export default function DeanApprovalsPage() {
         if (!firestore || studentIds.length === 0) return null;
         return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIds));
     }, [firestore, studentIds]);
-    const { data: students, isLoading: studentsLoading } = useCollection(studentsQuery);
+    const { data: students, isLoading: studentsLoading } = useCollection<PublicProfile>(studentsQuery);
 
     const studentMap = useMemo(() => new Map(students?.map(s => [s.id, s.name]) || []), [students]);
 

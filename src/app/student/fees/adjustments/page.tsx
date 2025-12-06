@@ -20,7 +20,7 @@ interface FeeAdjustment {
     id: string;
     requestType: 'Concession' | 'Installment';
     reason: string;
-    status: 'Pending' | 'Approved' | 'Rejected' | 'In Progress';
+    status: 'Pending' | 'Approved' | 'Rejected' | 'In Progress' | 'Recommended';
     createdAt: { toDate: () => Date };
 }
 
@@ -154,5 +154,3 @@ export default function FeeAdjustmentsPage() {
         </div>
     );
 }
-
-    
