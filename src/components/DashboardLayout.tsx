@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
     Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, 
-    FileText, CheckSquare, TrendingUp, UserX, GraduationCap, User, LogOut, Banknote, History, FileInput, CalendarCheck, Briefcase, Landmark
+    FileText, CheckSquare, TrendingUp, UserX, GraduationCap, User, LogOut, Banknote, History, FileInput, CalendarCheck, Briefcase, Landmark, MessageSquare, Megaphone
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
