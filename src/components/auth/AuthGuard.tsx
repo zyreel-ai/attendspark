@@ -1,3 +1,4 @@
+
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -13,7 +14,7 @@ interface UserProfile {
 }
 
 const publicRoutes = ['/login', '/register', '/landing'];
-const registrationFlows = ['/register/student', '/register/faculty', '/register/admin'];
+const registrationFlows = ['/register/student', '/register/faculty', '/register/admin', '/faculty/register/step-3'];
 
 const rolePathMapping: { [key: string]: string } = {
     'Principal': 'principal',
@@ -44,7 +45,6 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
     const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
     const isStudentOnboarding = pathname === '/student/onboarding';
-    const isFacultyOnboarding = pathname === '/faculty/register/step-3';
 
     if (isUserLoading || (user && isProfileLoading)) {
       return; 
@@ -55,13 +55,12 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
           router.replace('/student/onboarding');
           return;
       }
-      if (userProfile.role === 'faculty' && !userProfile.department && !isFacultyOnboarding) {
+      if (userProfile.role === 'faculty' && !userProfile.department && !pathname.startsWith('/faculty/register/step-3')) {
           router.replace('/faculty/register/step-3');
           return;
       }
       
       const { role, designation } = userProfile;
-      // Designation takes precedence over role for routing
       const userKey = designation && rolePathMapping[designation] ? designation : role;
       const expectedPathPrefix = rolePathMapping[userKey];
       
@@ -72,26 +71,24 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
       const dashboardPath = `/${expectedPathPrefix}/dashboard`;
       
-      // If a fully onboarded user is on a public/register/onboarding page, redirect them.
-      const isOnboardingPage = isStudentOnboarding || isFacultyOnboarding;
+      const isOnboardingPage = isStudentOnboarding || pathname.startsWith('/faculty/register/step-3');
       if (isPublic || isRegistering || isOnboardingPage) {
-        router.replace(dashboardPath);
-        return;
+        if (!isOnboardingPage || (isOnboardingPage && userProfile.role === 'student' && userProfile.deviceBound) || (isOnboardingPage && userProfile.role === 'faculty' && userProfile.department)) {
+             router.replace(dashboardPath);
+             return;
+        }
       }
       
-      // If the user is on a path that doesn't match their role/designation, redirect them.
       const currentTopLevelPath = pathname.split('/')[1];
       if (currentTopLevelPath !== expectedPathPrefix) {
           router.replace(dashboardPath);
       }
 
     } else if (user && !userProfile) {
-        // User is authenticated but has no profile document. Send them to register.
         if (!isRegistering) {
             router.replace('/register');
         }
     } else if (!user) {
-      // User is not authenticated.
       if (!isPublic && !isRegistering) {
         router.replace('/landing');
       }
@@ -102,7 +99,6 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
-  // Show a global spinner if we're loading auth state and not on a public page
   if (isLoading && !isPublic && !isRegistering) {
     return (
       <div className="flex min-h-screen items-center justify-center">

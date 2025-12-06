@@ -1,3 +1,4 @@
+
 'use client';
 import { useMemo, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -94,7 +95,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     
     // Fetch all students belonging to the class's department/year/section
     const studentRosterQuery = useMemoFirebase(() => {
-        if (!firestore || !classDetails?.department || !classDetails.year || !classDetails.section) return null;
+        if (!firestore || !classDetails || !classDetails.department || !classDetails.year || !classDetails.section) return null;
         return query(
             collection(firestore, 'public_profiles'),
             where('role', '==', 'student'),

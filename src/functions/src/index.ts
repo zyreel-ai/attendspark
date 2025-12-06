@@ -1,3 +1,4 @@
+
 'use strict';
 import {initializeApp} from 'firebase-admin/app';
 import {getFirestore, FieldValue} from 'firebase-admin/firestore';
@@ -46,7 +47,9 @@ async function validateToken(request: CallableRequest) {
 exports.createUser = onCall(async (request) => {
     const adminUid = await validateToken(request);
     const adminUser = await auth.getUser(adminUid);
-    if (adminUser.customClaims?.role !== 'admin') {
+    const adminProfile = (await db.doc(`users/${adminUid}`).get()).data();
+    
+    if (adminProfile?.role !== 'admin') {
       throw new HttpsError('permission-denied', 'Only admins can create users.');
     }
 
@@ -327,7 +330,6 @@ exports.manualMark = onCall(async (request) => {
             timestamp: now,
             manual: true,
             markedBy: facultyId,
-            // Denormalize data for easier analytics
             facultyId: facultyId,
             facultyName: classData.facultyName,
             subject: classData.subject,
@@ -397,7 +399,6 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
             const existingClass = doc.data();
             
             if (isOverlap(newData, existingClass)) {
-                // Faculty Clash
                 if (newData.facultyId === existingClass.facultyId) {
                     const clashKey = ['Faculty', newData.facultyId, newData.dayOfWeek].sort().join('-');
                     if (!detectedClashes.has(clashKey)) {
@@ -414,7 +415,6 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         detectedClashes.set(clashKey, true);
                     }
                 }
-                // Room Clash
                 if (newData.roomId === existingClass.roomId) {
                      const clashKey = ['Room', newData.roomId, newData.dayOfWeek].sort().join('-');
                      if (!detectedClashes.has(clashKey)) {
@@ -431,7 +431,6 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         detectedClashes.set(clashKey, true);
                     }
                 }
-                // Section Clash
                  if (newData.year === existingClass.year && newData.section === existingClass.section) {
                      const clashKey = ['Section', newData.year, newData.section, newData.dayOfWeek].sort().join('-');
                      if (!detectedClashes.has(clashKey)) {
