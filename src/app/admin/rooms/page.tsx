@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, doc, deleteDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -13,72 +13,66 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-export interface Room {
+export interface FeeInvoice {
     id: string;
-    code: string;
-    name: string;
-    building?: string;
-    floor?: string;
+    studentId: string;
+    planId: string;
+    amountDue: number;
+    amountPaid: number;
+    status: "pending" | "partial" | "paid" | "overdue" | "cancelled";
+    dueDate: string;
+    issuedAt?: any;
+    issuedBy?: string;
 }
 
-function RoomFormDialog({ isOpen, onOpenChange, room, onSave, isSaving }: { isOpen: boolean, onOpenChange: (open: boolean) => void, room: Room | null, onSave: (data: Omit<Room, 'id'>) => void, isSaving: boolean }) {
-    const [code, setCode] = useState('');
-    const [name, setName] = useState('');
-    const [building, setBuilding] = useState('');
-    const [floor, setFloor] = useState('');
-    
+function InvoiceFormDialog({ isOpen, onOpenChange, invoice, onSave, isSaving }: { isOpen: boolean, onOpenChange: (open: boolean) => void, invoice: FeeInvoice | null, onSave: (data: Omit<FeeInvoice, 'id' | 'issuedAt' | 'issuedBy' | 'amountPaid'>) => void, isSaving: boolean }) {
+    const [studentId, setStudentId] = useState('');
+    const [planId, setPlanId] = useState('');
+    const [amountDue, setAmountDue] = useState<number | ''>('');
+    const [status, setStatus] = useState<FeeInvoice['status']>('pending');
+    const [dueDate, setDueDate] = useState('');
+
     useEffect(() => {
-        if (room) {
-            setCode(room.code);
-            setName(room.name);
-            setBuilding(room.building || '');
-            setFloor(room.floor || '');
+        if (invoice) {
+            setStudentId(invoice.studentId);
+            setPlanId(invoice.planId);
+            setAmountDue(invoice.amountDue);
+            setStatus(invoice.status);
+            setDueDate(invoice.dueDate);
         } else {
-            setCode('');
-            setName('');
-            setBuilding('');
-            setFloor('');
+            setStudentId('');
+            setPlanId('');
+            setAmountDue('');
+            setStatus('pending');
+            setDueDate('');
         }
-    }, [room]);
+    }, [invoice, isOpen]);
 
     const handleSave = () => {
-        if (!code || !name) {
-            toast.error("Room Code and Name are required.");
+        if (!studentId || !planId || amountDue === '' || !status || !dueDate) {
+            toast.error("All fields are required.");
             return;
         }
-        onSave({ code, name, building, floor });
+        if (Number(amountDue) <= 0) {
+            toast.error("Amount must be a positive number.");
+            return;
+        }
+        onSave({ studentId, planId, amountDue: Number(amountDue), status, dueDate });
     };
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !isSaving && onOpenChange(open)}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{room ? 'Edit Room' : 'Add New Room'}</DialogTitle>
+                    <DialogTitle>{invoice ? 'Edit Fee Invoice' : 'Create New Fee Invoice'}</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="code">Room Code *</Label>
-                        <Input id="code" value={code} onChange={e => setCode(e.target.value)} placeholder="e.g., ENG-101" disabled={isSaving}/>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="name">Room Name *</Label>
-                        <Input id="name" value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Engineering Block - Room 101" disabled={isSaving}/>
-                    </div>
-                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="building">Building</Label>
-                            <Input id="building" value={building} onChange={e => setBuilding(e.target.value)} placeholder="e.g., Engineering Block" disabled={isSaving}/>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="floor">Floor</Label>
-                            <Input id="floor" value={floor} onChange={e => setFloor(e.target.value)} placeholder="e.g., 1st Floor" disabled={isSaving}/>
-                        </div>
-                    </div>
+                    {/* Add form fields for studentId, planId, amountDue, status, dueDate */}
                 </div>
                 <DialogFooter>
                     <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancel</Button>
                     <Button onClick={handleSave} disabled={isSaving}>
-                        {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Room'}
+                        {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Invoice'}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -86,51 +80,55 @@ function RoomFormDialog({ isOpen, onOpenChange, room, onSave, isSaving }: { isOp
     );
 }
 
-export default function RoomsPage() {
+export default function FeeInvoicesPage() {
     const firestore = useFirestore();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [editingRoom, setEditingRoom] = useState<Room | null>(null);
+    const [editingInvoice, setEditingInvoice] = useState<FeeInvoice | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
-    const roomsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms')) : null, [firestore]);
-    const { data: rooms, isLoading } = useCollection<Room>(roomsQuery);
+    const invoicesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'fee_invoices')) : null, [firestore]);
+    const { data: invoices, isLoading } = useCollection<FeeInvoice>(invoicesQuery);
 
     const handleAddNew = () => {
-        setEditingRoom(null);
+        setEditingInvoice(null);
         setIsDialogOpen(true);
     };
 
-    const handleEdit = (room: Room) => {
-        setEditingRoom(room);
+    const handleEdit = (invoice: FeeInvoice) => {
+        setEditingInvoice(invoice);
         setIsDialogOpen(true);
     };
 
-    const handleDelete = async (room: Room) => {
+    const handleDelete = async (invoice: FeeInvoice) => {
         if (!firestore) return;
-        if (window.confirm(`Are you sure you want to delete room "${room.name}"? This cannot be undone.`)) {
+        if (window.confirm(`Are you sure you want to delete this invoice? This cannot be undone.`)) {
             try {
-                await deleteDoc(doc(firestore, 'rooms', room.id));
-                toast.success(`Room "${room.name}" has been deleted.`);
+                await deleteDoc(doc(firestore, 'fee_invoices', invoice.id));
+                toast.success(`Invoice has been deleted.`);
             } catch (error) {
-                console.error("Error deleting room: ", error);
-                toast.error("Failed to delete room.");
+                console.error("Error deleting invoice: ", error);
+                toast.error("Failed to delete invoice.");
             }
         }
     };
 
-    const handleSave = (roomData: Omit<Room, 'id'>) => {
+    const handleSave = (invoiceData: Omit<FeeInvoice, 'id' | 'issuedAt' | 'issuedBy' | 'amountPaid'>) => {
         if (!firestore) return;
         setIsSaving(true);
-        const promise = editingRoom
-            ? updateDocumentNonBlocking(doc(firestore, 'rooms', editingRoom.id), roomData)
-            : addDocumentNonBlocking(collection(firestore, 'rooms'), roomData);
+        const promise = editingInvoice
+            ? updateDocumentNonBlocking(doc(firestore, 'fee_invoices', editingInvoice.id), invoiceData)
+            : addDocumentNonBlocking(collection(firestore, 'fee_invoices'), {
+                ...invoiceData,
+                amountPaid: 0,
+                issuedAt: serverTimestamp(),
+            });
         
         promise.then(() => {
-            toast.success(`Room "${roomData.name}" has been ${editingRoom ? 'updated' : 'added'}.`);
+            toast.success(`Invoice has been ${editingInvoice ? 'updated' : 'created'}.`);
             setIsDialogOpen(false);
         }).catch((error) => {
-            console.error("Error saving room:", error);
-            toast.error("Failed to save room.");
+            console.error("Error saving invoice:", error);
+            toast.error("Failed to save invoice.");
         }).finally(() => {
             setIsSaving(false);
         });
@@ -140,46 +138,48 @@ export default function RoomsPage() {
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
                 <div className="flex items-center justify-between">
-                    <h1 className="text-2xl font-semibold">Room & Anchor Management</h1>
+                    <h1 className="text-2xl font-semibold">Fee Invoice Management</h1>
                     <Button size="sm" onClick={handleAddNew}>
                         <PlusCircle className="mr-2 h-4 w-4" />
-                        Add New Room
+                        Create New Invoice
                     </Button>
                 </div>
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>All Rooms</CardTitle>
+                        <CardTitle>All Invoices</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Code</TableHead>
-                                    <TableHead>Name</TableHead>
-                                    <TableHead>Building/Floor</TableHead>
+                                    <TableHead>Student ID</TableHead>
+                                    <TableHead>Amount Due</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead>Due Date</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {isLoading && Array.from({ length: 5 }).map((_, i) => (
-                                    <TableRow key={i}><TableCell colSpan={4}><Skeleton className="h-8 w-full" /></TableCell></TableRow>
+                                    <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-8 w-full" /></TableCell></TableRow>
                                 ))}
-                                {!isLoading && rooms?.length === 0 && (
+                                {!isLoading && invoices?.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                                            No rooms found.
+                                        <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                                            No invoices found.
                                         </TableCell>
                                     </TableRow>
                                 )}
-                                {!isLoading && rooms?.map(room => (
-                                    <TableRow key={room.id}>
-                                        <TableCell>{room.code}</TableCell>
-                                        <TableCell>{room.name}</TableCell>
-                                        <TableCell>{room.building || 'N/A'} / {room.floor || 'N/A'}</TableCell>
+                                {!isLoading && invoices?.map(invoice => (
+                                    <TableRow key={invoice.id}>
+                                        <TableCell>{invoice.studentId}</TableCell>
+                                        <TableCell>{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(invoice.amountDue)}</TableCell>
+                                        <TableCell>{invoice.status}</TableCell>
+                                        <TableCell>{new Date(invoice.dueDate).toLocaleDateString()}</TableCell>
                                         <TableCell className="text-right">
-                                            <Button variant="ghost" size="icon" onClick={() => handleEdit(room)}><Edit className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" onClick={() => handleDelete(room)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                            <Button variant="ghost" size="icon" onClick={() => handleEdit(invoice)}><Edit className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" onClick={() => handleDelete(invoice)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -188,10 +188,10 @@ export default function RoomsPage() {
                     </CardContent>
                 </Card>
             </main>
-             <RoomFormDialog
+             <InvoiceFormDialog
                 isOpen={isDialogOpen}
                 onOpenChange={setIsDialogOpen}
-                room={editingRoom}
+                invoice={editingInvoice}
                 onSave={handleSave}
                 isSaving={isSaving}
             />

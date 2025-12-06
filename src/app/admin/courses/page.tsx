@@ -38,7 +38,7 @@ function FeePlanFormDialog({ isOpen, onOpenChange, plan, onSave, isSaving }: { i
             setAmount('');
             setDueDate('');
         }
-    }, [plan]);
+    }, [plan, isOpen]);
 
     const handleSave = () => {
         if (!title || amount === '' || !dueDate) {
