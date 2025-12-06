@@ -39,8 +39,9 @@ export default function DeanDashboard() {
   const alertsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending')) : null, [firestore]);
   const { data: pendingAlerts, isLoading: alertsLoading } = useCollection(alertsQuery);
   
-  // Hardcoded for now until request system is built
-  const pendingCorrections = 3; 
+  const feeAdjustmentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'fee_adjustments'), where('status', '==', 'Pending')) : null, [firestore]);
+  const { data: pendingFeeAdjustments, isLoading: feeAdjustmentsLoading } = useCollection(feeAdjustmentsQuery);
+
 
   const studentAttendanceData = useMemo(() => {
       if (!allStudents || !attendanceRecords) return [];
@@ -68,7 +69,7 @@ export default function DeanDashboard() {
 
   const studentsBelow75 = useMemo(() => studentAttendanceData.filter(s => s.attendance < 75).length, [studentAttendanceData]);
 
-  const isLoading = studentsLoading || attendanceLoading || alertsLoading;
+  const isLoading = studentsLoading || attendanceLoading || alertsLoading || feeAdjustmentsLoading;
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -95,12 +96,12 @@ export default function DeanDashboard() {
                         </Card>
                          <Card>
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">Pending Corrections</CardTitle>
+                                <CardTitle className="text-sm font-medium">Pending Fee Requests</CardTitle>
                                  <CheckSquare className="h-4 w-4 text-yellow-600" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-2xl font-bold text-yellow-600">{pendingCorrections}</div>
-                                 <p className="text-xs text-muted-foreground">Academic requests</p>
+                                {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold text-yellow-600">{pendingFeeAdjustments?.length || 0}</div>}
+                                 <p className="text-xs text-muted-foreground">For Dean's recommendation</p>
                             </CardContent>
                         </Card>
                          <Card>

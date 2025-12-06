@@ -3,10 +3,10 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import WelcomeCard from '@/components/WelcomeCard';
-import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useUser, useMemoFirebase, useDoc } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, ShieldAlert, Percent } from 'lucide-react';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, doc, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface UserProfile {
@@ -31,28 +31,28 @@ export default function HODDashboard() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
-  const hodProfileQuery = useMemoFirebase(() => firestore && user ? query(collection(firestore, 'public_profiles'), where('__name__', '==', user.uid)) : null, [firestore, user]);
-  const { data: hodProfileData, isLoading: hodProfileLoading } = useCollection<UserProfile>(hodProfileQuery);
-  const hodProfile = useMemo(() => hodProfileData?.[0], [hodProfileData]);
+  const hodProfileQuery = useMemoFirebase(() => firestore && user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+  const { data: hodProfile, isLoading: hodProfileLoading } = useDoc<UserProfile>(hodProfileQuery);
+  const hodDepartment = hodProfile?.department;
 
   const facultyQuery = useMemoFirebase(() => {
-    if (!firestore || !hodProfile?.department) return null;
+    if (!firestore || !hodDepartment) return null;
     return query(
       collection(firestore, 'public_profiles'),
       where('role', '==', 'faculty'),
-      where('department', '==', hodProfile.department)
+      where('department', '==', hodDepartment)
     );
-  }, [firestore, hodProfile]);
+  }, [firestore, hodDepartment]);
   const { data: faculty, isLoading: facultyLoading } = useCollection<UserProfile>(facultyQuery);
 
   const studentsQuery = useMemoFirebase(() => {
-    if (!firestore || !hodProfile?.department) return null;
+    if (!firestore || !hodDepartment) return null;
     return query(
       collection(firestore, 'public_profiles'),
       where('role', '==', 'student'),
-      where('department', '==', hodProfile.department)
+      where('department', '==', hodDepartment)
     );
-  }, [firestore, hodProfile]);
+  }, [firestore, hodDepartment]);
   const { data: students, isLoading: studentsLoading } = useCollection<UserProfile>(studentsQuery);
 
   const studentIds = useMemo(() => students?.map(s => s.id) || [], [students]);
@@ -60,17 +60,17 @@ export default function HODDashboard() {
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || studentIds.length === 0) return null;
     return query(
-        collection(firestore, 'attendance'),
-        where('studentId', 'in', studentIds.slice(0, 10)) // Firestore 'in' query limit
+        collectionGroup(firestore, 'attendance'),
+        where('studentId', 'in', studentIds.slice(0, 30)) // Firestore 'in' query limit up to 30
     );
   }, [firestore, studentIds]);
-  const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection(attendanceQuery);
+  const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
   const alertsQuery = useMemoFirebase(() => {
     if (!firestore || studentIds.length === 0) return null;
     return query(
       collection(firestore, 'Proxy_Alerts'),
-      where('studentId', 'in', studentIds.slice(0, 10)) // Firestore 'in' query limit
+      where('studentId', 'in', studentIds.slice(0, 30)) // Firestore 'in' query limit up to 30
     );
   }, [firestore, studentIds]);
   const { data: alerts, isLoading: alertsLoading } = useCollection(alertsQuery);

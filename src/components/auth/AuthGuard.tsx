@@ -66,7 +66,6 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       const expectedPath = rolePathMapping[userKey];
       
       if (!expectedPath) {
-          // Fallback for an unhandled role/designation
           router.replace('/login');
           return;
       }
@@ -102,8 +101,9 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   const isLoading = isUserLoading || (user && isProfileLoading);
   const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
+  const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
-  if (isLoading && !isPublic) {
+  if (isLoading && !isPublic && !isRegistering) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />
@@ -111,7 +111,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  return <>{isLoading && !isPublic ? null : children}</>;
+  return <>{children}</>;
 };
 
 export default AuthGuard;
