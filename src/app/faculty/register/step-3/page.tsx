@@ -1,4 +1,3 @@
-
 'use client';
 import { Suspense, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -128,8 +127,8 @@ function ProfileCompletionForm() {
             <div className="space-y-2">
                 <Label htmlFor="courses">Courses Handled (Optional)</Label>
                 <div className="flex gap-2">
-                    <Input id="courses" value={courseInput} onChange={(e) => setCourseInput(e.target.value)} placeholder="e.g., CS-101" disabled={isSaving} />
-                    <Button type="button" variant="outline" onClick={handleAddCourse} disabled={isSaving}><Plus className="h-4 w-4" /></Button>
+                    <Input id="courses" value={courseInput} onChange={(e) => setCourseInput(e.target.value)} placeholder="e.g., CS-101" disabled={isSaving || !courseInput.trim()} />
+                    <Button type="button" variant="outline" onClick={handleAddCourse} disabled={isSaving || !courseInput.trim()}><Plus className="h-4 w-4" /></Button>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-2">
                     {courses.map((course: string) => (

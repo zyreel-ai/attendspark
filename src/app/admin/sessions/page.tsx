@@ -50,6 +50,7 @@ const SessionCard = ({ session, onForceStop, attendeeCount }: { session: ActiveS
         <Card className="flex flex-col animate-slideUpAndFade">
             <CardHeader>
                 <CardTitle>{session.subject}</CardTitle>
+                <p className="text-sm text-muted-foreground">{session.facultyName}</p>
             </CardHeader>
             <CardContent className="flex-grow space-y-3">
                 <div className="flex items-center justify-between text-sm">
@@ -89,9 +90,10 @@ export default function SessionMonitoringPage() {
         if (!firestore || !sessions) return;
 
         const unsubscribers = sessions.map(session => {
-            const attRef = collection(firestore, `sessions/${session.id}/attendance`);
-            return onSnapshot(attRef, (snapshot) => {
-                setAttendeeCounts(prev => ({ ...prev, [session.id]: snapshot.size }));
+             const q = query(collection(firestore, 'attendance'), where('sessionId', '==', session.id));
+            return onSnapshot(q, (snapshot) => {
+                const presentCount = snapshot.docs.filter(doc => doc.data().status === 'accepted' || doc.data().status === 'present').length;
+                setAttendeeCounts(prev => ({ ...prev, [session.id]: presentCount }));
             });
         });
 

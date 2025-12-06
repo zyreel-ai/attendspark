@@ -1,8 +1,7 @@
-
 'use client';
 import { useMemo, useState, useEffect } from 'react';
-import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { useFirestore, useCollection, useUser, useMemoFirebase, useCollectionGroup } from '@/firebase';
+import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, BarChart2, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -72,42 +71,14 @@ export default function AnalyticsPage() {
     }, [firestore, user?.uid]);
     const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
 
-    // This is now the source of truth for attendance records.
-    const [allAttendance, setAllAttendance] = useState<AttendanceRecord[]>([]);
-    const [isAttendanceLoading, setIsAttendanceLoading] = useState(true);
-
-    useEffect(() => {
-        if (!firestore || !sessions) {
-            if (sessions === null) {
-                setIsAttendanceLoading(false);
-            }
-            return;
-        };
-
-        if (sessions.length === 0) {
-            setAllAttendance([]);
-            setIsAttendanceLoading(false);
-            return;
-        }
-
-        setIsAttendanceLoading(true);
-        const sessionIds = sessions.map(s => s.id);
-        
-        // Firestore 'in' query is limited to 30 items. We handle this by chunking.
-        const fetchAttendanceInChunks = async () => {
-            const allRecords: AttendanceRecord[] = [];
-            for (let i = 0; i < sessionIds.length; i += 30) {
-                const chunk = sessionIds.slice(i, i + 30);
-                const q = query(collection(firestore, 'attendance'), where('sessionId', 'in', chunk));
-                const snapshot = await getDocs(q);
-                snapshot.forEach(doc => allRecords.push({ id: doc.id, ...doc.data() } as AttendanceRecord));
-            }
-            setAllAttendance(allRecords);
-            setIsAttendanceLoading(false);
-        };
-        fetchAttendanceInChunks();
-
-    }, [sessions, firestore]);
+    const attendanceQuery = useMemoFirebase(() => {
+        if (!firestore || !user?.uid) return null;
+        return query(
+            collection(firestore, 'attendance'),
+            where('facultyId', '==', user.uid)
+        );
+    }, [firestore, user?.uid]);
+    const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
     const allStudentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
     const { data: allStudents, isLoading: isStudentsLoading } = useCollection<PublicProfile>(allStudentsQuery);
@@ -129,20 +100,20 @@ export default function AnalyticsPage() {
     const isCountableStatus = (status: AttendanceRecord['status']) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
 
     const overallStats = useMemo(() => {
-        if (!allAttendance) return { present: 0, absent: 0, percentage: 0, total: 0 };
-        const countableRecords = allAttendance.filter(r => isCountableStatus(r.status));
+        if (!attendanceRecords) return { present: 0, absent: 0, percentage: 0, total: 0 };
+        const countableRecords = attendanceRecords.filter(r => isCountableStatus(r.status));
         const present = countableRecords.filter(r => isPresentStatus(r.status)).length;
         const total = countableRecords.length;
         const absent = total - present;
         const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
         return { present, absent, percentage, total };
-    }, [allAttendance]);
+    }, [attendanceRecords]);
 
     const statsByClass = useMemo(() => {
-        if (!allAttendance || !classes) return [];
+        if (!attendanceRecords || !classes) return [];
         const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string }> = {};
 
-        allAttendance.forEach(record => {
+        attendanceRecords.forEach(record => {
             if (!isCountableStatus(record.status) || !record.courseCode) return;
             if (!classStats[record.courseCode]) {
                 classStats[record.courseCode] = { present: 0, total: 0, subject: record.subject, courseCode: record.courseCode };
@@ -159,13 +130,13 @@ export default function AnalyticsPage() {
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         })).sort((a,b) => b.percentage - a.percentage);
 
-    }, [allAttendance, classes]);
+    }, [attendanceRecords, classes]);
     
     const statsByStudent = useMemo(() => {
-        if (!allAttendance || !userMap.size) return [];
+        if (!attendanceRecords || !userMap.size) return [];
         const studentStats: Record<string, { present: number; total: number; name: string, id: string }> = {};
 
-        allAttendance.forEach(record => {
+        attendanceRecords.forEach(record => {
             if (!isCountableStatus(record.status)) return;
             
             const studentUser = userMap.get(record.studentId);
@@ -184,7 +155,7 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         })).sort((a, b) => a.name.localeCompare(b.name));
-    }, [allAttendance, userMap]);
+    }, [attendanceRecords, userMap]);
 
     const chartData = [
         { name: 'Present', value: overallStats.present },
@@ -200,7 +171,7 @@ export default function AnalyticsPage() {
     };
     
     const exportToCsv = () => {
-        if (!allAttendance || !userMap.size) {
+        if (!attendanceRecords || !userMap.size) {
             toast.error("Data not loaded yet.");
             return;
         }
@@ -208,7 +179,7 @@ export default function AnalyticsPage() {
         const headers = ["Date", "Student Name", "Class", "Course Code", "Status"];
         let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
 
-        allAttendance.forEach(record => {
+        attendanceRecords.forEach(record => {
             if (!isCountableStatus(record.status)) return;
             const studentUser = userMap.get(record.studentId);
             const studentName = studentUser?.name || 'Unknown Student';
