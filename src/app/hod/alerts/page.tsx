@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ShieldAlert, UserX, AlertTriangle, Smartphone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { useFirestore, useCollection, useMemoFirebase, useUser, useDoc, updateDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser, updateDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -46,6 +46,7 @@ export default function HODAlertsPage() {
     const { data: hodProfileData, isLoading: hodProfileLoading } = useDoc<UserProfile>(hodProfileQuery);
     const hodDepartment = hodProfileData?.department;
 
+    // Step 1: Get all student IDs in the HOD's department.
     const studentProfilesQuery = useMemoFirebase(() => {
         if (!firestore || !hodDepartment) return null;
         return query(collection(firestore, 'public_profiles'), where('department', '==', hodDepartment), where('role', '==', 'student'));
@@ -53,18 +54,20 @@ export default function HODAlertsPage() {
     const { data: studentProfiles, isLoading: profilesLoading } = useCollection<UserProfile>(studentProfilesQuery);
 
     const studentIdsInDept = useMemo(() => studentProfiles?.map(s => s.id) || [], [studentProfiles]);
+    const studentNameMap = useMemo(() => new Map(studentProfiles?.map(s => [s.id, s.name]) || []), [studentProfiles]);
 
+    // Step 2: Query alerts using the fetched student IDs.
+    // NOTE: Firestore 'in' query is limited to 30 items per query. 
+    // This could be a limitation. For this app, we'll assume departments are smaller than 30 students.
+    // A more robust solution might require duplicating the 'department' field in the alert document itself.
     const alertsQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsInDept.length === 0) return null;
-        // Firestore 'in' query is limited to 30 values. In a real app with more students, this would need pagination or a different approach.
         return query(collection(firestore, 'Proxy_Alerts'), where('studentId', 'in', studentIdsInDept.slice(0, 30)));
     }, [firestore, studentIdsInDept]);
     
     const { data: alerts, isLoading: alertsLoading } = useCollection<ProxyAlert>(alertsQuery);
 
-    const studentNameMap = useMemo(() => new Map(studentProfiles?.map(s => [s.id, s.name]) || []), [studentProfiles]);
-    
-    const isLoading = hodProfileLoading || profilesLoading || alertsLoading;
+    const isLoading = hodProfileLoading || profilesLoading || (studentIdsInDept.length > 0 && alertsLoading);
     
     const handleResolve = (alertId: string, resolution: 'approved' | 'denied') => {
         if (!firestore) return;
@@ -74,8 +77,8 @@ export default function HODAlertsPage() {
     }
 
     const pendingAlerts = useMemo(() => alerts?.filter(a => a.status === 'pending') || [], [alerts]);
-    const criticalAlerts = useMemo(() => pendingAlerts.filter(a => a.level === 'Critical').length || 0, [pendingAlerts]);
-    const warningAlerts = useMemo(() => pendingAlerts.filter(a => a.level === 'Medium').length || 0, [pendingAlerts]);
+    const criticalAlerts = useMemo(() => pendingAlerts.filter(a => a.level === 'Critical').length, [pendingAlerts]);
+    const warningAlerts = useMemo(() => pendingAlerts.filter(a => a.level === 'Medium').length, [pendingAlerts]);
 
     return (
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">

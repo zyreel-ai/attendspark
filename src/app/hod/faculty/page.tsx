@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TrendingUp, TrendingDown, UserCheck, UserX } from 'lucide-react';
+import { UserCheck, UserX } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where, collectionGroup, doc } from 'firebase/firestore';
@@ -110,17 +110,17 @@ export default function HODFacultyPage() {
                             </TableHeader>
                             <TableBody>
                                 {isLoading && Array.from({length: 4}).map((_, i) => <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-10 w-full" /></TableCell></TableRow>)}
-                                {!isLoading && facultyStats.map(faculty => (
-                                    <TableRow key={faculty.id}>
-                                        <TableCell className="font-medium">{faculty.name}</TableCell>
-                                        <TableCell>{faculty.attendance}%</TableCell>
+                                {!isLoading && facultyStats.map(f => (
+                                    <TableRow key={f.id}>
+                                        <TableCell className="font-medium">{f.name}</TableCell>
+                                        <TableCell>{f.attendance}%</TableCell>
                                         <TableCell>
                                             <div className="flex items-center gap-2">
-                                                <Progress value={faculty.syllabusCompletion} className="w-32" />
-                                                <span>{faculty.syllabusCompletion}%</span>
+                                                <Progress value={f.syllabusCompletion} className="w-32" />
+                                                <span>{f.syllabusCompletion}%</span>
                                             </div>
                                         </TableCell>
-                                        <TableCell className="font-bold">{faculty.perfScore}</TableCell>
+                                        <TableCell className="font-bold">{f.perfScore}</TableCell>
                                         <TableCell className="text-right">
                                             <Button variant="ghost" size="sm">View Logs</Button>
                                         </TableCell>

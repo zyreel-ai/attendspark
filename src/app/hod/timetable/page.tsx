@@ -1,4 +1,3 @@
-
 'use client';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -151,7 +150,7 @@ export default function HODTimetablePage() {
 
     const isLoading = isUserLoading || isProfileLoading || isClassesLoading || isFacultyLoading || areCoursesLoading || areRoomsLoading;
 
-    if (isLoading) {
+    if (isLoading && !areClashesLoading) {
         return <TimetableSkeleton />;
     }
 
@@ -166,7 +165,7 @@ export default function HODTimetablePage() {
                 </div>
                 
                  {clashes && clashes.length > 0 && (
-                    <Card className="mb-6 bg-amber-50 border-amber-200">
+                    <Card className="mb-6 bg-amber-50 border-amber-200 animate-fadeIn">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-amber-800"><AlertTriangle /> Active Schedule Clashes ({clashes.length})</CardTitle>
                              <CardDescription className="text-amber-700">The system has detected conflicts. Please edit or remove one of the conflicting classes to resolve.</CardDescription>

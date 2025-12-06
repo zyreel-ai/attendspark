@@ -81,7 +81,7 @@ export default function DefaultersPage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold">Defaulter Management</h1>
-                    <p className="text-muted-foreground">Monitor and take action on students with low attendance.</p>
+                    <p className="text-muted-foreground">Monitor and take action on students with low attendance across all departments.</p>
                 </div>
             </div>
 
