@@ -90,10 +90,10 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     return (
         <div className="grid h-screen w-full md:grid-cols-[280px_1fr]">
             <div className={cn(
-                "hidden border-r bg-muted/40 md:flex flex-col",
+                "hidden border-r bg-background md:flex flex-col",
                 isChatSelected && "md:hidden" // Hide sidebar on mobile when a chat is selected
             )}>
-                 <Card className="rounded-none">
+                 <Card className="rounded-none border-x-0 border-t-0">
                     <CardHeader className="flex flex-row items-center justify-between p-4">
                         <h2 className="text-lg font-semibold">Conversations</h2>
                          <Button variant="ghost" size="icon" className="h-8 w-8">
