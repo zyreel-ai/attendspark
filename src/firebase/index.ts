@@ -21,6 +21,17 @@ export function initializeFirebase(): { firebaseApp: FirebaseApp, auth: Auth, fi
   const auth = getAuth(app);
   const firestore = getFirestore(app);
 
+  // NOTE: Emulator connection logic has been removed to connect to production services.
+  // In a local development environment, you might use the following:
+  // if (process.env.NODE_ENV === 'development') {
+  //   try {
+  //     connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+  //     connectFirestoreEmulator(firestore, 'localhost', 8080);
+  //   } catch (e) {
+  //     console.warn("Firebase Emulators not running or accessible.", e);
+  //   }
+  // }
+
   return { firebaseApp: app, auth, firestore };
 }
 
