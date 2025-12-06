@@ -24,6 +24,7 @@ interface AttendanceRecord {
     facultyName: string;
     subject: string;
     courseCode: string;
+    department?: string;
 }
 
 interface PublicProfile {
@@ -81,7 +82,7 @@ export default function AnalyticsPage() {
     }, [attendanceRecords]);
 
     const statsByClass = useMemo(() => {
-        if (!attendanceRecords || !classes) return [];
+        if (!attendanceRecords) return [];
         const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string; facultyName: string }> = {};
         
         attendanceRecords.forEach(record => {
@@ -107,28 +108,23 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         })).sort((a, b) => b.percentage - a.percentage);
-    }, [attendanceRecords, classes]);
+    }, [attendanceRecords]);
     
     const statsByDepartment = useMemo(() => {
-        if (!attendanceRecords || !users || !classes) return [];
+        if (!attendanceRecords) return [];
         const deptStats: Record<string, { present: number; total: number; name: string }> = {};
         
         attendanceRecords.forEach(record => {
-            if (!isCountableStatus(record.status)) return;
+            if (!isCountableStatus(record.status) || !record.department) return;
             
-            const studentProfile = userMap.get(record.studentId);
-            const classInfo = classes.find(c => c.courseCode === record.courseCode);
-            // Prioritize department from class, fallback to student profile
-            const department = classInfo?.department || studentProfile?.department;
+            const department = record.department;
             
-            if (department) {
-                if (!deptStats[department]) {
-                    deptStats[department] = { present: 0, total: 0, name: department };
-                }
-                deptStats[department].total++;
-                if (isPresentStatus(record.status)) {
-                    deptStats[department].present++;
-                }
+            if (!deptStats[department]) {
+                deptStats[department] = { present: 0, total: 0, name: department };
+            }
+            deptStats[department].total++;
+            if (isPresentStatus(record.status)) {
+                deptStats[department].present++;
             }
         });
 
@@ -137,7 +133,7 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         })).sort((a, b) => b.percentage - a.percentage);
-    }, [attendanceRecords, users, userMap, classes]);
+    }, [attendanceRecords]);
 
 
     const statsByFaculty = useMemo(() => {
@@ -197,7 +193,7 @@ export default function AnalyticsPage() {
             return;
         }
         
-        const headers = ["Date", "Student Name", "Class", "Course Code", "Status", "Faculty"];
+        const headers = ["Date", "Student Name", "Class", "Course Code", "Status", "Faculty", "Department"];
         let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
 
         attendanceRecords.forEach(record => {
@@ -213,9 +209,10 @@ export default function AnalyticsPage() {
             const subject = record.subject || 'N/A';
             const courseCode = record.courseCode || 'N/A';
             const facultyName = record.facultyName || 'N/A';
+            const department = record.department || 'N/A';
             const status = isPresentStatus(record.status) ? 'Present' : 'Absent';
 
-            const row = [recordDateStr, studentName, subject, courseCode, status, facultyName].map(escapeCsvCell).join(',');
+            const row = [recordDateStr, studentName, subject, courseCode, status, facultyName, department].map(escapeCsvCell).join(',');
             csvContent += row + "\r\n";
         });
 
@@ -242,7 +239,7 @@ export default function AnalyticsPage() {
                 </div>
                 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+                    <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Total Records</CardTitle>
                              <Users className="h-4 w-4 text-muted-foreground" />
@@ -251,7 +248,7 @@ export default function AnalyticsPage() {
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.total}</div>}
                         </CardContent>
                     </Card>
-                    <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
+                    <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Overall Present Rate</CardTitle>
                              <Percent className="h-4 w-4 text-muted-foreground" />
@@ -260,7 +257,7 @@ export default function AnalyticsPage() {
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.percentage}%</div>}
                         </CardContent>
                     </Card>
-                     <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
+                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Total Classes</CardTitle>
                              <BookOpen className="h-4 w-4 text-muted-foreground" />
@@ -269,7 +266,7 @@ export default function AnalyticsPage() {
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{classes?.length || 0}</div>}
                         </CardContent>
                     </Card>
-                     <Card className="animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
+                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Total Students</CardTitle>
                              <Users className="h-4 w-4 text-muted-foreground" />
@@ -281,7 +278,7 @@ export default function AnalyticsPage() {
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                    <Card className="lg:col-span-2 animate-slideUpAndFade" style={{animationDelay: '500ms'}}>
+                    <Card className="lg:col-span-2">
                         <CardHeader>
                             <CardTitle>Campus-Wide Attendance</CardTitle>
                         </CardHeader>
@@ -301,16 +298,16 @@ export default function AnalyticsPage() {
                              )}
                         </CardContent>
                     </Card>
-                     <Card className="lg:col-span-5 animate-slideUpAndFade" style={{animationDelay: '600ms'}}>
+                     <Card className="lg:col-span-5">
                         <CardHeader>
                             <CardTitle>Detailed Breakdown</CardTitle>
                         </CardHeader>
                          <CardContent className="max-h-[400px] overflow-y-auto">
-                             <Tabs defaultValue="class">
+                             <Tabs defaultValue="department">
                                 <TabsList className="grid w-full grid-cols-4">
-                                    <TabsTrigger value="class">By Class</TabsTrigger>
                                     <TabsTrigger value="department">By Department</TabsTrigger>
                                     <TabsTrigger value="faculty">By Faculty</TabsTrigger>
+                                    <TabsTrigger value="class">By Class</TabsTrigger>
                                     <TabsTrigger value="student">By Student</TabsTrigger>
                                 </TabsList>
                                 <div className="mt-4">

@@ -426,9 +426,10 @@ exports.verifyAttendance = onCall(async (request) => {
     }
 
     // 5. Mark Attendance
-    const attendanceRef = db.doc(`sessions/${sessionId}/attendance/${studentId}`);
+    const attendanceRef = db.collection('attendance').doc(); // Changed to a root collection
     await attendanceRef.set({
         studentId: studentId,
+        sessionId: sessionId,
         status: 'accepted',
         timestamp: FieldValue.serverTimestamp(),
         manual: false,
@@ -438,6 +439,8 @@ exports.verifyAttendance = onCall(async (request) => {
         subject: sessionData?.subject,
         courseCode: sessionData?.courseCode,
         department: sessionData?.department,
+        year: sessionData?.year,
+        section: sessionData?.section,
     });
     
     // 6. Update student's last device ID
@@ -481,12 +484,15 @@ exports.manualMark = onCall(async (request) => {
         reason: reason,
         issuedAt: now,
         expiresAt: now,
-        department: classData.department, // Denormalize department
+        department: classData.department,
+        year: classData.year,
+        section: classData.section,
     });
     
     for (const record of attendanceData) {
-        const attendanceRef = sessionRef.collection('attendance').doc(record.studentId);
+        const attendanceRef = db.collection('attendance').doc();
         batch.set(attendanceRef, {
+            sessionId: sessionRef.id,
             studentId: record.studentId,
             status: record.status,
             timestamp: now,
@@ -496,7 +502,9 @@ exports.manualMark = onCall(async (request) => {
             facultyName: classData.facultyName,
             subject: classData.subject,
             courseCode: classData.courseCode,
-            department: classData.department, // Denormalize department
+            department: classData.department,
+            year: classData.year,
+            section: classData.section,
         });
     }
 
