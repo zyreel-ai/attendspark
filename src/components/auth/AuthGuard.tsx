@@ -1,3 +1,4 @@
+
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -48,6 +49,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     const isStudentOnboarding = pathname.startsWith('/student/onboarding');
     const isFacultyOnboarding = pathname.startsWith('/faculty/register/step-3');
 
+    // Wait until we know for sure if a user is logged in and what their profile is.
     if (isUserLoading || (user && isProfileLoading)) {
       return; 
     }
@@ -75,12 +77,16 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       }
       
       // --- ROUTE GUARDING ---
+      // Check if the current page path belongs to the user's role.
       const currentTopLevelPath = pathname.split('/')[1];
       if (currentTopLevelPath !== expectedPath) {
-          // Special case: Allow faculty sub-roles to access the base /faculty area if needed
-          if (role === 'faculty' && currentTopLevelPath === 'faculty') {
-              // This is acceptable, e.g., a Professor visiting a generic faculty page
-          } else {
+          // Special case: Allow all admin sub-roles (Principal, Dean, etc.) to access /chat, as it's a shared module.
+          if (role === 'admin' && currentTopLevelPath === 'chat') {
+            // This is allowed.
+          } else if (role === 'faculty' && currentTopLevelPath === 'chat') {
+            // This is allowed for faculty too.
+          }
+          else {
               router.replace(dashboardPath);
           }
       }
@@ -99,6 +105,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const isLoading = isUserLoading || (user && isProfileLoading);
   const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
 
+  // Show a loading spinner on protected routes while we verify the user.
   if (isLoading && !isPublic) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -107,7 +114,9 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  return <>{children}</>;
+  // If we are on a protected route and still loading, we show the spinner.
+  // Otherwise, if we're on a public route or done loading, we show the children.
+  return <>{isLoading && !isPublic ? null : children}</>;
 };
 
 export default AuthGuard;
