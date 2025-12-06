@@ -1,3 +1,4 @@
+
 'use strict';
 import {initializeApp} from 'firebase-admin/app';
 import {getFirestore, FieldValue} from 'firebase-admin/firestore';
@@ -623,5 +624,3 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
             await batch.commit();
         }
     });
-
-    

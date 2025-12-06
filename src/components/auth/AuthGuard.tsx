@@ -109,7 +109,9 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     
     // If user is on a public page, registration page, or an onboarding page they've already completed
     if (isPublicRoute || isRegistering || (isStudentOnboarding && isOnboardingComplete) || currentPathSegment !== expectedPathSegment) {
-        router.replace(dashboardPath);
+        if(pathname !== dashboardPath) {
+          router.replace(dashboardPath);
+        }
     }
     // If they are already on the correct path segment, allow them to stay.
 
