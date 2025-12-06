@@ -1,14 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { 
     Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, SlidersHorizontal, 
-    FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, School, MessageSquare 
+    FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, School, MessageSquare, User, LogOut 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
 import React from 'react';
+import { Button } from './ui/button';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem } from './ui/dropdown-menu';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { useAuth, useUser } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 type NavItem = {
     href: string;
@@ -65,13 +70,20 @@ const navItemConfig: Record<string, NavItem[]> = {
     ],
 };
 
+const getInitials = (name: string) => {
+    if (!name) return '??';
+    const names = name.split(' ');
+    if (names.length > 1) {
+        return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+};
+
+
 function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string, userRole: string }) {
   const pathname = usePathname();
-
-  // Determine nav items based on designation first, then fall back to role for generic admins.
   const navItems = navItemConfig[userDesignation] || navItemConfig[userRole] || [];
   
-  // No sidebar for roles that don't have specific desktop navigation defined (e.g., general faculty).
   if (navItems.length === 0) {
       return null;
   }
@@ -110,13 +122,60 @@ function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string
   );
 }
 
-// Determines if a role should have a desktop sidebar.
+function Header({ userDesignation, userRole }: { userDesignation: string, userRole: string }) {
+    const { user } = useUser();
+    const router = useRouter();
+    const auth = useAuth();
+
+    const handleLogout = () => {
+        if (!auth) return;
+        signOut(auth).then(() => {
+            router.push('/login');
+        });
+    }
+
+    const profileLink = `/${userRole}/profile`;
+
+    return (
+        <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-6">
+            {/* This is a placeholder for a potential mobile nav trigger */}
+            <div className="w-full flex-1"></div>
+            <div className="w-full flex-1">
+                 <h1 className="text-lg font-semibold md:text-xl capitalize">{userDesignation}</h1>
+            </div>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="secondary" size="icon" className="rounded-full">
+                        <Avatar>
+                            {user?.photoURL && <AvatarImage src={user.photoURL} alt={user.displayName || 'User'} />}
+                            <AvatarFallback>{getInitials(user?.displayName || userDesignation)}</AvatarFallback>
+                        </Avatar>
+                        <span className="sr-only">Toggle user menu</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>
+                        <p>{user?.displayName}</p>
+                        <p className="text-xs text-muted-foreground font-normal">{user?.email}</p>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                        <Link href={profileLink}><User className="mr-2 h-4 w-4"/>My Profile</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
+                        <LogOut className="mr-2 h-4 w-4"/>
+                        Logout
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </header>
+    )
+}
+
 const hasDesktopSidebar = (userRole: string, userDesignation: string) => {
-    // True if it's any kind of admin
     if (userRole === 'admin') return true;
-    // True for specific senior faculty roles
     if (userRole === 'faculty' && userDesignation === 'Professor') return true;
-    // False for everyone else (general faculty, students, etc.)
     return false;
 }
 
@@ -132,6 +191,7 @@ export default function DashboardLayout({ children, userDesignation, userRole }:
     <div className={cn("grid min-h-screen w-full", showSidebar && "md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]")}>
       {showSidebar && <DesktopSidebar userDesignation={userDesignation} userRole={userRole} />}
       <div className="flex flex-col">
+        {showSidebar && <Header userDesignation={userDesignation} userRole={userRole} />}
         {children}
         <BottomNavigation />
       </div>

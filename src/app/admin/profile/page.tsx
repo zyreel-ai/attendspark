@@ -119,7 +119,6 @@ export default function AdminProfilePage() {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
-                 <h1 className="text-2xl font-semibold mb-4">My Profile</h1>
                  <Card className="w-full max-w-2xl mx-auto animate-slideUpAndFade">
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
