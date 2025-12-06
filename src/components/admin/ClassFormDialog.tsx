@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect } from 'react';
 import {
@@ -67,30 +66,22 @@ export function ClassFormDialog({
 
   const isEditing = !!classData;
 
+  const resetForm = () => {
+    setCourseId(classData?.courseId || '');
+    setFacultyId(classData?.facultyId || '');
+    setRoomId(classData?.roomId || '');
+    setDayOfWeek(classData?.dayOfWeek || '');
+    setStartTime(classData?.startTime || '');
+    setEndTime(classData?.endTime || '');
+    setMode(classData?.mode || 'qr+ultrasonic');
+    setYear(classData?.year || '');
+    setSection(classData?.section || '');
+    setDepartment(classData?.department || '');
+  };
+
   useEffect(() => {
-    if (isOpen && classData) {
-      setCourseId(classData.courseId || '');
-      setFacultyId(classData.facultyId || '');
-      setRoomId(classData.roomId || '');
-      setDayOfWeek(classData.dayOfWeek || '');
-      setStartTime(classData.startTime || '');
-      setEndTime(classData.endTime || '');
-      setMode(classData.mode || 'qr+ultrasonic');
-      setYear(classData.year || '');
-      setSection(classData.section || '');
-      setDepartment(classData.department || '');
-    } else if (isOpen) {
-      // Reset for new class
-      setCourseId('');
-      setFacultyId('');
-      setRoomId('');
-      setDayOfWeek('');
-      setStartTime('');
-      setEndTime('');
-      setMode('qr+ultrasonic');
-      setYear('');
-      setSection('');
-      setDepartment('');
+    if (isOpen) {
+      resetForm();
     }
   }, [isOpen, classData]);
 
@@ -233,5 +224,3 @@ export function ClassFormDialog({
     </Dialog>
   );
 }
-
-    

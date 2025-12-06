@@ -1,4 +1,3 @@
-
 'use client';
 import { useMemo, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -75,9 +74,11 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 
     const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
 
+    // Fetch session details IN REAL-TIME
     const sessionDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'sessions', sessionId) : null, [firestore, sessionId]);
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
     
+    // Effect to redirect if session ends
     useEffect(() => {
         if (session && session.status !== 'active') {
             toast.info("Session Ended", {
@@ -87,9 +88,11 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
         }
     }, [session, router]);
     
+    // Fetch class details to get expected roster
     const classDocRef = useMemoFirebase(() => firestore && session?.scheduleId ? doc(firestore, 'timetable', session.scheduleId) : null, [firestore, session]);
     const { data: classDetails, isLoading: isClassLoading } = useDoc<TimetableClass>(classDocRef);
     
+    // Fetch all students belonging to the class's department/year/section
     const studentRosterQuery = useMemoFirebase(() => {
         if (!firestore || !classDetails?.department || !classDetails.year || !classDetails.section) return null;
         return query(
@@ -102,16 +105,16 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     }, [firestore, classDetails]);
     const { data: studentRoster, isLoading: isRosterLoading } = useCollection<PublicProfile>(studentRosterQuery);
 
+    // Listen for real-time attendance records for this session
     useEffect(() => {
         if (!firestore || !sessionId) return;
         
         const attRef = collection(firestore, `sessions/${sessionId}/attendance`);
-        const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
         
         const unsubscribe = onSnapshot(attRef, (querySnapshot) => {
             const records: AttendanceRecord[] = [];
             querySnapshot.forEach((doc) => {
-                records.push({ id: doc.id, ...doc.data() } as AttendanceRecord);
+                records.push({ id: doc.id, studentId: doc.id, ...doc.data() } as AttendanceRecord);
             });
             setAttendanceRecords(records);
         }, (error) => {

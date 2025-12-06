@@ -1,4 +1,3 @@
-
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -14,7 +13,7 @@ interface UserProfile {
 }
 
 const publicRoutes = ['/login', '/register', '/landing'];
-const registrationFlows = ['/register/student', '/register/faculty', '/register/admin', '/faculty/register/step-3'];
+const registrationFlows = ['/register/student', '/register/faculty', '/register/admin', '/faculty/register/step-3', '/register/admin/principal', '/register/admin/dean', '/register/admin/hod', '/register/admin/managing-director'];
 
 const rolePathMapping: { [key: string]: string } = {
     'Principal': 'principal',
@@ -52,7 +51,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       return;
     }
 
-    // 1. User is not authenticated
+    // SCENARIO 1: User is not authenticated.
     if (!user) {
       if (!isPublicRoute && !isRegistering) {
         router.replace('/landing');
@@ -60,18 +59,21 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       return;
     }
 
-    // 2. User is authenticated, but profile is incomplete or missing.
+    // From here, we know the user is authenticated.
+
+    // SCENARIO 2: User is authenticated, but profile is incomplete or missing.
     if (!userProfile?.role) {
       if (!isRegistering) {
-        router.replace('/register'); // Send to role selection
+        // This user might have authenticated but never finished the registration flow.
+        router.replace('/register');
       }
       return;
     }
 
-    // From here, we know the user and userProfile exist.
+    // From here, we know the user and userProfile exist with a role.
     const { role, designation, deviceBound, department } = userProfile;
 
-    // 3. Handle mandatory onboarding steps for specific roles.
+    // SCENARIO 3: Handle mandatory onboarding steps for specific roles.
     if (role === 'student' && !deviceBound && !isStudentOnboarding) {
         router.replace('/student/onboarding');
         return;
@@ -81,21 +83,22 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         return;
     }
 
-    // 4. Determine the correct path based on role/designation.
+    // SCENARIO 4: Determine the user's correct dashboard path.
     const userKey = designation && rolePathMapping[designation] ? designation : role;
     const expectedPathPrefix = rolePathMapping[userKey];
 
     if (!expectedPathPrefix) {
-        router.replace('/login'); // Failsafe
+        router.replace('/login'); // Failsafe if role/designation is invalid
         return;
     }
     
     const dashboardPath = `/${expectedPathPrefix}/dashboard`;
     const currentTopLevelPath = pathname.split('/')[1];
 
-    // 5. If user is somewhere they shouldn't be, redirect to their dashboard.
+    // SCENARIO 5: User is on a page they shouldn't be on. Redirect them.
     // This includes public pages (now that they are logged in) or incorrect role pages.
-    if (isPublicRoute || isRegistering || (isStudentOnboarding && deviceBound) || currentTopLevelPath !== expectedPathPrefix) {
+    const isOnboardingComplete = (role === 'student' && deviceBound) || (role === 'faculty' && department);
+    if (isPublicRoute || isRegistering || (isStudentOnboarding && isOnboardingComplete) || currentTopLevelPath !== expectedPathPrefix) {
         router.replace(dashboardPath);
     }
 

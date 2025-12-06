@@ -56,31 +56,23 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }:
   const [designation, setDesignation] = useState('');
 
   const isEditing = !!user;
+  
+  const resetForm = () => {
+    setName(user?.name || '');
+    setEmail(user?.email || '');
+    setPhone(user?.phone || '');
+    setRole(user?.role || '');
+    setRoleId(user?.rollNo || user?.id || '');
+    setDepartment(user?.department || '');
+    setYear(user?.year || '');
+    setSection(user?.section || '');
+    setDesignation(user?.designation || '');
+    setPassword('');
+  }
 
   useEffect(() => {
-    if (isOpen && user) {
-      setName(user.name);
-      setEmail(user.email);
-      setPhone(user.phone || '');
-      setRole(user.role);
-      setRoleId(user.rollNo || user.id);
-      setDepartment(user.department || '');
-      setYear(user.year || '');
-      setSection(user.section || '');
-      setDesignation(user.designation || '');
-      setPassword(''); // Clear password field in edit mode
-    } else if (isOpen) {
-      // Reset for new user
-      setName('');
-      setEmail('');
-      setPhone('');
-      setRole('');
-      setRoleId('');
-      setPassword('');
-      setDepartment('');
-      setYear('');
-      setSection('');
-      setDesignation('');
+    if (isOpen) {
+      resetForm();
     }
   }, [isOpen, user]);
 
