@@ -122,6 +122,9 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                 }
             });
             setPresentStudentIds(newPresentIds);
+        }, (error) => {
+            console.error("Error listening to attendance:", error);
+            toast.error("Failed to load live attendance data.");
         });
 
         return () => unsubscribe();
@@ -130,13 +133,11 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     const isLoading = isSessionLoading || isClassLoading || isRosterLoading;
     
     const presentStudents = useMemo(() => {
-        if (!studentRoster) return [];
-        return studentRoster.filter(s => presentStudentIds.has(s.id));
+        return studentRoster?.filter(s => presentStudentIds.has(s.id)) ?? [];
     }, [studentRoster, presentStudentIds]);
 
     const absentStudents = useMemo(() => {
-        if (!studentRoster) return [];
-        return studentRoster.filter(s => !presentStudentIds.has(s.id));
+        return studentRoster?.filter(s => !presentStudentIds.has(s.id)) ?? [];
     }, [studentRoster, presentStudentIds]);
 
     if (isLoading) {

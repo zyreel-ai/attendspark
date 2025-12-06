@@ -86,6 +86,7 @@ exports.createUser = onCall(async (request) => {
         role: role,
         department: department || null,
         createdAt: FieldValue.serverTimestamp(),
+        id: userRecord.uid,
     };
     
     const publicData: any = { name: displayName, role: role, department: department || null };
@@ -101,7 +102,7 @@ exports.createUser = onCall(async (request) => {
         publicData.designation = designation;
     }
 
-    batch.set(userRef, { ...commonData, id: userRecord.uid });
+    batch.set(userRef, commonData);
     batch.set(publicRef, publicData);
     
     await batch.commit();
