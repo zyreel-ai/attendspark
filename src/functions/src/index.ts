@@ -618,3 +618,5 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
             await batch.commit();
         }
     });
+
+    

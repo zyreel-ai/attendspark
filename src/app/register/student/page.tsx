@@ -142,6 +142,7 @@ const Step2 = () => {
           year: formData.year,
           section: String(formData.section).toUpperCase(),
           createdAt: serverTimestamp(),
+          deviceBound: false, // Explicitly set to false on creation
         };
         batch.set(userDocRef, userData, { merge: true });
 
@@ -238,15 +239,17 @@ const StudentRegistrationFlow = () => {
   const { currentStep } = useMultiStepForm();
   
   return (
-     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md animate-fadeIn">
+     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 animate-fadeIn">
+      <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Student Registration</CardTitle>
           <CardDescription>Step {currentStep} of 2: {currentStep === 1 ? 'Your Details' : 'Verify Your Phone'}</CardDescription>
         </CardHeader>
         <CardContent>
-          {currentStep === 1 && <Step1 />}
-          {currentStep === 2 && <Step2 />}
+          <div className="animate-slideUpAndFade">
+            {currentStep === 1 && <Step1 />}
+            {currentStep === 2 && <Step2 />}
+          </div>
         </CardContent>
       </Card>
     </main>
@@ -255,9 +258,11 @@ const StudentRegistrationFlow = () => {
 
 export default function StudentRegistrationPage() {
     return (
-        <MultiStepFormProvider>
-            <StudentRegistrationFlow />
-        </MultiStepFormProvider>
+        <Suspense>
+            <MultiStepFormProvider>
+                <StudentRegistrationFlow />
+            </MultiStepFormProvider>
+        </Suspense>
     )
 }
 
