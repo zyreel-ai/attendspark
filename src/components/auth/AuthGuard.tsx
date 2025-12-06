@@ -16,8 +16,6 @@ interface UserProfile {
 const publicRoutes = ['/login', '/register', '/landing'];
 const registrationFlows = ['/register/student', '/register/faculty', '/register/admin', '/faculty/register/step-3', '/register/admin/principal', '/register/admin/dean', '/register/admin/hod', '/register/admin/managing-director'];
 
-// This mapping is the single source of truth for routing.
-// It prioritizes the specific 'designation' over the generic 'role'.
 const rolePathMapping: { [key: string]: string } = {
     'Principal': 'principal',
     'Dean': 'dean',
@@ -27,7 +25,7 @@ const rolePathMapping: { [key: string]: string } = {
     'Accounts Clerk': 'admin',
     'student': 'student',
     'faculty': 'faculty',
-    'admin': 'admin', // Fallback for any other admin without a specific designation
+    'admin': 'admin',
 };
 
 const dashboardPaths: { [key: string]: string } = {
@@ -62,33 +60,23 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (isLoading) {
-      return; // Wait until all auth and profile data is loaded
+      return; 
     }
 
-    // SCENARIO 1: User is NOT authenticated.
     if (!user) {
       if (!isPublicRoute && !isRegistering) {
-        // If they are on a protected page, redirect to landing.
         router.replace('/landing');
       }
-      // Otherwise, allow them to stay on public/registration pages.
       return;
     }
 
-    // From here, we know the user IS authenticated.
-
-    // SCENARIO 2: User is authenticated but profile is incomplete (no role).
-    // This can happen mid-registration.
     if (!userProfile?.role) {
       if (!isRegistering) {
-        // Force them back to the start of the registration flow.
         router.replace('/register');
       }
-      // Allow them to stay on any registration page.
       return;
     }
     
-    // SCENARIO 3: Handle mandatory post-registration steps.
     const isStudentIncomplete = userProfile.role === 'student' && !userProfile.deviceBound;
     const isFacultyIncomplete = userProfile.role === 'faculty' && !userProfile.department;
 
@@ -101,39 +89,36 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         return;
     }
 
-    // SCENARIO 4: Determine the correct dashboard path for the user.
     const userRoleKey = (userProfile.designation && rolePathMapping[userProfile.designation]) ? userProfile.designation : userProfile.role;
     const expectedPathSegment = rolePathMapping[userRoleKey];
 
     if (!expectedPathSegment) {
-        router.replace('/login'); // Failsafe for invalid role
+        router.replace('/login'); 
         return;
     }
     
-    // Use the expectedPathSegment to find the correct dashboard path.
     const dashboardPath = dashboardPaths[expectedPathSegment];
 
     if (!dashboardPath) {
-        router.replace('/login'); // Failsafe for missing dashboard path
+        router.replace('/login'); 
         return;
     }
 
     const currentPathSegment = pathname.split('/')[1];
 
-    // SCENARIO 5: User is on a page they shouldn't be on.
-    const hasCompletedOnboarding = (userProfile.role === 'student' && userProfile.deviceBound) || (userProfile.role === 'faculty' && !!userProfile.department);
-
-    // If user is on a public, registration, or onboarding page AFTER they should be, redirect them.
-    if (isPublicRoute || isRegistering || (isStudentOnboarding && hasCompletedOnboarding)) {
-        router.replace(dashboardPath);
+    const isOnboardingComplete = (userProfile.role === 'student' && userProfile.deviceBound) || (userProfile.role === 'faculty' && !!userProfile.department);
+    
+    if (isPublicRoute || isRegistering || (isStudentOnboarding && isOnboardingComplete)) {
+        if(pathname !== dashboardPath) {
+          router.replace(dashboardPath);
+        }
         return;
     }
     
-    // Redirect if they are on a path for a different role
-    if (currentPathSegment !== expectedPathSegment) {
+    // This condition was too broad. It should only redirect if the path segment is defined and doesn't match.
+    if (currentPathSegment && currentPathSegment !== expectedPathSegment) {
         router.replace(dashboardPath);
     }
-    // If they are on the correct path segment, allow them to stay.
 
   }, [user, userProfile, isLoading, router, pathname, isPublicRoute, isRegistering, isStudentOnboarding]);
 

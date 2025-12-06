@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -128,7 +129,7 @@ service cloud.firestore {
         allow read: if isMember(roomId);
         // Allow creation by any signed-in user, but only admins can change room details
         allow create: if isSignedIn(); 
-        allow update: if isRoomAdmin(roomId); 
+        allow update: if isRoomAdmin(roomId) || isRole('admin'); 
     }
     
     match /rooms/{roomId}/messages/{messageId} {

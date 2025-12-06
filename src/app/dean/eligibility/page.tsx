@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,8 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { GraduationCap, ShieldAlert, CheckCircle, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, collectionGroup } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase, useCollectionGroup } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface StudentProfile {
@@ -43,7 +44,7 @@ export default function EligibilityPage() {
     const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
     const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
 
-    const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
+    const attendanceQuery = useMemoFirebase(() => firestore ? useCollectionGroup(firestore, 'students') : null, [firestore]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
     const eligibilityData = useMemo((): StudentProfile[] => {

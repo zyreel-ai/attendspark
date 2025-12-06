@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { UserCheck, UserX } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser, useCollectionGroup } from '@/firebase';
-import { collection, query, where, collectionGroup, doc } from 'firebase/firestore';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface UserProfile {
@@ -42,7 +43,7 @@ export default function HODFacultyPage() {
 
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !hodDepartment) return null;
-        return query(collectionGroup(firestore, 'attendance'), where('department', '==', hodDepartment));
+        return query(useCollectionGroup(firestore, 'students'), where('department', '==', hodDepartment));
     }, [firestore, hodDepartment]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 

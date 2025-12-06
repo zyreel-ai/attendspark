@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -5,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TrendingUp, TrendingDown, Minus, MessageSquare, Download, Users } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser, useCollectionGroup } from '@/firebase';
 import { collection, query, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MessageDialog } from '@/components/admin/MessageDialog';
@@ -48,7 +49,7 @@ const DepartmentCard = ({ dept, onMessage }: { dept: DepartmentData, onMessage: 
     const { color, Icon, label } = getPerformanceIndicator(dept.attendance);
 
     return (
-        <Card className="flex flex-col animate-slideUpAndFade">
+        <Card className="flex flex-col">
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
@@ -88,7 +89,7 @@ export default function PrincipalDepartmentsPage() {
     const profilesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles')) : null, [firestore]);
     const { data: profiles, isLoading: profilesLoading } = useCollection<PublicProfile>(profilesQuery);
     
-    const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
+    const attendanceQuery = useMemoFirebase(() => firestore ? useCollectionGroup(firestore, 'students') : null, [firestore]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
     const departmentData = useMemo((): DepartmentData[] => {
@@ -195,8 +196,10 @@ export default function PrincipalDepartmentsPage() {
 
                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {isLoading && Array.from({length:6}).map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}
-                    {!isLoading && sortedDepartments.map((dept) => (
-                        <DepartmentCard key={dept.id} dept={dept} onMessage={handleOpenMessageDialog} />
+                    {!isLoading && sortedDepartments.map((dept, index) => (
+                        <div className="animate-slideUpAndFade" style={{ animationDelay: `${index * 50}ms` }} key={dept.id}>
+                           <DepartmentCard dept={dept} onMessage={handleOpenMessageDialog} />
+                        </div>
                     ))}
                     {!isLoading && sortedDepartments.length === 0 && <p className="col-span-full text-center text-muted-foreground py-10">No department data available.</p>}
                 </div>

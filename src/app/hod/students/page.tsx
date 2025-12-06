@@ -7,8 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { User, UserX, AlertTriangle, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, where, collectionGroup, doc } from 'firebase/firestore';
+import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser, useCollectionGroup } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 
@@ -58,7 +58,7 @@ export default function HODStudentsPage() {
     
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !hodDepartment) return null;
-        return query(collectionGroup(firestore, 'attendance'), where('department', '==', hodDepartment));
+        return query(useCollectionGroup(firestore, 'students'), where('department', '==', hodDepartment));
     }, [firestore, hodDepartment]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     

@@ -5,10 +5,10 @@ import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import WelcomeCard from '@/components/WelcomeCard';
-import { useFirestore, useCollection, useUser, useMemoFirebase, useDoc } from '@/firebase';
+import { useFirestore, useCollection, useUser, useMemoFirebase, useDoc, useCollectionGroup } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Users, ShieldAlert, Percent, Calendar, AlertTriangle, UserX } from 'lucide-react';
-import { collection, query, where, doc, collectionGroup, orderBy } from 'firebase/firestore';
+import { collection, query, where, doc, orderBy } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
@@ -60,7 +60,7 @@ export default function HODDashboard() {
 
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !hodDepartment) return null;
-    return query(collectionGroup(firestore, 'attendance'), where('department', '==', hodDepartment));
+    return query(useCollectionGroup(firestore, 'students'), where('department', '==', hodDepartment));
   }, [firestore, hodDepartment]);
   const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
@@ -120,19 +120,17 @@ export default function HODDashboard() {
         <div className="flex flex-col gap-6">
             <WelcomeCard userName={user?.displayName} userRole='admin' />
 
-             <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
-                <CardHeader>
+             <div className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+                <CardHeader className="p-0 mb-4">
                     <CardTitle>Department Live Status</CardTitle>
                 </CardHeader>
-                <CardContent>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <StatCard isLoading={isLoading} title="Dept. Attendance" value={departmentStats.departmentAttendance} icon={<Percent />} />
-                        <StatCard isLoading={isLoading} title="Faculty Strength" value={faculty?.length || 0} icon={<Users />} />
-                        <StatCard isLoading={isLoading} title="Pending Alerts" value={alerts?.length || 0} icon={<ShieldAlert />} />
-                        <StatCard isLoading={isLoading} title="Students At Risk" value={departmentStats.studentsAtRisk} icon={<UserX />} />
-                    </div>
-                </CardContent>
-            </Card>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <StatCard isLoading={isLoading} title="Dept. Attendance" value={departmentStats.departmentAttendance} icon={<Percent />} />
+                    <StatCard isLoading={isLoading} title="Faculty Strength" value={faculty?.length || 0} icon={<Users />} />
+                    <StatCard isLoading={isLoading} title="Pending Alerts" value={alerts?.length || 0} icon={<ShieldAlert />} />
+                    <StatCard isLoading={isLoading} title="Students At Risk" value={departmentStats.studentsAtRisk} icon={<UserX />} />
+                </div>
+            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <Card>

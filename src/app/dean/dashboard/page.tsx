@@ -1,3 +1,4 @@
+
 'use client';
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -5,7 +6,7 @@ import WelcomeCard from '@/components/WelcomeCard';
 import { useFirestore, useCollection, useUser, useMemoFirebase, useCollectionGroup } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { UserX, CheckSquare, ShieldAlert, MessageSquare } from 'lucide-react';
-import { collection, query, where, collectionGroup } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 
@@ -29,20 +30,16 @@ export default function DeanDashboard() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  // Fetch all students across the institution
   const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
   const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
 
-  // Fetch all attendance records across the institution using collectionGroup
-  const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
+  const attendanceQuery = useMemoFirebase(() => firestore ? useCollectionGroup(firestore, 'students') : null, [firestore]);
   const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
 
-  // Fetch all pending proxy alerts
   const alertsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending')) : null, [firestore]);
   const { data: pendingAlerts, isLoading: alertsLoading } = useCollection(alertsQuery);
   
-  // Fetch all fee adjustment requests pending the Dean's recommendation
   const feeAdjustmentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'fee_adjustments'), where('status', '==', 'Pending'), where('currentApprover', '==', 'Dean')) : null, [firestore]);
   const { data: pendingFeeAdjustments, isLoading: feeAdjustmentsLoading } = useCollection(feeAdjustmentsQuery);
 
@@ -65,7 +62,7 @@ export default function DeanDashboard() {
       let atRiskCount = 0;
       allStudents.forEach(student => {
           const stats = studentStats[student.id];
-          if (stats && stats.total > 10) { // Only count students with a significant number of records
+          if (stats && stats.total > 10) { 
               const percentage = Math.round((stats.present / stats.total) * 100);
               if (percentage < 75) {
                   atRiskCount++;
@@ -84,46 +81,44 @@ export default function DeanDashboard() {
         <div className="flex flex-col gap-6">
             <WelcomeCard userName={user?.displayName} userRole='admin' />
 
-             <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
-                <CardHeader>
+             <div className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+                <CardHeader className="p-0 mb-4">
                     <CardTitle>Academic Integrity Overview</CardTitle>
                     <CardDescription>Key metrics requiring your attention across all departments.</CardDescription>
                 </CardHeader>
-                <CardContent>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                         <Card>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">Students Below 75%</CardTitle>
-                                <UserX className="h-4 w-4 text-destructive" />
-                            </CardHeader>
-                            <CardContent>
-                                {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold text-destructive">{studentsBelow75}</div>}
-                                <p className="text-xs text-muted-foreground">At risk of ineligibility</p>
-                            </CardContent>
-                        </Card>
-                         <Card>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">Pending Fee Requests</CardTitle>
-                                 <CheckSquare className="h-4 w-4 text-yellow-600" />
-                            </CardHeader>
-                            <CardContent>
-                                {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold text-yellow-600">{pendingFeeAdjustments?.length || 0}</div>}
-                                 <p className="text-xs text-muted-foreground">For Dean's recommendation</p>
-                            </CardContent>
-                        </Card>
-                         <Card>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">Active Proxy Alerts</CardTitle>
-                                 <ShieldAlert className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                {isLoading ? <Skeleton className="h-8 w-12"/> : <div className="text-2xl font-bold">{pendingAlerts?.length || 0}</div>}
-                                 <p className="text-xs text-muted-foreground">Suspicious activities detected</p>
-                            </CardContent>
-                        </Card>
-                    </div>
-                </CardContent>
-            </Card>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                     <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Students Below 75%</CardTitle>
+                            <UserX className="h-4 w-4 text-destructive" />
+                        </CardHeader>
+                        <CardContent>
+                            {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold text-destructive">{studentsBelow75}</div>}
+                            <p className="text-xs text-muted-foreground">At risk of ineligibility</p>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Pending Fee Requests</CardTitle>
+                             <CheckSquare className="h-4 w-4 text-yellow-600" />
+                        </CardHeader>
+                        <CardContent>
+                            {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold text-yellow-600">{pendingFeeAdjustments?.length || 0}</div>}
+                             <p className="text-xs text-muted-foreground">For Dean's recommendation</p>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Active Proxy Alerts</CardTitle>
+                             <ShieldAlert className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            {isLoading ? <Skeleton className="h-8 w-12"/> : <div className="text-2xl font-bold">{pendingAlerts?.length || 0}</div>}
+                             <p className="text-xs text-muted-foreground">Suspicious activities detected</p>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
 
              <Card>
                 <CardHeader>

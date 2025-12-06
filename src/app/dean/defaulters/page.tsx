@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -7,7 +8,7 @@ import { Slider } from '@/components/ui/slider';
 import { UserX, MessageSquare, Download, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useFirestore, useCollection, useMemoFirebase, useCollectionGroup } from '@/firebase';
-import { collection, query, where, collectionGroup } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface StudentProfile {
@@ -36,7 +37,7 @@ export default function DefaultersPage() {
     const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
     const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
 
-    const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
+    const attendanceQuery = useMemoFirebase(() => firestore ? useCollectionGroup(firestore, 'students') : null, [firestore]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
     const studentAttendanceData = useMemo(() => {

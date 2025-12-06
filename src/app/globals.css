@@ -7,7 +7,7 @@
   :root {
     --background: 220 20% 97%; /* A slightly cooler, cleaner off-white */
     --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
+    --card: 220 15% 98%; /* Slightly off-white for the glass effect */
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
@@ -24,7 +24,7 @@
     --border: 220 13% 91%;
     --input: 220 13% 91%;
     --ring: 217 91% 60%;
-    --radius: 0.5rem;
+    --radius: 0.75rem; /* Slightly larger radius for a softer look */
   }
 }
 
@@ -36,6 +36,7 @@
     background: #8fb2f2;
     background: linear-gradient(178deg, rgba(143, 178, 242, 1) 0%, rgba(196, 213, 242, 1) 64%, rgba(247, 247, 247, 1) 99%);
     height: 100%;
+    background-attachment: fixed;
   }
   body {
     @apply text-foreground;
@@ -43,22 +44,6 @@
 }
 
 @layer utilities {
-  /* Aurora Background Animation */
-  @keyframes aurora {
-    from {
-      background-position: 50% 50%, 50% 50%;
-    }
-    to {
-      background-position: 350% 50%, 350% 50%;
-    }
-  }
-  .aurora-background {
-      animation: aurora 60s infinite linear;
-      background:
-        radial-gradient(ellipse 200% 200% at 200% 0%, hsl(var(--primary) / 0.1), transparent),
-        radial-gradient(ellipse 200% 200% at 0% 100%, hsl(var(--accent) / 0.1), transparent);
-  }
-
   @keyframes slideUpAndFade {
     from {
       opacity: 0;

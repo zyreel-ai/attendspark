@@ -22,7 +22,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   if (isUserLoading || isProfileLoading) {
-      return <div className="min-h-screen flex items-center justify-center"><LoadingSpinner /></div>
+      return <div className="flex min-h-screen items-center justify-center"><LoadingSpinner /></div>
   }
   
   const designation = userProfile?.designation || 'Admin';

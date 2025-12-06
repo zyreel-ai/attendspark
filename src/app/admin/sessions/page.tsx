@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -47,7 +48,7 @@ const SessionCard = ({ session, onForceStop, attendeeCount }: { session: ActiveS
     }, [session.expiresAt]);
 
     return (
-        <Card className="flex flex-col animate-slideUpAndFade">
+        <Card className="flex flex-col">
             <CardHeader>
                 <CardTitle>{session.subject}</CardTitle>
                 <p className="text-sm text-muted-foreground">{session.facultyName}</p>
@@ -81,7 +82,7 @@ export default function SessionMonitoringPage() {
 
     const sessionsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        return query(collection(firestore, 'sessions'), where('status', '==', 'active'));
+        return query(collection(firestore, 'attendance_sessions'), where('status', '==', 'active'));
     }, [firestore]);
 
     const { data: sessions, isLoading } = useCollection<ActiveSession>(sessionsQuery);
@@ -90,10 +91,9 @@ export default function SessionMonitoringPage() {
         if (!firestore || !sessions) return;
 
         const unsubscribers = sessions.map(session => {
-             const q = query(collection(firestore, 'attendance'), where('sessionId', '==', session.id));
-            return onSnapshot(q, (snapshot) => {
-                const presentCount = snapshot.docs.filter(doc => doc.data().status === 'accepted' || doc.data().status === 'present').length;
-                setAttendeeCounts(prev => ({ ...prev, [session.id]: presentCount }));
+            const attRef = collection(firestore, `attendance_sessions/${session.id}/students`);
+            return onSnapshot(attRef, (snapshot) => {
+                setAttendeeCounts(prev => ({ ...prev, [session.id]: snapshot.size }));
             });
         });
 
@@ -104,7 +104,7 @@ export default function SessionMonitoringPage() {
     const handleForceStop = (sessionId: string) => {
         if (!firestore) return;
         if (confirm("Are you sure you want to force stop this session? This will prevent any further attendance marking.")) {
-            const sessionDoc = doc(firestore, 'sessions', sessionId);
+            const sessionDoc = doc(firestore, 'attendance_sessions', sessionId);
             updateDocumentNonBlocking(sessionDoc, { status: 'ended' });
             toast.success(`Session ${sessionId.substring(0,6)}... has been stopped.`);
         }
@@ -118,12 +118,10 @@ export default function SessionMonitoringPage() {
                     <h1 className="text-2xl font-semibold">Live Session Monitoring</h1>
                 </div>
                 
-                <Card className="animate-slideUpAndFade">
-                    <CardHeader>
-                        <div className="flex items-center gap-3">
-                            <Monitor className="h-6 w-6" />
-                            <CardTitle>Active Sessions</CardTitle>
-                        </div>
+                <Card>
+                    <CardHeader className="flex flex-row items-center gap-3">
+                        <Monitor className="h-6 w-6" />
+                        <CardTitle>Active Sessions</CardTitle>
                     </CardHeader>
                     <CardContent>
                          <div className="flex items-center justify-between text-sm text-muted-foreground p-3 bg-muted/50 rounded-lg">
@@ -147,8 +145,10 @@ export default function SessionMonitoringPage() {
                             <p className="mt-4">No active sessions right now.</p>
                         </div>
                     )}
-                     {!isLoading && sessions?.map(session => (
-                        <SessionCard key={session.id} session={session} onForceStop={handleForceStop} attendeeCount={attendeeCounts[session.id] || 0} />
+                     {!isLoading && sessions?.map((session, index) => (
+                        <div className="animate-slideUpAndFade" style={{ animationDelay: `${index * 50}ms`}} key={session.id}>
+                            <SessionCard session={session} onForceStop={handleForceStop} attendeeCount={attendeeCounts[session.id] || 0} />
+                        </div>
                     ))}
                 </div>
             </main>

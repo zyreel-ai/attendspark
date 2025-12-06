@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,7 +37,7 @@ const statusColors: Record<string, string> = {
 
 const ApprovalCard = ({ request, onAction, isProcessing }: { request: FeeAdjustment, onAction: (id: string, action: 'Approved' | 'Rejected') => void, isProcessing: boolean }) => {
     return (
-        <Card className="animate-slideUpAndFade">
+        <Card>
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
@@ -128,7 +129,11 @@ export default function FeeApprovalsPage() {
                 <CardContent className="space-y-4">
                     {isLoading && Array.from({length:3}).map((_, i) => <Skeleton key={i} className="h-40 w-full" />)}
                     {!isLoading && enrichedRequests.length > 0 ? (
-                        enrichedRequests.map(req => <ApprovalCard key={req.id} request={req} onAction={handleAction} isProcessing={processingId === req.id} />)
+                        enrichedRequests.map((req, index) => (
+                          <div className="animate-slideUpAndFade" style={{animationDelay: `${index * 50}ms`}} key={req.id}>
+                            <ApprovalCard request={req} onAction={handleAction} isProcessing={processingId === req.id} />
+                          </div>
+                        ))
                     ) : (
                        !isLoading && <div className="text-center py-16 text-muted-foreground">
                             <CheckSquare className="h-12 w-12 mx-auto mb-4" />

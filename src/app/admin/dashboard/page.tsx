@@ -1,9 +1,11 @@
 
 'use client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useMemo } from 'react';
+import WelcomeCard from '@/components/WelcomeCard';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
 interface FeeInvoice {
     amountDue: number;
@@ -39,7 +41,7 @@ export default function AdminDashboardRedirect() {
         <h1 className="text-2xl font-semibold">Fee Management Dashboard</h1>
         
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+            <Card style={{animationDelay: '100ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">Total Receivables</CardTitle>
                 </CardHeader>
@@ -48,7 +50,7 @@ export default function AdminDashboardRedirect() {
                     <p className="text-xs text-muted-foreground">Total outstanding amount</p>
                 </CardContent>
             </Card>
-            <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
+            <Card style={{animationDelay: '200ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">Collected Today</CardTitle>
                 </CardHeader>
@@ -56,7 +58,7 @@ export default function AdminDashboardRedirect() {
                      {isLoading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact' }).format(stats.collectedToday)}</div>}
                 </CardContent>
             </Card>
-            <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
+            <Card style={{animationDelay: '300ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">Overdue Invoices</CardTitle>
                 </CardHeader>
@@ -64,7 +66,7 @@ export default function AdminDashboardRedirect() {
                     {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats.overdue}</div>}
                 </CardContent>
             </Card>
-            <Card className="animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
+            <Card style={{animationDelay: '400ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">Refunds Processed</CardTitle>
                 </CardHeader>
@@ -74,7 +76,7 @@ export default function AdminDashboardRedirect() {
             </Card>
         </div>
         
-        <div className="text-center mt-8 animate-slideUpAndFade" style={{animationDelay: '500ms'}}>
+        <div className="text-center mt-8" style={{animationDelay: '500ms'}}>
             <p className="text-muted-foreground">Use the navigation to manage Fee Plans and Invoices.</p>
         </div>
 

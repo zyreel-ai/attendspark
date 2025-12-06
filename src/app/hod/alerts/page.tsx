@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,7 +47,6 @@ export default function HODAlertsPage() {
     const { data: hodProfileData, isLoading: hodProfileLoading } = useDoc<UserProfile>(hodProfileQuery);
     const hodDepartment = hodProfileData?.department;
 
-    // Step 1: Get all student IDs in the HOD's department.
     const studentProfilesQuery = useMemoFirebase(() => {
         if (!firestore || !hodDepartment) return null;
         return query(collection(firestore, 'public_profiles'), where('department', '==', hodDepartment), where('role', '==', 'student'));
@@ -56,10 +56,6 @@ export default function HODAlertsPage() {
     const studentIdsInDept = useMemo(() => studentProfiles?.map(s => s.id) || [], [studentProfiles]);
     const studentNameMap = useMemo(() => new Map(studentProfiles?.map(s => [s.id, s.name]) || []), [studentProfiles]);
 
-    // Step 2: Query alerts using the fetched student IDs.
-    // NOTE: Firestore 'in' query is limited to 30 items per query. 
-    // This could be a limitation. For this app, we'll assume departments are smaller than 30 students.
-    // A more robust solution might require duplicating the 'department' field in the alert document itself.
     const alertsQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsInDept.length === 0) return null;
         return query(collection(firestore, 'Proxy_Alerts'), where('studentId', 'in', studentIdsInDept.slice(0, 30)));
