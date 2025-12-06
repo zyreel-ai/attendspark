@@ -35,10 +35,9 @@ const navItemConfig: Record<string, NavItem[]> = {
     Dean: [
       { href: '/dean/dashboard', icon: TrendingUp, label: 'Overview' },
       { href: '/dean/defaulters', icon: UserX, label: 'Defaulters' },
-       { href: '/chat', icon: MessageSquare, label: 'Messages' },
+      { href: '/chat', icon: MessageSquare, label: 'Messages' },
       { href: '/dean/eligibility', icon: GraduationCap, label: 'Eligibility' },
       { href: '/dean/approvals', icon: CheckSquare, label: 'Requests' },
-      { href: '/dean/reports', icon: FileText, label: 'Reports' },
     ],
     HOD: [
       { href: '/hod/dashboard', icon: Home, label: 'Home' },
