@@ -28,7 +28,9 @@ service cloud.firestore {
     }
     
     function isRoomAdmin(roomId) {
-        return isMember(roomId) && get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.isAdmin == true;
+        let memberDoc = get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+        // Check for existence and then for the isAdmin flag.
+        return memberDoc != null && memberDoc.data.get('isAdmin', false) == true;
     }
 
     // ===================================
@@ -65,14 +67,15 @@ service cloud.firestore {
 
         match /members/{memberId} {
             allow read: if isMember(roomId) || isRole('admin') || isRole('dean');
-            allow create: if isRoomAdmin(roomId) || (request.resource.data.userId == request.auth.uid) || isRole('admin'); // Admins or self-add
+            allow create: if isRoomAdmin(roomId) || isRole('admin') || (request.resource.data.userId == request.auth.uid && !exists(path));
             allow update: if isRoomAdmin(roomId) || memberId == request.auth.uid; // Admins or self-update (e.g., mute)
             allow delete: if isRoomAdmin(roomId) || isRole('admin');
         }
 
         match /messages/{messageId} {
             allow read: if isMember(roomId) || isRole('admin') || isRole('dean');
-            allow create: if isMember(roomId) && request.resource.data.senderId == request.auth.uid;
+            // Allow creating a message if the user is already a member OR if they are an admin (to initiate chats)
+            allow create: if (isMember(roomId) || isRole('admin')) && request.resource.data.senderId == request.auth.uid;
             allow update: if isMember(roomId) && request.resource.data.senderId == request.auth.uid; // Only sender can edit
             allow delete: if isRoomAdmin(roomId) || (isMember(roomId) && resource.data.senderId == request.auth.uid) || isRole('admin');
         }
@@ -153,5 +156,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
