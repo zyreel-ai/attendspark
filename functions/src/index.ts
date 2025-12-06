@@ -293,4 +293,75 @@ exports.submitFeeAdjustmentRequest = onCall(async (request) => {
     }
 });
 
+/**
+ * Creates a manual attendance session and marks students.
+ */
+exports.manualMark = onCall(async (request) => {
+    const facultyId = await validateToken(request);
+    const { classId, attendanceData, reason } = request.data;
+
+    if (!classId || !attendanceData || !reason) {
+        throw new HttpsError('invalid-argument', 'Class ID, attendance data, and reason are required.');
+    }
+
+    const classDocRef = db.doc(`timetable/${classId}`);
+    const classDocSnap = await classDocRef.get();
+
+    if (!classDocSnap.exists) {
+        throw new HttpsError('not-found', 'Class schedule not found.');
+    }
+
+    const classData = classDocSnap.data();
+    if (classData?.facultyId !== facultyId) {
+        throw new HttpsError('permission-denied', 'You are not the assigned faculty for this class.');
+    }
+    
+    const batch = db.batch();
+    const now = FieldValue.serverTimestamp();
+
+    // 1. Create a new session document for this manual entry
+    const sessionRef = db.collection('sessions').doc();
+    batch.set(sessionRef, {
+        scheduleId: classId,
+        facultyId: facultyId,
+        facultyName: classData.facultyName,
+        subject: classData.subject,
+        courseCode: classData.courseCode,
+        status: 'ended', // Manual sessions are ended by default
+        mode: 'manual',
+        reason: reason,
+        issuedAt: now,
+        expiresAt: now,
+    });
+    
+    // 2. Add each student's attendance to the subcollection
+    for (const record of attendanceData) {
+        const attendanceRef = sessionRef.collection('attendance').doc(record.studentId);
+        batch.set(attendanceRef, {
+            studentId: record.studentId,
+            status: record.status, // 'present' or 'absent'
+            timestamp: now,
+            manual: true,
+            markedBy: facultyId,
+        });
+    }
+
+    // 3. Create an audit log for this manual action
+    const auditLogRef = db.collection('audit_logs').doc();
+    batch.set(auditLogRef, {
+        action: 'attendance.manual_mark',
+        actorId: facultyId,
+        targetType: 'session',
+        targetId: sessionRef.id,
+        meta: {
+            classId: classId,
+            reason: reason,
+            studentCount: attendanceData.length,
+        },
+        createdAt: now,
+    });
+    
+    await batch.commit();
+    return { ok: true, sessionId: sessionRef.id };
+});
     

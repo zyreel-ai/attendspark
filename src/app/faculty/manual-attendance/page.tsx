@@ -128,6 +128,7 @@ function ManualAttendanceContent() {
             toast.error("Submission failed.", {
                 description: e.message || "An error occurred on the server."
             });
+        } finally {
             setIsSubmitting(false);
         }
     };
@@ -200,7 +201,7 @@ function ManualAttendanceContent() {
                                                 disabled={isSubmitting}
                                             >
                                                 <SelectTrigger className="w-[180px] float-right">
-                                                    <SelectValue placeholder="Select Status" />
+                                                    <SelectValue placeholder="Mark Status..." />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     <SelectItem value="present">Present</SelectItem>
@@ -215,12 +216,13 @@ function ManualAttendanceContent() {
                     </Table>
                     </div>
                      <div className="space-y-2 mt-6">
-                        <Label htmlFor="reason">Reason for Manual Entry</Label>
+                        <Label htmlFor="reason">Reason for Manual Entry *</Label>
                         <Textarea 
                             id="reason"
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
                             placeholder="e.g., Technical issue with QR scanner, student forgot phone, etc."
+                            className="min-h-[120px]"
                             disabled={isSubmitting}
                         />
                     </div>

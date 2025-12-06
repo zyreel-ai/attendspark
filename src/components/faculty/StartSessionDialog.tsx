@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -127,7 +126,7 @@ export function StartSessionDialog({
                 </Select>
             </div>
             <p className="text-xs text-muted-foreground pt-2">
-                The session will be created securely on the server. You will be redirected to the live session panel.
+                If the QR scanner or network fails, use the "Manual Entry" option as a fallback.
             </p>
         </div>
         
