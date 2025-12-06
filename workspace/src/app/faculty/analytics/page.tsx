@@ -1,8 +1,8 @@
 
 'use client';
 import { useMemo, useState, useEffect } from 'react';
-import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { useFirestore, useCollection, useUser, useMemoFirebase, useCollectionGroup } from '@/firebase';
+import { collection, query, where, orderBy, collectionGroup } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, BarChart2, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -15,7 +15,6 @@ import { toast } from 'sonner';
 import BottomNavigation from '@/components/BottomNavigation';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-
 const COLORS = ['#4CAF50', '#F44336']; // Green for present, Red for absent
 
 interface AttendanceRecord {
@@ -23,32 +22,28 @@ interface AttendanceRecord {
     studentId: string;
     sessionId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
-    classSession?: {
-        classId: string;
-        subject: string;
-        courseCode: string;
-        facultyId: string;
-        facultyName: string;
-        generationTimestamp: string;
-    }
+    facultyId: string;
+    subject: string;
+    courseCode: string;
+    timestamp?: { toDate: () => Date };
 }
 
 interface ClassSession {
     id: string;
     subject: string;
     courseCode: string;
-    createdAt: {
-        seconds: number;
+    issuedAt: {
+        toDate: () => Date;
     }
 }
 
-interface UserProfile {
+interface PublicProfile {
     id: string;
     name: string;
     role: 'student' | 'faculty' | 'admin';
 }
 
-interface Class {
+interface TimetableClass {
     id:string;
     subject: string;
     courseCode: string;
@@ -66,43 +61,37 @@ export default function AnalyticsPage() {
     }, []);
 
     const attendanceQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
-        return query(collection(firestore, 'attendance'), where('classSession.facultyId', '==', user.uid));
-    }, [firestore, user]);
-    
+        if (!firestore || !user?.uid) return null;
+        return query(collectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
+    }, [firestore, user?.uid]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
-
-    const studentIdsFromAttendance = useMemo(() => {
-        if (!attendanceRecords || attendanceRecords.length === 0) return [];
-        return [...new Set(attendanceRecords.map(r => r.studentId))];
-    }, [attendanceRecords]);
     
-    const usersQuery = useMemoFirebase(() => {
-        if (!firestore || studentIdsFromAttendance.length === 0) return null;
-        // Firestore 'in' queries are limited to 30 items.
-        return query(collection(firestore, 'users'), where('__name__', 'in', studentIdsFromAttendance.slice(0, 30)));
-    }, [firestore, studentIdsFromAttendance]);
-    const { data: users, isLoading: isUsersLoading } = useCollection<UserProfile>(usersQuery);
+    const allStudentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
+    const { data: allStudents, isLoading: isStudentsLoading } = useCollection<PublicProfile>(allStudentsQuery);
+
+    const userMap = useMemo(() => {
+        if (!allStudents) return new Map();
+        return new Map(allStudents.map(u => [u.id, u]));
+    }, [allStudents]);
     
     const classesQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
-        return query(collection(firestore, 'timetable'), where('facultyId', '==', user.uid));
-    }, [firestore, user]);
+        if (!firestore || !user?.uid) return null;
+        return query(collection(firestore, 'timetable'), where('facultyId', '==', user.uid), where('archived', '!=', true));
+    }, [firestore, user?.uid]);
+    const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
 
     const sessionsQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
+        if (!firestore || !user?.uid) return null;
         return query(
             collection(firestore, 'sessions'), 
             where('facultyId', '==', user.uid),
-            orderBy('createdAt', 'desc')
+            where('status', '==', 'ended'),
+            orderBy('issuedAt', 'desc')
         );
-    }, [firestore, user]);
-
-
-    const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
+    }, [firestore, user?.uid]);
     const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
 
-    const isLoading = isAttendanceLoading || isUsersLoading || isClassesLoading || isSessionsLoading;
+    const isLoading = isAttendanceLoading || isStudentsLoading || isClassesLoading || isSessionsLoading;
 
     const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
     const isCountableStatus = (status: AttendanceRecord['status']) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
@@ -119,25 +108,51 @@ export default function AnalyticsPage() {
 
     const statsByClass = useMemo(() => {
         if (!attendanceRecords || !classes) return [];
-        return classes.map(c => {
-            const recordsForClass = attendanceRecords.filter(r => r.classSession?.classId === c.id && isCountableStatus(r.status));
-            const present = recordsForClass.filter(r => isPresentStatus(r.status)).length;
-            const total = recordsForClass.length;
-            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-            return { ...c, present, total, percentage };
+        const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string }> = {};
+
+        attendanceRecords.forEach(record => {
+            if (!isCountableStatus(record.status) || !record.courseCode) return;
+            if (!classStats[record.courseCode]) {
+                classStats[record.courseCode] = { present: 0, total: 0, subject: record.subject, courseCode: record.courseCode };
+            }
+            classStats[record.courseCode].total++;
+            if (isPresentStatus(record.status)) {
+                classStats[record.courseCode].present++;
+            }
         });
+
+        return Object.entries(classStats).map(([code, stats]) => ({
+            id: code,
+            ...stats,
+            percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
+        })).sort((a,b) => b.percentage - a.percentage);
+
     }, [attendanceRecords, classes]);
     
     const statsByStudent = useMemo(() => {
-        if (!attendanceRecords || !users) return [];
-        return users.filter(u => u.role === 'student').map(s => {
-            const recordsForStudent = attendanceRecords.filter(r => r.studentId === s.id && isCountableStatus(r.status));
-            const present = recordsForStudent.filter(r => isPresentStatus(r.status)).length;
-            const total = recordsForStudent.length;
-            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-            return { ...s, present, total, percentage };
+        if (!attendanceRecords || !userMap.size) return [];
+        const studentStats: Record<string, { present: number; total: number; name: string, id: string }> = {};
+
+        attendanceRecords.forEach(record => {
+            if (!isCountableStatus(record.status)) return;
+            
+            const studentUser = userMap.get(record.studentId);
+            if (studentUser) {
+                if (!studentStats[record.studentId]) {
+                    studentStats[record.studentId] = { id: record.studentId, name: studentUser.name, present: 0, total: 0 };
+                }
+                studentStats[record.studentId].total++;
+                if (isPresentStatus(record.status)) {
+                    studentStats[record.studentId].present++;
+                }
+            }
         });
-    }, [attendanceRecords, users]);
+
+        return Object.values(studentStats).map(stats => ({
+            ...stats,
+            percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
+        })).sort((a, b) => a.name.localeCompare(b.name));
+    }, [attendanceRecords, userMap]);
 
     const chartData = [
         { name: 'Present', value: overallStats.present },
@@ -153,26 +168,25 @@ export default function AnalyticsPage() {
     };
     
     const exportToCsv = () => {
-        if (!attendanceRecords || !users) {
+        if (!attendanceRecords || !userMap.size) {
             toast.error("Data not loaded yet.");
             return;
         }
-
-        const studentMap = new Map(users.map(u => [u.id, u.name]));
         
         const headers = ["Date", "Student Name", "Class", "Course Code", "Status"];
         let csvContent = headers.map(escapeCsvCell).join(',') + '\r\n';
 
         attendanceRecords.forEach(record => {
             if (!isCountableStatus(record.status)) return;
-            const studentName = studentMap.get(record.studentId) || 'Unknown Student';
+            const studentUser = userMap.get(record.studentId);
+            const studentName = studentUser?.name || 'Unknown Student';
             
-            const recordDateStr = record.classSession?.generationTimestamp
-                ? new Date(record.classSession.generationTimestamp).toLocaleDateString()
+            const recordDateStr = record.timestamp
+                ? record.timestamp.toDate().toLocaleDateString()
                 : 'N/A';
             
-            const subject = record.classSession?.subject || 'N/A';
-            const courseCode = record.classSession?.courseCode || 'N/A';
+            const subject = record.subject || 'N/A';
+            const courseCode = record.courseCode || 'N/A';
             const status = isPresentStatus(record.status) ? 'Present' : 'Absent';
 
             const row = [recordDateStr, studentName, subject, courseCode, status].map(escapeCsvCell).join(',');
@@ -183,7 +197,7 @@ export default function AnalyticsPage() {
         const link = document.createElement("a");
         const url = URL.createObjectURL(blob);
         link.setAttribute("href", url);
-        link.setAttribute("download", `attendance_export_${user?.displayName}.csv`);
+        link.setAttribute("download", `attendance_export_${user?.displayName || 'faculty'}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -194,7 +208,7 @@ export default function AnalyticsPage() {
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 pb-20 animate-fadeIn">
                  <div className="flex items-center justify-between">
-                 <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')} className="mb-4">
+                 <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')}>
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to Dashboard
                 </Button>
@@ -207,7 +221,7 @@ export default function AnalyticsPage() {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm">Total Records</CardTitle>
+                            <CardTitle className="text-sm font-medium">Total Records</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.total}</div>}
@@ -215,7 +229,7 @@ export default function AnalyticsPage() {
                     </Card>
                     <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm">Overall Present Rate</CardTitle>
+                            <CardTitle className="text-sm font-medium">Overall Present Rate</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{overallStats.percentage}%</div>}
@@ -223,7 +237,7 @@ export default function AnalyticsPage() {
                     </Card>
                      <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm">My Classes</CardTitle>
+                            <CardTitle className="text-sm font-medium">My Classes</CardTitle>
                         </CardHeader>
                         <CardContent>
                              {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{classes?.length || 0}</div>}
@@ -279,7 +293,7 @@ export default function AnalyticsPage() {
                                                     <TableCell>{c.subject} ({c.courseCode})</TableCell>
                                                     <TableCell className="text-right">{c.percentage}% ({c.present}/{c.total})</TableCell>
                                                 </TableRow>
-                                            )) : <TableRow><TableCell colSpan={2} className="text-center h-24">No class data yet.</TableCell></TableRow>}
+                                            )) : !isLoading && <TableRow><TableCell colSpan={2} className="text-center h-24">No class data yet.</TableCell></TableRow>}
                                         </TableBody>
                                     </Table>
                                 </TabsContent>
@@ -293,7 +307,7 @@ export default function AnalyticsPage() {
                                                     <TableCell>{s.name}</TableCell>
                                                     <TableCell className="text-right">{s.percentage}% ({s.present}/{s.total})</TableCell>
                                                 </TableRow>
-                                            )) : <TableRow><TableCell colSpan={2} className="text-center h-24">No student data yet.</TableCell></TableRow>}
+                                            )) : !isLoading && <TableRow><TableCell colSpan={2} className="text-center h-24">No student data yet.</TableCell></TableRow>}
                                         </TableBody>
                                     </Table>
                                 </TabsContent>
@@ -323,11 +337,11 @@ export default function AnalyticsPage() {
                                          <TableCell>
                                              <div className="font-medium">{session.subject}</div>
                                              <div className="text-sm text-muted-foreground sm:hidden">
-                                                 {new Date(session.createdAt.seconds * 1000).toLocaleString()}
+                                                 {session.issuedAt?.toDate().toLocaleString()}
                                             </div>
                                          </TableCell>
                                          <TableCell className="hidden sm:table-cell">
-                                             {new Date(session.createdAt.seconds * 1000).toLocaleString()}
+                                             {session.issuedAt?.toDate().toLocaleString()}
                                          </TableCell>
                                          <TableCell className="text-right">
                                              <Link href={`/faculty/analytics/${session.id}`} passHref>

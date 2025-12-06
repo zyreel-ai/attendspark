@@ -8,12 +8,25 @@ import { doc } from 'firebase/firestore';
 
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
+  designation?: 'Principal' | 'Dean' | 'HOD' | 'Managing Director' | 'Professor' | 'Accounts Clerk';
   deviceBound?: boolean;
-  department?: string; // Used to check if faculty profile is complete
+  department?: string;
 }
 
-const publicRoutes = ['/login', '/register', '/'];
-const registrationFlows = ['/student/register', '/faculty/register', '/admin/register'];
+const publicRoutes = ['/login', '/register', '/landing'];
+const registrationFlows = ['/register/student', '/register/faculty', '/register/admin', '/faculty/register/step-3', '/register/admin/principal', '/register/admin/dean', '/register/admin/hod', '/register/admin/managing-director'];
+
+const rolePathMapping: { [key: string]: string } = {
+    'Principal': 'principal',
+    'Dean': 'dean',
+    'HOD': 'hod',
+    'Managing Director': 'md',
+    'Professor': 'professor',
+    'Accounts Clerk': 'admin',
+    'student': 'student',
+    'faculty': 'faculty',
+    'admin': 'admin',
+};
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isUserLoading } = useUser();
@@ -28,63 +41,65 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
-  useEffect(() => {
-    const isPublicRoute = publicRoutes.some(route => route === pathname || (route !== '/' && pathname.startsWith(route)));
-    const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
-    const isStudentOnboarding = pathname.startsWith('/student/onboarding');
+  const isLoading = isUserLoading || (user && isProfileLoading);
+  
+  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
+  const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
+  const isStudentOnboarding = pathname === '/student/onboarding';
 
-    // Wait until all authentication and profile loading is complete
-    if (isUserLoading || (user && isProfileLoading)) {
+  useEffect(() => {
+    if (isLoading) {
       return; 
     }
 
-    if (user && userProfile?.role) {
-      const role = userProfile.role;
-      const dashboardPath = `/${role}/dashboard`;
+    if (!user) {
+      if (!isPublicRoute && !isRegistering) {
+        router.replace('/landing');
+      }
+      return;
+    }
 
-      // Student Onboarding: Check for device binding.
-      if (role === 'student' && !userProfile.deviceBound) {
-        if (!isStudentOnboarding) {
-          router.replace('/student/onboarding');
-        }
-        return; // Halt further logic while they are in onboarding
-      }
-       // Faculty Onboarding: Check for profile completion.
-      if (role === 'faculty' && !userProfile.department) { // 'department' is a proxy for profile completion
-        if (!pathname.startsWith('/faculty/register/step-3')) {
-          router.replace('/faculty/register/step-3');
-        }
-        return;
-      }
-      
-      // If the user is on a public page, registration, or onboarding, redirect to their proper dashboard.
-      if (isPublicRoute || isRegistering || isStudentOnboarding) {
-        router.replace(dashboardPath);
-        return;
-      }
-      
-      // If the user is on a path that doesn't match their role, redirect them.
-      if (!pathname.startsWith(`/${role}`)) {
-        router.replace(dashboardPath);
-        return;
-      }
-    } else if (user && !userProfile?.role) {
-      // User is authenticated but has no role in Firestore (e.g., mid-registration).
-      // Allow them to be on registration pages, otherwise send to root/register selection.
+    if (!userProfile?.role) {
       if (!isRegistering) {
         router.replace('/register');
       }
-    } else { // No user is logged in
-      // If not on a public or registration page, redirect to login.
-      if (!isPublicRoute && !isRegistering) {
-        router.replace('/login');
-      }
+      return;
     }
-  }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
+    
+    if (userProfile.role === 'student' && !userProfile.deviceBound && !isStudentOnboarding) {
+        router.replace('/student/onboarding');
+        return;
+    }
+    if (userProfile.role === 'faculty' && !userProfile.department && !pathname.startsWith('/faculty/register/step-3')) {
+        router.replace('/faculty/register/step-3');
+        return;
+    }
 
-  const isLoading = isUserLoading || (user && isProfileLoading);
-  const isPublicRoute = publicRoutes.some(route => route === pathname || (route !== '/' && pathname.startsWith(route)));
-  const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
+    const userRoleKey = (userProfile.designation && rolePathMapping[userProfile.designation]) ? userProfile.designation : userProfile.role;
+    const expectedPathSegment = rolePathMapping[userRoleKey];
+
+    if (!expectedPathSegment) {
+        router.replace('/login'); 
+        return;
+    }
+    
+    const dashboardPath = `/${expectedPathSegment}/dashboard`;
+    const currentPathSegment = pathname.split('/')[1];
+
+    const isOnboardingComplete = (userProfile.role === 'student' && userProfile.deviceBound) || (userProfile.role === 'faculty' && !!userProfile.department);
+    
+    if (isPublicRoute || isRegistering || (isStudentOnboarding && isOnboardingComplete)) {
+        if(pathname !== dashboardPath) {
+          router.replace(dashboardPath);
+        }
+        return;
+    }
+    
+    if (currentPathSegment !== expectedPathSegment) {
+        router.replace(dashboardPath);
+    }
+
+  }, [user, userProfile, isLoading, router, pathname, isPublicRoute, isRegistering, isStudentOnboarding]);
 
   if (isLoading && !isPublicRoute && !isRegistering) {
     return (
