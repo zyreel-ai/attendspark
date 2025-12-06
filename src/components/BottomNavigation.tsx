@@ -5,7 +5,7 @@ import {
     Home, CalendarCheck, UserCircle, Users, ShieldAlert, Settings, Calendar, User,
     BarChart3, Monitor, SlidersHorizontal, Lock, Book, MapPin, Award, School, 
     FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, Clock,
-    ClipboardCheck, GitBranch, Layers, BookOpen, HardDrive, Files, MessageSquare,
+    ClipboardCheck, GitBranch, Layers, BookOpen, HardDrive, Files, MessageSquare, Banknote,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -72,6 +72,13 @@ const facultyNavItems = [
     { href: '/faculty/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
+const accountsNavItems = [
+    { href: '/admin/dashboard', icon: <Home className="h-5 w-5" />, label: 'Home' },
+    { href: '/admin/users', icon: <Users className="h-5 w-5" />, label: 'Users' },
+    { href: '/admin/courses', icon: <Banknote className="h-5 w-5" />, label: 'Plans'},
+    { href: '/admin/rooms', icon: <BookOpen className="h-5 w-5" />, label: 'Invoices' },
+    { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
+];
 
 export default function BottomNavigation() {
     const pathname = usePathname();
@@ -148,9 +155,12 @@ export default function BottomNavigation() {
         case 'Managing Director':
             navItems = mdNavItems;
             break;
+        case 'Accounts Clerk':
+             navItems = accountsNavItems;
+             break;
         default:
             // Fallback for generic 'admin' or if role is somehow mismatched
-            if (currentMainRole === 'admin') navItems = principalNavItems;
+            if (currentMainRole === 'admin') navItems = accountsNavItems;
             else if (currentMainRole === 'faculty') navItems = facultyNavItems;
             else if (currentMainRole === 'student') navItems = studentNavItems;
             break;

@@ -6,19 +6,20 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 // This is a fallback/redirect component for the generic /admin route.
 // The AuthGuard should redirect admins to their specific dashboard
 // (e.g., /principal/dashboard) before this page is ever reached.
+// If an Accounts Clerk lands here, it could be their main dashboard.
 export default function AdminDashboardRedirect() {
   const router = useRouter();
   
-  useEffect(() => {
-    // If an admin user lands here, push them to the login page,
-    // which will trigger the AuthGuard's logic to find their correct dashboard.
-    router.replace('/login');
-  }, [router]);
+  // For now, we assume the generic admin is an Accounts Clerk and this is their dashboard.
+  // We can build out the Fee Dashboard here in the next step.
 
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <LoadingSpinner />
-      <p className="ml-4">Redirecting...</p>
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="text-center">
+        <h1 className="text-2xl font-bold">Fee Management Dashboard</h1>
+        <p className="text-muted-foreground mt-2">This dashboard is under construction.</p>
+        <p className="text-muted-foreground">Use the navigation to manage Fee Plans and Users.</p>
+      </div>
     </div>
   );
 }
