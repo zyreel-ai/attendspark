@@ -1,12 +1,11 @@
-
 'use client';
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import WelcomeCard from '@/components/WelcomeCard';
-import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useUser, useMemoFirebase, useCollectionGroup } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { UserX, CheckSquare, ShieldAlert, MessageSquare } from 'lucide-react';
-import { collection, query, collectionGroup, where } from 'firebase/firestore';
+import { collection, query, where, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 
@@ -34,9 +33,10 @@ export default function DeanDashboard() {
   const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
   const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
 
-  // Fetch all attendance records across the institution
+  // Fetch all attendance records across the institution using collectionGroup
   const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
   const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+
 
   // Fetch all pending proxy alerts
   const alertsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending')) : null, [firestore]);
@@ -65,7 +65,7 @@ export default function DeanDashboard() {
       let atRiskCount = 0;
       allStudents.forEach(student => {
           const stats = studentStats[student.id];
-          if (stats && stats.total > 5) { // Only count students with a reasonable number of records
+          if (stats && stats.total > 10) { // Only count students with a significant number of records
               const percentage = Math.round((stats.present / stats.total) * 100);
               if (percentage < 75) {
                   atRiskCount++;
@@ -136,7 +136,7 @@ export default function DeanDashboard() {
                      <Button variant="outline" onClick={() => router.push('/dean/approvals')}>
                         <CheckSquare className="mr-2 h-4 w-4"/> Review Requests
                     </Button>
-                    <Button variant="outline" onClick={() => router.push('/dean/defaulters')}>
+                    <Button variant="destructive" onClick={() => router.push('/dean/defaulters')}>
                         <UserX className="mr-2 h-4 w-4"/> Open Defaulters List
                     </Button>
                 </CardContent>

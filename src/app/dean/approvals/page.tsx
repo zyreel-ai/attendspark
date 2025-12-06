@@ -2,12 +2,11 @@
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Check, X, FileText, CheckSquare, XSquare } from 'lucide-react';
+import { Check, X, FileText, CheckSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
-import { collection, query, where, doc, writeBatch } from 'firebase/firestore';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface FeeAdjustment {
@@ -35,7 +34,7 @@ const statusColors: Record<string, string> = {
     'In Progress': 'bg-blue-100 text-blue-800 border-blue-200',
 }
 
-const ApprovalCard = ({ request, onAction }: { request: FeeAdjustment, onAction: (id: string, action: 'Recommended' | 'Rejected') => void }) => {
+const ApprovalCard = ({ request, onAction, isProcessing }: { request: FeeAdjustment, onAction: (id: string, action: 'Recommended' | 'Rejected') => void, isProcessing: boolean }) => {
     return (
         <Card className="animate-slideUpAndFade">
             <CardHeader>
@@ -54,8 +53,8 @@ const ApprovalCard = ({ request, onAction }: { request: FeeAdjustment, onAction:
             {request.status === 'Pending' && (
                 <CardContent className="flex justify-end gap-2">
                     <Button variant="ghost" size="sm" disabled><FileText className="mr-2 h-4 w-4"/> View Documents</Button>
-                    <Button variant="outline" size="sm" onClick={() => onAction(request.id, 'Rejected')}><X className="mr-2 h-4 w-4"/> Reject</Button>
-                    <Button size="sm" onClick={() => onAction(request.id, 'Recommended')}><Check className="mr-2 h-4 w-4"/> Recommend</Button>
+                    <Button variant="outline" size="sm" onClick={() => onAction(request.id, 'Rejected')} disabled={isProcessing}><X className="mr-2 h-4 w-4"/> Reject</Button>
+                    <Button size="sm" onClick={() => onAction(request.id, 'Recommended')} disabled={isProcessing}><Check className="mr-2 h-4 w-4"/> Recommend</Button>
                 </CardContent>
             )}
         </Card>
@@ -64,6 +63,7 @@ const ApprovalCard = ({ request, onAction }: { request: FeeAdjustment, onAction:
 
 export default function DeanApprovalsPage() {
     const firestore = useFirestore();
+    const [processingId, setProcessingId] = useState<string | null>(null);
 
     const requestsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -93,6 +93,7 @@ export default function DeanApprovalsPage() {
 
     const handleAction = (id: string, action: 'Recommended' | 'Rejected') => {
         if (!firestore) return;
+        setProcessingId(id);
         const requestDocRef = doc(firestore, 'fee_adjustments', id);
         
         const updateData: Partial<FeeAdjustment> = {
@@ -101,8 +102,14 @@ export default function DeanApprovalsPage() {
             currentApprover: action === 'Recommended' ? 'Principal' : 'Dean', 
         };
 
-        updateDocumentNonBlocking(requestDocRef, updateData);
-        toast.success(`Request has been ${action}. It will now be forwarded for further review if required.`);
+        updateDocumentNonBlocking(requestDocRef, updateData).then(() => {
+            toast.success(`Request has been ${action}. It will now be forwarded for further review if required.`);
+        }).catch((err) => {
+            toast.error("Failed to update request.");
+            console.error(err);
+        }).finally(() => {
+            setProcessingId(null);
+        });
     }
 
     const isLoading = requestsLoading || (studentIds.length > 0 && studentsLoading);
@@ -112,17 +119,18 @@ export default function DeanApprovalsPage() {
              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold">Fee Adjustment Approvals</h1>
+                    <p className="text-muted-foreground">Review and recommend or reject fee concession and installment requests from students.</p>
                 </div>
             </div>
             
             <Card>
                 <CardHeader>
-                    <CardTitle>Pending My Recommendation</CardTitle>
+                    <CardTitle>Pending My Recommendation ({enrichedRequests.length})</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     {isLoading && Array.from({length:3}).map((_, i) => <Skeleton key={i} className="h-40 w-full" />)}
                     {!isLoading && enrichedRequests.length > 0 ? (
-                        enrichedRequests.map(req => <ApprovalCard key={req.id} request={req} onAction={handleAction} />)
+                        enrichedRequests.map(req => <ApprovalCard key={req.id} request={req} onAction={handleAction} isProcessing={processingId === req.id} />)
                     ) : (
                        !isLoading && <div className="text-center py-16 text-muted-foreground">
                             <CheckSquare className="h-12 w-12 mx-auto mb-4" />

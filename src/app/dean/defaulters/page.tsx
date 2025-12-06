@@ -1,12 +1,12 @@
 'use client';
 import { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Slider } from '@/components/ui/slider';
 import { UserX, MessageSquare, Download, Users } from 'lucide-react';
 import { toast } from 'sonner';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useCollectionGroup } from '@/firebase';
 import { collection, query, where, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -57,7 +57,7 @@ export default function DefaultersPage() {
 
         return allStudents.map(student => {
             const stats = studentStats[student.id];
-            if (!stats || stats.total === 0) return { ...student, attendance: 100 };
+            if (!stats || stats.total < 10) return { ...student, attendance: 100 }; // Only consider students with enough data
             const attendance = Math.round((stats.present / stats.total) * 100);
             return { ...student, attendance };
         });
@@ -81,6 +81,7 @@ export default function DefaultersPage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold">Defaulter Management</h1>
+                    <p className="text-muted-foreground">Monitor and take action on students with low attendance.</p>
                 </div>
             </div>
 
@@ -113,16 +114,17 @@ export default function DefaultersPage() {
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
                             <CardTitle>Defaulter List</CardTitle>
+                            <CardDescription>Adjust the slider to change the attendance threshold.</CardDescription>
                         </div>
                         <div className="flex items-center gap-4 w-full sm:w-auto">
                             <Slider value={[threshold]} onValueChange={(v) => setThreshold(v[0])} max={90} min={50} step={1} className="w-full sm:w-64" />
-                            <span className="text-lg font-bold w-12 text-center">{threshold}%</span>
+                            <span className="text-lg font-bold w-16 text-center">{threshold}%</span>
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <div className="flex justify-end gap-2 mb-4">
-                        <Button variant="outline" onClick={handleBulkWarning} disabled={defaulters.length === 0 || isLoading}><MessageSquare className="mr-2 h-4 w-4" /> Bulk Warn</Button>
+                        <Button variant="destructive" onClick={handleBulkWarning} disabled={defaulters.length === 0 || isLoading}><MessageSquare className="mr-2 h-4 w-4" /> Bulk Warn</Button>
                         <Button disabled={defaulters.length === 0 || isLoading}><Download className="mr-2 h-4 w-4" /> Export List</Button>
                     </div>
                     <div className="border rounded-md">
