@@ -2,8 +2,7 @@
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Check, X, FileText, CheckSquare, XSquare } from 'lucide-react';
+import { Check, X, FileText, CheckSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
@@ -15,7 +14,7 @@ interface FeeAdjustment {
     studentId: string;
     requestType: 'Concession' | 'Installment';
     reason: string;
-    status: 'Pending' | 'Approved' | 'Rejected' | 'In Progress';
+    status: 'Pending' | 'Approved' | 'Rejected' | 'In Progress' | 'Recommended';
     createdAt: { toDate: () => Date };
     studentName?: string; // This will be enriched
     currentApprover?: 'Dean' | 'Principal' | 'Accountant';
@@ -25,6 +24,7 @@ const statusColors: Record<string, string> = {
     Approved: 'bg-green-100 text-green-800 border-green-200',
     Rejected: 'bg-red-100 text-red-800 border-red-200',
     Pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+    Recommended: 'bg-blue-100 text-blue-800 border-blue-200',
     'In Progress': 'bg-blue-100 text-blue-800 border-blue-200',
 }
 
@@ -44,19 +44,19 @@ const ApprovalCard = ({ request, onAction }: { request: FeeAdjustment, onAction:
                 <p className="text-sm mt-2"><strong>Reason:</strong> {request.reason}</p>
                  <div className="text-xs text-muted-foreground mt-4">{request.createdAt.toDate().toLocaleString()}</div>
             </CardContent>
-            <CardContent className="flex justify-end gap-2">
-                 <Button variant="ghost" size="sm"><FileText className="mr-2 h-4 w-4"/> View Documents</Button>
-                 <Button variant="outline" size="sm" onClick={() => onAction(request.id, 'Rejected')}><X className="mr-2 h-4 w-4"/> Reject</Button>
-                 <Button size="sm" onClick={() => onAction(request.id, 'Recommended')}><Check className="mr-2 h-4 w-4"/> Recommend</Button>
-            </CardContent>
+            {request.status === 'Pending' && (
+                <CardContent className="flex justify-end gap-2">
+                    <Button variant="ghost" size="sm"><FileText className="mr-2 h-4 w-4"/> View Documents</Button>
+                    <Button variant="outline" size="sm" onClick={() => onAction(request.id, 'Rejected')}><X className="mr-2 h-4 w-4"/> Reject</Button>
+                    <Button size="sm" onClick={() => onAction(request.id, 'Recommended')}><Check className="mr-2 h-4 w-4"/> Recommend</Button>
+                </CardContent>
+            )}
         </Card>
     )
 }
 
 export default function DeanApprovalsPage() {
     const firestore = useFirestore();
-
-    const [statusFilter, setStatusFilter] = useState('Pending');
 
     const requestsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -66,6 +66,8 @@ export default function DeanApprovalsPage() {
     const { data: requests, isLoading: requestsLoading } = useCollection<FeeAdjustment>(requestsQuery);
 
     const studentIds = useMemo(() => requests ? [...new Set(requests.map(a => a.studentId))] : [], [requests]);
+    
+    // Using a separate query to fetch student names based on IDs
     const studentsQuery = useMemoFirebase(() => {
         if (!firestore || studentIds.length === 0) return null;
         return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIds));
@@ -88,11 +90,12 @@ export default function DeanApprovalsPage() {
         
         const updateData: Partial<FeeAdjustment> = {
             status: action,
-            currentApprover: action === 'Recommended' ? 'Principal' : 'Dean', // Stays with Dean if rejected
+            // If recommended, escalate to the Principal. If rejected, it stays with Dean as the final actor.
+            currentApprover: action === 'Recommended' ? 'Principal' : 'Dean', 
         };
 
         updateDocumentNonBlocking(requestDocRef, updateData);
-        toast.success(`Request has been ${action}.`);
+        toast.success(`Request has been ${action}. It will now be forwarded for further review if required.`);
     }
 
     const isLoading = requestsLoading || (studentIds.length > 0 && studentsLoading);
