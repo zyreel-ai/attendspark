@@ -148,6 +148,8 @@ exports.verifyPaymentSignature = onCall(async (request) => {
                                 .digest('hex');
 
     if (expectedSignature === signature) {
+        // Signature is valid, but we still wait for the webhook as the final source of truth.
+        // This function just confirms to the client that their submission was valid.
         return { status: "success" };
     } else {
         throw new HttpsError('invalid-argument', 'Invalid payment signature.');
