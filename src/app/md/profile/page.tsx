@@ -96,12 +96,12 @@ export default function MDProfilePage() {
             await updateDocumentNonBlocking(publicProfileRef, { name });
             
             toast.success("Profile updated successfully!");
+             setIsEditing(false);
         } catch(error) {
             console.error("Error updating profile:", error);
             toast.error("Failed to update profile.");
         } finally {
             setIsSaving(false);
-            setIsEditing(false);
         }
     };
 

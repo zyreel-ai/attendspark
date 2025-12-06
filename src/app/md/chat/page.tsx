@@ -2,11 +2,11 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-// Redirect to the main admin chat layout
+// Redirect to the main chat layout
 export default function MDChatRedirect() {
     const router = useRouter();
     useEffect(() => {
-        router.replace('/principal/chat');
+        router.replace('/chat');
     }, [router]);
     return null;
 }

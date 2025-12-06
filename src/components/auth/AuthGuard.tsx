@@ -15,16 +15,18 @@ interface UserProfile {
 const publicRoutes = ['/login', '/register', '/landing'];
 const registrationFlows = ['/register/student', '/register/faculty', '/register/admin', '/faculty/register/step-3', '/register/admin/principal', '/register/admin/dean', '/register/admin/hod', '/register/admin/managing-director'];
 
+// This mapping is the single source of truth for routing.
+// It prioritizes the specific 'designation' over the generic 'role'.
 const rolePathMapping: { [key: string]: string } = {
     'Principal': 'principal',
     'Dean': 'dean',
     'HOD': 'hod',
     'Managing Director': 'md',
     'Professor': 'professor',
-    'Accounts Clerk': 'admin',
+    'Accounts Clerk': 'admin', // Accounts Clerk uses the generic /admin path
     'student': 'student',
     'faculty': 'faculty',
-    'admin': 'admin', // Fallback for generic admin
+    'admin': 'admin', // Fallback for any other admin without a specific designation
 };
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
@@ -48,59 +50,68 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (isLoading) {
-      return;
+      return; // Wait until all auth and profile data is loaded
     }
 
-    // SCENARIO 1: User is not authenticated.
+    // SCENARIO 1: User is NOT authenticated.
     if (!user) {
       if (!isPublicRoute && !isRegistering) {
+        // If they are on a protected page, redirect to landing.
         router.replace('/landing');
       }
+      // Otherwise, allow them to stay on public/registration pages.
       return;
     }
 
-    // From here, we know the user is authenticated.
+    // From here, we know the user IS authenticated.
 
-    // SCENARIO 2: User is authenticated, but profile is incomplete or missing.
+    // SCENARIO 2: User is authenticated but profile is incomplete (no role).
+    // This can happen mid-registration.
     if (!userProfile?.role) {
       if (!isRegistering) {
-        // This user might have authenticated but never finished the registration flow.
+        // Force them back to the start of the registration flow.
         router.replace('/register');
       }
+      // Allow them to stay on any registration page.
       return;
     }
+    
+    // From here, we have an authenticated user with a profile and role.
 
-    // From here, we know the user and userProfile exist with a role.
-    const { role, designation, deviceBound, department } = userProfile;
-
-    // SCENARIO 3: Handle mandatory onboarding steps for specific roles.
-    if (role === 'student' && !deviceBound && !isStudentOnboarding) {
+    // SCENARIO 3: Handle mandatory post-registration steps.
+    if (userProfile.role === 'student' && !userProfile.deviceBound && !isStudentOnboarding) {
         router.replace('/student/onboarding');
         return;
     }
-    if (role === 'faculty' && !department && !pathname.startsWith('/faculty/register/step-3')) {
+    if (userProfile.role === 'faculty' && !userProfile.department && !pathname.startsWith('/faculty/register/step-3')) {
         router.replace('/faculty/register/step-3');
         return;
     }
 
-    // SCENARIO 4: Determine the user's correct dashboard path.
-    const userKey = designation && rolePathMapping[designation] ? designation : role;
-    const expectedPathPrefix = rolePathMapping[userKey];
+    // SCENARIO 4: Determine the correct dashboard path for the user.
+    // The key is the user's specific designation if it exists, otherwise their general role.
+    const userRoleKey = (userProfile.designation && rolePathMapping[userProfile.designation]) ? userProfile.designation : userProfile.role;
+    const expectedPathSegment = rolePathMapping[userRoleKey];
 
-    if (!expectedPathPrefix) {
-        router.replace('/login'); // Failsafe if role/designation is invalid
+    if (!expectedPathSegment) {
+        // Failsafe: if the role/designation is invalid, log out or redirect to an error page.
+        router.replace('/login'); 
         return;
     }
     
-    const dashboardPath = `/${expectedPathPrefix}/dashboard`;
-    const currentTopLevelPath = pathname.split('/')[1];
+    const dashboardPath = `/${expectedPathSegment}/dashboard`;
+    const currentPathSegment = pathname.split('/')[1];
 
-    // SCENARIO 5: User is on a page they shouldn't be on. Redirect them.
-    // This includes public pages (now that they are logged in) or incorrect role pages.
-    const isOnboardingComplete = (role === 'student' && deviceBound) || (role === 'faculty' && department);
-    if (isPublicRoute || isRegistering || (isStudentOnboarding && isOnboardingComplete) || currentTopLevelPath !== expectedPathPrefix) {
+    // SCENARIO 5: User is on a page they shouldn't be on.
+    // This includes public pages (now that they are logged in) or pages for a different role.
+    // Redirect them to their correct dashboard.
+    const isOnboardingComplete = (userProfile.role === 'student' && userProfile.deviceBound) || (userProfile.role === 'faculty' && userProfile.department);
+    
+    // If user is on a public page, registration page, or an onboarding page they've already completed
+    if (isPublicRoute || isRegistering || (isStudentOnboarding && isOnboardingComplete) || currentPathSegment !== expectedPathSegment) {
         router.replace(dashboardPath);
     }
+    // If they are already on the correct path segment, allow them to stay.
 
   }, [user, userProfile, isLoading, router, pathname, isPublicRoute, isRegistering, isStudentOnboarding]);
 

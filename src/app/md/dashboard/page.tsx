@@ -1,6 +1,4 @@
-
 'use client';
-
 import { useRouter } from 'next/navigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import { useUser } from '@/firebase';
@@ -31,11 +29,11 @@ export default function MDDashboard() {
                 <CardContent className="flex items-center justify-center p-10">
                     <div className="relative h-48 w-48">
                         <svg className="w-full h-full" viewBox="0 0 36 36">
-                            <path className="text-muted" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeWidth="2"></path>
+                            <path className="text-muted/20" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeWidth="2"></path>
                             <path className="text-green-500" strokeDasharray="92, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"></path>
                         </svg>
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                            <span className="text-5xl font-bold text-green-400">92</span>
+                            <span className="text-5xl font-bold text-green-500">92</span>
                             <span className="text-sm text-muted-foreground">/ 100</span>
                         </div>
                     </div>

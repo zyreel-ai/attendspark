@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 interface PublicProfile {
     id: string;
@@ -74,11 +75,9 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 
     const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
 
-    // Fetch session details IN REAL-TIME
     const sessionDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'sessions', sessionId) : null, [firestore, sessionId]);
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
     
-    // Effect to redirect if session ends
     useEffect(() => {
         if (session && session.status !== 'active') {
             toast.info("Session Ended", {
@@ -88,11 +87,9 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
         }
     }, [session, router]);
     
-    // Fetch class details to get expected roster
     const classDocRef = useMemoFirebase(() => firestore && session?.scheduleId ? doc(firestore, 'timetable', session.scheduleId) : null, [firestore, session]);
     const { data: classDetails, isLoading: isClassLoading } = useDoc<TimetableClass>(classDocRef);
     
-    // Fetch all students belonging to the class's department/year/section
     const studentRosterQuery = useMemoFirebase(() => {
         if (!firestore || !classDetails?.department || !classDetails.year || !classDetails.section) return null;
         return query(
@@ -105,7 +102,6 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     }, [firestore, classDetails]);
     const { data: studentRoster, isLoading: isRosterLoading } = useCollection<PublicProfile>(studentRosterQuery);
 
-    // Listen for real-time attendance records for this session
     useEffect(() => {
         if (!firestore || !sessionId) return;
         
@@ -129,14 +125,16 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     
     const presentStudents = useMemo(() => {
         const isPresentStatus = (status: string) => status === 'present' || status === 'accepted';
+        if (!studentRoster || attendanceRecords.length === 0) return [];
         const presentIds = new Set(attendanceRecords.filter(r => isPresentStatus(r.status)).map(r => r.studentId));
-        return studentRoster?.filter(s => presentIds.has(s.id)) ?? [];
+        return studentRoster.filter(s => presentIds.has(s.id));
     }, [studentRoster, attendanceRecords]);
 
     const absentStudents = useMemo(() => {
         const isPresentStatus = (status: string) => status === 'present' || status === 'accepted';
+        if (!studentRoster) return [];
         const presentIds = new Set(attendanceRecords.filter(r => isPresentStatus(r.status)).map(r => r.studentId));
-        return studentRoster?.filter(s => !presentIds.has(s.id)) ?? [];
+        return studentRoster.filter(s => !presentIds.has(s.id));
     }, [studentRoster, attendanceRecords]);
 
     if (isLoading) {
@@ -169,7 +167,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                 </Button>
                 <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                     <CardHeader>
-                        <CardTitle>Live Session Details</CardTitle>
+                        <CardTitle>Live Session: {session.subject}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="grid gap-4 sm:grid-cols-3">

@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo } from 'react';
-import { useFirestore, useUser, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, doc, setDoc, query, writeBatch } from 'firebase/firestore';
 import {
   Dialog,
@@ -70,9 +70,7 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
             roomId = `role_${id}`;
             roomName = name;
             roomType = 'role_broadcast';
-            // For broadcasts, we would need to get all user IDs for that role
-            // This is a complex query, for now we will just set the room. A function would handle distribution.
-            memberIds = [user.uid]; // Only sender initially
+            memberIds = [user.uid];
         }
 
         const roomRef = doc(firestore, 'rooms', roomId);
@@ -90,7 +88,6 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
         }, { merge: true });
 
         const messagesCollection = collection(firestore, 'rooms', roomId, 'messages');
-        // Need to create a new doc ref for the batch
         const newMessageRef = doc(messagesCollection);
         batch.set(newMessageRef, {
             senderId: user.uid,

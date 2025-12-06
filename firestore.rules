@@ -65,7 +65,7 @@ service cloud.firestore {
     }
     
     match /clashes/{clashId} {
-        allow read: if isSignedIn(); // Changed from isRole('admin') || isDesignation('HOD')
+        allow read: if isSignedIn();
         allow write: if false; // Server-only writes
     }
 
