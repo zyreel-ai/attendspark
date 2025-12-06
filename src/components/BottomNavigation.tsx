@@ -1,4 +1,3 @@
-
 'use client';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -6,7 +5,7 @@ import {
     Home, CalendarCheck, UserCircle, Users, ShieldAlert, Settings, Calendar, User,
     BarChart3, Monitor, SlidersHorizontal, Lock, Book, MapPin, Award, School, 
     FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, Clock,
-    ClipboardCheck, GitBranch, Layers, BookOpen, HardDrive, Files,
+    ClipboardCheck, GitBranch, Layers, BookOpen, HardDrive, Files, MessageSquare,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -102,6 +101,7 @@ const studentNavItems = [
 const facultyNavItems = [
     { href: '/faculty/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/faculty/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
+    { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Messages' },
     { href: '/faculty/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics' },
     { href: '/faculty/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
@@ -210,3 +210,5 @@ export default function BottomNavigation() {
         </div>
     );
 }
+
+    

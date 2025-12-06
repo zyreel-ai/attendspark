@@ -318,6 +318,65 @@
       },
       "required": ["senderId", "senderName", "recipientId", "message", "timestamp"]
     },
+    "ChatRoom": {
+        "title": "ChatRoom",
+        "description": "A chat room for real-time communication.",
+        "type": "object",
+        "properties": {
+            "name": { "type": "string" },
+            "type": { "type": "string", "enum": ["direct", "group", "department", "role_broadcast", "system"] },
+            "topic": { "type": "string" },
+            "createdBy": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "lastMessage": { "type": "string" },
+            "lastMessageAt": { "type": "string", "format": "date-time" },
+            "isArchived": { "type": "boolean" }
+        },
+        "required": ["name", "type", "createdBy", "createdAt"]
+    },
+    "ChatMessage": {
+        "title": "ChatMessage",
+        "description": "A single message within a chat room.",
+        "type": "object",
+        "properties": {
+            "senderId": { "type": "string" },
+            "senderName": { "type": "string" },
+            "text": { "type": "string" },
+            "attachments": { "type": "array", "items": { "type": "string" } },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "deleted": { "type": "boolean" },
+            "system": { "type": "boolean" }
+        },
+        "required": ["senderId", "senderName", "createdAt"]
+    },
+    "ChatAttachment": {
+        "title": "ChatAttachment",
+        "description": "Metadata for a file shared in a chat.",
+        "type": "object",
+        "properties": {
+            "storagePath": { "type": "string" },
+            "filename": { "type": "string" },
+            "contentType": { "type": "string" },
+            "uploaderId": { "type": "string" },
+            "uploadedAt": { "type": "string", "format": "date-time" },
+            "size": { "type": "number" }
+        },
+        "required": ["storagePath", "filename", "contentType", "uploaderId", "uploadedAt"]
+    },
+    "AuditLog": {
+        "title": "AuditLog",
+        "description": "A record of an important system or user action.",
+        "type": "object",
+        "properties": {
+            "action": { "type": "string" },
+            "actorId": { "type": "string" },
+            "targetType": { "type": "string" },
+            "targetId": { "type": "string" },
+            "meta": { "type": "object" },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["action", "actorId", "createdAt"]
+    },
     "SystemConfig": {
       "title": "SystemConfig",
       "description": "A document for storing global system-wide configuration.",
@@ -437,6 +496,32 @@
         }
       },
       {
+        "path": "/rooms/{roomId}",
+        "definition": {
+          "entityName": "ChatRoom",
+          "schema": { "$ref": "#/entities/ChatRoom" },
+          "description": "A chat room for real-time communication.",
+          "subcollections": [
+            {
+              "path": "messages/{messageId}",
+              "definition": {
+                "entityName": "ChatMessage",
+                "schema": { "$ref": "#/entities/ChatMessage" },
+                "description": "Individual messages within this chat room."
+              }
+            }
+          ]
+        }
+      },
+      {
+        "path": "/attachments/{attachmentId}",
+        "definition": {
+          "entityName": "ChatAttachment",
+          "schema": { "$ref": "#/entities/ChatAttachment" },
+          "description": "Metadata for files shared in any chat."
+        }
+      },
+      {
         "path": "/config/{configId}",
         "definition": {
           "entityName": "SystemConfig",
@@ -473,20 +558,14 @@
       {
         "path": "/audit_logs/{logId}",
         "definition": {
-            "entityName": "Audit Log",
-            "description": "Logs of important system events, like session creation.",
-            "schema": {
-                "type": "object",
-                "properties": {
-                    "action": {"type": "string"},
-                    "by": {"type": "string"},
-                    "sessionId": {"type": "string"},
-                    "issuedAt": {"type": "string", "format": "date-time"}
-                }
-            }
+            "entityName": "AuditLog",
+            "schema": {"$ref": "#/entities/AuditLog"},
+            "description": "Logs of important system events."
         }
       }
     ],
-    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. The new device_index collection provides a fast, server-side lookup to prevent device sharing, a core part of the anti-proxy logic. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session. A new 'messages' collection has been added to support direct messaging between admin roles."
+    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. The new device_index collection provides a fast, server-side lookup to prevent device sharing, a core part of the anti-proxy logic. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session. A new 'messages' collection has been added to support direct messaging between admin roles. Added collections for a full real-time chat system: 'rooms', 'attachments', and 'audit_logs'."
   }
 }
+
+    

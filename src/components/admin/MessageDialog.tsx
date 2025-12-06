@@ -41,15 +41,16 @@ export function MessageDialog({ isOpen, onOpenChange, recipientId, recipientName
     
     setIsSending(true);
     try {
-      const messagesCollection = collection(firestore, 'messages');
+      // For direct messages, we can create a deterministic room ID
+      const members = [user.uid, recipientId].sort();
+      const roomId = `direct_${members[0]}_${members[1]}`;
+
+      const messagesCollection = collection(firestore, 'rooms', roomId, 'messages');
       await addDocumentNonBlocking(messagesCollection, {
         senderId: user.uid,
         senderName: user.displayName || 'Principal',
-        recipientId,
-        recipientName,
-        message,
-        timestamp: serverTimestamp(),
-        read: false,
+        text: message,
+        createdAt: serverTimestamp(),
       });
 
       toast.success(`Message sent to ${recipientName}.`);
@@ -96,3 +97,5 @@ export function MessageDialog({ isOpen, onOpenChange, recipientId, recipientName
     </Dialog>
   );
 }
+
+    

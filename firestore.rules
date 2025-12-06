@@ -22,16 +22,22 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
+    
+    function isMember(roomId) {
+        return exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+    }
+    
+    function isRoomAdmin(roomId) {
+        return isMember(roomId) && get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.isAdmin == true;
+    }
 
     // ===================================
     // User & Profile Collections
     // ===================================
     match /users/{userId} {
-      // Admins can manage any user doc. Users can manage their own.
       allow read, update, create: if isOwner(userId) || isRole('admin');
       allow delete: if isRole('admin');
 
-      // Device subcollection is written by server functions, readable by owner/admin.
       match /devices/{deviceId} {
         allow read: if isOwner(userId) || isRole('admin');
         allow write: if false; 
@@ -39,16 +45,12 @@ service cloud.firestore {
     }
     
     match /public_profiles/{userId} {
-      // Any signed-in user can read public profiles (for names, etc.).
       allow read: if isSignedIn();
-      // Only the owner or an admin can write to a public profile.
       allow write: if isOwner(userId) || isRole('admin');
     }
 
     match /device_index/{deviceId} {
-      // Admins can read the index to find a device owner.
       allow read: if isRole('admin');
-      // Only server functions can create/update the index.
       allow write: if false;
     }
 
@@ -57,16 +59,15 @@ service cloud.firestore {
     // ===================================
     match /rooms/{roomId} {
       allow read: if isSignedIn();
-      allow write: if isRole('admin'); // Only admins manage rooms
+      allow write: if isRole('admin');
     }
 
     match /courses/{courseId} {
       allow read: if isSignedIn();
-      allow write: if isRole('admin'); // Only admins manage courses
+      allow write: if isRole('admin');
     }
 
     match /enrollments/{enrollmentId} {
-      // Admins can read all. Students can read their own enrollments.
       allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
       allow write: if isRole('admin');
     }
@@ -76,24 +77,47 @@ service cloud.firestore {
     // ===================================
     match /timetable/{classId} {
       allow read: if isSignedIn();
-      // Admins or the assigned faculty can manage a class schedule.
       allow create, update: if isRole('admin') || (isRole('faculty') && request.resource.data.facultyId == request.auth.uid);
       allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
     }
     
     match /sessions/{sessionId} {
-      allow create: if false; // Can only be created by server functions
+      allow create: if false;
       allow read: if isSignedIn();
-      // Admins or the assigned faculty can update (e.g., end) a session.
       allow update: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
       allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
 
-      // Attendance records are written by server functions.
-      // Readable by admins, faculty of the session, or the student who owns the record.
       match /attendance/{attendanceId} {
         allow read: if isRole('admin') || (isRole('faculty') && get(/databases/$(database)/documents/sessions/$(sessionId)).data.facultyId == request.auth.uid) || (isSignedIn() && attendanceId == request.auth.uid);
         allow create, update, delete: if false; 
       }
+    }
+
+    // ===================================
+    // Chat Collections
+    // ===================================
+     match /rooms/{roomId} {
+        allow read: if isSignedIn() && (isMember(roomId) || isRole('admin'));
+        allow create: if isSignedIn() && (request.resource.data.type == 'direct' || isRole('admin') || isRole('faculty'));
+        allow update, delete: if isSignedIn() && isRoomAdmin(roomId);
+
+        match /members/{memberId} {
+            allow read: if isMember(roomId);
+            allow create: if isRoomAdmin(roomId) || (request.resource.data.userId == request.auth.uid); // Admins or self-add
+            allow update: if isRoomAdmin(roomId) || memberId == request.auth.uid; // Admins or self-update (e.g., mute)
+            allow delete: if isRoomAdmin(roomId);
+        }
+
+        match /messages/{messageId} {
+            allow read: if isMember(roomId);
+            allow create: if isMember(roomId) && request.resource.data.senderId == request.auth.uid;
+            allow update: if isMember(roomId) && request.resource.data.senderId == request.auth.uid; // Only sender can edit
+            allow delete: if isRoomAdmin(roomId) || (isMember(roomId) && resource.data.senderId == request.auth.uid);
+        }
+    }
+     match /attachments/{attachmentId} {
+      allow read, create: if isSignedIn();
+      allow update, delete: if isRole('admin');
     }
 
     // ===================================
@@ -110,15 +134,15 @@ service cloud.firestore {
         allow create: if isRole('admin') && request.resource.data.senderId == request.auth.uid;
         allow update, delete: if false;
     }
-
-    match /config/{docId} {
-      allow read: if isSignedIn();
-      allow write: if isRole('admin'); // Only admins manage system config
-    }
-
+    
     match /audit_logs/{logId} {
       allow read: if isRole('admin');
       allow write: if false; // Server-only
+    }
+    
+    match /config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isRole('admin');
     }
     
     // ===================================
@@ -135,3 +159,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

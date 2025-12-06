@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
     Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, SlidersHorizontal, 
-    FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, School 
+    FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, School, MessageSquare 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
@@ -20,6 +20,7 @@ const navItemConfig: Record<string, NavItem[]> = {
     Principal: [
       { href: '/principal/dashboard', icon: Home, label: 'Home' },
       { href: '/principal/departments', icon: BarChart3, label: 'Departments' },
+      { href: '/chat', icon: MessageSquare, label: 'Messages' },
       { href: '/principal/proxy-alerts', icon: ShieldAlert, label: 'Alerts' },
       { href: '/principal/approvals', icon: CheckSquare, label: 'Approvals' },
       { href: '/principal/reports', icon: FileText, label: 'Reports' },
@@ -27,6 +28,7 @@ const navItemConfig: Record<string, NavItem[]> = {
     Dean: [
       { href: '/dean/dashboard', icon: TrendingUp, label: 'Overview' },
       { href: '/dean/defaulters', icon: UserX, label: 'Defaulters' },
+       { href: '/chat', icon: MessageSquare, label: 'Messages' },
       { href: '/dean/eligibility', icon: GraduationCap, label: 'Eligibility' },
       { href: '/dean/approvals', icon: CheckSquare, label: 'Requests' },
       { href: '/dean/reports', icon: FileText, label: 'Reports' },
@@ -34,6 +36,7 @@ const navItemConfig: Record<string, NavItem[]> = {
     HOD: [
       { href: '/hod/dashboard', icon: Home, label: 'Home' },
       { href: '/hod/faculty', icon: Users, label: 'Faculty' },
+       { href: '/chat', icon: MessageSquare, label: 'Messages' },
       { href: '/hod/students', icon: GraduationCap, label: 'Students' },
       { href: '/hod/alerts', icon: ShieldAlert, label: 'Alerts' },
       { href: '/hod/reports', icon: FileText, label: 'Reports' },
@@ -46,6 +49,7 @@ const navItemConfig: Record<string, NavItem[]> = {
     Professor: [
       { href: '/professor/dashboard', icon: Home, label: 'Dashboard' },
       { href: '/professor/analytics', icon: BarChart3, label: 'Dept. Analytics' },
+       { href: '/chat', icon: MessageSquare, label: 'Messages' },
       { href: '/professor/faculty', icon: Users, label: 'Dept. Faculty' },
       { href: '/professor/students', icon: GraduationCap, label: 'Dept. Students' },
       { href: '/professor/approvals', icon: CheckSquare, label: 'Approvals' },
@@ -54,6 +58,7 @@ const navItemConfig: Record<string, NavItem[]> = {
     admin: [
         { href: '/admin/dashboard', icon: Home, label: 'Home' },
         { href: '/admin/users', icon: Users, label: 'User Management' },
+        { href: '/chat', icon: MessageSquare, label: 'Messages' },
         { href: '/admin/timetable', icon: Calendar, label: 'Master Timetable' },
         { href: '/admin/sessions', icon: Monitor, label: 'Live Sessions' },
         { href: '/admin/diagnostics', icon: SlidersHorizontal, label: 'Diagnostics' },
@@ -134,3 +139,5 @@ export default function DashboardLayout({ children, userDesignation, userRole }:
     </div>
   );
 }
+
+    

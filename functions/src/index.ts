@@ -7,6 +7,7 @@ import {
   HttpsError,
   CallableRequest,
 } from 'firebase-functions/v2/https';
+import {onDocumentCreated} from 'firebase-functions/v2/firestore';
 import {logger} from 'firebase-functions';
 import {verify} from 'jsonwebtoken';
 import {createHmac, randomBytes} from 'crypto';
@@ -33,6 +34,43 @@ async function validateToken(request: CallableRequest) {
   }
   return request.auth.uid;
 }
+
+// =======================================================
+//  Chat System Functions
+// =======================================================
+
+exports.onMessageCreate = onDocumentCreated('rooms/{roomId}/messages/{messageId}', async (event) => {
+    const snap = event.data;
+    if (!snap) {
+        console.log("No data associated with the event");
+        return;
+    }
+    const message = snap.data();
+    const roomId = event.params.roomId;
+
+    // 1. Update the parent room's lastMessage field
+    const roomRef = db.doc(`rooms/${roomId}`);
+    await roomRef.update({
+        lastMessage: message.text || 'Attachment',
+        lastMessageAt: message.createdAt || FieldValue.serverTimestamp(),
+    });
+
+    // 2. Increment unread counters and send notifications (simulated)
+    // In a real app, this would query members, check their online status, and send FCM.
+    logger.info(`New message in room ${roomId}. Sending notifications...`);
+
+
+    // 3. Create an audit log entry
+    await db.collection('audit_logs').add({
+        action: 'message_created',
+        actorId: message.senderId,
+        targetType: 'room',
+        targetId: roomId,
+        meta: {messageId: snap.id},
+        createdAt: FieldValue.serverTimestamp(),
+    });
+});
+
 
 // =======================================================
 //  Attendance Session and Verification
@@ -348,3 +386,5 @@ exports.createUser = onCall(async (request) => {
 
     return { ok: true, uid: userRecord.uid };
 });
+
+    
