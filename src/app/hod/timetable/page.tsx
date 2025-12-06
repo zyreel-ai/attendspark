@@ -10,10 +10,8 @@ import { PlusCircle, Archive, Edit, AlertTriangle } from 'lucide-react';
 import { ClassFormDialog } from '@/components/admin/ClassFormDialog';
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
 import type { Course } from '@/app/admin/courses/page';
 import type { Room } from '@/app/admin/rooms/page';
-import { cn } from '@/lib/utils';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 
 export interface Class {
@@ -36,12 +34,6 @@ export interface Class {
 }
 
 export const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
-    'qr-only': 'QR Only',
-    'qr+ultrasonic': 'Hybrid',
-    'ultrasonic-only': 'Ultrasonic'
-};
 
 function TimetableSkeleton() {
     return (
@@ -176,7 +168,7 @@ export default function HODTimetablePage() {
                     <Card className="mb-6 bg-amber-50 border-amber-200">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-amber-800"><AlertTriangle /> Active Schedule Clashes ({clashes.length})</CardTitle>
-                             <CardDescription className="text-amber-700">The system has detected conflicts in your schedule. Please resolve them to ensure smooth operation.</CardDescription>
+                             <CardDescription className="text-amber-700">The system has detected conflicts. Please edit or remove one of the conflicting classes to resolve.</CardDescription>
                         </CardHeader>
                         <CardContent>
                              <div className="max-h-40 overflow-y-auto space-y-2">
@@ -207,13 +199,13 @@ export default function HODTimetablePage() {
                                         <Skeleton className="h-32 w-full animate-pulse" />
                                     ) : classesByDay[day]?.length > 0 ? (
                                         classesByDay[day].map(c => (
-                                            <div key={c.id} className="border p-3 rounded-lg flex justify-between items-center">
+                                            <div key={c.id} className="border p-3 rounded-lg flex flex-col sm:flex-row justify-between sm:items-center">
                                                 <div>
                                                     <p className="font-bold">{c.subject} ({c.courseCode})</p>
                                                     <p className="text-sm text-muted-foreground">{c.startTime}-{c.endTime} | {c.facultyName}</p>
                                                      <p className="text-xs text-muted-foreground">Room: {c.roomCode} | Year: {c.year}, Sec: {c.section}</p>
                                                 </div>
-                                                <div className="flex gap-2">
+                                                <div className="flex gap-2 mt-2 sm:mt-0">
                                                     <Button variant="ghost" size="icon" onClick={() => handleEditClass(c)}><Edit className="h-4 w-4" /></Button>
                                                     <Button variant="ghost" size="icon" onClick={() => handleArchiveClass(c.id, c.subject)}><Archive className="h-4 w-4 text-destructive" /></Button>
                                                 </div>

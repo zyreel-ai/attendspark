@@ -5,7 +5,7 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    --background: 220 20% 97%; /* A slightly cooler, cleaner off-white */
     --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
@@ -76,7 +76,7 @@
 
   .animate-slideUpAndFade {
     animation: slideUpAndFade 0.5s ease-out forwards;
-    animation-fill-mode: both;
+    animation-fill-mode: both; /* Ensures the state is kept after animation */
   }
 
   .animate-fadeIn {

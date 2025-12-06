@@ -94,18 +94,12 @@ function InvoiceCard({ invoice, planTitle, user }: { invoice: FeeInvoice, planTi
                     const verifyPaymentSignature = httpsCallable(functions, 'verifyPaymentSignature');
                     
                     try {
-                        const verificationResult: any = await verifyPaymentSignature({
+                        await verifyPaymentSignature({
                             order_id: response.razorpay_order_id,
                             payment_id: response.razorpay_payment_id,
                             signature: response.razorpay_signature,
                         });
-                        
-                        // While webhook is the source of truth, we can update the client on successful verification
-                        if (verificationResult.data.status === 'success') {
-                           // The status page will handle the "processing" state until webhook confirms.
-                        } else {
-                            localStorage.setItem('paymentStatusRedirect', JSON.stringify({ message: "Payment verification failed. Please check your payment history.", status: 'failure' }));
-                        }
+                        // Webhook is the source of truth, so we just wait for the status page to poll.
                     } catch (e) {
                          localStorage.setItem('paymentStatusRedirect', JSON.stringify({ message: "An error occurred during verification.", status: 'failure' }));
                     }
@@ -129,8 +123,6 @@ function InvoiceCard({ invoice, planTitle, user }: { invoice: FeeInvoice, planTi
                 setIsPaying(false);
             });
             rzp.open();
-            // We don't set isPaying to false here because the modal is now open.
-            // If the user closes it, there's no event, but re-clicking will work.
 
         } catch (error: any) {
             console.error("Payment initiation failed:", error);

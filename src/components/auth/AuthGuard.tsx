@@ -7,22 +7,21 @@ import { doc } from 'firebase/firestore';
 
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
-  designation?: 'Principal' | 'Dean' | 'HOD' | 'Managing Director' | 'Professor' | 'Associate Professor' | 'Assistant Professor' | 'Lecturer' | 'Class Incharge' | 'Accounts Clerk';
+  designation?: 'Principal' | 'Dean' | 'HOD' | 'Managing Director' | 'Professor' | 'Accounts Clerk';
   deviceBound?: boolean;
-  department?: string; // Used to check if faculty profile is complete
+  department?: string;
 }
 
 const publicRoutes = ['/login', '/register', '/landing'];
 const registrationFlows = ['/register/student', '/register/faculty', '/register/admin'];
 
-// Maps designations and roles to their top-level URL paths
 const rolePathMapping: { [key: string]: string } = {
     'Principal': 'principal',
     'Dean': 'dean',
     'HOD': 'hod',
     'Managing Director': 'md',
     'Professor': 'professor',
-    'Accounts Clerk': 'admin',
+    'Accounts Clerk': 'admin', // Accounts Clerk uses the generic /admin path
     'student': 'student',
     'faculty': 'faculty',
     'admin': 'admin', // Fallback for generic admin
@@ -44,8 +43,8 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
     const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
-    const isStudentOnboarding = pathname.startsWith('/student/onboarding');
-    const isFacultyOnboarding = pathname.startsWith('/faculty/register/step-3');
+    const isStudentOnboarding = pathname === '/student/onboarding';
+    const isFacultyOnboarding = pathname === '/faculty/register/step-3';
 
     if (isUserLoading || (user && isProfileLoading)) {
       return; 
@@ -62,37 +61,37 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       }
       
       const { role, designation } = userProfile;
+      // Designation takes precedence over role for routing
       const userKey = designation && rolePathMapping[designation] ? designation : role;
-      const expectedPath = rolePathMapping[userKey];
+      const expectedPathPrefix = rolePathMapping[userKey];
       
-      if (!expectedPath) {
-          router.replace('/login');
+      if (!expectedPathPrefix) {
+          router.replace('/login'); // Fallback if no path is found
           return;
       }
 
-      const dashboardPath = `/${expectedPath}/dashboard`;
+      const dashboardPath = `/${expectedPathPrefix}/dashboard`;
       
+      // If a fully onboarded user is on a public/register/onboarding page, redirect them.
       const isOnboardingPage = isStudentOnboarding || isFacultyOnboarding;
       if (isPublic || isRegistering || isOnboardingPage) {
         router.replace(dashboardPath);
         return;
       }
       
+      // If the user is on a path that doesn't match their role/designation, redirect them.
       const currentTopLevelPath = pathname.split('/')[1];
-
-      if (currentTopLevelPath === 'chat') {
-        return; 
-      }
-      
-      if (currentTopLevelPath !== expectedPath) {
+      if (currentTopLevelPath !== expectedPathPrefix) {
           router.replace(dashboardPath);
       }
 
     } else if (user && !userProfile) {
+        // User is authenticated but has no profile document. Send them to register.
         if (!isRegistering) {
             router.replace('/register');
         }
     } else if (!user) {
+      // User is not authenticated.
       if (!isPublic && !isRegistering) {
         router.replace('/landing');
       }
@@ -103,6 +102,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const isPublic = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
 
+  // Show a global spinner if we're loading auth state and not on a public page
   if (isLoading && !isPublic && !isRegistering) {
     return (
       <div className="flex min-h-screen items-center justify-center">

@@ -50,7 +50,7 @@ exports.createUser = onCall(async (request) => {
       throw new HttpsError('permission-denied', 'Only admins can create users.');
     }
 
-    const { email, password, displayName, role, department, year, section, roleId } = request.data;
+    const { email, password, displayName, role, department, year, section, roleId, designation } = request.data;
     if (!email || !password || !displayName || !role) {
         throw new HttpsError('invalid-argument', 'Missing required user information.');
     }
@@ -67,7 +67,6 @@ exports.createUser = onCall(async (request) => {
     const userRef = db.doc(`users/${userRecord.uid}`);
     const publicRef = db.doc(`public_profiles/${userRecord.uid}`);
     
-    // Create Audit Log
     const auditLogRef = db.collection('audit_logs').doc();
     batch.set(auditLogRef, {
         action: 'user.create',
@@ -78,7 +77,7 @@ exports.createUser = onCall(async (request) => {
         createdAt: FieldValue.serverTimestamp()
     });
 
-    const commonData = {
+    const commonData: any = {
         name: displayName,
         email: email,
         role: role,
@@ -86,18 +85,20 @@ exports.createUser = onCall(async (request) => {
         createdAt: FieldValue.serverTimestamp(),
     };
     
-    const privateData: any = { ...commonData, id: userRecord.uid };
     const publicData: any = { name: displayName, role: role, department: department || null };
 
     if (role === 'student') {
-        privateData.year = year;
-        privateData.section = section;
-        privateData.rollNo = roleId;
+        commonData.year = year;
+        commonData.section = section;
+        commonData.rollNo = roleId;
         publicData.year = year;
         publicData.section = section;
+    } else if (role === 'admin' && designation) {
+        commonData.designation = designation;
+        publicData.designation = designation;
     }
 
-    batch.set(userRef, privateData);
+    batch.set(userRef, { ...commonData, id: userRecord.uid });
     batch.set(publicRef, publicData);
     
     await batch.commit();
@@ -159,8 +160,6 @@ exports.verifyPaymentSignature = onCall(async (request) => {
                                 .digest('hex');
 
     if (expectedSignature === signature) {
-        // Signature is valid, but we still wait for the webhook as the final source of truth.
-        // This function just confirms to the client that their submission was valid.
         return { status: "success" };
     } else {
         throw new HttpsError('invalid-argument', 'Invalid payment signature.');
@@ -199,22 +198,16 @@ exports.razorpayWebhook = functions.https.onRequest(async (req, res) => {
 
         const batch = db.batch();
         
-        // 1. Create Audit Log Entry
         const auditLogRef = db.collection('audit_logs').doc();
         batch.set(auditLogRef, {
             action: 'payment.captured',
             actorId: studentId,
             targetType: 'fee_payment',
             targetId: paymentEntity.id,
-            meta: {
-                gateway: 'razorpay',
-                amount: amountPaid,
-                invoiceId,
-            },
+            meta: { gateway: 'razorpay', amount: amountPaid, invoiceId, },
             createdAt: FieldValue.serverTimestamp()
         });
 
-        // 2. Create payment document
         const paymentRef = db.collection('fee_payments').doc(paymentEntity.id);
         batch.set(paymentRef, {
             invoiceId,
@@ -230,7 +223,6 @@ exports.razorpayWebhook = functions.https.onRequest(async (req, res) => {
             gatewayPayload: paymentEntity
         });
 
-        // 3. Update invoice
         const invoiceRef = db.doc(`fee_invoices/${invoiceId}`);
         const invoiceSnap = await invoiceRef.get();
         if (invoiceSnap.exists()) {
@@ -238,12 +230,8 @@ exports.razorpayWebhook = functions.https.onRequest(async (req, res) => {
             const newAmountPaid = (invoiceData.amountPaid || 0) + amountPaid;
             const newStatus = newAmountPaid >= invoiceData.amountDue ? 'paid' : 'partial';
 
-            batch.update(invoiceRef, {
-                amountPaid: newAmountPaid,
-                status: newStatus
-            });
+            batch.update(invoiceRef, { amountPaid: newAmountPaid, status: newStatus });
             
-             // 4. Create receipt
             const receiptRef = db.collection('fee_receipts').doc();
             batch.set(receiptRef, {
                 paymentId: paymentEntity.id,
@@ -279,13 +267,11 @@ exports.submitFeeAdjustmentRequest = onCall(async (request) => {
             requestType,
             reason,
             status: 'Pending',
-            currentApprover: 'Dean',
+            currentApprover: 'Dean', // First level of approval
             createdAt: FieldValue.serverTimestamp(),
             requestedBy: studentUid
         });
         
-        // In a real app, you would also trigger a notification to the Dean here.
-
         return { ok: true, id: adjustmentRef.id };
     } catch (error) {
         logger.error('Fee adjustment submission failed:', error);
@@ -319,7 +305,6 @@ exports.manualMark = onCall(async (request) => {
     const batch = db.batch();
     const now = FieldValue.serverTimestamp();
 
-    // 1. Create a new session document for this manual entry
     const sessionRef = db.collection('sessions').doc();
     batch.set(sessionRef, {
         scheduleId: classId,
@@ -327,19 +312,18 @@ exports.manualMark = onCall(async (request) => {
         facultyName: classData.facultyName,
         subject: classData.subject,
         courseCode: classData.courseCode,
-        status: 'ended', // Manual sessions are ended by default
+        status: 'ended',
         mode: 'manual',
         reason: reason,
         issuedAt: now,
         expiresAt: now,
     });
     
-    // 2. Add each student's attendance to the subcollection
     for (const record of attendanceData) {
         const attendanceRef = sessionRef.collection('attendance').doc(record.studentId);
         batch.set(attendanceRef, {
             studentId: record.studentId,
-            status: record.status, // 'present' or 'absent'
+            status: record.status,
             timestamp: now,
             manual: true,
             markedBy: facultyId,
@@ -351,18 +335,13 @@ exports.manualMark = onCall(async (request) => {
         });
     }
 
-    // 3. Create an audit log for this manual action
     const auditLogRef = db.collection('audit_logs').doc();
     batch.set(auditLogRef, {
         action: 'attendance.manual_mark',
         actorId: facultyId,
         targetType: 'session',
         targetId: sessionRef.id,
-        meta: {
-            classId: classId,
-            reason: reason,
-            studentCount: attendanceData.length,
-        },
+        meta: { classId: classId, reason: reason, studentCount: attendanceData.length, },
         createdAt: now,
     });
     
@@ -374,9 +353,7 @@ exports.manualMark = onCall(async (request) => {
 //  Timetable Management
 // =======================================================
 
-// Utility function to check for time overlaps
 function isOverlap(class1: any, class2: any) {
-    // Convert HH:MM strings to minutes from midnight
     const toMinutes = (time: string) => {
         if (!time || !time.includes(':')) return 0;
         const [hours, minutes] = time.split(':').map(Number);
@@ -386,7 +363,6 @@ function isOverlap(class1: any, class2: any) {
     const end1 = toMinutes(class1.endTime);
     const start2 = toMinutes(class2.startTime);
     const end2 = toMinutes(class2.endTime);
-
     return start1 < end2 && start2 < end1;
 }
 
@@ -395,12 +371,11 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
         const classId = context.params.classId;
         const newData = change.after.exists ? change.after.data() : null;
         
-        // On delete or archive, just resolve existing clashes for this class
         if (!newData || newData.archived === true) {
-            const clashQuery = db.collection('clashes').where('classId1', '==', classId).where('resolved', '==', false);
+            const clashQuery1 = db.collection('clashes').where('classId1', '==', classId).where('resolved', '==', false);
             const clashQuery2 = db.collection('clashes').where('classId2', '==', classId).where('resolved', '==', false);
             
-            const [snap1, snap2] = await Promise.all([clashQuery.get(), clashQuery2.get()]);
+            const [snap1, snap2] = await Promise.all([clashQuery1.get(), clashQuery2.get()]);
             const batch = db.batch();
             snap1.docs.forEach(doc => batch.update(doc.ref, { resolved: true }));
             snap2.docs.forEach(doc => batch.update(doc.ref, { resolved: true }));
@@ -408,7 +383,6 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
             return;
         }
 
-        // --- Clash Detection Logic ---
         const existingClassesSnap = await db.collection('timetable')
             .where('dayOfWeek', '==', newData.dayOfWeek)
             .where('department', '==', newData.department)
@@ -418,8 +392,8 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
         const batch = db.batch();
         const detectedClashes = new Map();
 
-        existingClassesSnap.forEach(doc => {
-            if (doc.id === classId) return; // Don't compare with self
+        for (const doc of existingClassesSnap.docs) {
+            if (doc.id === classId) continue;
             const existingClass = doc.data();
             
             if (isOverlap(newData, existingClass)) {
@@ -430,7 +404,7 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         const clashRef = db.collection('clashes').doc();
                         batch.set(clashRef, {
                             type: 'Faculty',
-                            message: `${newData.facultyName} is booked for two classes at the same time.`,
+                            message: `${newData.facultyName} is double-booked.`,
                             classId1: classId,
                             classId2: doc.id,
                             department: newData.department,
@@ -447,7 +421,7 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         const clashRef = db.collection('clashes').doc();
                         batch.set(clashRef, {
                             type: 'Room',
-                            message: `Room ${newData.roomCode} is booked for two classes at the same time.`,
+                            message: `Room ${newData.roomCode} is double-booked.`,
                             classId1: classId,
                             classId2: doc.id,
                             department: newData.department,
@@ -464,7 +438,7 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         const clashRef = db.collection('clashes').doc();
                         batch.set(clashRef, {
                             type: 'Section',
-                            message: `Section ${newData.section} (${newData.year} Year) has two classes scheduled at the same time.`,
+                            message: `Section ${newData.section} (${newData.year} Year) has two classes scheduled.`,
                             classId1: classId,
                             classId2: doc.id,
                             department: newData.department,
@@ -475,8 +449,7 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                     }
                 }
             }
-        });
+        }
 
         await batch.commit();
     });
-    
