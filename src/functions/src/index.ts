@@ -332,6 +332,7 @@ exports.manualMark = onCall(async (request) => {
         reason: reason,
         issuedAt: now,
         expiresAt: now,
+        department: classData.department, // Denormalize department
     });
     
     for (const record of attendanceData) {
@@ -347,6 +348,7 @@ exports.manualMark = onCall(async (request) => {
             facultyName: classData.facultyName,
             subject: classData.subject,
             courseCode: classData.courseCode,
+            department: classData.department,
         });
     }
 
@@ -468,3 +470,6 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
         }
     });
 
+
+
+    

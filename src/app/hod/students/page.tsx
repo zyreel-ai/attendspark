@@ -26,6 +26,7 @@ interface AttendanceRecord {
     id: string;
     studentId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
+    department?: string; // Denormalized field
 }
 
 const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
@@ -55,13 +56,11 @@ export default function HODStudentsPage() {
         return query(collection(firestore, 'public_profiles'), where('role', '==', 'student'), where('department', '==', hodDepartment));
     }, [firestore, hodDepartment]);
     const { data: allStudents, isLoading: studentsLoading } = useCollection<UserProfile>(studentsQuery);
-
-    const studentIdsInDept = useMemo(() => allStudents?.map(s => s.id) || [], [allStudents]);
     
     const attendanceQuery = useMemoFirebase(() => {
-        if (!firestore || studentIdsInDept.length === 0) return null;
-        return query(collectionGroup(firestore, 'attendance'), where('studentId', 'in', studentIdsInDept.slice(0,30)));
-    }, [firestore, studentIdsInDept]);
+        if (!firestore || !hodDepartment) return null;
+        return query(collectionGroup(firestore, 'attendance'), where('department', '==', hodDepartment));
+    }, [firestore, hodDepartment]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
     const studentStats = useMemo(() => {
@@ -186,3 +185,5 @@ export default function HODStudentsPage() {
         </main>
     );
 }
+
+    

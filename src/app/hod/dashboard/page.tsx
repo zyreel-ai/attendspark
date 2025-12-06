@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -7,7 +8,7 @@ import WelcomeCard from '@/components/WelcomeCard';
 import { useFirestore, useCollection, useUser, useMemoFirebase, useDoc } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Users, ShieldAlert, Percent, Calendar, AlertTriangle, UserX } from 'lucide-react';
-import { collection, query, where, doc, collectionGroup } from 'firebase/firestore';
+import { collection, query, where, doc, collectionGroup, orderBy } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
@@ -57,11 +58,14 @@ export default function HODDashboard() {
 
   const studentIds = useMemo(() => students?.map(s => s.id) || [], [students]);
 
+  // Fetch all attendance for the entire department. This could be large, but is more accurate.
+  // In a production app with millions of records, this would be pre-calculated on the backend.
   const attendanceQuery = useMemoFirebase(() => {
-    if (!firestore || studentIds.length === 0) return null;
-    return query(collectionGroup(firestore, 'attendance'), where('studentId', 'in', studentIds.slice(0, 30)));
-  }, [firestore, studentIds]);
+    if (!firestore || !hodDepartment) return null;
+    return query(collectionGroup(firestore, 'attendance'), where('department', '==', hodDepartment));
+  }, [firestore, hodDepartment]);
   const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+
 
   const alertsQuery = useMemoFirebase(() => {
     if (!firestore || studentIds.length === 0) return null;
@@ -77,38 +81,38 @@ export default function HODDashboard() {
 
   const clashesQuery = useMemoFirebase(() => {
     if (!firestore || !hodDepartment) return null;
-    return query(collection(firestore, 'clashes'), where('department', '==', hodDepartment), where('resolved', '==', false));
+    return query(collection(firestore, 'clashes'), where('department', '==', hodDepartment), where('resolved', '==', false), orderBy('detectedAt', 'desc'));
   }, [firestore, hodDepartment]);
   const { data: clashes, isLoading: clashesLoading } = useCollection(clashesQuery);
   
-  const departmentAttendance = useMemo(() => {
-      if (!attendanceRecords || attendanceRecords.length === 0) return 0;
-      const countableRecords = attendanceRecords.filter(r => isCountableStatus(r.status));
-      if (countableRecords.length === 0) return 0;
-      const presentCount = countableRecords.filter(r => isPresentStatus(r.status)).length;
-      return Math.round((presentCount / countableRecords.length) * 100);
-  }, [attendanceRecords]);
+  const departmentStats = useMemo(() => {
+    if (!attendanceRecords || attendanceRecords.length === 0 || !students || students.length === 0) {
+      return { departmentAttendance: 0, studentsAtRisk: 0 };
+    }
 
-  const studentsAtRisk = useMemo(() => {
-    if (!students || !attendanceRecords) return 0;
+    const countableRecords = attendanceRecords.filter(r => isCountableStatus(r.status));
+    const presentCount = countableRecords.filter(r => isPresentStatus(r.status)).length;
+    const departmentAttendance = countableRecords.length > 0 ? Math.round((presentCount / countableRecords.length) * 100) : 0;
+
     const studentStats: Record<string, { present: number, total: number }> = {};
-    attendanceRecords.forEach(rec => {
-      if (!isCountableStatus(rec.status)) return;
+    countableRecords.forEach(rec => {
       if (!studentStats[rec.studentId]) studentStats[rec.studentId] = { present: 0, total: 0 };
       studentStats[rec.studentId].total++;
       if (isPresentStatus(rec.status)) studentStats[rec.studentId].present++;
     });
+
     let atRiskCount = 0;
     students.forEach(s => {
       const stats = studentStats[s.id];
-      if (stats && stats.total > 10) { // Only count students with a meaningful number of records
+      // Only count students with a meaningful number of records to avoid skewing data
+      if (stats && stats.total > 5) { 
         const percentage = Math.round((stats.present / stats.total) * 100);
         if (percentage < 75) atRiskCount++;
       }
     });
-    return atRiskCount;
-  }, [students, attendanceRecords]);
 
+    return { departmentAttendance, studentsAtRisk: atRiskCount };
+  }, [attendanceRecords, students]);
 
   const isLoading = isUserLoading || hodProfileLoading || facultyLoading || studentsLoading || attendanceLoading || alertsLoading || classesLoading || clashesLoading;
 
@@ -125,10 +129,10 @@ export default function HODDashboard() {
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <StatCard isLoading={isLoading} title="Dept. Attendance" value={departmentAttendance} icon={<Percent />} />
+                        <StatCard isLoading={isLoading} title="Dept. Attendance" value={departmentStats.departmentAttendance} icon={<Percent />} />
                         <StatCard isLoading={isLoading} title="Faculty Strength" value={faculty?.length || 0} icon={<Users />} />
                         <StatCard isLoading={isLoading} title="Pending Alerts" value={alerts?.length || 0} icon={<ShieldAlert />} />
-                        <StatCard isLoading={isLoading} title="Students At Risk" value={studentsAtRisk} icon={<UserX />} />
+                        <StatCard isLoading={isLoading} title="Students At Risk" value={departmentStats.studentsAtRisk} icon={<UserX />} />
                     </div>
                 </CardContent>
             </Card>
@@ -220,3 +224,5 @@ const StatCard = ({ title, value, icon, isLoading }: { title: string, value: num
         </CardContent>
     </Card>
 );
+
+    
