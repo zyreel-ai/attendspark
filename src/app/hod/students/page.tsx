@@ -58,7 +58,7 @@ export default function HODStudentsPage() {
     
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !hodDepartment) return null;
-        return query(useCollectionGroup(firestore, 'students'), where('department', '==', hodDepartment));
+        return query(collectionGroup(firestore, 'attendance'), where('department', '==', hodDepartment));
     }, [firestore, hodDepartment]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
@@ -75,7 +75,7 @@ export default function HODStudentsPage() {
 
         return allStudents.map(student => {
             const stats = statsMap[student.id];
-            const attendance = stats && stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 100;
+            const attendance = stats && stats.total > 5 ? Math.round((stats.present / stats.total) * 100) : 100;
             let risk = 'Low';
             if (attendance < 65) risk = 'High';
             else if (attendance < 75) risk = 'Medium';

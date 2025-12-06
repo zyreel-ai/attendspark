@@ -43,7 +43,7 @@ export default function OfflinePaymentPage() {
     
     const studentsQuery = useMemoFirebase(() => {
         if (!firestore || studentIds.length === 0) return null;
-        return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIds));
+        return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIds.slice(0, 30)));
     }, [firestore, studentIds]);
     const { data: students, isLoading: studentsLoading } = useCollection<User>(studentsQuery);
     

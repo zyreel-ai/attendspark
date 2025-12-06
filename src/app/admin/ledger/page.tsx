@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Download, Banknote, Landmark } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface FeePayment {
@@ -37,7 +37,9 @@ export default function LedgerPage() {
 
     const studentsQuery = useMemoFirebase(() => {
         if (!firestore || studentIds.length === 0) return null;
-        return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIds));
+        // NOTE: 'in' queries are limited to 30 items in this version of the SDK.
+        // For larger sets, multiple queries would be needed.
+        return query(collection(firestore, 'public_profiles'), where('__name__', 'in', studentIds.slice(0, 30)));
     }, [firestore, studentIds]);
     const { data: students, isLoading: studentsLoading } = useCollection<User>(studentsQuery);
     

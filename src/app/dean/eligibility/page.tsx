@@ -44,7 +44,7 @@ export default function EligibilityPage() {
     const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
     const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
 
-    const attendanceQuery = useMemoFirebase(() => firestore ? useCollectionGroup(firestore, 'students') : null, [firestore]);
+    const attendanceQuery = useMemoFirebase(() => firestore ? query(collectionGroup(firestore, 'attendance')) : null, [firestore]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
     const eligibilityData = useMemo((): StudentProfile[] => {

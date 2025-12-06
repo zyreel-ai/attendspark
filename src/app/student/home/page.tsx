@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useUser, useDoc, useMemoFirebase, useCollectionGroup } from '@/firebase';
 import { collection, query, where, limit, orderBy, collectionGroup, doc } from 'firebase/firestore';
 import {
   Card,
@@ -71,7 +71,7 @@ export default function StudentHomePage() {
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
-        collectionGroup(firestore, 'students'),
+        collectionGroup(firestore, 'attendance'),
         where('studentId', '==', user.uid)
     );
   }, [firestore, user?.uid]);

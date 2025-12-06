@@ -43,7 +43,7 @@ export default function HODFacultyPage() {
 
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !hodDepartment) return null;
-        return query(useCollectionGroup(firestore, 'students'), where('department', '==', hodDepartment));
+        return query(collectionGroup(firestore, 'attendance'), where('department', '==', hodDepartment));
     }, [firestore, hodDepartment]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
@@ -53,7 +53,7 @@ export default function HODFacultyPage() {
             const records = attendanceRecords.filter(r => r.facultyId === f.id && isCountableStatus(r.status));
             const present = records.filter(r => isPresentStatus(r.status)).length;
             const total = records.length;
-            const attendance = total > 0 ? Math.round((present / total) * 100) : 100;
+            const attendance = total > 5 ? Math.round((present / total) * 100) : 100;
             // Mocking other stats for now
             const syllabusCompletion = 85 + Math.floor(Math.random() * 15);
             const perfScore = Math.round(attendance * 0.7 + syllabusCompletion * 0.3);
