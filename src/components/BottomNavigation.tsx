@@ -21,7 +21,7 @@ const principalNavItems = [
     { href: '/principal/dashboard', icon: <Home className="h-5 w-5" />, label: 'Home' },
     { href: '/principal/departments', icon: <BarChart3 className="h-5 w-5" />, label: 'Depts' },
     { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
-    { href: '/principal/proxy-alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
+    { href: '/principal/sessions', icon: <Monitor className="h-5 w-5" />, label: 'Sessions' },
     { href: '/principal/reports', icon: <FileText className="h-5 w-5" />, label: 'Reports' },
 ];
 

@@ -26,6 +26,7 @@ const navItemConfig: Record<string, NavItem[]> = {
       { href: '/principal/dashboard', icon: Home, label: 'Home' },
       { href: '/principal/departments', icon: BarChart3, label: 'Departments' },
       { href: '/chat', icon: MessageSquare, label: 'Chat Command' },
+      { href: '/principal/sessions', icon: Monitor, label: 'Live Sessions' },
       { href: '/principal/proxy-alerts', icon: ShieldAlert, label: 'Alerts' },
       { href: '/principal/approvals', icon: CheckSquare, label: 'Approvals' },
       { href: '/principal/audit-log', icon: BookOpen, label: 'Audit Log'},
@@ -119,7 +120,7 @@ function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string
                             href={item.href}
                             className={cn(
                                 'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-                                (pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))) && 'bg-muted text-primary'
+                                (pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href) && item.href.split('/').length > 2)) && 'bg-muted text-primary'
                             )}
                         >
                             <item.icon className="h-4 w-4" />
