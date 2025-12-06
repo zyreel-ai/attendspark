@@ -364,4 +364,113 @@ exports.manualMark = onCall(async (request) => {
     await batch.commit();
     return { ok: true, sessionId: sessionRef.id };
 });
+
+// =======================================================
+//  Timetable Management
+// =======================================================
+
+// Utility function to check for time overlaps
+function isOverlap(class1: any, class2: any) {
+    // Convert HH:MM strings to minutes from midnight
+    const toMinutes = (time: string) => {
+        const [hours, minutes] = time.split(':').map(Number);
+        return hours * 60 + minutes;
+    };
+    const start1 = toMinutes(class1.startTime);
+    const end1 = toMinutes(class1.endTime);
+    const start2 = toMinutes(class2.startTime);
+    const end2 = toMinutes(class2.endTime);
+
+    return start1 < end2 && start2 < end1;
+}
+
+exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
+    .onWrite(async (change, context) => {
+        const classId = context.params.classId;
+        const newData = change.after.exists ? change.after.data() : null;
+        
+        // On delete or archive, just resolve existing clashes for this class
+        if (!newData || newData.archived === true) {
+            const clashQuery = db.collection('clashes').where('classId1', '==', classId).where('resolved', '==', false);
+            const clashQuery2 = db.collection('clashes').where('classId2', '==', classId).where('resolved', '==', false);
+            
+            const [snap1, snap2] = await Promise.all([clashQuery.get(), clashQuery2.get()]);
+            const batch = db.batch();
+            snap1.docs.forEach(doc => batch.update(doc.ref, { resolved: true }));
+            snap2.docs.forEach(doc => batch.update(doc.ref, { resolved: true }));
+            await batch.commit();
+            return;
+        }
+
+        // --- Clash Detection Logic ---
+        const existingClassesSnap = await db.collection('timetable')
+            .where('dayOfWeek', '==', newData.dayOfWeek)
+            .where('department', '==', newData.department)
+            .where('archived', '!=', true)
+            .get();
+        
+        const batch = db.batch();
+        const detectedClashes = new Map();
+
+        existingClassesSnap.forEach(doc => {
+            if (doc.id === classId) return; // Don't compare with self
+            const existingClass = doc.data();
+            
+            if (isOverlap(newData, existingClass)) {
+                // Faculty Clash
+                if (newData.facultyId === existingClass.facultyId) {
+                    const clashKey = ['Faculty', newData.facultyId, newData.dayOfWeek].sort().join('-');
+                    if (!detectedClashes.has(clashKey)) {
+                        const clashRef = db.collection('clashes').doc();
+                        batch.set(clashRef, {
+                            type: 'Faculty',
+                            message: `${newData.facultyName} is booked for two classes at the same time.`,
+                            classId1: classId,
+                            classId2: doc.id,
+                            department: newData.department,
+                            resolved: false,
+                            detectedAt: FieldValue.serverTimestamp()
+                        });
+                        detectedClashes.set(clashKey, true);
+                    }
+                }
+                // Room Clash
+                if (newData.roomId === existingClass.roomId) {
+                     const clashKey = ['Room', newData.roomId, newData.dayOfWeek].sort().join('-');
+                     if (!detectedClashes.has(clashKey)) {
+                        const clashRef = db.collection('clashes').doc();
+                        batch.set(clashRef, {
+                            type: 'Room',
+                            message: `Room ${newData.roomCode} is booked for two classes at the same time.`,
+                            classId1: classId,
+                            classId2: doc.id,
+                            department: newData.department,
+                            resolved: false,
+                            detectedAt: FieldValue.serverTimestamp()
+                        });
+                        detectedClashes.set(clashKey, true);
+                    }
+                }
+                // Section Clash
+                 if (newData.year === existingClass.year && newData.section === existingClass.section) {
+                     const clashKey = ['Section', newData.year, newData.section, newData.dayOfWeek].sort().join('-');
+                     if (!detectedClashes.has(clashKey)) {
+                        const clashRef = db.collection('clashes').doc();
+                        batch.set(clashRef, {
+                            type: 'Section',
+                            message: `Section ${newData.section} (${newData.year} Year) has two classes scheduled at the same time.`,
+                            classId1: classId,
+                            classId2: doc.id,
+                            department: newData.department,
+                            resolved: false,
+                            detectedAt: FieldValue.serverTimestamp()
+                        });
+                         detectedClashes.set(clashKey, true);
+                    }
+                }
+            }
+        });
+
+        await batch.commit();
+    });
     

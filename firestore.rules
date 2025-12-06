@@ -61,7 +61,7 @@ service cloud.firestore {
     // ===================================
     match /timetable/{classId} {
         allow read: if isSignedIn();
-        allow write: if isRole('admin') || (isDesignation('HOD') && request.resource.data.department == getUserData(request.auth.uid).department);
+        allow write: if isRole('admin') || isDesignation('HOD');
     }
     
     match /clashes/{clashId} {
@@ -113,5 +113,3 @@ service cloud.firestore {
     }
   }
 }
-
-    

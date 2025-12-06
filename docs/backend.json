@@ -213,6 +213,21 @@
             "createdAt": { "type": "string", "format": "date-time" }
         },
         "required": ["action", "actorId", "createdAt"]
+    },
+    "Clash": {
+        "title": "Clash",
+        "description": "Represents a scheduling conflict in the timetable.",
+        "type": "object",
+        "properties": {
+            "classId1": {"type": "string"},
+            "classId2": {"type": "string"},
+            "type": {"type": "string", "enum": ["Faculty", "Room", "Section"]},
+            "message": {"type": "string"},
+            "department": {"type": "string"},
+            "resolved": {"type": "boolean"},
+            "detectedAt": {"type": "string", "format": "date-time"}
+        },
+        "required": ["classId1", "classId2", "type", "message", "department", "resolved", "detectedAt"]
     }
   },
   "auth": {
@@ -253,10 +268,12 @@
       {
         "path": "/audit_logs/{logId}",
         "definition": { "schema": { "$ref": "#/entities/AuditLog" } }
+      },
+      {
+        "path": "/clashes/{clashId}",
+        "definition": { "schema": { "$ref": "#/entities/Clash" } }
       }
     ],
-    "reasoning": "Data model updated to support a comprehensive Fee Management System. Added entities for FeePlan, FeeInvoice, FeePayment, FeeReceipt, and FeeAdjustment. This structure separates fee templates from individual invoices and payment records, which is crucial for scalability and auditing."
+    "reasoning": "Data model updated to support a comprehensive Fee Management System and timetable clash detection. Added entities for FeePlan, FeeInvoice, FeePayment, FeeReceipt, FeeAdjustment, AuditLog and Clash. This structure separates fee templates from individual invoices and payment records, which is crucial for scalability and auditing, and provides a mechanism for real-time schedule conflict resolution."
   }
 }
-
-    

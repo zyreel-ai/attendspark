@@ -14,7 +14,6 @@ import { Badge } from '@/components/ui/badge';
 import type { Course } from '@/app/admin/courses/page';
 import type { Room } from '@/app/admin/rooms/page';
 import { cn } from '@/lib/utils';
-import { StartSessionDialog } from '@/components/faculty/StartSessionDialog';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 
 export interface Class {
