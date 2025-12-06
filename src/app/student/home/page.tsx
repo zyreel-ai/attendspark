@@ -71,7 +71,7 @@ export default function StudentHomePage() {
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
-        collectionGroup(firestore, 'attendance'),
+        collectionGroup(firestore, 'students'),
         where('studentId', '==', user.uid)
     );
   }, [firestore, user?.uid]);

@@ -36,7 +36,7 @@ const statusColors: Record<string, string> = {
 }
 
 
-const RequestForm = ({ requestType, onSubmit }: { requestType: StudentRequest['requestType'], onSubmit: (payload: any) => Promise<void>}) => {
+const RequestForm = ({ requestType, onSubmit }: { requestType: 'Concession' | 'Installment', onSubmit: (payload: any) => Promise<void>}) => {
     const [reason, setReason] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 

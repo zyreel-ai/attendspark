@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { 
-    Home, CalendarCheck, User, ShieldAlert, Banknote, Users, BarChart3, FileText, CheckSquare, TrendingUp, UserX, GraduationCap, History, FileInput, Monitor, Calendar
+    Home, CalendarCheck, User, ShieldAlert, Banknote, Users, BarChart3, FileText, CheckSquare, TrendingUp, UserX, GraduationCap, History, FileInput, Monitor, Calendar, Briefcase, Megaphone
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -27,6 +27,14 @@ const navConfig: Record<string, { href: string; icon: React.ReactNode; label: st
         { href: '/faculty/dashboard', icon: <Home className="h-5 w-5" />, label: 'Home' },
         { href: '/faculty/timetable', icon: <Calendar className="h-5 w-5" />, label: 'Schedule' },
         { href: '/faculty/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics' },
+        { href: '/faculty/reminders', icon: <Megaphone className="h-5 w-5" />, label: 'Reminders' },
+        { href: '/faculty/profile', icon: <User className="h-5 w-5" />, label: 'Profile' },
+    ],
+    Professor: [ // Same as faculty but can be customized
+        { href: '/faculty/dashboard', icon: <Home className="h-5 w-5" />, label: 'Home' },
+        { href: '/faculty/timetable', icon: <Calendar className="h-5 w-5" />, label: 'Schedule' },
+        { href: '/faculty/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics' },
+        { href: '/faculty/reminders', icon: <Megaphone className="h-5 w-5" />, label: 'Reminders' },
         { href: '/faculty/profile', icon: <User className="h-5 w-5" />, label: 'Profile' },
     ],
     HOD: [
@@ -57,7 +65,7 @@ const navConfig: Record<string, { href: string; icon: React.ReactNode; label: st
         { href: '/admin/ledger', icon: <History className="h-5 w-5" />, label: 'Ledger' },
         { href: '/admin/fee-approvals', icon: <CheckSquare className="h-5 w-5" />, label: 'Approvals' },
     ],
-     admin: [ // Fallback for generic admin
+    admin: [ // Fallback for generic admin
         { href: '/admin/dashboard', icon: <Home className="h-5 w-5" />, label: 'Fee Dashboard' },
         { href: '/admin/users', icon: <Users className="h-5 w-5" />, label: 'User Management' },
         { href: '/admin/fee-plans', icon: <Banknote className="h-5 w-5" />, label: 'Fee Plans'},
@@ -76,8 +84,17 @@ export default function BottomNavigation() {
     }, [firestore, user]);
     
     const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
+    
+    // Only show on mobile
+    const isMobile = true; // Simplified for this context, but in a real app would use a hook to check viewport
 
-    if (isUserLoading || isProfileLoading) {
+    // Don't render for public pages
+    if (pathname.startsWith('/login') || pathname.startsWith('/register') || pathname.startsWith('/landing') || pathname === '/') {
+        return null;
+    }
+    
+    // Show skeleton while loading user profile
+    if ((isUserLoading || isProfileLoading) && isMobile) {
         return (
              <div className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t bg-background/95 backdrop-blur-sm md:hidden h-16">
                  {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-full w-full" />)}
@@ -87,13 +104,15 @@ export default function BottomNavigation() {
 
     if (!userProfile) return null;
     
+    // Determine the correct navigation set based on designation first, then role
     const navKey = (userProfile.designation && navConfig[userProfile.designation]) 
         ? userProfile.designation 
         : userProfile.role;
 
     const navItems = navKey ? navConfig[navKey] : null;
 
-    if (!navItems) return null;
+    // Don't render if no specific nav config is found
+    if (!navItems || !isMobile) return null;
 
     return (
         <div className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t bg-background/95 backdrop-blur-sm md:hidden">

@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -59,7 +60,7 @@ export default function FacultyRemindersPage() {
         const groups = new Map<string, { department: string; year: string; section: string }>();
         facultyClasses.forEach(c => {
             const key = `${c.department}-${c.year}-${c.section}`;
-            if (!groups.has(key)) {
+            if (c.department && c.year && c.section && !groups.has(key)) {
                 groups.set(key, { department: c.department, year: c.year, section: c.section });
             }
         });
@@ -67,11 +68,11 @@ export default function FacultyRemindersPage() {
     }, [facultyClasses]);
 
     // 3. Fetch all students belonging to those groups
+    // This is inefficient. We'll filter client side for now. A better approach needs composite queries or data duplication.
     const studentsQuery = useMemoFirebase(() => {
         if (!firestore || studentGroups.length === 0) return null;
-        // NOTE: This can be improved with composite queries if there are many unique groups.
-        // For this app's scale, we query by department and filter client-side.
         const departments = [...new Set(studentGroups.map(g => g.department))];
+        if (departments.length === 0) return null;
         return query(collection(firestore, 'public_profiles'), where('role', '==', 'student'), where('department', 'in', departments));
     }, [firestore, studentGroups]);
     const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
@@ -91,6 +92,8 @@ export default function FacultyRemindersPage() {
     const myStudentIds = useMemo(() => myStudents.map(s => s.id), [myStudents]);
     
     // 5. Fetch all attendance for those specific students
+    // This query is also inefficient and will be slow at scale.
+    // For a production app, attendance data should be denormalized or aggregated.
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || myStudentIds.length === 0) return null;
         return query(collectionGroup(firestore, 'attendance'), where('studentId', 'in', myStudentIds.slice(0,30)));
@@ -139,7 +142,7 @@ export default function FacultyRemindersPage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 pb-20 animate-fadeIn">
+            <main className="flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 pb-20 animate-fadeIn">
                  <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')} className="mb-4 w-fit">
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to Dashboard
@@ -154,7 +157,7 @@ export default function FacultyRemindersPage() {
                     </Button>
                 </div>
                 
-                <Card>
+                <Card className="mt-6">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                             <UserX className="h-5 w-5 text-destructive" />

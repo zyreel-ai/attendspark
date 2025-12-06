@@ -161,7 +161,7 @@ export default function FacultyDashboard() {
   const activeSessionsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
-        collection(firestore, 'sessions'),
+        collection(firestore, 'attendance_sessions'),
         where('facultyId', '==', user.uid),
         where('status', '==', 'active')
     );

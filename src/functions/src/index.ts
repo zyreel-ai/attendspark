@@ -1,3 +1,4 @@
+
 'use strict';
 import {initializeApp} from 'firebase-admin/app';
 import {getFirestore, FieldValue} from 'firebase-admin/firestore';
@@ -314,13 +315,13 @@ exports.startSession = onCall(async (request) => {
     const classData = classDocSnap.data();
 
     const codeText = generateCode();
-    const sessionId = db.collection('sessions').doc().id;
+    const sessionId = db.collection('attendance_sessions').doc().id;
     const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
     
     const tokenPayload = { sessionId, codeText, facultyId, scheduleId, exp: Math.floor(expiresAt.getTime() / 1000) };
     const sig = jwt.sign(tokenPayload, JWT_SECRET);
 
-    await db.doc(`sessions/${sessionId}`).set({
+    await db.doc(`attendance_sessions/${sessionId}`).set({
         scheduleId,
         facultyId,
         facultyName: classData?.facultyName,
@@ -346,7 +347,7 @@ exports.regenerateCode = onCall(async (request) => {
     if (!sessionId) throw new HttpsError('invalid-argument', 'Session ID is required.');
     if (!JWT_SECRET) throw new HttpsError('internal', 'Server is not configured for signing tokens.');
 
-    const sessionRef = db.doc(`sessions/${sessionId}`);
+    const sessionRef = db.doc(`attendance_sessions/${sessionId}`);
     const sessionSnap = await sessionRef.get();
     if (!sessionSnap.exists() || sessionSnap.data()?.facultyId !== facultyId) {
         throw new HttpsError('permission-denied', 'You do not own this session.');
@@ -366,7 +367,7 @@ exports.endSession = onCall(async (request) => {
     const { sessionId } = request.data;
     if (!sessionId) throw new HttpsError('invalid-argument', 'Session ID is required.');
 
-    const sessionRef = db.doc(`sessions/${sessionId}`);
+    const sessionRef = db.doc(`attendance_sessions/${sessionId}`);
     const sessionSnap = await sessionRef.get();
     if (!sessionSnap.exists() || sessionSnap.data()?.facultyId !== facultyId) {
         throw new HttpsError('permission-denied', 'You do not own this session.');
@@ -403,7 +404,7 @@ exports.verifyAttendance = onCall(async (request) => {
     if (!sessionId) throw new HttpsError('invalid-argument', 'Invalid token payload.');
     
     // 3. Verify Session Exists and is Active
-    const sessionRef = db.doc(`sessions/${sessionId}`);
+    const sessionRef = db.doc(`attendance_sessions/${sessionId}`);
     const sessionSnap = await sessionRef.get();
     if (!sessionSnap.exists() || sessionSnap.data()?.status !== 'active') {
         throw new HttpsError('not-found', 'Session is not active or does not exist.');
@@ -425,22 +426,14 @@ exports.verifyAttendance = onCall(async (request) => {
         throw new HttpsError('permission-denied', 'Device mismatch detected. Attendance rejected.');
     }
 
-    // 5. Mark Attendance
-    const attendanceRef = db.collection('attendance').doc(); // Changed to a root collection
+    // 5. Mark Attendance in Sub-Collection
+    const attendanceRef = db.doc(`attendance_sessions/${sessionId}/students/${studentId}`);
     await attendanceRef.set({
         studentId: studentId,
-        sessionId: sessionId,
         status: 'accepted',
         timestamp: FieldValue.serverTimestamp(),
         manual: false,
-        evidence,
-        facultyId: sessionData?.facultyId,
-        facultyName: sessionData?.facultyName,
-        subject: sessionData?.subject,
-        courseCode: sessionData?.courseCode,
-        department: sessionData?.department,
-        year: sessionData?.year,
-        section: sessionData?.section,
+        evidence
     });
     
     // 6. Update student's last device ID
@@ -472,7 +465,7 @@ exports.manualMark = onCall(async (request) => {
     const batch = db.batch();
     const now = FieldValue.serverTimestamp();
 
-    const sessionRef = db.collection('sessions').doc();
+    const sessionRef = db.collection('attendance_sessions').doc();
     batch.set(sessionRef, {
         scheduleId: classId,
         facultyId: facultyId,
@@ -490,21 +483,13 @@ exports.manualMark = onCall(async (request) => {
     });
     
     for (const record of attendanceData) {
-        const attendanceRef = db.collection('attendance').doc();
+        const attendanceRef = sessionRef.collection('students').doc(record.studentId);
         batch.set(attendanceRef, {
-            sessionId: sessionRef.id,
             studentId: record.studentId,
             status: record.status,
             timestamp: now,
             manual: true,
             markedBy: facultyId,
-            facultyId: facultyId,
-            facultyName: classData.facultyName,
-            subject: classData.subject,
-            courseCode: classData.courseCode,
-            department: classData.department,
-            year: classData.year,
-            section: classData.section,
         });
     }
 
@@ -561,7 +546,6 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
         // Now check for new clashes
         const existingClassesSnap = await db.collection('timetable')
             .where('dayOfWeek', '==', newData.dayOfWeek)
-            .where('department', '==', newData.department)
             .where('archived', '!=', true)
             .get();
         

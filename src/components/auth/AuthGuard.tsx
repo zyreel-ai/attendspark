@@ -88,8 +88,6 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       return;
     }
     
-    // From here, we have an authenticated user with a profile and role.
-
     // SCENARIO 3: Handle mandatory post-registration steps.
     const isStudentIncomplete = userProfile.role === 'student' && !userProfile.deviceBound;
     const isFacultyIncomplete = userProfile.role === 'faculty' && !userProfile.department;
@@ -112,6 +110,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         return;
     }
     
+    // Use the expectedPathSegment to find the correct dashboard path.
     const dashboardPath = dashboardPaths[expectedPathSegment];
 
     if (!dashboardPath) {
@@ -124,10 +123,9 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     // SCENARIO 5: User is on a page they shouldn't be on.
     const hasCompletedOnboarding = (userProfile.role === 'student' && userProfile.deviceBound) || (userProfile.role === 'faculty' && !!userProfile.department);
 
+    // If user is on a public, registration, or onboarding page AFTER they should be, redirect them.
     if (isPublicRoute || isRegistering || (isStudentOnboarding && hasCompletedOnboarding)) {
-        if(pathname !== dashboardPath) {
-          router.replace(dashboardPath);
-        }
+        router.replace(dashboardPath);
         return;
     }
     
