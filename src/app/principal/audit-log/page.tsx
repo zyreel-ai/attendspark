@@ -1,7 +1,7 @@
 'use client';
 import { useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -54,7 +54,7 @@ export default function AuditLogPage() {
     const firestore = useFirestore();
     const auditLogQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        return query(collection(firestore, 'audit_logs'), orderBy('createdAt', 'desc'));
+        return query(collection(firestore, 'audit_logs'), orderBy('createdAt', 'desc'), limit(50));
     }, [firestore]);
     const { data: logs, isLoading } = useCollection<AuditLog>(auditLogQuery);
 
