@@ -1,3 +1,4 @@
+
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
@@ -291,7 +292,7 @@ export default function AnalyticsPage() {
                                                     <TableCell>{c.subject} ({c.courseCode})</TableCell>
                                                     <TableCell className="text-right">{c.percentage}% ({c.present}/{c.total})</TableCell>
                                                 </TableRow>
-                                            )) : <TableRow><TableCell colSpan={2} className="text-center h-24">No class data yet.</TableCell></TableRow>}
+                                            )) : !isLoading && <TableRow><TableCell colSpan={2} className="text-center h-24">No class data yet.</TableCell></TableRow>}
                                         </TableBody>
                                     </Table>
                                 </TabsContent>
@@ -305,7 +306,7 @@ export default function AnalyticsPage() {
                                                     <TableCell>{s.name}</TableCell>
                                                     <TableCell className="text-right">{s.percentage}% ({s.present}/{s.total})</TableCell>
                                                 </TableRow>
-                                            )) : <TableRow><TableCell colSpan={2} className="text-center h-24">No student data yet.</TableCell></TableRow>}
+                                            )) : !isLoading && <TableRow><TableCell colSpan={2} className="text-center h-24">No student data yet.</TableCell></TableRow>}
                                         </TableBody>
                                     </Table>
                                 </TabsContent>

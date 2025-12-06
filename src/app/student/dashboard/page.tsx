@@ -10,15 +10,14 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from '@/components/ui/card';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
-import { ShieldAlert, Bell, MessageSquare } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { ShieldAlert, Bell } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const COLORS = ['#4CAF50', '#F44336'];
 
@@ -64,7 +63,6 @@ export default function StudentDashboard() {
 
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    // Query the 'attendance' collection group for records where studentId matches.
     return query(
         collectionGroup(firestore, 'attendance'),
         where('studentId', '==', user.uid)
@@ -77,7 +75,7 @@ export default function StudentDashboard() {
       return query(
           collection(firestore, 'Proxy_Alerts'),
           where('studentId', '==', user.uid),
-          where('status', '==', 'pending'), // Only show pending alerts
+          where('status', '==', 'pending'),
           orderBy('timestamp', 'desc')
       );
   }, [firestore, user?.uid]);
@@ -210,10 +208,10 @@ export default function StudentDashboard() {
                   </CardHeader>
                 </Card>
               </Link>
-              <Link href="/chat" className="block">
+              <Link href="/student/fees" className="block">
                 <Card className="animate-slideUpAndFade h-full hover:bg-muted/50 transition-colors" style={{animationDelay: '400ms'}}>
                   <CardHeader className="text-center p-4">
-                    <CardTitle>Messages</CardTitle>
+                    <CardTitle>Manage My Fees</CardTitle>
                   </CardHeader>
                 </Card>
               </Link>

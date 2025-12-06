@@ -1,3 +1,4 @@
+
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -15,7 +16,6 @@ export default function RootRouterPage() {
     router.replace('/landing');
   }, [router]);
 
-  // Display a loading spinner while redirecting.
   return (
     <div className="flex min-h-screen items-center justify-center">
       <LoadingSpinner />

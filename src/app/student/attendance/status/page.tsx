@@ -1,13 +1,13 @@
+
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { cn } from '@/lib/utils';
 
 function PageLoadingSkeleton() {
     return (
@@ -35,15 +35,12 @@ const WaveAnimation = () => (
     </div>
 );
 
-
-export default function AttendanceStatusPage() {
+function StatusPageContent() {
   const router = useRouter();
   const [status, setStatus] = useState<{ status: 'success' | 'failure' | 'processing'; message: string } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // This page can now be used by both attendance and payment flows.
-    // We check for 'attendanceStatus' first for backward compatibility.
     const attendanceStatusData = localStorage.getItem('attendanceStatus');
     const paymentStatusData = localStorage.getItem('paymentStatusRedirect');
     
@@ -64,7 +61,6 @@ export default function AttendanceStatusPage() {
                 status: parsedData.status,
                 message: parsedData.message
             });
-            // Don't remove immediately; wait for webhook
             if (parsedData.status !== 'processing') {
                 localStorage.removeItem('paymentStatusRedirect');
             }
@@ -77,7 +73,6 @@ export default function AttendanceStatusPage() {
     }
     setIsLoading(false);
 
-    // If processing payment, poll for the result from webhook
     if (paymentStatusData && JSON.parse(paymentStatusData).status === 'processing') {
         const interval = setInterval(() => {
             const updatedStatus = localStorage.getItem('paymentStatusRedirect');
@@ -88,10 +83,8 @@ export default function AttendanceStatusPage() {
             }
         }, 2000);
 
-        // Timeout after 30 seconds
         const timeout = setTimeout(() => {
             clearInterval(interval);
-            // If still processing, show a generic message
             if (localStorage.getItem('paymentStatusRedirect')) {
                 setStatus({ status: 'failure', message: 'Verification is taking longer than expected. Please check your payments page shortly.' });
                  localStorage.removeItem('paymentStatusRedirect');
@@ -124,7 +117,7 @@ export default function AttendanceStatusPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background/80 p-4 animate-fadeIn">
-      <Card className="w-full max-w-md text-center shadow-xl">
+      <Card className="w-full max-w-md text-center">
         <CardHeader>
           <CardTitle>Transaction Status</CardTitle>
         </CardHeader>
@@ -140,4 +133,12 @@ export default function AttendanceStatusPage() {
       </Card>
     </div>
   );
+}
+
+export default function AttendanceStatusPage() {
+    return (
+        <Suspense fallback={<PageLoadingSkeleton />}>
+            <StatusPageContent />
+        </Suspense>
+    )
 }
