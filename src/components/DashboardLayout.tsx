@@ -44,6 +44,7 @@ const navItemConfig: Record<string, NavItem[]> = {
     ],
     'Managing Director': [
         { href: '/md/dashboard', icon: TrendingUp, label: 'Overview' },
+        { href: '/chat', icon: MessageSquare, label: 'Messages' },
         { href: '/md/reports', icon: FileText, label: 'Reports' },
         { href: '/md/broadcast', icon: Megaphone, label: 'Broadcast' },
     ],

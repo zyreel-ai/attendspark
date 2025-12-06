@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -16,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
-import { ShieldAlert, Bell } from 'lucide-react';
+import { ShieldAlert, Bell, MessageSquare } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const COLORS = ['#4CAF50', '#F44336'];
@@ -201,16 +202,22 @@ export default function StudentDashboard() {
               </CardContent>
             </Card>
           
-           <Link href="/student/timetable" className="block">
-            <Card className="animate-slideUpAndFade hover:bg-muted/50 transition-colors" style={{animationDelay: '300ms'}}>
-              <CardHeader className="text-center p-4 md:p-6">
-                <CardTitle>View Full Timetable</CardTitle>
-                <CardDescription>
-                  Check your weekly schedule and join live classes.
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          </Link>
+           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Link href="/student/timetable" className="block">
+                <Card className="animate-slideUpAndFade h-full hover:bg-muted/50 transition-colors" style={{animationDelay: '300ms'}}>
+                  <CardHeader className="text-center p-4">
+                    <CardTitle>View Full Timetable</CardTitle>
+                  </CardHeader>
+                </Card>
+              </Link>
+              <Link href="/chat" className="block">
+                <Card className="animate-slideUpAndFade h-full hover:bg-muted/50 transition-colors" style={{animationDelay: '400ms'}}>
+                  <CardHeader className="text-center p-4">
+                    <CardTitle>Messages</CardTitle>
+                  </CardHeader>
+                </Card>
+              </Link>
+           </div>
         </div>
       </main>
       <BottomNavigation />

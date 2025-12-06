@@ -1,7 +1,8 @@
+
 'use client';
 import { useState } from 'react';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp, setDoc, doc } from 'firebase/firestore';
 import {
   Dialog,
   DialogContent,
@@ -44,12 +45,23 @@ export function MessageDialog({ isOpen, onOpenChange, recipientId, recipientName
       // For direct messages, we can create a deterministic room ID
       const members = [user.uid, recipientId].sort();
       const roomId = `direct_${members[0]}_${members[1]}`;
+      const roomRef = doc(firestore, 'rooms', roomId);
+
+      // Create room if it doesn't exist
+      await setDoc(roomRef, {
+        name: `Direct: ${user.displayName} & ${recipientName}`,
+        type: 'direct',
+        createdBy: user.uid,
+        createdAt: serverTimestamp(),
+        lastMessage: message.trim(),
+        lastMessageAt: serverTimestamp(),
+      }, { merge: true });
 
       const messagesCollection = collection(firestore, 'rooms', roomId, 'messages');
       await addDocumentNonBlocking(messagesCollection, {
         senderId: user.uid,
         senderName: user.displayName || 'Principal',
-        text: message,
+        text: message.trim(),
         createdAt: serverTimestamp(),
       });
 
@@ -70,7 +82,7 @@ export function MessageDialog({ isOpen, onOpenChange, recipientId, recipientName
         <DialogHeader>
           <DialogTitle>Send Message to {recipientName}</DialogTitle>
           <DialogDescription>
-            This message will be sent as a high-priority notification to the recipient's dashboard.
+            This will start a new direct conversation if one doesn't already exist.
           </DialogDescription>
         </DialogHeader>
         <div className="py-4 space-y-2">
@@ -97,5 +109,3 @@ export function MessageDialog({ isOpen, onOpenChange, recipientId, recipientName
     </Dialog>
   );
 }
-
-    
