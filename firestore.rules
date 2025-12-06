@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -63,9 +64,21 @@ service cloud.firestore {
         allow read: if isSignedIn();
         allow write: if isRole('admin') || isDesignation('HOD');
     }
+
+    match /sessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create: if isRole('faculty'); // Only faculty can create sessions
+      allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid; // Only the owner faculty can update
+    }
+
+    match /sessions/{sessionId}/attendance/{studentId} {
+      allow read: if isSignedIn();
+      // Allow students to create their own record, and faculty to create/update any
+      allow write: if (isRole('student') && isOwner(studentId)) || isRole('faculty');
+    }
     
     match /clashes/{clashId} {
-        allow read: if isSignedIn();
+        allow read: if isSignedIn(); // Allow all signed in users to see clashes for now
         allow write: if false; // Server-only writes
     }
 

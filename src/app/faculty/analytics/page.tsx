@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, BarChart2, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
@@ -60,6 +60,7 @@ export default function AnalyticsPage() {
         setIsClient(true);
     }, []);
 
+    // This query is more efficient and direct for a faculty member.
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(collectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
@@ -81,6 +82,7 @@ export default function AnalyticsPage() {
     }, [firestore, user?.uid]);
     const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
 
+    // This query is correct for fetching sessions started by the faculty.
     const sessionsQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(
@@ -269,6 +271,7 @@ export default function AnalyticsPage() {
                      <Card className="lg:col-span-5 animate-slideUpAndFade" style={{animationDelay: '500ms'}}>
                         <CardHeader>
                             <CardTitle>Detailed Breakdown</CardTitle>
+                             <CardDescription>View attendance data for your classes and students.</CardDescription>
                         </CardHeader>
                          <CardContent className="max-h-[400px] overflow-y-auto">
                              <Tabs defaultValue="class">
@@ -318,6 +321,7 @@ export default function AnalyticsPage() {
                  <Card className="animate-slideUpAndFade" style={{animationDelay: '600ms'}}>
                     <CardHeader>
                         <CardTitle>Recent Sessions</CardTitle>
+                        <CardDescription>Review analytics for individual past sessions.</CardDescription>
                     </CardHeader>
                     <CardContent>
                          <Table>
