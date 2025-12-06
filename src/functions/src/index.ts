@@ -99,6 +99,9 @@ exports.createUser = onCall(async (request) => {
     } else if (role === 'admin' && designation) {
         commonData.designation = designation;
         publicData.designation = designation;
+    } else if (role === 'faculty' && designation) {
+        commonData.designation = designation;
+        publicData.designation = designation;
     }
 
     batch.set(userRef, commonData);
@@ -460,5 +463,8 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
             }
         }
 
-        await batch.commit();
+        if (detectedClashes.size > 0) {
+            await batch.commit();
+        }
     });
+
