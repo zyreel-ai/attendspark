@@ -41,17 +41,45 @@ async function validateToken(request: CallableRequest) {
 
 exports.onTimetableChange = onDocumentWritten('timetable/{classId}', async (event) => {
     const classId = event.params.classId;
-    const classData = event.data?.after.data();
+    const afterData = event.data?.after.data();
     const beforeData = event.data?.before.data();
 
+    // Determine the action type
+    let action: 'timetable_created' | 'timetable_updated' | 'timetable_deleted' | null = null;
+    if (!beforeData && afterData) {
+        action = 'timetable_created';
+    } else if (beforeData && afterData) {
+        action = 'timetable_updated';
+    } else if (beforeData && !afterData) {
+        action = 'timetable_deleted';
+    }
+
+    if (action) {
+      const dataForLog = afterData || beforeData; // Use new data if available, otherwise old data for context
+       await db.collection('audit_logs').add({
+            action: action,
+            actorId: 'system' , // In a real app, you'd get this from the request or auth context
+            targetType: 'timetable',
+            targetId: classId,
+            meta: {
+                subject: dataForLog.subject,
+                department: dataForLog.department,
+                facultyName: dataForLog.facultyName,
+                dayOfWeek: dataForLog.dayOfWeek,
+                startTime: dataForLog.startTime,
+            },
+            createdAt: FieldValue.serverTimestamp(),
+        });
+    }
+
     // If the document was deleted, we might want to handle cleanup. For now, we'll focus on create/update.
-    if (!classData) {
-        logger.info(`Timetable class ${classId} was deleted. No action taken.`);
+    if (!afterData) {
+        logger.info(`Timetable class ${classId} was deleted. No further action taken.`);
         return;
     }
     
     // --- 1. Clash Detection ---
-    const { dayOfWeek, startTime, endTime, facultyId, roomId, section, department, year } = classData;
+    const { dayOfWeek, startTime, endTime, facultyId, roomId, section, department, year } = afterData;
     
     // Check for faculty clash
     const facultyClashQuery = await db.collection('timetable')
@@ -86,7 +114,7 @@ exports.onTimetableChange = onDocumentWritten('timetable/{classId}', async (even
                     classId: classId,
                     conflictingClassId: doc.id,
                     type: type,
-                    message: `${type.charAt(0).toUpperCase() + type.slice(1)} conflict for ${type === 'faculty' ? classData.facultyName : type === 'room' ? classData.roomCode : `Sec ${section}`} at ${startTime}`,
+                    message: `${type.charAt(0).toUpperCase() + type.slice(1)} conflict for ${type === 'faculty' ? afterData.facultyName : type === 'room' ? afterData.roomCode : `Sec ${section}`} at ${startTime}`,
                     department: department,
                     resolved: false,
                     detectedAt: FieldValue.serverTimestamp(),
@@ -464,4 +492,3 @@ exports.createUser = onCall(async (request) => {
 
     return { ok: true, uid: userRecord.uid };
 });
-

@@ -1,12 +1,11 @@
-
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TrendingUp, TrendingDown, Minus, MessageSquare, Download } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, MessageSquare, Download, Users } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MessageDialog } from '@/components/admin/MessageDialog';
@@ -16,6 +15,8 @@ interface DepartmentData {
     name: string;
     hod?: string; // HOD name
     hodId?: string; // HOD user ID
+    studentCount: number;
+    facultyCount: number;
     attendance: number;
 }
 
@@ -31,7 +32,6 @@ interface AttendanceRecord {
     id: string;
     studentId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
-    department?: string; // This assumes department is denormalized
 }
 
 const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
@@ -53,6 +53,7 @@ const DepartmentCard = ({ dept, onMessage }: { dept: DepartmentData, onMessage: 
                 <div className="flex justify-between items-start">
                     <div>
                         <CardTitle>{dept.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">HOD: {dept.hod || 'Not Assigned'}</p>
                     </div>
                     <div className={`flex items-center gap-2 text-sm font-semibold text-white px-2 py-1 rounded-full ${color}`}>
                         <Icon className="h-4 w-4" />
@@ -60,10 +61,14 @@ const DepartmentCard = ({ dept, onMessage }: { dept: DepartmentData, onMessage: 
                     </div>
                 </div>
             </CardHeader>
-            <CardContent className="flex-grow grid grid-cols-1 gap-4 text-center">
+            <CardContent className="flex-grow grid grid-cols-2 gap-4 text-center">
                  <div>
                     <p className="text-3xl font-bold">{dept.attendance}%</p>
                     <p className="text-xs text-muted-foreground">Attendance</p>
+                </div>
+                <div>
+                    <p className="text-3xl font-bold">{dept.facultyCount} / {dept.studentCount}</p>
+                    <p className="text-xs text-muted-foreground">Faculty / Students</p>
                 </div>
             </CardContent>
              <CardContent>
@@ -90,16 +95,20 @@ export default function PrincipalDepartmentsPage() {
     const departmentData = useMemo((): DepartmentData[] => {
         if (!profiles || !attendanceRecords) return [];
 
-        const departments: Record<string, { name: string; hod?: string; hodId?: string, studentIds: Set<string> }> = {};
+        const departments: Record<string, { name: string; hod?: string; hodId?: string, studentIds: Set<string>; facultyCount: number; studentCount: number; }> = {};
         const hods: Record<string, {name: string, id: string}> = {};
 
         profiles.forEach(p => {
             if (p.department) {
                 if (!departments[p.department]) {
-                    departments[p.department] = { name: p.department, studentIds: new Set() };
+                    departments[p.department] = { name: p.department, studentIds: new Set(), facultyCount: 0, studentCount: 0 };
                 }
                 if (p.role === 'student') {
                     departments[p.department].studentIds.add(p.id);
+                    departments[p.department].studentCount++;
+                }
+                 if (p.role === 'faculty') {
+                    departments[p.department].facultyCount++;
                 }
                 if (p.designation === 'HOD') {
                     hods[p.department] = {name: p.name, id: p.id};
@@ -137,6 +146,8 @@ export default function PrincipalDepartmentsPage() {
                 name: data.name,
                 hod: data.hod,
                 hodId: data.hodId,
+                studentCount: data.studentCount,
+                facultyCount: data.facultyCount,
                 attendance,
             };
         });
@@ -159,45 +170,41 @@ export default function PrincipalDepartmentsPage() {
             <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-semibold">Departments Summary</h1>
+                        <h1 className="text-2xl font-semibold">Departments Overview</h1>
                     </div>
                     <div className="flex items-center gap-4">
-                        <Button disabled={isLoading}><Download className="mr-2 h-4 w-4"/> Export Report</Button>
+                        <Button disabled={isLoading}><Download className="mr-2 h-4 w-4"/> Export Full Report</Button>
                     </div>
                 </div>
 
                  <Card>
                     <CardHeader>
-                        <CardTitle>Department Leaderboard</CardTitle>
+                        <CardTitle>Department Comparison</CardTitle>
                     </CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {isLoading && Array.from({length:6}).map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}
-                        {!isLoading && sortedDepartments.map((dept) => (
-                            <DepartmentCard key={dept.id} dept={dept} onMessage={handleOpenMessageDialog} />
-                        ))}
-                         {!isLoading && sortedDepartments.length === 0 && <p className="col-span-full text-center text-muted-foreground py-10">No department data available.</p>}
-                    </CardContent>
-                </Card>
-
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Department Trends</CardTitle>
-                    </CardHeader>
-                    <CardContent className="h-[300px]">
+                    <CardContent className="h-[350px]">
                          {isLoading ? <Skeleton className="h-full w-full" /> : (
                             <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={departmentData}>
+                                <BarChart data={departmentData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
                                 <CartesianGrid strokeDasharray="3 3" />
                                 <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
                                 <YAxis />
                                 <Tooltip />
                                 <Legend />
                                 <Bar dataKey="attendance" fill="#8884d8" name="Attendance %" />
+                                <Bar dataKey="facultyCount" fill="#82ca9d" name="Faculty Count" />
                                 </BarChart>
                             </ResponsiveContainer>
                          )}
                     </CardContent>
                 </Card>
+
+                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {isLoading && Array.from({length:6}).map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}
+                    {!isLoading && sortedDepartments.map((dept) => (
+                        <DepartmentCard key={dept.id} dept={dept} onMessage={handleOpenMessageDialog} />
+                    ))}
+                    {!isLoading && sortedDepartments.length === 0 && <p className="col-span-full text-center text-muted-foreground py-10">No department data available.</p>}
+                </div>
             </main>
             {messagingTarget && (
                 <MessageDialog

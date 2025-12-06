@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
     Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, SlidersHorizontal, 
-    FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, School, MessageSquare, User, LogOut 
+    FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, School, MessageSquare, User, LogOut, BookOpen 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
@@ -28,6 +28,7 @@ const navItemConfig: Record<string, NavItem[]> = {
       { href: '/principal/chat', icon: MessageSquare, label: 'Chat Command' },
       { href: '/principal/proxy-alerts', icon: ShieldAlert, label: 'Alerts' },
       { href: '/principal/approvals', icon: CheckSquare, label: 'Approvals' },
+      { href: '/principal/audit-log', icon: BookOpen, label: 'Audit Log'},
       { href: '/principal/reports', icon: FileText, label: 'Reports' },
     ],
     Dean: [
