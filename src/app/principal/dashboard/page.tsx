@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useEffect, useState, useMemo } from 'react';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ComposeMessageDialog } from '@/components/principal/ComposeMessageDialog';
 
 
 interface ActiveSession {
@@ -70,14 +71,15 @@ export default function PrincipalDashboard() {
   const router = useRouter();
   const firestore = useFirestore();
   const { user } = useUser();
+  const [isComposeOpen, setIsComposeOpen] = useState(false);
   
-  const { data: activeSessions, isLoading: isSessionsLoading } = useCollection<ActiveSession>(useMemoFirebase(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active')) : null, [firestore]));
+  const { data: activeSessions, isLoading: isSessionsLoading } = useCollection<ActiveSession>(useMemoFirebase(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active'), limit(3)) : null, [firestore]));
   const { data: proxyAlerts, isLoading: isAlertsLoading } = useCollection<ProxyAlert>(useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending'), where('level', '==', 'Critical'), orderBy('timestamp', 'desc'), limit(3)) : null, [firestore]));
   
+  // A more robust query for the communication feed that mirrors the chat page logic
   const { data: recentMessages, isLoading: areMessagesLoading, error: messagesError } = useCollection<Room>(useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms'), orderBy('lastMessageAt', 'desc'), limit(5)) : null, [firestore]));
 
   // For overall stats
-  const { data: allStudents } = useCollection(useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]));
   const { data: allAttendance, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]));
 
 
@@ -95,6 +97,7 @@ export default function PrincipalDashboard() {
   }, [allAttendance]);
 
   return (
+    <>
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex-1 overflow-y-auto p-4 md:p-6 animate-fadeIn">
         <div className="flex flex-col gap-6">
@@ -126,7 +129,7 @@ export default function PrincipalDashboard() {
                          <div>
                             <CardTitle>Ongoing Classes</CardTitle>
                         </div>
-                        <Button size="sm" variant="outline" onClick={() => router.push('/principal/sessions')}>View All Sessions</Button>
+                        <Button asChild size="sm" variant="outline"><Link href='/principal/sessions'>View All Sessions</Link></Button>
                     </CardHeader>
                     <CardContent>
                         {isSessionsLoading ? <Skeleton className="h-40 w-full"/> : (
@@ -140,7 +143,7 @@ export default function PrincipalDashboard() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {activeSessions.slice(0, 3).map((session: any) => (
+                                        {activeSessions.map((session: any) => (
                                             <TableRow key={session.id}>
                                                 <TableCell>
                                                     <div className="font-medium">{session.subject}</div>
@@ -153,11 +156,7 @@ export default function PrincipalDashboard() {
                                                     </div>
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    <Link href={`/principal/sessions/${session.id}`}>
-                                                        <Button variant="ghost" size="sm">
-                                                            Monitor <ArrowRight className="h-4 w-4 ml-2"/>
-                                                        </Button>
-                                                    </Link>
+                                                    <Button asChild variant="ghost" size="sm"><Link href={`/principal/sessions/${session.id}`}>Monitor <ArrowRight className="h-4 w-4 ml-2"/></Link></Button>
                                                 </TableCell>
                                             </TableRow>
                                         ))}
@@ -175,7 +174,7 @@ export default function PrincipalDashboard() {
                         <div>
                             <CardTitle>Recent Communications</CardTitle>
                         </div>
-                        <Button size="sm" variant="outline" onClick={() => router.push('/principal/chat')}>View All Messages</Button>
+                        <Button asChild size="sm" variant="outline"><Link href='/principal/chat'>View All Messages</Link></Button>
                     </CardHeader>
                     <CardContent>
                          {areMessagesLoading ? <Skeleton className="h-40 w-full"/> : (
@@ -205,7 +204,7 @@ export default function PrincipalDashboard() {
                  <Card className="xl:col-span-2 animate-slideUpAndFade" style={{animationDelay: '400ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0">
                         <CardTitle>High-Priority Alerts</CardTitle>
-                        <Button variant="secondary" size="sm" onClick={() => router.push('/principal/proxy-alerts')}>View All Alerts</Button>
+                        <Button asChild variant="secondary" size="sm"><Link href='/principal/proxy-alerts'>View All Alerts</Link></Button>
                     </CardHeader>
                      <CardContent>
                           {isAlertsLoading ? <Skeleton className="h-24 w-full"/> : (
@@ -234,12 +233,9 @@ export default function PrincipalDashboard() {
                         <CardTitle>Quick Actions</CardTitle>
                     </CardHeader>
                     <CardContent className="flex flex-wrap gap-2">
-                        <Button onClick={() => router.push('/principal/chat')}><Megaphone className="mr-2 h-4 w-4"/> Send Notice</Button>
-                        <Button variant="outline" onClick={() => router.push('/principal/chat')}><MessageSquare className="mr-2 h-4 w-4"/> Chat with Dean/HODs</Button>
-                        <Button variant="outline" onClick={() => router.push('/principal/departments')}><Users className="mr-2 h-4 w-4"/> Review Departments</Button>
-                        <Button variant="outline" onClick={() => router.push('/principal/proxy-alerts')}>
-                            <ShieldAlert className="mr-2 h-4 w-4" /> View All Alerts
-                        </Button>
+                        <Button onClick={() => setIsComposeOpen(true)}><Megaphone className="mr-2 h-4 w-4"/> Compose Message</Button>
+                        <Button variant="outline" asChild><Link href="/principal/departments"><Users className="mr-2 h-4 w-4"/> Review Departments</Link></Button>
+                        <Button variant="outline" asChild><Link href="/principal/proxy-alerts"><ShieldAlert className="mr-2 h-4 w-4" /> View All Alerts</Link></Button>
                     </CardContent>
                 </Card>
 
@@ -247,5 +243,7 @@ export default function PrincipalDashboard() {
         </div>
       </main>
     </div>
+    <ComposeMessageDialog isOpen={isComposeOpen} onOpenChange={setIsComposeOpen} />
+    </>
   );
 }

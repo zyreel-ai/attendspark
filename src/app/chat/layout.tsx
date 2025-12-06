@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import { Archive, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
+import { useState } from 'react';
+import { ComposeMessageDialog } from '@/components/principal/ComposeMessageDialog';
 
 interface ChatRoom {
     id: string;
@@ -69,6 +71,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     const firestore = useFirestore();
     const { user } = useUser();
     const pathname = usePathname();
+    const [isComposeOpen, setIsComposeOpen] = useState(false);
 
     // THIS IS AN INSECURE QUERY AND WILL BE REPLACED.
     // For now, it fetches a few public rooms for demonstration purposes.
@@ -88,6 +91,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
 
 
     return (
+        <>
         <div className="grid h-screen w-full md:grid-cols-[280px_1fr]">
             <div className={cn(
                 "hidden border-r bg-background md:flex flex-col",
@@ -96,9 +100,11 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
                  <Card className="rounded-none border-x-0 border-t-0">
                     <CardHeader className="flex flex-row items-center justify-between p-4">
                         <h2 className="text-lg font-semibold">Conversations</h2>
-                         <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Plus className="h-4 w-4" />
-                         </Button>
+                         {user?.uid && ( // Assuming only admins/specific roles should see this
+                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsComposeOpen(true)}>
+                                <Plus className="h-4 w-4" />
+                             </Button>
+                         )}
                     </CardHeader>
                 </Card>
                  <nav className="flex-1 overflow-y-auto p-2">
@@ -121,5 +127,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
                 {children}
             </div>
         </div>
+        <ComposeMessageDialog isOpen={isComposeOpen} onOpenChange={setIsComposeOpen} />
+        </>
     );
 }

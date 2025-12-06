@@ -127,7 +127,7 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
                         </SelectGroup>
                          <SelectGroup>
                             <SelectLabel>Direct Message (Admins)</SelectLabel>
-                            {admins?.map(a => <SelectItem key={a.id} value={`user:${a.id}:${a.name}`}>{a.name} ({a.designation})</SelectItem>)}
+                            {admins?.filter(a => a.id !== user?.uid).map(a => <SelectItem key={a.id} value={`user:${a.id}:${a.name}`}>{a.name} ({a.designation})</SelectItem>)}
                         </SelectGroup>
                          <SelectGroup>
                             <SelectLabel>Direct Message (Faculty)</SelectLabel>
