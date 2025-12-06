@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Check, X, FileText, Clock } from 'lucide-react';
@@ -26,7 +26,6 @@ export default function ProfessorApprovalsPage() {
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
             <div>
                 <h1 className="text-2xl font-semibold">My Approvals</h1>
-                <p className="text-muted-foreground">Single inbox for everything that needs your sign-off.</p>
             </div>
             
             <Card>
@@ -45,8 +44,7 @@ export default function ProfessorApprovalsPage() {
                                 {mockAttendanceCorrections.map(req => (
                                     <Card key={req.id}>
                                         <CardHeader>
-                                            <CardTitle className="text-base">{req.student}</CardTitle>
-                                            <CardDescription>{req.class} on {req.date}</CardDescription>
+                                            <CardTitle className="text-base">{req.student} - {req.class} on {req.date}</CardTitle>
                                         </CardHeader>
                                         <CardContent>
                                             <p className="text-sm">{req.reason}</p>
@@ -66,8 +64,7 @@ export default function ProfessorApprovalsPage() {
                                 {mockLeaveRequests.map(req => (
                                     <Card key={req.id}>
                                         <CardHeader>
-                                            <CardTitle className="text-base">Leave Request: {req.faculty}</CardTitle>
-                                            <CardDescription>Dates: {req.dates}</CardDescription>
+                                            <CardTitle className="text-base">Leave Request: {req.faculty} ({req.dates})</CardTitle>
                                         </CardHeader>
                                         <CardContent>
                                             <p>Reason: {req.reason}</p>

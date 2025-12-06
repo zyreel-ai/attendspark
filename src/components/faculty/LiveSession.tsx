@@ -1,11 +1,10 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc, query, orderBy, onSnapshot, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, CheckCircle2, XCircle, Loader2, Mic, Users, Clock, BarChart2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
@@ -208,7 +207,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
       <div className="mb-4">
         <h1 className="text-2xl font-bold">{liveSessionData.subject} ({liveSessionData.courseCode})</h1>
         <div className="flex items-center gap-2">
-            <CardDescription>Live Attendance Session</CardDescription>
+            <p className="text-muted-foreground">Live Attendance Session</p>
             {isUltrasonicActive && (
                 <Badge variant="secondary" className="animate-pulse">
                     <Mic className="h-3 w-3 mr-1.5" />
@@ -271,8 +270,7 @@ export default function LiveSession({ session: initialSession }: { session: Clas
         <div className="md:col-span-1">
           <Card>
             <CardHeader>
-              <CardTitle>Live Roster</CardTitle>
-              <CardDescription>{attendance.length} Student(s) Marked</CardDescription>
+              <CardTitle>Live Roster ({attendance.length})</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 max-h-[500px] overflow-y-auto">
               <Table>

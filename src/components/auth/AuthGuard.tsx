@@ -1,11 +1,9 @@
-
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { doc, setDoc } from 'firebase/firestore';
-import { getDeviceFingerprint } from '@/lib/device-fingerprint';
+import { doc } from 'firebase/firestore';
 
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
@@ -16,20 +14,19 @@ interface UserProfile {
 
 const publicRoutes = ['/login', '/register', '/landing'];
 const registrationFlows = ['/student/register', '/faculty/register', '/admin/register'];
-const roleDashboards: { [key: string]: string } = {
-    'Principal': '/principal/dashboard',
-    'Dean': '/dean/dashboard',
-    'HOD': '/hod/dashboard',
-    'Managing Director': '/md/dashboard',
-    'Professor': '/professor/dashboard',
-    'Associate Professor': '/faculty/dashboard',
-    'Assistant Professor': '/faculty/dashboard',
-    'Lecturer': '/faculty/dashboard',
-    'Class Incharge': '/faculty/dashboard',
-    'Department Attendance Coordinator': '/admin/dashboard',
-    'student': '/student/dashboard',
-    'faculty': '/faculty/dashboard',
-    'admin': '/admin/dashboard'
+
+// Maps designations and roles to their top-level URL paths
+const rolePathMapping: { [key: string]: string } = {
+    'Principal': 'principal',
+    'Dean': 'dean',
+    'HOD': 'hod',
+    'Managing Director': 'md',
+    'Professor': 'professor',
+    'Department Attendance Coordinator': 'admin',
+    // Roles without a special path fall back to the base role path
+    'student': 'student',
+    'faculty': 'faculty',
+    'admin': 'admin',
 };
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
@@ -56,56 +53,43 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     }
 
     if (user && userProfile?.role) {
-        // ONBOARDING CHECKS
-        // 1. Student Device Binding
-        if (userProfile.role === 'student' && !userProfile.deviceBound && !isStudentOnboarding) {
-            router.replace('/student/onboarding');
-            return;
-        }
-        // 2. Faculty Profile Completion
-        if (userProfile.role === 'faculty' && !userProfile.department && !isFacultyOnboarding) {
-            router.replace('/faculty/register/step-3');
-            return;
-        }
-      
-      const { role, designation } = userProfile;
-      let dashboardPath = roleDashboards.admin; // Fallback
-      if (designation && roleDashboards[designation]) {
-        dashboardPath = roleDashboards[designation];
-      } else if (role && roleDashboards[role]) {
-        dashboardPath = roleDashboards[role];
+      // --- ONBOARDING CHECKS ---
+      if (userProfile.role === 'student' && !userProfile.deviceBound && !isStudentOnboarding) {
+          router.replace('/student/onboarding');
+          return;
+      }
+      if (userProfile.role === 'faculty' && !userProfile.department && !isFacultyOnboarding) {
+          router.replace('/faculty/register/step-3');
+          return;
       }
       
-      // If user is on a public or onboarding page after being fully set up, redirect to dashboard
-      if (isPublic || isRegistering || isStudentOnboarding || isFacultyOnboarding) {
+      const { role, designation } = userProfile;
+      const expectedPath = (designation && rolePathMapping[designation]) || rolePathMapping[role];
+      const dashboardPath = `/${expectedPath}/dashboard`;
+      
+      // If user is somewhere they shouldn't be (e.g., public page, another role's page), redirect them.
+      const isOnboardingPage = isStudentOnboarding || isFacultyOnboarding;
+      if (isPublic || isRegistering || isOnboardingPage) {
         router.replace(dashboardPath);
         return;
       }
       
-      // ROUTE GUARDING: Ensure user is in the correct section of the app
+      // --- ROUTE GUARDING ---
       const currentTopLevelPath = pathname.split('/')[1];
-      let expectedPath = role; // Default to role (student, faculty, admin)
-
-      if (role === 'admin' && designation) {
-          expectedPath = designation.toLowerCase().replace(/\s+/g, '-');
-      }
-      if (role === 'faculty' && designation === 'Professor') {
-          expectedPath = 'professor';
-      }
-
       if (currentTopLevelPath !== expectedPath) {
-          // Allow faculty sub-roles to access the main /faculty dashboard
-          if (!(role === 'faculty' && currentTopLevelPath === 'faculty')) {
+          // Special case: Allow faculty sub-roles to access the base /faculty area if needed
+          if (role === 'faculty' && currentTopLevelPath === 'faculty') {
+              // This is acceptable, e.g., a Professor visiting a generic faculty page
+          } else {
               router.replace(dashboardPath);
           }
       }
 
-    } else if (user && !userProfile) {
-        // User is authenticated but has no profile document (mid-registration)
-        if (!isRegistering && !isFacultyOnboarding) {
+    } else if (user && !userProfile) { // Authenticated but no profile (mid-registration)
+        if (!isRegistering) {
             router.replace('/register');
         }
-    } else if (!user) { // User is not authenticated
+    } else if (!user) { // Not authenticated
       if (!isPublic && !isRegistering) {
         router.replace('/landing');
       }
@@ -127,12 +111,3 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AuthGuard;
-
-// Helper function to call the non-blocking update
-async function updateDocumentNonBlocking(docRef: any, data: any) {
-  try {
-    await setDoc(docRef, data, { merge: true });
-  } catch (error) {
-    console.error("Error updating document:", error);
-  }
-}

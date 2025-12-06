@@ -1,5 +1,5 @@
 'use client';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Download, Calendar, Activity, Users, ShieldAlert } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -29,7 +29,6 @@ export default function ProfessorAnalyticsPage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
                     <h1 className="text-2xl font-semibold">Department Analytics Pro</h1>
-                    <p className="text-muted-foreground">Deep-dive analytical dashboard for senior faculty.</p>
                 </div>
                  <Button><Download className="mr-2 h-4 w-4"/> Export Full Analytics PDF</Button>
             </div>
@@ -38,7 +37,6 @@ export default function ProfessorAnalyticsPage() {
                  <Card className="lg:col-span-2">
                     <CardHeader>
                         <CardTitle>Attendance Trend Analyzer (90 Days)</CardTitle>
-                        <CardDescription>Interactive chart with event markers for exams, holidays, and fests.</CardDescription>
                     </CardHeader>
                     <CardContent className="h-72">
                         <ResponsiveContainer width="100%" height="100%">
@@ -57,7 +55,6 @@ export default function ProfessorAnalyticsPage() {
                  <Card>
                     <CardHeader>
                         <CardTitle>Subject-wise Performance Matrix</CardTitle>
-                        <CardDescription>Heat map comparing attendance across subjects and sections.</CardDescription>
                     </CardHeader>
                     <CardContent className="h-72">
                          <ResponsiveContainer width="100%" height="100%">
@@ -77,7 +74,6 @@ export default function ProfessorAnalyticsPage() {
                  <Card>
                     <CardHeader>
                         <CardTitle>Faculty Punctuality Leaderboard</CardTitle>
-                        <CardDescription>Punctuality scores for faculty in your department.</CardDescription>
                     </CardHeader>
                     <CardContent className="h-72">
                         <ResponsiveContainer width="100%" height="100%">

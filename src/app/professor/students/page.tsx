@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -41,14 +41,12 @@ export default function ProfessorStudentsPage() {
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
             <div>
                 <h1 className="text-2xl font-semibold">Student Watch</h1>
-                <p className="text-muted-foreground">Mentorship and tracking dashboard for department students.</p>
             </div>
             
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <Card className="lg:col-span-1">
                     <CardHeader>
                         <CardTitle className="text-red-600">Red-Zone Students (&lt;75%)</CardTitle>
-                        <CardDescription>Priority list of students requiring immediate attention.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-2">
                         {redZoneStudents.map(s => (

@@ -1,8 +1,7 @@
-
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, CheckCircle, XCircle, Loader2, RefreshCw, Shield } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
@@ -92,9 +91,6 @@ export default function StudentSettingsPage() {
                             <Shield className="h-6 w-6" />
                             <CardTitle>Device & Security Status</CardTitle>
                         </div>
-                        <CardDescription>
-                            Run manual checks to ensure your device is ready for secure attendance marking.
-                        </CardDescription>
                     </CardHeader>
                     
                     <CardContent className="space-y-4">

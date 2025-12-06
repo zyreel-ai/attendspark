@@ -10,13 +10,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 type CheckStatus = 'idle' | 'checking' | 'passed' | 'failed' | 'warning';
 
 const logCategories = [
-    { id: 'token', title: 'Token Logs', icon: <KeyRound className="h-5 w-5" />, description: 'Authentication and session token events.'},
-    { id: 'binding', title: 'Device Binding Logs', icon: <Smartphone className="h-5 w-5" />, description: 'Device fingerprinting and binding events.'},
-    { id: 'ultrasonic', title: 'Ultrasonic Logs', icon: <Radio className="h-5 w-5" />, description: 'Ultrasonic proximity verification attempts.'},
-    { id: 'camera', title: 'Camera Integrity Logs', icon: <Camera className="h-5 w-5" />, description: 'Checks for screen recording and overlays.'},
-    { id: 'proxy', title: 'Proxy Attempt Logs', icon: <AlertTriangle className="h-5 w-5" />, description: 'High-level proxy attempt flags.'},
-    { id: 'qr', title: 'QR Scan Failures', icon: <AlertTriangle className="h-5 w-5" />, description: 'Failed or invalid QR code scans.'},
-    { id: 'session', title: 'Session Expiry Logs', icon: <Clock className="h-5 w-5" />, description: 'Session start, end, and expiry events.'},
+    { id: 'token', title: 'Token Logs', icon: <KeyRound className="h-5 w-5" />},
+    { id: 'binding', title: 'Device Binding Logs', icon: <Smartphone className="h-5 w-5" />},
+    { id: 'ultrasonic', title: 'Ultrasonic Logs', icon: <Radio className="h-5 w-5" />},
+    { id: 'camera', title: 'Camera Integrity Logs', icon: <Camera className="h-5 w-5" />},
+    { id: 'proxy', title: 'Proxy Attempt Logs', icon: <AlertTriangle className="h-5 w-5" />},
+    { id: 'qr', title: 'QR Scan Failures', icon: <AlertTriangle className="h-5 w-5" />},
+    { id: 'session', title: 'Session Expiry Logs', icon: <Clock className="h-5 w-5" />},
 ];
 
 const StatusIcon = ({ status }: { status: CheckStatus }) => {

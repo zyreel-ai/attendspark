@@ -3,9 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
-    Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, Settings, User, 
-    SlidersHorizontal, Lock, Book, MapPin, Award, School, FileText, CheckSquare, 
-    TrendingUp, Megaphone, UserX, GraduationCap 
+    Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, SlidersHorizontal, 
+    FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, School 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
@@ -17,91 +16,57 @@ type NavItem = {
     label: string;
 };
 
-const principalNavItems: NavItem[] = [
-  { href: '/principal/dashboard', icon: Home, label: 'Home' },
-  { href: '/principal/departments', icon: BarChart3, label: 'Departments' },
-  { href: '/principal/proxy-alerts', icon: ShieldAlert, label: 'Alerts' },
-  { href: '/principal/approvals', icon: CheckSquare, label: 'Approvals' },
-  { href: '/principal/reports', icon: FileText, label: 'Reports' },
-];
-
-const deanNavItems: NavItem[] = [
-  { href: '/dean/dashboard', icon: TrendingUp, label: 'Overview' },
-  { href: '/dean/defaulters', icon: UserX, label: 'Defaulters' },
-  { href: '/dean/eligibility', icon: GraduationCap, label: 'Eligibility' },
-  { href: '/dean/approvals', icon: CheckSquare, label: 'Requests' },
-  { href: '/dean/reports', icon: FileText, label: 'Reports' },
-];
-
-const hodNavItems: NavItem[] = [
-  { href: '/hod/dashboard', icon: Home, label: 'Home' },
-  { href: '/hod/faculty', icon: Users, label: 'Faculty' },
-  { href: '/hod/students', icon: GraduationCap, label: 'Students' },
-  { href: '/hod/alerts', icon: ShieldAlert, label: 'Alerts' },
-  { href: '/hod/reports', icon: FileText, label: 'Reports' },
-];
-
-const mdNavItems: NavItem[] = [
-    { href: '/md/dashboard', icon: TrendingUp, label: 'Overview' },
-    { href: '/md/reports', icon: FileText, label: 'Reports' },
-    { href: '/md/broadcast', icon: Megaphone, label: 'Broadcast' },
-];
-
-const professorNavItems: NavItem[] = [
-  { href: '/professor/dashboard', icon: Home, label: 'Dashboard' },
-  { href: '/professor/analytics', icon: BarChart3, label: 'Dept. Analytics' },
-  { href: '/professor/faculty', icon: Users, label: 'Dept. Faculty' },
-  { href: '/professor/students', icon: GraduationCap, label: 'Dept. Students' },
-  { href: '/professor/approvals', icon: CheckSquare, label: 'Approvals' },
-];
-
-const commonAdminItems: NavItem[] = [
-    { href: '/admin/users', icon: Users, label: 'User Management' },
-    { href: '/admin/timetable', icon: Calendar, label: 'Master Timetable' },
-    { href: '/admin/sessions', icon: Monitor, label: 'Live Sessions' },
-    { href: '/admin/diagnostics', icon: SlidersHorizontal, label: 'Diagnostics' },
-];
-
+const navItemConfig: Record<string, NavItem[]> = {
+    Principal: [
+      { href: '/principal/dashboard', icon: Home, label: 'Home' },
+      { href: '/principal/departments', icon: BarChart3, label: 'Departments' },
+      { href: '/principal/proxy-alerts', icon: ShieldAlert, label: 'Alerts' },
+      { href: '/principal/approvals', icon: CheckSquare, label: 'Approvals' },
+      { href: '/principal/reports', icon: FileText, label: 'Reports' },
+    ],
+    Dean: [
+      { href: '/dean/dashboard', icon: TrendingUp, label: 'Overview' },
+      { href: '/dean/defaulters', icon: UserX, label: 'Defaulters' },
+      { href: '/dean/eligibility', icon: GraduationCap, label: 'Eligibility' },
+      { href: '/dean/approvals', icon: CheckSquare, label: 'Requests' },
+      { href: '/dean/reports', icon: FileText, label: 'Reports' },
+    ],
+    HOD: [
+      { href: '/hod/dashboard', icon: Home, label: 'Home' },
+      { href: '/hod/faculty', icon: Users, label: 'Faculty' },
+      { href: '/hod/students', icon: GraduationCap, label: 'Students' },
+      { href: '/hod/alerts', icon: ShieldAlert, label: 'Alerts' },
+      { href: '/hod/reports', icon: FileText, label: 'Reports' },
+    ],
+    'Managing Director': [
+        { href: '/md/dashboard', icon: TrendingUp, label: 'Overview' },
+        { href: '/md/reports', icon: FileText, label: 'Reports' },
+        { href: '/md/broadcast', icon: Megaphone, label: 'Broadcast' },
+    ],
+    Professor: [
+      { href: '/professor/dashboard', icon: Home, label: 'Dashboard' },
+      { href: '/professor/analytics', icon: BarChart3, label: 'Dept. Analytics' },
+      { href: '/professor/faculty', icon: Users, label: 'Dept. Faculty' },
+      { href: '/professor/students', icon: GraduationCap, label: 'Dept. Students' },
+      { href: '/professor/approvals', icon: CheckSquare, label: 'Approvals' },
+    ],
+    // A generic admin gets a comprehensive default set of links
+    admin: [
+        { href: '/admin/dashboard', icon: Home, label: 'Home' },
+        { href: '/admin/users', icon: Users, label: 'User Management' },
+        { href: '/admin/timetable', icon: Calendar, label: 'Master Timetable' },
+        { href: '/admin/sessions', icon: Monitor, label: 'Live Sessions' },
+        { href: '/admin/diagnostics', icon: SlidersHorizontal, label: 'Diagnostics' },
+    ],
+};
 
 function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string, userRole: string }) {
   const pathname = usePathname();
 
-  const getNavItems = (): NavItem[] => {
-    // This switch now handles all roles and designations to select the correct nav items.
-    if (userRole === 'admin') {
-        switch (userDesignation) {
-            case 'Principal':
-                return principalNavItems;
-            case 'Dean':
-                return deanNavItems;
-            case 'HOD':
-                return hodNavItems;
-            case 'Managing Director':
-                return mdNavItems;
-            default: // A generic admin gets a comprehensive set of links
-                return [
-                    { href: '/admin/dashboard', icon: Home, label: 'Home' },
-                     ...commonAdminItems,
-                ];
-        }
-    } else if (userRole === 'faculty') {
-         switch (userDesignation) {
-            case 'Professor':
-                return professorNavItems;
-            // Add cases for other faculty designations here if they have unique sidebars
-            // case 'Associate Professor':
-            //     return associateProfessorNavItems;
-            default:
-                // Fallback for general faculty
-                return []; // No desktop sidebar for general faculty
-        }
-    }
-    return [];
-  };
+  // Determine nav items based on designation first, then fall back to role for generic admins.
+  const navItems = navItemConfig[userDesignation] || navItemConfig[userRole] || [];
   
-  const navItems = getNavItems();
-  
-  // No sidebar for roles that don't have specific desktop navigation defined.
+  // No sidebar for roles that don't have specific desktop navigation defined (e.g., general faculty).
   if (navItems.length === 0) {
       return null;
   }
@@ -140,21 +105,30 @@ function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string
   );
 }
 
+// Determines if a role should have a desktop sidebar.
+const hasDesktopSidebar = (userRole: string, userDesignation: string) => {
+    // True if it's any kind of admin
+    if (userRole === 'admin') return true;
+    // True for specific senior faculty roles
+    if (userRole === 'faculty' && userDesignation === 'Professor') return true;
+    // False for everyone else (general faculty, students, etc.)
+    return false;
+}
+
 export default function DashboardLayout({ children, userDesignation, userRole }: { children: React.ReactNode, userDesignation: string, userRole: string }) {
-  // Determine if a sidebar should be shown.
-  // We hide it for general faculty to give more space, as their primary navigation is the bottom bar.
-  const showDesktopSidebar = userRole === 'admin' || userDesignation === 'Professor' || userDesignation === 'Dean' || userDesignation === 'HOD' || userDesignation === 'Managing Director';
   
   if (!userRole) {
       return <div className="flex items-center justify-center min-h-screen">Access Denied</div>;
   }
   
+  const showSidebar = hasDesktopSidebar(userRole, userDesignation);
+  
   return (
-    <div className={cn("grid min-h-screen w-full", showDesktopSidebar && "md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]")}>
-      {showDesktopSidebar && <DesktopSidebar userDesignation={userDesignation} userRole={userRole} />}
+    <div className={cn("grid min-h-screen w-full", showSidebar && "md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]")}>
+      {showSidebar && <DesktopSidebar userDesignation={userDesignation} userRole={userRole} />}
       <div className="flex flex-col">
-        <main className="flex-1 overflow-y-auto">{children}</main>
-        {/* BottomNavigation is now independent and has its own logic */}
+        {children}
+        {/* BottomNavigation is now independent and has its own logic to determine if it should render */}
         <BottomNavigation />
       </div>
     </div>

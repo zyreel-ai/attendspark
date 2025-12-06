@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -10,7 +9,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -152,10 +150,9 @@ function PageLoadingSkeleton() {
                  <Card>
                     <CardHeader>
                         <Skeleton className="h-8 w-48" />
-                        <Skeleton className="h-4 w-64 mt-2" />
                     </CardHeader>
                     <CardContent className="space-y-4 pt-4">
-                        <div className="flex items-center justify-center p-1 rounded-md bg-muted">
+                        <div className="flex items-center justify-center p-1 rounded-md bg-muted h-10">
                            <Skeleton className="h-8 w-full" />
                         </div>
                         <Skeleton className="h-32 w-full" />
@@ -231,7 +228,7 @@ export default function StudentTimetablePage() {
                     <Card className="max-w-md text-center">
                         <CardHeader><CardTitle>Profile Incomplete</CardTitle></CardHeader>
                         <CardContent>
-                            <p className="text-muted-foreground">Your academic details (department, year, section) are missing. Please contact administration to have your profile updated before you can view your timetable.</p>
+                            <p className="text-muted-foreground">Your academic details are missing. Please contact administration to have your profile updated.</p>
                             <Button className="mt-4" onClick={() => router.push('/student/profile')}>Go to Profile</Button>
                         </CardContent>
                     </Card>
@@ -251,7 +248,6 @@ export default function StudentTimetablePage() {
                 <Card className="animate-slideUpAndFade">
                     <CardHeader>
                         <CardTitle>My Weekly Timetable</CardTitle>
-                        <CardDescription>Your schedule for the week. Live classes are highlighted in green.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Tabs defaultValue={today} className="w-full">

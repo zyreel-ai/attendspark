@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useUser, useAuth, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, CheckCircle, XCircle, Shield, Loader2 } from 'lucide-react';
@@ -44,8 +43,7 @@ function ProfileSkeleton() {
                 <Card className="w-full max-w-lg mx-auto">
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
-                            <Skeleton className="h-8 w-32" />
-                            <div className="mt-2"><Skeleton className="h-5 w-72" /></div>
+                            <CardTitle><Skeleton className="h-8 w-32" /></CardTitle>
                         </div>
                         <Skeleton className="h-9 w-24" />
                     </CardHeader>
@@ -138,7 +136,6 @@ export default function StudentProfilePage() {
                     <CardHeader className="flex flex-row items-start justify-between">
                         <div>
                             <CardTitle>My Account</CardTitle>
-                            <CardDescription>Your personal and academic information.</CardDescription>
                         </div>
                         {!isEditing && (
                             <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>Edit Name</Button>
