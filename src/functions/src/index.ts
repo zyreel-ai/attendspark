@@ -46,10 +46,9 @@ async function validateToken(request: CallableRequest) {
 
 exports.createUser = onCall(async (request) => {
     const adminUid = await validateToken(request);
-    const adminUser = await auth.getUser(adminUid);
-    const adminProfile = (await db.doc(`users/${adminUid}`).get()).data();
+    const adminUserDoc = await db.doc(`users/${adminUid}`).get();
     
-    if (adminProfile?.role !== 'admin') {
+    if (!adminUserDoc.exists() || adminUserDoc.data()?.role !== 'admin') {
       throw new HttpsError('permission-denied', 'Only admins can create users.');
     }
 
@@ -159,7 +158,12 @@ exports.verifyPaymentSignature = onCall(async (request) => {
     const { order_id, payment_id, signature } = request.data;
     
     const body = order_id + "|" + payment_id;
-    const expectedSignature = createHmac('sha256', functions.config().razorpay.key_secret)
+    const keySecret = functions.config().razorpay?.key_secret;
+    if (!keySecret) {
+        throw new HttpsError('internal', 'Razorpay key secret is not configured.');
+    }
+    
+    const expectedSignature = createHmac('sha256', keySecret)
                                 .update(body.toString())
                                 .digest('hex');
 
@@ -175,7 +179,11 @@ exports.verifyPaymentSignature = onCall(async (request) => {
  * Handles Razorpay webhook events to update payment status securely.
  */
 exports.razorpayWebhook = functions.https.onRequest(async (req, res) => {
-    const secret = functions.config().razorpay.key_secret;
+    const secret = functions.config().razorpay?.key_secret;
+    if (!secret) {
+        logger.error('Razorpay webhook secret is not configured.');
+        return res.status(500).send('Webhook secret missing.');
+    }
     const signature = req.headers['x-razorpay-signature'];
 
     if (!signature) {
@@ -331,6 +339,7 @@ exports.manualMark = onCall(async (request) => {
             timestamp: now,
             manual: true,
             markedBy: facultyId,
+            // Denormalized data
             facultyId: facultyId,
             facultyName: classData.facultyName,
             subject: classData.subject,
@@ -374,15 +383,15 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
         const classId = context.params.classId;
         const newData = change.after.exists ? change.after.data() : null;
         
+        const clashQuery1 = db.collection('clashes').where('classId1', '==', classId).where('resolved', '==', false);
+        const clashQuery2 = db.collection('clashes').where('classId2', '==', classId).where('resolved', '==', false);
+        const [snap1, snap2] = await Promise.all([clashQuery1.get(), clashQuery2.get()]);
+        const existingClashBatch = db.batch();
+        snap1.docs.forEach(doc => existingClashBatch.update(doc.ref, { resolved: true }));
+        snap2.docs.forEach(doc => existingClashBatch.update(doc.ref, { resolved: true }));
+        await existingClashBatch.commit();
+        
         if (!newData || newData.archived === true) {
-            const clashQuery1 = db.collection('clashes').where('classId1', '==', classId).where('resolved', '==', false);
-            const clashQuery2 = db.collection('clashes').where('classId2', '==', classId).where('resolved', '==', false);
-            
-            const [snap1, snap2] = await Promise.all([clashQuery1.get(), clashQuery2.get()]);
-            const batch = db.batch();
-            snap1.docs.forEach(doc => batch.update(doc.ref, { resolved: true }));
-            snap2.docs.forEach(doc => batch.update(doc.ref, { resolved: true }));
-            await batch.commit();
             return;
         }
 

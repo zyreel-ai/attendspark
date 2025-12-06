@@ -73,13 +73,11 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     const firestore = useFirestore();
     const sessionId = params.sessionId;
 
-    const [presentStudentIds, setPresentStudentIds] = useState<Set<string>>(new Set());
+    const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
 
-    // Fetch session details IN REAL-TIME
     const sessionDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'sessions', sessionId) : null, [firestore, sessionId]);
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
     
-    // Effect to redirect if session ends
     useEffect(() => {
         if (session && session.status !== 'active') {
             toast.info("Session Ended", {
@@ -89,11 +87,9 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
         }
     }, [session, router]);
     
-    // Fetch class details to get expected roster
     const classDocRef = useMemoFirebase(() => firestore && session?.scheduleId ? doc(firestore, 'timetable', session.scheduleId) : null, [firestore, session]);
     const { data: classDetails, isLoading: isClassLoading } = useDoc<TimetableClass>(classDocRef);
     
-    // Fetch all students belonging to the class's department/year/section
     const studentRosterQuery = useMemoFirebase(() => {
         if (!firestore || !classDetails?.department || !classDetails.year || !classDetails.section) return null;
         return query(
@@ -106,7 +102,6 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     }, [firestore, classDetails]);
     const { data: studentRoster, isLoading: isRosterLoading } = useCollection<PublicProfile>(studentRosterQuery);
 
-    // Listen for real-time attendance records for this session
     useEffect(() => {
         if (!firestore || !sessionId) return;
         
@@ -114,14 +109,11 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
         const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
         
         const unsubscribe = onSnapshot(attRef, (querySnapshot) => {
-            const newPresentIds = new Set<string>();
+            const records: AttendanceRecord[] = [];
             querySnapshot.forEach((doc) => {
-                const record = doc.data() as AttendanceRecord;
-                if (isPresentStatus(record.status)) {
-                    newPresentIds.add(doc.id); // In this subcollection, studentId is the doc id
-                }
+                records.push({ id: doc.id, ...doc.data() } as AttendanceRecord);
             });
-            setPresentStudentIds(newPresentIds);
+            setAttendanceRecords(records);
         }, (error) => {
             console.error("Error listening to attendance:", error);
             toast.error("Failed to load live attendance data.");
@@ -133,12 +125,16 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     const isLoading = isSessionLoading || isClassLoading || isRosterLoading;
     
     const presentStudents = useMemo(() => {
-        return studentRoster?.filter(s => presentStudentIds.has(s.id)) ?? [];
-    }, [studentRoster, presentStudentIds]);
+        const isPresentStatus = (status: string) => status === 'present' || status === 'accepted';
+        const presentIds = new Set(attendanceRecords.filter(r => isPresentStatus(r.status)).map(r => r.studentId));
+        return studentRoster?.filter(s => presentIds.has(s.id)) ?? [];
+    }, [studentRoster, attendanceRecords]);
 
     const absentStudents = useMemo(() => {
-        return studentRoster?.filter(s => !presentStudentIds.has(s.id)) ?? [];
-    }, [studentRoster, presentStudentIds]);
+        const isPresentStatus = (status: string) => status === 'present' || status === 'accepted';
+        const presentIds = new Set(attendanceRecords.filter(r => isPresentStatus(r.status)).map(r => r.studentId));
+        return studentRoster?.filter(s => !presentIds.has(s.id)) ?? [];
+    }, [studentRoster, attendanceRecords]);
 
     if (isLoading) {
         return <AdminSessionDetailSkeleton />;

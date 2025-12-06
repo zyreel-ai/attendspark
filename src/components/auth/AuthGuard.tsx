@@ -22,7 +22,7 @@ const rolePathMapping: { [key: string]: string } = {
     'HOD': 'hod',
     'Managing Director': 'md',
     'Professor': 'professor',
-    'Accounts Clerk': 'admin', // This maps to the generic /admin for fee management
+    'Accounts Clerk': 'admin',
     'student': 'student',
     'faculty': 'faculty',
     'admin': 'admin', // Fallback for generic admin
@@ -48,71 +48,59 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const isStudentOnboarding = pathname === '/student/onboarding';
 
   useEffect(() => {
-    // If initial data is still loading, wait.
     if (isLoading) {
       return;
     }
 
-    // Case 1: No user is authenticated.
+    // 1. User is not authenticated
     if (!user) {
-      // If the user is trying to access a protected route, redirect them.
       if (!isPublicRoute && !isRegistering) {
         router.replace('/landing');
       }
       return;
     }
 
-    // Case 2: User is authenticated, but their profile data is missing or incomplete.
-    // This can happen during registration.
+    // 2. User is authenticated, but profile is incomplete or missing.
     if (!userProfile?.role) {
       if (!isRegistering) {
-        // If not already in a registration flow, send them to the start.
-        router.replace('/register');
+        router.replace('/register'); // Send to role selection
       }
       return;
     }
-    
-    // Case 3: User is authenticated and has a complete profile.
+
+    // From here, we know the user and userProfile exist.
     const { role, designation, deviceBound, department } = userProfile;
-    
-    // Handle student-specific onboarding (device binding).
+
+    // 3. Handle mandatory onboarding steps for specific roles.
     if (role === 'student' && !deviceBound && !isStudentOnboarding) {
         router.replace('/student/onboarding');
         return;
     }
-    // Handle faculty-specific onboarding (profile completion).
     if (role === 'faculty' && !department && !pathname.startsWith('/faculty/register/step-3')) {
         router.replace('/faculty/register/step-3');
         return;
     }
-    
-    // Determine the user's correct path prefix based on their designation or role.
+
+    // 4. Determine the correct path based on role/designation.
     const userKey = designation && rolePathMapping[designation] ? designation : role;
     const expectedPathPrefix = rolePathMapping[userKey];
-    
-    // If something is misconfigured and we can't determine a path, log out as a failsafe.
+
     if (!expectedPathPrefix) {
-        router.replace('/login');
+        router.replace('/login'); // Failsafe
         return;
     }
     
     const dashboardPath = `/${expectedPathPrefix}/dashboard`;
     const currentTopLevelPath = pathname.split('/')[1];
 
-    // If user is on a public page or in a completed onboarding flow, redirect to their dashboard.
-    if (isPublicRoute || isRegistering || (isStudentOnboarding && deviceBound)) {
-        router.replace(dashboardPath);
-        return;
-    }
-    
-    // If user is on a page that doesn't match their role's path prefix, redirect them.
-    if (currentTopLevelPath !== expectedPathPrefix) {
+    // 5. If user is somewhere they shouldn't be, redirect to their dashboard.
+    // This includes public pages (now that they are logged in) or incorrect role pages.
+    if (isPublicRoute || isRegistering || (isStudentOnboarding && deviceBound) || currentTopLevelPath !== expectedPathPrefix) {
         router.replace(dashboardPath);
     }
 
   }, [user, userProfile, isLoading, router, pathname, isPublicRoute, isRegistering, isStudentOnboarding]);
 
-  // While loading, show a spinner on protected routes. Public routes can render immediately.
   if (isLoading && !isPublicRoute && !isRegistering) {
     return (
       <div className="flex min-h-screen items-center justify-center">
