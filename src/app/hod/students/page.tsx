@@ -26,7 +26,6 @@ interface AttendanceRecord {
     id: string;
     studentId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
-    department?: string; // Denormalized field
 }
 
 const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
@@ -185,5 +184,3 @@ export default function HODStudentsPage() {
         </main>
     );
 }
-
-    

@@ -46,13 +46,11 @@ export default function DeanDashboard() {
   const feeAdjustmentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'fee_adjustments'), where('status', '==', 'Pending'), where('currentApprover', '==', 'Dean')) : null, [firestore]);
   const { data: pendingFeeAdjustments, isLoading: feeAdjustmentsLoading } = useCollection(feeAdjustmentsQuery);
 
-  // Correctly calculate students at risk based on all attendance data
   const studentsBelow75 = useMemo(() => {
       if (!allStudents || !attendanceRecords) return 0;
       
       const studentStats: Record<string, { present: number, total: number }> = {};
       
-      // Aggregate attendance for every student
       attendanceRecords.forEach(rec => {
           if (!isCountableStatus(rec.status)) return;
           if (!studentStats[rec.studentId]) {
@@ -65,16 +63,15 @@ export default function DeanDashboard() {
       });
       
       let atRiskCount = 0;
-      // Iterate through all students and check their aggregated attendance
-      for (const student of allStudents) {
+      allStudents.forEach(student => {
           const stats = studentStats[student.id];
-          if (stats && stats.total > 5) { // Only count students with a meaningful number of records
+          if (stats && stats.total > 5) {
               const percentage = Math.round((stats.present / stats.total) * 100);
               if (percentage < 75) {
                   atRiskCount++;
               }
           }
-      }
+      });
       return atRiskCount;
   }, [allStudents, attendanceRecords]);
 
