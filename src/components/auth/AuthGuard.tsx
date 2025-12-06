@@ -1,4 +1,3 @@
-
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -8,7 +7,7 @@ import { doc } from 'firebase/firestore';
 
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
-  designation?: 'Principal' | 'Dean' | 'HOD' | 'Managing Director' | 'Professor' | 'Associate Professor' | 'Assistant Professor' | 'Lecturer' | 'Class Incharge' | 'Department Attendance Coordinator';
+  designation?: 'Principal' | 'Dean' | 'HOD' | 'Managing Director' | 'Professor' | 'Associate Professor' | 'Assistant Professor' | 'Lecturer' | 'Class Incharge' | 'Accounts Clerk';
   deviceBound?: boolean;
   department?: string; // Used to check if faculty profile is complete
 }
@@ -23,7 +22,7 @@ const rolePathMapping: { [key: string]: string } = {
     'HOD': 'hod',
     'Managing Director': 'md',
     'Professor': 'professor',
-    'Department Attendance Coordinator': 'admin',
+    'Accounts Clerk': 'admin', // Accounts Clerk uses the /admin path
     // Roles without a special path fall back to the base role path
     'student': 'student',
     'faculty': 'faculty',
@@ -80,7 +79,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       // Check if the current page path belongs to the user's role.
       const currentTopLevelPath = pathname.split('/')[1];
       if (currentTopLevelPath !== expectedPath) {
-          // Special case: Allow all admin sub-roles (Principal, Dean, etc.) to access /chat, as it's a shared module.
+          // Special case: Allow all admin sub-roles to access /chat, as it's a shared module.
           if (role === 'admin' && currentTopLevelPath === 'chat') {
             // This is allowed.
           } else if (role === 'faculty' && currentTopLevelPath === 'chat') {

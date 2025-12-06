@@ -1,18 +1,17 @@
-
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
-// This is a fallback/redirect component. 
-// The AuthGuard should redirect admins to their specific dashboard 
+// This is a fallback/redirect component for the generic /admin route.
+// The AuthGuard should redirect admins to their specific dashboard
 // (e.g., /principal/dashboard) before this page is ever reached.
 export default function AdminDashboardRedirect() {
   const router = useRouter();
   
   useEffect(() => {
-    // If for some reason the user lands here, push them to the login page
-    // which will trigger the AuthGuard's logic again.
+    // If an admin user lands here, push them to the login page,
+    // which will trigger the AuthGuard's logic to find their correct dashboard.
     router.replace('/login');
   }, [router]);
 

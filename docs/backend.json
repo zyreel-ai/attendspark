@@ -106,54 +106,108 @@
         "role"
       ]
     },
-    "Room": {
-        "title": "Room",
-        "description": "A physical location where classes are held.",
+    "FeePlan": {
+        "title": "FeePlan",
+        "description": "A template for a fee structure, like tuition or exam fees.",
         "type": "object",
         "properties": {
-            "code": {"type": "string", "description": "e.g., 'ENG-101'"},
-            "name": {"type": "string", "description": "e.g., 'Engineering Block 1 - Room 101'"},
-            "building": {"type": "string"},
-            "floor": {"type": "string"},
-            "anchors": {
-                "type": "array",
-                "items": {"$ref": "#/entities/RoomAnchor"}
-            }
-        },
-        "required": ["code", "name"]
-    },
-    "RoomAnchor": {
-        "title": "RoomAnchor",
-        "description": "A verification anchor (Wi-Fi, BLE) associated with a room.",
-        "type": "object",
-        "properties": {
-            "anchor_type": {"type": "string", "enum": ["wifi", "ble"]},
-            "anchor_value": {"type": "string", "description": "SSID or beacon ID"},
-            "metadata": {"type": "object"}
-        },
-        "required": ["anchor_type", "anchor_value"]
-    },
-    "Course": {
-        "title": "Course",
-        "description": "A course offered by the institution.",
-        "type": "object",
-        "properties": {
-            "code": {"type": "string"},
             "title": {"type": "string"},
-            "department": {"type": "string"}
+            "amount": {"type": "number"},
+            "currency": {"type": "string", "default": "INR"},
+            "heads": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string"},
+                        "title": {"type": "string"},
+                        "amount": {"type": "number"}
+                    },
+                    "required": ["id", "title", "amount"]
+                }
+            },
+            "dueDate": {"type": "string", "format": "date"},
+            "createdBy": {"type": "string"},
+            "createdAt": {"type": "string", "format": "date-time"}
         },
-        "required": ["code", "title"]
+        "required": ["title", "amount", "dueDate", "createdBy", "createdAt"]
     },
-    "Enrollment": {
-        "title": "Enrollment",
-        "description": "Maps a student to a course.",
+    "FeeInvoice": {
+        "title": "FeeInvoice",
+        "description": "An individual invoice generated for a student.",
         "type": "object",
         "properties": {
             "studentId": {"type": "string"},
-            "courseId": {"type": "string"},
-            "enrolledOn": {"type": "string", "format": "date"}
+            "planId": {"type": "string"},
+            "amountDue": {"type": "number"},
+            "amountPaid": {"type": "number"},
+            "status": {"type": "string", "enum": ["pending", "partial", "paid", "overdue", "cancelled"]},
+            "dueDate": {"type": "string", "format": "date"},
+            "issuedBy": {"type": "string"},
+            "issuedAt": {"type": "string", "format": "date-time"},
+            "lineItems": {"$ref": "#/entities/FeePlan/properties/heads"}
         },
-        "required": ["studentId", "courseId", "enrolledOn"]
+        "required": ["studentId", "planId", "amountDue", "amountPaid", "status", "dueDate", "issuedAt"]
+    },
+    "FeePayment": {
+        "title": "FeePayment",
+        "description": "A record of a payment transaction.",
+        "type": "object",
+        "properties": {
+            "invoiceId": {"type": "string"},
+            "studentId": {"type": "string"},
+            "gateway": {"type": "string", "enum": ["razorpay", "stripe", "manual"]},
+            "gatewayStatus": {"type": "string"},
+            "amount": {"type": "number"},
+            "currency": {"type": "string"},
+            "createdAt": {"type": "string", "format": "date-time"},
+            "verified": {"type": "boolean"}
+        },
+        "required": ["invoiceId", "studentId", "gateway", "amount", "createdAt"]
+    },
+    "FeeReceipt": {
+        "title": "FeeReceipt",
+        "description": "A finalized receipt for a successful payment.",
+        "type": "object",
+        "properties": {
+            "paymentId": {"type": "string"},
+            "invoiceId": {"type": "string"},
+            "studentId": {"type": "string"},
+            "amount": {"type": "number"},
+            "createdAt": {"type": "string", "format": "date-time"}
+        },
+        "required": ["paymentId", "invoiceId", "studentId", "amount", "createdAt"]
+    },
+    "FeeAdjustment": {
+        "title": "FeeAdjustment",
+        "description": "A record for concessions, fines, or refunds.",
+        "type": "object",
+        "properties": {
+            "invoiceId": {"type": "string"},
+            "studentId": {"type": "string"},
+            "type": {"type": "string", "enum": ["concession", "fine", "refund"]},
+            "amount": {"type": "number"},
+            "reason": {"type": "string"},
+            "status": {"type": "string", "enum": ["pending", "approved", "rejected"]},
+            "requestedBy": {"type": "string"},
+            "approvedBy": {"type": "string"},
+            "createdAt": {"type": "string", "format": "date-time"}
+        },
+        "required": ["invoiceId", "studentId", "type", "amount", "reason", "status", "createdAt"]
+    },
+    "AuditLog": {
+        "title": "AuditLog",
+        "description": "A record of an important system or user action.",
+        "type": "object",
+        "properties": {
+            "action": { "type": "string" },
+            "actorId": { "type": "string" },
+            "targetType": { "type": "string" },
+            "targetId": { "type": "string" },
+            "meta": { "type": "object" },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["action", "actorId", "createdAt"]
     },
     "TimetableClass": {
       "title": "TimetableClass",
@@ -183,12 +237,7 @@
         },
         "archived": {
           "type": "boolean"
-        },
-        "status": {
-            "type": "string",
-            "enum": ["active", "cancelled", "substitution", "draft", "pending_approval"]
-        },
-        "updatedAt": {"type": "string", "format": "date-time"}
+        }
       },
       "required": [
         "courseId",
@@ -220,212 +269,6 @@
             "detectedAt": {"type": "string", "format": "date-time"}
         },
         "required": ["classId", "type", "message", "department", "detectedAt"]
-    },
-    "AttendanceSession": {
-      "title": "AttendanceSession",
-      "description": "A live attendance session initiated by a faculty member.",
-      "type": "object",
-      "properties": {
-        "id": {"type": "string"},
-        "scheduleId": {"type": "string"},
-        "roomId": {"type": "string"},
-        "facultyId": {"type": "string"},
-        "codeText": {"type": "string"},
-        "issuedAt": {"type": "string", "format": "date-time"},
-        "expiresAt": {"type": "string", "format": "date-time"},
-        "sig": {"type": "string", "description": "HMAC signature of the session payload"},
-        "status": {"type": "string", "enum": ["active", "ended"]},
-        "regenCount": {"type": "number"}
-      },
-      "required": [
-        "id",
-        "scheduleId",
-        "roomId",
-        "facultyId",
-        "codeText",
-        "issuedAt",
-        "expiresAt",
-        "sig",
-        "status"
-      ]
-    },
-    "AttendanceRecord": {
-      "title": "AttendanceRecord",
-      "description": "A record of a student's attendance for a specific session.",
-      "type": "object",
-      "properties": {
-        "studentId": {"type": "string"},
-        "timestamp": {"type": "string", "format": "date-time"},
-        "status": {"type": "string", "enum": ["present", "flagged", "pending", "accepted", "rejected"]},
-        "score": {"type": "number"},
-        "evidence": {"type": "object"},
-        "facultyId": {"type": "string"},
-        "facultyName": {"type": "string"},
-        "subject": {"type": "string"},
-        "courseCode": {"type": "string"},
-        "sessionId": {"type": "string"}
-      },
-      "required": ["studentId", "timestamp", "status", "facultyId", "sessionId"]
-    },
-     "Device": {
-      "title": "Device",
-      "description": "Represents a student's device, bound to their account.",
-      "type": "object",
-      "properties": {
-        "id": {"type": "string", "description": "Unique device fingerprint ID."},
-        "boundOn": {"type": "string", "format": "date-time"},
-        "lastUsed": {"type": "string", "format": "date-time"},
-        "userAgent": {"type": "string"}
-      },
-      "required": ["id", "boundOn", "lastUsed"]
-    },
-    "ProxyAlert": {
-      "title": "ProxyAlert",
-      "description": "An alert generated by the system for a potential proxy attendance attempt.",
-      "type": "object",
-      "properties": {
-        "studentId": {
-          "type": "string"
-        },
-        "sessionId": {
-          "type": "string"
-        },
-        "reason": {
-          "type": "string"
-        },
-        "level": {
-          "type": "string",
-          "enum": [
-            "Low",
-            "Medium",
-            "Critical"
-          ]
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "pending",
-            "approved",
-            "denied"
-          ]
-        },
-        "timestamp": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "studentId",
-        "sessionId",
-        "reason",
-        "level",
-        "status",
-        "timestamp"
-      ]
-    },
-    "Message": {
-      "title": "Message",
-      "description": "A direct message between administrative roles.",
-      "type": "object",
-      "properties": {
-        "senderId": { "type": "string" },
-        "senderName": { "type": "string" },
-        "recipientId": { "type": "string" },
-        "recipientName": { "type": "string" },
-        "message": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "read": { "type": "boolean" }
-      },
-      "required": ["senderId", "senderName", "recipientId", "message", "timestamp"]
-    },
-    "ChatRoom": {
-        "title": "ChatRoom",
-        "description": "A chat room for real-time communication.",
-        "type": "object",
-        "properties": {
-            "name": { "type": "string" },
-            "type": { "type": "string", "enum": ["direct", "group", "department", "role_broadcast", "system"] },
-            "topic": { "type": "string" },
-            "createdBy": { "type": "string" },
-            "createdAt": { "type": "string", "format": "date-time" },
-            "lastMessage": { "type": "string" },
-            "lastMessageAt": { "type": "string", "format": "date-time" },
-            "isArchived": { "type": "boolean" }
-        },
-        "required": ["name", "type", "createdBy", "createdAt"]
-    },
-    "ChatMessage": {
-        "title": "ChatMessage",
-        "description": "A single message within a chat room.",
-        "type": "object",
-        "properties": {
-            "senderId": { "type": "string" },
-            "senderName": { "type": "string" },
-            "text": { "type": "string" },
-            "attachments": { "type": "array", "items": { "type": "string" } },
-            "createdAt": { "type": "string", "format": "date-time" },
-            "deleted": { "type": "boolean" },
-            "system": { "type": "boolean" }
-        },
-        "required": ["senderId", "senderName", "createdAt"]
-    },
-     "ChatMember": {
-        "title": "ChatMember",
-        "description": "Represents a user's membership and role within a specific chat room.",
-        "type": "object",
-        "properties": {
-            "userId": {"type": "string"},
-            "role": {"type": "string", "enum": ["admin", "member"]},
-            "displayName": {"type": "string"},
-            "joinedAt": {"type": "string", "format": "date-time"},
-            "unreadCount": {"type": "number"},
-            "isMuted": {"type": "boolean"}
-        },
-        "required": ["userId", "role", "displayName", "joinedAt"]
-    },
-    "ChatAttachment": {
-        "title": "ChatAttachment",
-        "description": "Metadata for a file shared in a chat.",
-        "type": "object",
-        "properties": {
-            "storagePath": { "type": "string" },
-            "filename": { "type": "string" },
-            "contentType": { "type": "string" },
-            "uploaderId": { "type": "string" },
-            "uploadedAt": { "type": "string", "format": "date-time" },
-            "size": { "type": "number" }
-        },
-        "required": ["storagePath", "filename", "contentType", "uploaderId", "uploadedAt"]
-    },
-    "AuditLog": {
-        "title": "AuditLog",
-        "description": "A record of an important system or user action.",
-        "type": "object",
-        "properties": {
-            "action": { "type": "string" },
-            "actorId": { "type": "string" },
-            "targetType": { "type": "string" },
-            "targetId": { "type": "string" },
-            "meta": { "type": "object" },
-            "createdAt": { "type": "string", "format": "date-time" }
-        },
-        "required": ["action", "actorId", "createdAt"]
-    },
-    "SystemConfig": {
-      "title": "SystemConfig",
-      "description": "A document for storing global system-wide configuration.",
-      "type": "object",
-      "properties": {
-        "qrRefreshInterval": {
-          "type": "number"
-        },
-        "freqHopping": {
-          "type": "boolean"
-        },
-        "strictDeviceBinding": {
-          "type": "boolean"
-        }
-      }
     }
   },
   "auth": {
@@ -437,183 +280,45 @@
     "structure": [
       {
         "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/entities/User"
-          },
-          "description": "Stores private profile information for all users. The document ID is the same as the Firebase Auth UID. Access is restricted.",
-           "subcollections": [
-            {
-              "path": "devices/{deviceId}",
-              "definition": {
-                "entityName": "Device",
-                "schema": { "$ref": "#/entities/Device" },
-                "description": "A list of devices bound to this user account."
-              }
-            }
-          ]
-        }
+        "definition": { "schema": { "$ref": "#/entities/User" } }
       },
       {
         "path": "/public_profiles/{userId}",
-        "definition": {
-          "entityName": "PublicProfile",
-          "schema": {
-            "$ref": "#/entities/PublicProfile"
-          },
-          "description": "Stores public-facing information for all users, like name and role. Readable by any authenticated user. The document ID is the same as the Firebase Auth UID."
-        }
-      },
-       {
-        "path": "/device_index/{deviceId}",
-        "definition": {
-          "entityName": "DeviceIndex",
-          "schema": {
-            "type": "object",
-            "properties": {
-              "userId": { "type": "string" },
-              "lastUsed": { "type": "string", "format": "date-time"}
-            }
-          },
-          "description": "A server-managed index to quickly look up which user a device is bound to. Prevents a single device from being used by multiple students."
-        }
+        "definition": { "schema": { "$ref": "#/entities/PublicProfile" } }
       },
       {
         "path": "/timetable/{classId}",
-        "definition": {
-          "entityName": "TimetableClass",
-          "schema": {
-            "$ref": "#/entities/TimetableClass"
-          },
-          "description": "The master timetable for all classes."
-        }
+        "definition": { "schema": { "$ref": "#/entities/TimetableClass" } }
       },
       {
         "path": "/clashes/{clashId}",
-        "definition": {
-          "entityName": "TimetableClash",
-          "schema": { "$ref": "#/entities/TimetableClash" },
-          "description": "Logs of detected scheduling conflicts."
-        }
+        "definition": { "schema": { "$ref": "#/entities/TimetableClash" } }
       },
       {
-        "path": "/sessions/{sessionId}",
-        "definition": {
-          "entityName": "AttendanceSession",
-          "schema": {
-            "$ref": "#/entities/AttendanceSession"
-          },
-          "description": "Live attendance sessions created by faculty via a Cloud Function."
-        },
-        "subcollections": [
-          {
-            "path": "attendance/{attendanceId}",
-            "definition": {
-              "entityName": "AttendanceRecord",
-              "schema": {
-                "$ref": "#/entities/AttendanceRecord"
-              },
-              "description": "Individual attendance records for students within a session. Written by a trusted server function."
-            }
-          }
-        ]
+        "path": "/fees_plans/{planId}",
+        "definition": { "schema": { "$ref": "#/entities/FeePlan" } }
       },
       {
-        "path": "/Proxy_Alerts/{alertId}",
-        "definition": {
-          "entityName": "ProxyAlert",
-          "schema": {
-            "$ref": "#/entities/ProxyAlert"
-          },
-          "description": "Alerts for suspected proxy attendance."
-        }
+        "path": "/fee_invoices/{invoiceId}",
+        "definition": { "schema": { "$ref": "#/entities/FeeInvoice" } }
       },
       {
-        "path": "/messages/{messageId}",
-        "definition": {
-          "entityName": "Message",
-          "schema": { "$ref": "#/entities/Message" },
-          "description": "Direct messages between administrative users."
-        }
+        "path": "/fee_payments/{paymentId}",
+        "definition": { "schema": { "$ref": "#/entities/FeePayment" } }
       },
       {
-        "path": "/rooms/{roomId}",
-        "definition": {
-          "entityName": "ChatRoom",
-          "schema": { "$ref": "#/entities/ChatRoom" },
-          "description": "A chat room for real-time communication.",
-          "subcollections": [
-            {
-              "path": "messages/{messageId}",
-              "definition": {
-                "entityName": "ChatMessage",
-                "schema": { "$ref": "#/entities/ChatMessage" },
-                "description": "Individual messages within this chat room."
-              }
-            },
-            {
-              "path": "members/{memberId}",
-              "definition": {
-                "entityName": "ChatMember",
-                "schema": { "$ref": "#/entities/ChatMember" },
-                "description": "Membership information for users in this room."
-              }
-            }
-          ]
-        }
+        "path": "/fee_receipts/{receiptId}",
+        "definition": { "schema": { "$ref": "#/entities/FeeReceipt" } }
       },
       {
-        "path": "/attachments/{attachmentId}",
-        "definition": {
-          "entityName": "ChatAttachment",
-          "schema": { "$ref": "#/entities/ChatAttachment" },
-          "description": "Metadata for files shared in any chat."
-        }
-      },
-      {
-        "path": "/config/{configId}",
-        "definition": {
-          "entityName": "SystemConfig",
-          "schema": {
-            "$ref": "#/entities/SystemConfig"
-          },
-          "description": "Global configuration documents."
-        }
-      },
-      {
-        "path": "/rooms/{roomId}",
-        "definition": {
-          "entityName": "Room",
-          "schema": {"$ref": "#/entities/Room"},
-          "description": "Physical locations where classes are held."
-        }
-      },
-      {
-        "path": "/courses/{courseId}",
-        "definition": {
-          "entityName": "Course",
-          "schema": {"$ref": "#/entities/Course"},
-          "description": "Master list of all courses offered."
-        }
-      },
-      {
-        "path": "/enrollments/{enrollmentId}",
-        "definition": {
-          "entityName": "Enrollment",
-          "schema": {"$ref": "#/entities/Enrollment"},
-          "description": "Maps students to the courses they are enrolled in."
-        }
+        "path": "/fee_adjustments/{adjustmentId}",
+        "definition": { "schema": { "$ref": "#/entities/FeeAdjustment" } }
       },
       {
         "path": "/audit_logs/{logId}",
-        "definition": {
-            "entityName": "AuditLog",
-            "schema": {"$ref": "#/entities/AuditLog"},
-            "description": "Logs of important system events."
-        }
+        "definition": { "schema": { "$ref": "#/entities/AuditLog" } }
       }
     ],
-    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. The new device_index collection provides a fast, server-side lookup to prevent device sharing, a core part of the anti-proxy logic. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session. A new 'messages' collection has been added to support direct messaging between admin roles. Added collections for a full real-time chat system: 'rooms' (with a 'members' subcollection), 'attachments', and 'audit_logs'. Added 'clashes' collection to log timetable conflicts."
+    "reasoning": "Data model updated to support a comprehensive Fee Management System. Added entities for FeePlan, FeeInvoice, FeePayment, FeeReceipt, and FeeAdjustment. This structure separates fee templates from individual invoices and payment records, which is crucial for scalability and auditing. The existing user and timetable models are preserved."
   }
 }
