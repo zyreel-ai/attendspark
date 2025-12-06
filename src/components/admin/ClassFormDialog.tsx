@@ -42,6 +42,19 @@ interface ClassFormDialogProps {
   isSaving?: boolean;
 }
 
+const INITIAL_STATE = {
+  courseId: '',
+  facultyId: '',
+  roomId: '',
+  dayOfWeek: '',
+  startTime: '',
+  endTime: '',
+  mode: 'qr+ultrasonic' as Class['mode'],
+  year: '',
+  section: '',
+  department: '',
+};
+
 export function ClassFormDialog({ 
     isOpen, 
     onOpenChange, 
@@ -53,40 +66,38 @@ export function ClassFormDialog({
     isLoading,
     isSaving,
 }: ClassFormDialogProps) {
-  const [courseId, setCourseId] = useState('');
-  const [facultyId, setFacultyId] = useState('');
-  const [roomId, setRoomId] = useState('');
-  const [dayOfWeek, setDayOfWeek] = useState('');
-  const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
-  const [mode, setMode] = useState<Class['mode']>('qr+ultrasonic');
-  const [year, setYear] = useState('');
-  const [section, setSection] = useState('');
-  const [department, setDepartment] = useState('');
+  const [formState, setFormState] = useState(INITIAL_STATE);
 
   const isEditing = !!classData;
 
-  const resetForm = () => {
-    setCourseId(classData?.courseId || '');
-    setFacultyId(classData?.facultyId || '');
-    setRoomId(classData?.roomId || '');
-    setDayOfWeek(classData?.dayOfWeek || '');
-    setStartTime(classData?.startTime || '');
-    setEndTime(classData?.endTime || '');
-    setMode(classData?.mode || 'qr+ultrasonic');
-    setYear(classData?.year || '');
-    setSection(classData?.section || '');
-    setDepartment(classData?.department || '');
-  };
-
   useEffect(() => {
     if (isOpen) {
-      resetForm();
+        if (classData) {
+            setFormState({
+                courseId: classData.courseId || '',
+                facultyId: classData.facultyId || '',
+                roomId: classData.roomId || '',
+                dayOfWeek: classData.dayOfWeek || '',
+                startTime: classData.startTime || '',
+                endTime: classData.endTime || '',
+                mode: classData.mode || 'qr+ultrasonic',
+                year: classData.year || '',
+                section: classData.section || '',
+                department: classData.department || '',
+            });
+        } else {
+            setFormState(INITIAL_STATE);
+        }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, classData]);
+  
+  const handleFieldChange = (field: keyof typeof INITIAL_STATE, value: string) => {
+    setFormState(prev => ({...prev, [field]: value}));
+  }
 
   const handleSaveClick = () => {
+    const { courseId, facultyId, roomId, dayOfWeek, startTime, endTime, mode, department, year, section } = formState;
+
     if (!courseId || !facultyId || !roomId || !dayOfWeek || !startTime || !endTime || !mode || !department || !year || !section) {
         toast.error("Please fill out all required fields.");
         return;
@@ -141,7 +152,7 @@ export function ClassFormDialog({
         <div className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
             <div className="space-y-2">
                 <Label htmlFor="course">Course *</Label>
-                <Select onValueChange={setCourseId} value={courseId} disabled={isDisabled}>
+                <Select onValueChange={(v) => handleFieldChange('courseId', v)} value={formState.courseId} disabled={isDisabled}>
                     <SelectTrigger id="course"><SelectValue placeholder="Select Course" /></SelectTrigger>
                     <SelectContent>
                         {isLoading || courses.length === 0 ? <SelectItem disabled value="loading">Loading courses...</SelectItem> : courses?.map(c => <SelectItem key={c.id} value={c.id}>{c.title} ({c.code})</SelectItem>)}
@@ -150,7 +161,7 @@ export function ClassFormDialog({
             </div>
              <div className="space-y-2">
                 <Label htmlFor="faculty">Faculty *</Label>
-                <Select onValueChange={setFacultyId} value={facultyId} disabled={isDisabled}>
+                <Select onValueChange={(v) => handleFieldChange('facultyId', v)} value={formState.facultyId} disabled={isDisabled}>
                     <SelectTrigger id="faculty"><SelectValue placeholder="Select Faculty" /></SelectTrigger>
                     <SelectContent>
                         {isLoading || faculty.length === 0 ? <SelectItem disabled value="loading">Loading faculty...</SelectItem> : faculty?.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
@@ -159,7 +170,7 @@ export function ClassFormDialog({
             </div>
              <div className="space-y-2">
                 <Label htmlFor="room">Room *</Label>
-                <Select onValueChange={setRoomId} value={roomId} disabled={isDisabled}>
+                <Select onValueChange={(v) => handleFieldChange('roomId', v)} value={formState.roomId} disabled={isDisabled}>
                     <SelectTrigger id="room"><SelectValue placeholder="Select Room" /></SelectTrigger>
                     <SelectContent>
                          {isLoading || rooms.length === 0 ? <SelectItem disabled value="loading">Loading rooms...</SelectItem> : rooms?.map(r => <SelectItem key={r.id} value={r.id}>{r.name} ({r.code})</SelectItem>)}
@@ -169,23 +180,23 @@ export function ClassFormDialog({
             <div className="grid grid-cols-2 gap-4">
                <div className="space-y-2">
                   <Label htmlFor="department">Department *</Label>
-                  <Input id="department" value={department} onChange={e => setDepartment(e.target.value)} placeholder="e.g., Computer Science" disabled={isDisabled}/>
+                  <Input id="department" value={formState.department} onChange={e => handleFieldChange('department', e.target.value)} placeholder="e.g., Computer Science" disabled={isDisabled}/>
               </div>
                <div className="space-y-2">
                   <Label htmlFor="year">Year *</Label>
-                  <Input id="year" value={year} onChange={e => setYear(e.target.value)} placeholder="e.g., 3rd" disabled={isDisabled}/>
+                  <Input id="year" value={formState.year} onChange={e => handleFieldChange('year', e.target.value)} placeholder="e.g., 3rd" disabled={isDisabled}/>
               </div>
             </div>
              <div className="grid grid-cols-1 gap-4">
                <div className="space-y-2">
                   <Label htmlFor="section">Section *</Label>
-                  <Input id="section" value={section} onChange={e => setSection(e.target.value)} placeholder="e.g., A, B, C" disabled={isDisabled}/>
+                  <Input id="section" value={formState.section} onChange={e => handleFieldChange('section', e.target.value)} placeholder="e.g., A, B, C" disabled={isDisabled}/>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                   <Label htmlFor="day">Day of Week *</Label>
-                  <Select onValueChange={setDayOfWeek} value={dayOfWeek} disabled={isDisabled}>
+                  <Select onValueChange={(v) => handleFieldChange('dayOfWeek', v)} value={formState.dayOfWeek} disabled={isDisabled}>
                       <SelectTrigger id="day"><SelectValue placeholder="Select Day" /></SelectTrigger>
                       <SelectContent>
                           {daysOfWeek.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
@@ -194,7 +205,7 @@ export function ClassFormDialog({
               </div>
                <div className="space-y-2">
                   <Label htmlFor="mode">Attendance Mode *</Label>
-                   <Select onValueChange={(v) => setMode(v as Class['mode'])} value={mode} disabled={isDisabled}>
+                   <Select onValueChange={(v) => handleFieldChange('mode', v)} value={formState.mode} disabled={isDisabled}>
                       <SelectTrigger id="mode"><SelectValue placeholder="Select Mode" /></SelectTrigger>
                       <SelectContent>
                           <SelectItem value="qr-only">QR Only</SelectItem>
@@ -207,11 +218,11 @@ export function ClassFormDialog({
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="start-time">Start Time *</Label>
-                    <Input id="start-time" type="time" value={startTime} onChange={e => setStartTime(e.target.value)} disabled={isDisabled}/>
+                    <Input id="start-time" type="time" value={formState.startTime} onChange={e => handleFieldChange('startTime', e.target.value)} disabled={isDisabled}/>
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="end-time">End Time *</Label>
-                    <Input id="end-time" type="time" value={endTime} onChange={e => setEndTime(e.target.value)} disabled={isDisabled}/>
+                    <Input id="end-time" type="time" value={formState.endTime} onChange={e => handleFieldChange('endTime', e.target.value)} disabled={isDisabled}/>
                 </div>
             </div>
         </div>

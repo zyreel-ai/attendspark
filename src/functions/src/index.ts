@@ -1,4 +1,3 @@
-
 'use strict';
 import {initializeApp} from 'firebase-admin/app';
 import {getFirestore, FieldValue} from 'firebase-admin/firestore';
@@ -623,4 +622,24 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
         if (detectedClashes.size > 0) {
             await batch.commit();
         }
+    });
+
+// =======================================================
+//  Chat Management
+// =======================================================
+
+exports.onNewChatMessage = functions.firestore
+    .document('/rooms/{roomId}/messages/{messageId}')
+    .onCreate(async (snap, context) => {
+        const { roomId } = context.params;
+        const messageData = snap.data();
+
+        if (!messageData) return;
+
+        const roomRef = db.doc(`rooms/${roomId}`);
+        
+        return roomRef.update({
+            lastMessage: messageData.text,
+            lastMessageAt: messageData.createdAt || FieldValue.serverTimestamp(),
+        });
     });

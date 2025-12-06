@@ -51,6 +51,7 @@ const SessionCard = ({ session, onForceStop, attendeeCount }: { session: ActiveS
         <Card className="flex flex-col animate-slideUpAndFade">
             <CardHeader>
                 <CardTitle>{session.subject}</CardTitle>
+                <p className="text-sm text-muted-foreground">{session.facultyName}</p>
             </CardHeader>
             <CardContent className="flex-grow space-y-3">
                 <div className="flex items-center justify-between text-sm">

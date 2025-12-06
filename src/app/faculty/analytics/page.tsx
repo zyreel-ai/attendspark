@@ -1,7 +1,7 @@
 
 'use client';
 import { useMemo, useState, useEffect } from 'react';
-import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useUser, useMemoFirebase, useCollectionGroup } from '@/firebase';
 import { collection, query, where, orderBy, collectionGroup } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, BarChart2, Download } from 'lucide-react';
@@ -60,14 +60,12 @@ export default function AnalyticsPage() {
         setIsClient(true);
     }, []);
 
-    // This query is more efficient and direct for a faculty member.
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(collectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
     }, [firestore, user?.uid]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
-    // Fetch all student profiles to map IDs to names later.
     const allStudentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
     const { data: allStudents, isLoading: isStudentsLoading } = useCollection<PublicProfile>(allStudentsQuery);
 
@@ -82,7 +80,6 @@ export default function AnalyticsPage() {
     }, [firestore, user?.uid]);
     const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
 
-    // This query is correct for fetching sessions started by the faculty.
     const sessionsQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(
