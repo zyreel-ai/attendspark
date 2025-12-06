@@ -20,7 +20,7 @@ interface UserProfile {
 const principalNavItems = [
     { href: '/principal/dashboard', icon: <Home className="h-5 w-5" />, label: 'Home' },
     { href: '/principal/departments', icon: <BarChart3 className="h-5 w-5" />, label: 'Depts' },
-    { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
+    { href: '/principal/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
     { href: '/principal/proxy-alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
     { href: '/principal/reports', icon: <FileText className="h-5 w-5" />, label: 'Reports' },
 ];
@@ -28,7 +28,7 @@ const principalNavItems = [
 const deanNavItems = [
     { href: '/dean/dashboard', icon: <TrendingUp className="h-5 w-5" />, label: 'Overview' },
     { href: '/dean/defaulters', icon: <UserX className="h-5 w-5" />, label: 'Defaulters' },
-    { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
+    { href: '/dean/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
     { href: '/dean/eligibility', icon: <GraduationCap className="h-5 w-5" />, label: 'Eligibility' },
     { href: '/dean/approvals', icon: <CheckSquare className="h-5 w-5" />, label: 'Requests' },
 ];
@@ -36,7 +36,7 @@ const deanNavItems = [
 const hodNavItems = [
     { href: '/hod/dashboard', icon: <Home className="h-5 w-5" />, label: 'Home' },
     { href: '/hod/faculty', icon: <Users className="h-5 w-5" />, label: 'Faculty' },
-    { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
+    { href: '/hod/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
     { href: '/hod/students', icon: <GraduationCap className="h-5 w-5" />, label: 'Students' },
     { href: '/hod/alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
 ];
@@ -44,14 +44,14 @@ const hodNavItems = [
 const mdNavItems = [
     { href: '/md/dashboard', icon: <TrendingUp className="h-5 w-5" />, label: 'Overview' },
     { href: '/md/reports', icon: <FileText className="h-5 w-5" />, label: 'Reports' },
-    { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
+    { href: '/md/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
     { href: '/md/broadcast', icon: <Megaphone className="h-5 w-5" />, label: 'Broadcast' },
 ];
 
 const professorNavItems = [
     { href: '/professor/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/professor/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics' },
-    { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
+    { href: '/professor/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
     { href: '/professor/faculty', icon: <Users className="h-5 w-5" />, label: 'Faculty' },
     { href: '/professor/approvals', icon: <CheckSquare className="h-5 w-5" />, label: 'Approvals' },
 ];
@@ -60,14 +60,14 @@ const studentNavItems = [
     { href: '/student/dashboard', icon: <Home className="h-5 w-5" />, label: 'Home' },
     { href: '/student/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Classes' },
     { href: '/student/attendance', icon: <ShieldAlert className="h-5 w-5" />, label: 'Scanner' },
-    { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Messages' },
+    { href: '/student/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Messages' },
     { href: '/student/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
 
 const facultyNavItems = [
     { href: '/faculty/dashboard', icon: <Home className="h-5 w-5" />, label: 'Dashboard' },
     { href: '/faculty/timetable', icon: <CalendarCheck className="h-5 w-5" />, label: 'Timetable' },
-    { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Messages' },
+    { href: '/faculty/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Messages' },
     { href: '/faculty/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics' },
     { href: '/faculty/profile', icon: <UserCircle className="h-5 w-5" />, label: 'Profile' },
 ];
@@ -112,39 +112,48 @@ export default function BottomNavigation() {
     let navItems: { href: string; icon: React.ReactNode; label: string; }[] = [];
     
     const currentMainRole = userProfile?.role;
-    
-    if (currentMainRole === 'student') {
-        navItems = studentNavItems;
-    } else if (currentMainRole === 'faculty') {
-        switch(userProfile?.designation) {
-            case 'Professor':
-                navItems = professorNavItems;
-                break;
-            default:
-                navItems = facultyNavItems;
+    let effectiveRole = roleType; // Default to path-based role
+
+    // If in chat, use the actual user role to determine the nav bar
+    if (roleType === 'chat' && currentMainRole) {
+        if (currentMainRole === 'admin' && userProfile?.designation) {
+            effectiveRole = userProfile.designation;
+        } else {
+            effectiveRole = currentMainRole;
         }
-    } else if (currentMainRole === 'admin') {
-         switch(userProfile?.designation) {
-            case 'Principal':
-                navItems = principalNavItems;
-                break;
-            case 'Dean':
-                navItems = deanNavItems;
-                break;
-            case 'HOD':
-                navItems = hodNavItems;
-                break;
-            case 'Managing Director':
-                navItems = mdNavItems;
-                break;
-            default:
-                navItems = principalNavItems; 
-        }
-    } else if (roleType === 'chat' && currentMainRole) {
-         // If user is in the chat section, show nav for their actual role
-        if (currentMainRole === 'student') navItems = studentNavItems;
-        else if (currentMainRole === 'faculty') navItems = facultyNavItems;
-        else if (currentMainRole === 'admin') navItems = principalNavItems; // Or more specific logic
+    } else if (currentMainRole === 'admin' && userProfile?.designation) {
+        effectiveRole = userProfile.designation;
+    }
+
+
+    switch(effectiveRole) {
+        case 'student':
+            navItems = studentNavItems;
+            break;
+        case 'faculty':
+            navItems = facultyNavItems;
+            break;
+        case 'Professor':
+             navItems = professorNavItems;
+            break;
+        case 'Principal':
+            navItems = principalNavItems;
+            break;
+        case 'Dean':
+            navItems = deanNavItems;
+            break;
+        case 'HOD':
+            navItems = hodNavItems;
+            break;
+        case 'Managing Director':
+            navItems = mdNavItems;
+            break;
+        default:
+            // Fallback for generic 'admin' or if role is somehow mismatched
+            if (currentMainRole === 'admin') navItems = principalNavItems;
+            else if (currentMainRole === 'faculty') navItems = facultyNavItems;
+            else if (currentMainRole === 'student') navItems = studentNavItems;
+            break;
     }
 
 
@@ -154,7 +163,7 @@ export default function BottomNavigation() {
         <div className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t bg-background/95 backdrop-blur-sm md:hidden">
             {navItems.map((item) => {
                 const itemBaseHref = item.href.split('?')[0];
-                const isActive = pathname.startsWith(itemBaseHref);
+                const isActive = pathname === itemBaseHref || pathname.startsWith(`${itemBaseHref}/`);
 
                 return (
                     <Link

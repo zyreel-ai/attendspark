@@ -122,7 +122,7 @@ export default function DeanDashboard() {
                     <CardTitle>Quick Actions</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
-                    <Button variant="outline" onClick={() => router.push('/chat')}>
+                    <Button variant="outline" onClick={() => router.push('/dean/chat')}>
                         <MessageSquare className="mr-2 h-4 w-4"/> Message All HODs
                     </Button>
                      <Button variant="outline" onClick={() => router.push('/dean/approvals')}>
