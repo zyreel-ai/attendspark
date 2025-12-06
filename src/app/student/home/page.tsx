@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import BottomNavigation from '@/components/BottomNavigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import Link from 'next/link';
-import { ShieldAlert, Bell } from 'lucide-react';
+import { ShieldAlert, Bell, Banknote, Calendar } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const COLORS = ['#4CAF50', '#F44336'];
@@ -25,6 +25,13 @@ interface AttendanceRecord {
   id: string;
   status: 'present' | 'absent' | 'accepted' | 'rejected' | 'pending';
   studentId: string;
+}
+
+interface FeeInvoice {
+    id: string;
+    amountDue: number;
+    amountPaid: number;
+    status: "pending" | "partial" | "paid" | "overdue";
 }
 
 interface UserProfile {
@@ -45,7 +52,7 @@ interface ProxyAlert {
     status: 'pending' | 'approved' | 'denied';
 }
 
-export default function StudentDashboard() {
+export default function StudentHomePage() {
   const router = useRouter();
   const firestore = useFirestore();
   const { user, isUserLoading: isAuthLoading } = useUser();
@@ -69,6 +76,16 @@ export default function StudentDashboard() {
     );
   }, [firestore, user?.uid]);
   const { data: records, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
+
+  const feeQuery = useMemoFirebase(() => {
+      if(!firestore || !user?.uid) return null;
+      return query(
+          collection(firestore, 'fee_invoices'),
+          where('studentId', '==', user.uid),
+          where('status', 'in', ['pending', 'partial', 'overdue'])
+      );
+  }, [firestore, user?.uid]);
+  const { data: dueInvoices, isLoading: areFeesLoading } = useCollection<FeeInvoice>(feeQuery);
   
   const alertsQuery = useMemoFirebase(() => {
       if (!firestore || !user?.uid) return null;
@@ -98,7 +115,7 @@ export default function StudentDashboard() {
     { name: 'Absent', value: stats.absent },
   ].filter(d => d.value > 0);
 
-  const isLoading = isAuthLoading || isProfileLoading || isAttendanceLoading || areAlertsLoading;
+  const isLoading = isAuthLoading || isProfileLoading || isAttendanceLoading || areAlertsLoading || areFeesLoading;
 
   if (isLoading) {
     return (
@@ -123,20 +140,18 @@ export default function StudentDashboard() {
           {pendingAlerts && pendingAlerts.length > 0 && (
             <Card className="animate-slideUpAndFade border-destructive" style={{animationDelay: '100ms'}}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                    <CardTitle>Security Notifications</CardTitle>
+                    <CardTitle>Security Notifications ({pendingAlerts.length})</CardTitle>
                     <Bell className="h-4 w-4 text-destructive" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
                     <div className="space-y-2">
-                        {pendingAlerts.slice(0, 3).map(alert => (
-                            <Alert key={alert.id} variant="destructive">
-                                <ShieldAlert className="h-4 w-4" />
-                                <AlertTitle>{alert.reason}</AlertTitle>
-                                <AlertDescription>
-                                    Flagged during {alert.sessionInfo?.subject ? `${alert.sessionInfo.subject} (${alert.sessionInfo.courseCode})` : 'a recent class'} on {alert.timestamp.toDate().toLocaleDateString()}. Your attendance for this session may be invalid.
-                                </AlertDescription>
-                            </Alert>
-                        ))}
+                         <Alert variant="destructive">
+                            <ShieldAlert className="h-4 w-4" />
+                            <AlertTitle>You have {pendingAlerts.length} pending security alert(s)!</AlertTitle>
+                            <AlertDescription>
+                                Your attendance for one or more sessions may be invalid. Please contact administration.
+                            </AlertDescription>
+                        </Alert>
                     </div>
                 </CardContent>
             </Card>
@@ -222,5 +237,3 @@ export default function StudentDashboard() {
     </div>
   );
 }
-
-    
