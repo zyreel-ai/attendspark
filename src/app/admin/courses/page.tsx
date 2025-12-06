@@ -2,74 +2,73 @@
 
 import { useState, useEffect } from 'react';
 import { useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
-import { collection, query, doc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, doc, deleteDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PlusCircle, Edit, Trash2, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-export interface FeePlan {
+export interface Course {
     id: string;
+    code: string;
     title: string;
-    amount: number;
-    dueDate: string;
-    currency?: string;
+    department?: string;
 }
 
-function FeePlanFormDialog({ isOpen, onOpenChange, plan, onSave, isSaving }: { isOpen: boolean, onOpenChange: (open: boolean) => void, plan: FeePlan | null, onSave: (data: Omit<FeePlan, 'id' | 'currency'>) => void, isSaving: boolean }) {
+function CourseFormDialog({ isOpen, onOpenChange, course, onSave, isSaving }: { isOpen: boolean, onOpenChange: (open: boolean) => void, course: Course | null, onSave: (data: Omit<Course, 'id'>) => void, isSaving: boolean }) {
+    const [code, setCode] = useState('');
     const [title, setTitle] = useState('');
-    const [amount, setAmount] = useState<number | string>('');
-    const [dueDate, setDueDate] = useState('');
+    const [department, setDepartment] = useState('');
     
     useEffect(() => {
-        if (plan) {
-            setTitle(plan.title);
-            setAmount(plan.amount);
-            setDueDate(plan.dueDate);
+        if (course) {
+            setCode(course.code);
+            setTitle(course.title);
+            setDepartment(course.department || '');
         } else {
+            setCode('');
             setTitle('');
-            setAmount('');
-            setDueDate('');
+            setDepartment('');
         }
-    }, [plan]);
+    }, [course]);
 
     const handleSave = () => {
-        if (!title || !amount || !dueDate) {
-            toast.error("All fields are required.");
+        if (!code || !title) {
+            toast.error("Course Code and Title are required.");
             return;
         }
-        onSave({ title, amount: Number(amount), dueDate });
+        onSave({ code, title, department });
     };
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !isSaving && onOpenChange(open)}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{plan ? 'Edit Fee Plan' : 'Add New Fee Plan'}</DialogTitle>
+                    <DialogTitle>{course ? 'Edit Course' : 'Add New Course'}</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                     <div className="space-y-2">
-                        <Label htmlFor="title">Plan Title *</Label>
-                        <Input id="title" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., B.Tech 1st Sem Tuition" disabled={isSaving} />
+                        <Label htmlFor="code">Course Code *</Label>
+                        <Input id="code" value={code} onChange={e => setCode(e.target.value)} placeholder="e.g., CS-101" disabled={isSaving} />
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="amount">Total Amount (INR) *</Label>
-                        <Input id="amount" type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g., 50000" disabled={isSaving} />
+                        <Label htmlFor="title">Course Title *</Label>
+                        <Input id="title" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., Introduction to Computer Science" disabled={isSaving} />
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="dueDate">Due Date *</Label>
-                        <Input id="dueDate" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} disabled={isSaving} />
+                        <Label htmlFor="department">Department</Label>
+                        <Input id="department" value={department} onChange={e => setDepartment(e.target.value)} placeholder="e.g., Computer Science" disabled={isSaving} />
                     </div>
                 </div>
                 <DialogFooter>
                     <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancel</Button>
                     <Button onClick={handleSave} disabled={isSaving}>
-                        {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Plan'}
+                        {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Saving...</> : 'Save Course'}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -77,59 +76,52 @@ function FeePlanFormDialog({ isOpen, onOpenChange, plan, onSave, isSaving }: { i
     );
 }
 
-export default function FeePlansPage() {
+
+export default function CoursesPage() {
     const firestore = useFirestore();
-    const { user } = useAuth();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [editingPlan, setEditingPlan] = useState<FeePlan | null>(null);
+    const [editingCourse, setEditingCourse] = useState<Course | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
-    const plansQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'fees_plans')) : null, [firestore]);
-    const { data: feePlans, isLoading } = useCollection<FeePlan>(plansQuery);
+    const coursesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'courses')) : null, [firestore]);
+    const { data: courses, isLoading } = useCollection<Course>(coursesQuery);
 
     const handleAddNew = () => {
-        setEditingPlan(null);
+        setEditingCourse(null);
         setIsDialogOpen(true);
     };
 
-    const handleEdit = (plan: FeePlan) => {
-        setEditingPlan(plan);
+    const handleEdit = (course: Course) => {
+        setEditingCourse(course);
         setIsDialogOpen(true);
     };
 
-    const handleDelete = async (plan: FeePlan) => {
+    const handleDelete = async (course: Course) => {
         if (!firestore) return;
-        if (window.confirm(`Are you sure you want to delete the plan "${plan.title}"?`)) {
+        if (window.confirm(`Are you sure you want to delete the course "${course.title}"? This cannot be undone.`)) {
             try {
-                await deleteDoc(doc(firestore, 'fees_plans', plan.id));
-                toast.success(`Fee plan "${plan.title}" has been deleted.`);
+                await deleteDoc(doc(firestore, 'courses', course.id));
+                toast.success(`Course "${course.title}" has been deleted.`);
             } catch (error) {
-                console.error("Error deleting plan: ", error);
-                toast.error("Failed to delete fee plan.");
+                console.error("Error deleting course: ", error);
+                toast.error("Failed to delete course.");
             }
         }
     };
 
-    const handleSave = (planData: Omit<FeePlan, 'id' | 'currency'>) => {
-        if (!firestore || !user) return;
+    const handleSave = (courseData: Omit<Course, 'id'>) => {
+        if (!firestore) return;
         setIsSaving(true);
-        const dataToSave = {
-            ...planData,
-            currency: 'INR',
-            createdBy: user.uid,
-            createdAt: serverTimestamp(),
-        };
-
-        const promise = editingPlan
-            ? updateDocumentNonBlocking(doc(firestore, 'fees_plans', editingPlan.id), planData)
-            : addDocumentNonBlocking(collection(firestore, 'fees_plans'), dataToSave);
+        const promise = editingCourse
+            ? updateDocumentNonBlocking(doc(firestore, 'courses', editingCourse.id), courseData)
+            : addDocumentNonBlocking(collection(firestore, 'courses'), courseData);
         
         promise.then(() => {
-            toast.success(`Fee plan "${planData.title}" has been ${editingPlan ? 'updated' : 'added'}.`);
+            toast.success(`Course "${courseData.title}" has been ${editingCourse ? 'updated' : 'added'}.`);
             setIsDialogOpen(false);
         }).catch((error) => {
-            console.error("Error saving fee plan:", error);
-            toast.error("Failed to save fee plan.");
+            console.error("Error saving course:", error);
+            toast.error("Failed to save course.");
         }).finally(() => {
             setIsSaving(false);
         });
@@ -139,54 +131,54 @@ export default function FeePlansPage() {
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">
                 <div className="flex items-center justify-between">
-                    <h1 className="text-2xl font-semibold">Fee Plan Management</h1>
+                    <h1 className="text-2xl font-semibold">Course Management</h1>
                     <Button size="sm" onClick={handleAddNew}>
                         <PlusCircle className="mr-2 h-4 w-4" />
-                        Add New Fee Plan
+                        Add New Course
                     </Button>
                 </div>
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>All Fee Plans</CardTitle>
+                        <CardTitle>All Courses</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <Table>
                             <TableHeader>
                                 <TableRow>
+                                    <TableHead>Code</TableHead>
                                     <TableHead>Title</TableHead>
-                                    <TableHead>Amount</TableHead>
-                                    <TableHead>Due Date</TableHead>
+                                    <TableHead>Department</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {isLoading && Array.from({ length: 3 }).map((_, i) => (
+                                {isLoading && Array.from({ length: 5 }).map((_, i) => (
                                     <TableRow key={i}><TableCell colSpan={4}><Skeleton className="h-8 w-full" /></TableCell></TableRow>
                                 ))}
-                                {!isLoading && feePlans?.map(plan => (
-                                    <TableRow key={plan.id}>
-                                        <TableCell>{plan.title}</TableCell>
-                                        <TableCell>{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(plan.amount)}</TableCell>
-                                        <TableCell>{new Date(plan.dueDate).toLocaleDateString()}</TableCell>
+                                {!isLoading && courses?.map(course => (
+                                    <TableRow key={course.id}>
+                                        <TableCell>{course.code}</TableCell>
+                                        <TableCell>{course.title}</TableCell>
+                                        <TableCell>{course.department}</TableCell>
                                         <TableCell className="text-right">
-                                            <Button variant="ghost" size="icon" onClick={() => handleEdit(plan)}><Edit className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" onClick={() => handleDelete(plan)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                            <Button variant="ghost" size="icon" onClick={() => handleEdit(course)}><Edit className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" onClick={() => handleDelete(course)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                         </TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
                         </Table>
-                         {!isLoading && feePlans?.length === 0 && (
-                            <div className="text-center p-8 text-muted-foreground">No fee plans found.</div>
+                         {!isLoading && courses?.length === 0 && (
+                            <div className="text-center p-8 text-muted-foreground">No courses found.</div>
                         )}
                     </CardContent>
                 </Card>
             </main>
-             <FeePlanFormDialog
+             <CourseFormDialog
                 isOpen={isDialogOpen}
                 onOpenChange={setIsDialogOpen}
-                plan={editingPlan}
+                course={editingCourse}
                 onSave={handleSave}
                 isSaving={isSaving}
             />
