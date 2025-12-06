@@ -36,7 +36,7 @@ export default function DeviceStatusWidget() {
             error: { text: 'Error', color: 'bg-red-100 text-red-800' },
         };
         return (
-            <div className="flex items-center justify-between p-2 rounded-md transition-colors hover:bg-muted/50">
+            <div className="flex items-center justify-between p-2 rounded-lg transition-colors hover:bg-muted/50">
                 <div className="flex items-center gap-2">
                     {icon}
                     <span className="text-sm font-medium">{label}</span>
@@ -53,7 +53,7 @@ export default function DeviceStatusWidget() {
     return (
         <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-sm font-medium">Pre-Session Device Check</CardTitle>
+                <CardTitle className="text-base">Pre-Session Device Check</CardTitle>
             </CardHeader>
             <CardContent className="p-2 pt-0 space-y-1">
                 <StatusItem icon={<Mic className="h-4 w-4" />} label="Microphone" status={micStatus} />

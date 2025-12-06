@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -28,6 +29,7 @@ interface Class {
     archived?: boolean;
     mode?: "qr-only" | "qr+ultrasonic" | "ultrasonic-only";
     roomId: string;
+    roomCode: string;
     year?: string;
     section?: string;
 }
@@ -114,7 +116,7 @@ const ClassCard = ({ classData, onStartSession, isSessionActive, onContinueSessi
         <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border-l-4 p-4 bg-card hover:bg-muted/50 transition-all", color)}>
             <div>
                 <h3 className="font-semibold">{classData.subject}</h3>
-                <p className="text-sm text-muted-foreground">{classData.courseCode} | Room: {classData.roomId || 'N/A'}</p>
+                <p className="text-sm text-muted-foreground">{classData.courseCode} | Room: {classData.roomCode || 'N/A'}</p>
                 <p className="text-sm text-muted-foreground mt-1">{classData.startTime} - {classData.endTime}</p>
                 {classData.mode && <Badge variant="outline" className="mt-2">{attendanceModeMap[classData.mode] || classData.mode}</Badge>}
             </div>
@@ -224,7 +226,7 @@ export default function FacultyDashboard() {
                         />
                     ))
                 ) : (
-                    <div className="text-center text-muted-foreground py-10">
+                    !areClassesLoading && <div className="text-center text-muted-foreground py-10">
                         You have no classes scheduled for today.
                     </div>
                 )}
@@ -239,6 +241,7 @@ export default function FacultyDashboard() {
                     <BarChart3 className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
+                     <p className="text-xs text-muted-foreground">View your overall statistics.</p>
                 </CardContent>
                 </Card>
             </Link>
