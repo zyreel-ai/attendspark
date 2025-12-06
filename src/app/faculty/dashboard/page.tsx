@@ -199,7 +199,7 @@ export default function FacultyDashboard() {
         <div className="flex flex-col gap-6">
           <WelcomeCard userName={user?.displayName} userRole='faculty' />
 
-           <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+           <Card>
             <CardHeader className="p-4 md:p-6">
                 <div className="flex justify-between items-center">
                     <div>
@@ -235,7 +235,7 @@ export default function FacultyDashboard() {
           
           <div className="grid gap-4 sm:grid-cols-2">
             <Link href="/faculty/analytics" className="block">
-                <Card className="animate-slideUpAndFade h-full hover:bg-muted/50 transition-colors" style={{animationDelay: '200ms'}}>
+                <Card className="h-full hover:bg-muted/50 transition-colors">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
                     <CardTitle>Attendance Overview</CardTitle>
                     <BarChart3 className="h-4 w-4 text-muted-foreground" />
@@ -249,7 +249,6 @@ export default function FacultyDashboard() {
           </div>
         </div>
       </main>
-      <BottomNavigation />
       {selectedClass && (
         <StartSessionDialog
           isOpen={isSessionDialogOpen}

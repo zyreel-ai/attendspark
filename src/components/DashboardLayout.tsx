@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
     Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, SlidersHorizontal, 
-    FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, School, MessageSquare, User, LogOut, BookOpen, Banknote
+    FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, School, MessageSquare, User, LogOut, BookOpen, Banknote, History, Edit, FileInput
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
@@ -26,72 +26,51 @@ type NavItem = {
 const navItemConfig: Record<string, NavItem[]> = {
     Principal: [
       { href: '/principal/dashboard', icon: Home, label: 'Home' },
-      { href: '/principal/departments', icon: BarChart3, label: 'Departments' },
-      { href: '/chat', icon: MessageSquare, label: 'Chat Command' },
       { href: '/principal/sessions', icon: Monitor, label: 'Live Sessions' },
-      { href: '/principal/proxy-alerts', icon: ShieldAlert, label: 'Alerts' },
       { href: '/principal/approvals', icon: CheckSquare, label: 'Approvals' },
-      { href: '/principal/audit-log', icon: BookOpen, label: 'Audit Log'},
+      { href: '/principal/emergency', icon: ShieldAlert, label: 'Emergency' },
       { href: '/principal/reports', icon: FileText, label: 'Reports' },
     ],
     Dean: [
       { href: '/dean/dashboard', icon: TrendingUp, label: 'Overview' },
       { href: '/dean/defaulters', icon: UserX, label: 'Defaulters' },
-      { href: '/chat', icon: MessageSquare, label: 'Messages' },
-      { href: '/dean/eligibility', icon: GraduationCap, label: 'Eligibility' },
       { href: '/dean/approvals', icon: CheckSquare, label: 'Requests' },
+      { href: '/dean/reports', icon: FileText, label: 'Reports' },
+      { href: '/dean/profile', icon: User, label: 'Profile' },
     ],
     HOD: [
       { href: '/hod/dashboard', icon: Home, label: 'Home' },
       { href: '/hod/timetable', icon: Calendar, label: 'Timetable' },
       { href: '/hod/faculty', icon: Users, label: 'Faculty' },
       { href: '/hod/students', icon: GraduationCap, label: 'Students' },
-      { href: '/hod/alerts', icon: ShieldAlert, label: 'Alerts' },
-      { href: '/hod/reports', icon: FileText, label: 'Reports' },
-    ],
-    'Managing Director': [
-        { href: '/md/dashboard', icon: TrendingUp, label: 'Overview' },
-        { href: '/md/reports', icon: FileText, label: 'Reports' },
-        { href: '/chat', icon: MessageSquare, label: 'Messages' },
-        { href: '/md/broadcast', icon: Megaphone, label: 'Broadcast' },
-    ],
-    Professor: [
-      { href: '/professor/dashboard', icon: Home, label: 'Dashboard' },
-      { href: '/professor/analytics', icon: BarChart3, label: 'Dept. Analytics' },
-       { href: '/chat', icon: MessageSquare, label: 'Messages' },
-      { href: '/professor/faculty', icon: Users, label: 'Dept. Faculty' },
-      { href: '/professor/students', icon: GraduationCap, label: 'Dept. Students' },
-      { href: '/professor/approvals', icon: CheckSquare, label: 'Approvals' },
+      { href: '/hod/profile', icon: User, label: 'Profile' },
     ],
     'Accounts Clerk': [
-        { href: '/admin/dashboard', icon: Home, label: 'Fee Dashboard' },
-        { href: '/admin/users', icon: Users, label: 'User Management' },
-        { href: '/admin/fee-plans', icon: Banknote, label: 'Fee Plans'},
-        { href: '/admin/invoices', icon: BookOpen, label: 'Fee Invoices' },
-        { href: '/chat', icon: MessageSquare, label: 'Chat' },
+        { href: '/admin/dashboard', icon: Home, label: 'Home' },
+        { href: '/admin/fees', icon: Banknote, label: 'Fees'},
+        { href: '/admin/offline-payment', icon: FileInput, label: 'Offline' },
+        { href: '/admin/ledger', icon: History, label: 'Ledger' },
+        { href: '/admin/fee-approvals', icon: CheckSquare, label: 'Approvals' },
     ],
-    admin: [ // Generic admin fallback
-        { href: '/admin/dashboard', icon: Home, label: 'Fee Dashboard' },
-        { href: '/admin/users', icon: Users, label: 'User Management' },
-        { href: '/admin/fee-plans', icon: Banknote, label: 'Fee Plans'},
-        { href: '/admin/invoices', icon: BookOpen, label: 'Fee Invoices' },
-        { href: '/admin/timetable', icon: Calendar, label: 'Master Timetable' },
-        { href: '/admin/sessions', icon: Monitor, label: 'Live Sessions' },
-        { href: '/admin/diagnostics', icon: SlidersHorizontal, label: 'Diagnostics' },
-        { href: '/chat', icon: MessageSquare, label: 'Messages' },
-    ],
-     student: [
-        { href: '/student/dashboard', icon: Home, label: 'Home' },
-        { href: '/student/timetable', icon: Calendar, label: 'Classes' },
-        { href: '/student/fees', icon: Banknote, label: 'My Fees' },
+    student: [
+        { href: '/student/home', icon: Home, label: 'Home' },
+        { href: '/student/attendance', icon: CheckSquare, label: 'Attendance' },
+        { href: '/student/fees', icon: Banknote, label: 'Fees' },
+        { href: '/student/requests', icon: FileText, label: 'Requests' },
         { href: '/student/profile', icon: User, label: 'Profile' },
     ],
     faculty: [
-        { href: '/faculty/dashboard', icon: Home, label: 'Dashboard' },
-        { href: '/faculty/timetable', icon: Calendar, label: 'Timetable' },
-        { href: '/chat', icon: MessageSquare, label: 'Messages' },
-        { href: '/faculty/analytics', icon: BarChart3, label: 'Analytics' },
+        { href: '/faculty/home', icon: Home, label: 'Home' },
+        { href: '/faculty/sessions', icon: Monitor, label: 'Sessions' },
+        { href: '/faculty/attendance', icon: BarChart3, label: 'Attendance' },
+        { href: '/faculty/reminders', icon: Megaphone, label: 'Reminders' },
         { href: '/faculty/profile', icon: User, label: 'Profile' },
+    ],
+    admin: [ // Fallback for generic admin
+        { href: '/admin/dashboard', icon: Home, label: 'Fee Dashboard' },
+        { href: '/admin/users', icon: Users, label: 'User Management' },
+        { href: '/admin/fee-plans', icon: Banknote, label: 'Fee Plans'},
+        { href: '/admin/invoices', icon: BookOpen, label: 'Fee Invoices' },
     ],
 };
 

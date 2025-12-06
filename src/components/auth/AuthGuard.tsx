@@ -1,3 +1,4 @@
+
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -27,6 +28,17 @@ const rolePathMapping: { [key: string]: string } = {
     'student': 'student',
     'faculty': 'faculty',
     'admin': 'admin', // Fallback for any other admin without a specific designation
+};
+
+const dashboardPaths: { [key: string]: string } = {
+    'principal': '/principal/dashboard',
+    'dean': '/dean/dashboard',
+    'hod': '/hod/dashboard',
+    'md': '/md/dashboard',
+    'professor': '/professor/dashboard',
+    'admin': '/admin/dashboard',
+    'student': '/student/home',
+    'faculty': '/faculty/home',
 };
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
@@ -100,7 +112,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         return;
     }
     
-    const dashboardPath = `/${expectedPathSegment}/dashboard`;
+    const dashboardPath = dashboardPaths[expectedPathSegment] || `/${expectedPathSegment}/dashboard`;
     const currentPathSegment = pathname.split('/')[1];
 
     // SCENARIO 5: User is on a page they shouldn't be on.
