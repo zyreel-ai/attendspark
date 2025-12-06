@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowRight, MessageSquare, CheckSquare, Users, Percent, ShieldAlert, Megaphone } from 'lucide-react';
+import { ArrowRight, MessageSquare, CheckSquare, Users, Percent, ShieldAlert, Megaphone, UserCheck } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where, orderBy, limit, onSnapshot, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -83,7 +83,7 @@ export default function PrincipalDashboard() {
   const overallAttendance = useMemo(() => {
     if (!allAttendance || allAttendance.length === 0) return 0;
     const isPresentStatus = (status: string) => status === 'present' || status === 'accepted';
-    const isCountableStatus = (status: string) => status === 'present' || status === 'absent' || status === 'accepted' || status === 'rejected';
+    const isCountableStatus = (status: string) => isPresentStatus(status) || status === 'absent' || status === 'rejected' || status === 'pending';
     
     const countableRecords = allAttendance.filter(r => isCountableStatus(r.status));
     if(countableRecords.length === 0) return 0;
@@ -233,6 +233,9 @@ export default function PrincipalDashboard() {
                         <Button onClick={() => router.push('/principal/chat')}><Megaphone className="mr-2 h-4 w-4"/> Send Notice</Button>
                         <Button variant="outline" onClick={() => router.push('/principal/chat')}><MessageSquare className="mr-2 h-4 w-4"/> Chat with Dean/HODs</Button>
                         <Button variant="outline" onClick={() => router.push('/principal/departments')}><Users className="mr-2 h-4 w-4"/> Review Departments</Button>
+                        <Button variant="outline" onClick={() => router.push('/principal/proxy-alerts')}>
+                            <ShieldAlert className="mr-2 h-4 w-4" /> View All Alerts
+                        </Button>
                     </CardContent>
                 </Card>
 
