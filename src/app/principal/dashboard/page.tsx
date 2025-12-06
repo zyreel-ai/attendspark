@@ -7,7 +7,7 @@ import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebas
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ArrowRight, MessageSquare, CheckSquare, Users, Percent, UserCheck, ShieldAlert, Megaphone } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
-import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit, onSnapshot, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
