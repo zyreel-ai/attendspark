@@ -58,8 +58,6 @@ export default function HODDashboard() {
 
   const studentIds = useMemo(() => students?.map(s => s.id) || [], [students]);
 
-  // Fetch all attendance for the entire department. This could be large, but is more accurate.
-  // In a production app with millions of records, this would be pre-calculated on the backend.
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !hodDepartment) return null;
     return query(collectionGroup(firestore, 'attendance'), where('department', '==', hodDepartment));
@@ -104,7 +102,6 @@ export default function HODDashboard() {
     let atRiskCount = 0;
     students.forEach(s => {
       const stats = studentStats[s.id];
-      // Only count students with a meaningful number of records to avoid skewing data
       if (stats && stats.total > 5) { 
         const percentage = Math.round((stats.present / stats.total) * 100);
         if (percentage < 75) atRiskCount++;
@@ -224,5 +221,3 @@ const StatCard = ({ title, value, icon, isLoading }: { title: string, value: num
         </CardContent>
     </Card>
 );
-
-    

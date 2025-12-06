@@ -1,14 +1,14 @@
+
 'use client';
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, UserX, CheckSquare, ShieldAlert, MessageSquare } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { UserX, CheckSquare, ShieldAlert, MessageSquare } from 'lucide-react';
 import { collection, query, collectionGroup, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-
 
 interface StudentProfile {
     id: string;
@@ -30,24 +30,29 @@ export default function DeanDashboard() {
   const { user } = useUser();
   const firestore = useFirestore();
 
+  // Fetch all students across the institution
   const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
   const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
 
+  // Fetch all attendance records across the institution
   const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
   const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
+  // Fetch all pending proxy alerts
   const alertsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending')) : null, [firestore]);
   const { data: pendingAlerts, isLoading: alertsLoading } = useCollection(alertsQuery);
   
-  const feeAdjustmentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'fee_adjustments'), where('status', '==', 'Pending')) : null, [firestore]);
+  // Fetch all fee adjustment requests pending the Dean's recommendation
+  const feeAdjustmentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'fee_adjustments'), where('status', '==', 'Pending'), where('currentApprover', '==', 'Dean')) : null, [firestore]);
   const { data: pendingFeeAdjustments, isLoading: feeAdjustmentsLoading } = useCollection(feeAdjustmentsQuery);
 
-
-  const studentAttendanceData = useMemo(() => {
-      if (!allStudents || !attendanceRecords) return [];
+  // Correctly calculate students at risk based on all attendance data
+  const studentsBelow75 = useMemo(() => {
+      if (!allStudents || !attendanceRecords) return 0;
       
       const studentStats: Record<string, { present: number, total: number }> = {};
       
+      // Aggregate attendance for every student
       attendanceRecords.forEach(rec => {
           if (!isCountableStatus(rec.status)) return;
           if (!studentStats[rec.studentId]) {
@@ -58,16 +63,20 @@ export default function DeanDashboard() {
               studentStats[rec.studentId].present++;
           }
       });
-
-      return allStudents.map(student => {
+      
+      let atRiskCount = 0;
+      // Iterate through all students and check their aggregated attendance
+      for (const student of allStudents) {
           const stats = studentStats[student.id];
-          if (!stats || stats.total === 0) return { ...student, attendance: 100 };
-          const attendance = Math.round((stats.present / stats.total) * 100);
-          return { ...student, attendance };
-      });
+          if (stats && stats.total > 5) { // Only count students with a meaningful number of records
+              const percentage = Math.round((stats.present / stats.total) * 100);
+              if (percentage < 75) {
+                  atRiskCount++;
+              }
+          }
+      }
+      return atRiskCount;
   }, [allStudents, attendanceRecords]);
-
-  const studentsBelow75 = useMemo(() => studentAttendanceData.filter(s => s.attendance < 75).length, [studentAttendanceData]);
 
   const isLoading = studentsLoading || attendanceLoading || alertsLoading || feeAdjustmentsLoading;
 
@@ -81,6 +90,7 @@ export default function DeanDashboard() {
              <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
                 <CardHeader>
                     <CardTitle>Academic Integrity Overview</CardTitle>
+                    <CardDescription>Key metrics requiring your attention across all departments.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -106,7 +116,7 @@ export default function DeanDashboard() {
                         </Card>
                          <Card>
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">Today's Proxy Alerts</CardTitle>
+                                <CardTitle className="text-sm font-medium">Active Proxy Alerts</CardTitle>
                                  <ShieldAlert className="h-4 w-4 text-muted-foreground" />
                             </CardHeader>
                             <CardContent>
@@ -123,14 +133,14 @@ export default function DeanDashboard() {
                     <CardTitle>Quick Actions</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
-                    <Button variant="outline" onClick={() => router.push('/dean/chat')}>
+                    <Button variant="outline" onClick={() => router.push('/chat')}>
                         <MessageSquare className="mr-2 h-4 w-4"/> Message All HODs
                     </Button>
                      <Button variant="outline" onClick={() => router.push('/dean/approvals')}>
                         <CheckSquare className="mr-2 h-4 w-4"/> Review Requests
                     </Button>
                     <Button variant="outline" onClick={() => router.push('/dean/defaulters')}>
-                        <UserX className="mr-2 h-4 w-4"/> Open Defaulters Room
+                        <UserX className="mr-2 h-4 w-4"/> Open Defaulters List
                     </Button>
                 </CardContent>
             </Card>
