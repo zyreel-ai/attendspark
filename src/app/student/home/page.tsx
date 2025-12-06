@@ -70,6 +70,7 @@ export default function StudentHomePage() {
 
   const attendanceQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
+    // This now queries the subcollection across all sessions
     return query(
         collectionGroup(firestore, 'students'),
         where('studentId', '==', user.uid)
@@ -237,3 +238,5 @@ export default function StudentHomePage() {
     </div>
   );
 }
+
+    

@@ -43,6 +43,11 @@ interface StudentProfile {
     section?: string;
 }
 
+interface ActiveSession {
+    id: string;
+    scheduleId: string;
+}
+
 const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
@@ -52,9 +57,11 @@ const attendanceModeMap: Record<NonNullable<Class['mode']>, string> = {
 };
 
 
-const ClassCard = ({ classData }: { classData: Class }) => {
+const ClassCard = ({ classData, activeSessionMap }: { classData: Class, activeSessionMap: Map<string, string> }) => {
     const router = useRouter();
     const [status, setStatus] = useState<'upcoming' | 'live' | 'completed'>('upcoming');
+    
+    const isSessionActive = useMemo(() => activeSessionMap.has(classData.id), [activeSessionMap, classData.id]);
     
     useEffect(() => {
         const updateStatus = () => {
@@ -105,10 +112,15 @@ const ClassCard = ({ classData }: { classData: Class }) => {
          if (classData.dayOfWeek !== daysOfWeek[new Date().getDay()]) {
             return { disabled: true, label: `On ${classData.dayOfWeek}`};
         }
+        // If a session is active from the DB, it's live
+        if (isSessionActive) {
+             return { disabled: false, label: 'Mark Attendance' };
+        }
+        
         switch (status) {
             case 'upcoming':
                 return { disabled: true, label: `Starts at ${classData.startTime}`};
-            case 'live':
+            case 'live': // This is a fallback if the live session doc hasn't been read yet
                 return { disabled: false, label: 'Mark Attendance' };
             case 'completed':
                 return { disabled: true, label: 'Class Over' };
@@ -180,7 +192,6 @@ export default function StudentTimetablePage() {
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentDocRef);
 
      const classesQuery = useMemoFirebase(() => {
-        // Run query only when all dependencies, especially from the profile, are available.
         if (!firestore || !studentProfile || !studentProfile.department || !studentProfile.year || !studentProfile.section) {
             return null;
         }
@@ -195,6 +206,18 @@ export default function StudentTimetablePage() {
     }, [firestore, studentProfile]);
     
     const { data: classes, isLoading: isClassesLoading } = useCollection<Class>(classesQuery);
+
+    const activeSessionsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'attendance_sessions'), where('status', '==', 'active'));
+    }, [firestore]);
+    const { data: activeSessions, isLoading: areSessionsLoading } = useCollection<ActiveSession>(activeSessionsQuery);
+
+    const activeSessionMap = useMemo(() => {
+        if (!activeSessions) return new Map();
+        return new Map(activeSessions.map(s => [s.scheduleId, s.id]));
+    }, [activeSessions]);
+
 
     const classesByDay = useMemo(() => {
       const grouped: Record<string, Class[]> = {};
@@ -212,10 +235,7 @@ export default function StudentTimetablePage() {
       return grouped;
     }, [classes]);
 
-    // Combined loading state: wait for auth, then profile, then classes if profile is valid.
-    const isLoading = isUserLoading || isProfileLoading || (!!studentProfile?.department && isClassesLoading);
-
-    // This state specifically checks if the profile is loaded but lacks the necessary info.
+    const isLoading = isUserLoading || isProfileLoading || (!!studentProfile?.department && (isClassesLoading || areSessionsLoading));
     const isProfileIncomplete = !isProfileLoading && !!studentProfile && !studentProfile.department;
 
     if (isLoading && !isProfileIncomplete) {
@@ -257,10 +277,11 @@ export default function StudentTimetablePage() {
                             </TabsList>
                             {daysOfWeek.slice(1,7).map(day => (
                                 <TabsContent key={day} value={day} className="mt-4 space-y-3">
-                                    {isClassesLoading && <Skeleton className="h-32 w-full animate-pulse" />}
-                                    {!isClassesLoading && classesByDay[day] && classesByDay[day].length > 0 ? (
+                                    {isClassesLoading ? (
+                                        <Skeleton className="h-32 w-full animate-pulse" />
+                                    ) : classesByDay[day] && classesByDay[day].length > 0 ? (
                                         classesByDay[day].map(c => (
-                                            <ClassCard key={c.id} classData={c} />
+                                            <ClassCard key={c.id} classData={c} activeSessionMap={activeSessionMap} />
                                         ))
                                     ) : (
                                         <div className="text-center text-muted-foreground py-16">

@@ -635,3 +635,5 @@ exports.onNewChatMessage = functions.firestore
             lastMessageAt: messageData.createdAt || FieldValue.serverTimestamp(),
         });
     });
+
+    

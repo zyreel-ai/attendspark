@@ -59,21 +59,19 @@ service cloud.firestore {
     }
 
     // ===================================
-    // Timetable & Session Collections
+    // Timetable & Session Collections (V2)
     // ===================================
     match /timetable/{classId} {
         allow read: if isSignedIn();
         allow write: if isRole('admin') || isDesignation('HOD');
     }
     
-    // V2: Attendance Session Root Collection
     match /attendance_sessions/{sessionId} {
       allow read: if isSignedIn();
       allow create: if isRole('faculty');
       allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid; // Only the owner faculty can update (e.g., end session)
     }
 
-    // V2: Attendance Sub-Collection
     match /attendance_sessions/{sessionId}/students/{studentId} {
         allow read: if isSignedIn();
         // Students can mark their own attendance; Faculty can do it for them (manual entry)
@@ -155,3 +153,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
