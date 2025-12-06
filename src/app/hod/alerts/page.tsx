@@ -42,13 +42,13 @@ export default function HODAlertsPage() {
     const firestore = useFirestore();
     const { user } = useUser();
     
-    const hodProfileQuery = useMemoFirebase(() => firestore && user ? query(collection(firestore, 'users'), where('__name__', '==', user.uid)) : null, [firestore, user]);
-    const { data: hodProfileData, isLoading: hodProfileLoading } = useCollection<UserProfile>(hodProfileQuery);
-    const hodDepartment = hodProfileData?.[0]?.department;
+    const hodProfileQuery = useMemoFirebase(() => firestore && user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+    const { data: hodProfileData, isLoading: hodProfileLoading } = useDoc<UserProfile>(hodProfileQuery);
+    const hodDepartment = hodProfileData?.department;
 
     const studentProfilesQuery = useMemoFirebase(() => {
         if (!firestore || !hodDepartment) return null;
-        return query(collection(firestore, 'public_profiles'), where('department', '==', hodDepartment));
+        return query(collection(firestore, 'public_profiles'), where('department', '==', hodDepartment), where('role', '==', 'student'));
     }, [firestore, hodDepartment]);
     const { data: studentProfiles, isLoading: profilesLoading } = useCollection<UserProfile>(studentProfilesQuery);
 
@@ -56,6 +56,7 @@ export default function HODAlertsPage() {
 
     const alertsQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsInDept.length === 0) return null;
+        // Firestore 'in' query is limited to 30 values. In a real app with more students, this would need pagination or a different approach.
         return query(collection(firestore, 'Proxy_Alerts'), where('studentId', 'in', studentIdsInDept.slice(0, 30)));
     }, [firestore, studentIdsInDept]);
     

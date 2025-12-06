@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TrendingUp, TrendingDown, UserCheck, UserX } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -29,9 +29,9 @@ export default function HODFacultyPage() {
     const firestore = useFirestore();
     const { user } = useUser();
 
-    const hodProfileQuery = useMemoFirebase(() => firestore && user ? query(collection(firestore, 'users'), where('__name__', '==', user.uid)) : null, [firestore, user]);
-    const { data: hodProfileData, isLoading: hodProfileLoading } = useCollection<UserProfile>(hodProfileQuery);
-    const hodDepartment = hodProfileData?.[0]?.department;
+    const hodProfileQuery = useMemoFirebase(() => firestore && user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+    const { data: hodProfileData, isLoading: hodProfileLoading } = useDoc<UserProfile>(hodProfileQuery);
+    const hodDepartment = hodProfileData?.department;
 
     const facultyQuery = useMemoFirebase(() => {
         if (!firestore || !hodDepartment) return null;
@@ -43,7 +43,8 @@ export default function HODFacultyPage() {
 
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || facultyIds.length === 0) return null;
-        return query(collectionGroup(firestore, 'attendance'), where('facultyId', 'in', facultyIds));
+        // Firestore 'in' query has a limit of 30 items. For larger departments, this needs pagination.
+        return query(collectionGroup(firestore, 'attendance'), where('facultyId', 'in', facultyIds.slice(0,30)));
     }, [firestore, facultyIds]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 

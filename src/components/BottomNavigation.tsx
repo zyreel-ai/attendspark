@@ -35,8 +35,8 @@ const deanNavItems = [
 
 const hodNavItems = [
     { href: '/hod/dashboard', icon: <Home className="h-5 w-5" />, label: 'Home' },
+    { href: '/hod/timetable', icon: <Calendar className="h-5 w-5" />, label: 'Timetable' },
     { href: '/hod/faculty', icon: <Users className="h-5 w-5" />, label: 'Faculty' },
-    { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
     { href: '/hod/students', icon: <GraduationCap className="h-5 w-5" />, label: 'Students' },
     { href: '/hod/alerts', icon: <ShieldAlert className="h-5 w-5" />, label: 'Alerts' },
 ];

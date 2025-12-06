@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { User, UserX, AlertTriangle, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -45,9 +45,9 @@ export default function HODStudentsPage() {
     const [sectionFilter, setSectionFilter] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
 
-    const hodProfileQuery = useMemoFirebase(() => firestore && user ? query(collection(firestore, 'users'), where('__name__', '==', user.uid)) : null, [firestore, user]);
-    const { data: hodProfileData, isLoading: hodProfileLoading } = useCollection<UserProfile>(hodProfileQuery);
-    const hodDepartment = hodProfileData?.[0]?.department;
+    const hodProfileQuery = useMemoFirebase(() => firestore && user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+    const { data: hodProfileData, isLoading: hodProfileLoading } = useDoc<UserProfile>(hodProfileQuery);
+    const hodDepartment = hodProfileData?.department;
 
     const studentsQuery = useMemoFirebase(() => {
         if (!firestore || !hodDepartment) return null;
@@ -59,7 +59,7 @@ export default function HODStudentsPage() {
     
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || studentIdsInDept.length === 0) return null;
-        return query(collectionGroup(firestore, 'attendance'), where('studentId', 'in', studentIdsInDept));
+        return query(collectionGroup(firestore, 'attendance'), where('studentId', 'in', studentIdsInDept.slice(0,30)));
     }, [firestore, studentIdsInDept]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
