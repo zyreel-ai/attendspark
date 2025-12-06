@@ -7,7 +7,7 @@ import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Banknote, CheckCircle, Clock } from 'lucide-react';
+import { ArrowLeft, Banknote, CheckCircle, Clock, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import BottomNavigation from '@/components/BottomNavigation';
 import { Badge } from '@/components/ui/badge';

@@ -75,7 +75,7 @@ const facultyNavItems = [
 const accountsNavItems = [
     { href: '/admin/dashboard', icon: <Home className="h-5 w-5" />, label: 'Home' },
     { href: '/admin/users', icon: <Users className="h-5 w-5" />, label: 'Users' },
-    { href: '/admin/courses', icon: <Banknote className="h-5 w-5" />, label: 'Plans'},
+    { href: '/admin/courses', icon: <Banknote className="h-5 w-5" />, label: 'Fee Plans'},
     { href: '/admin/rooms', icon: <BookOpen className="h-5 w-5" />, label: 'Invoices' },
     { href: '/chat', icon: <MessageSquare className="h-5 w-5" />, label: 'Chat' },
 ];

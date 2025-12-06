@@ -66,6 +66,7 @@ const navItemConfig: Record<string, NavItem[]> = {
         { href: '/admin/users', icon: Users, label: 'User Management' },
         { href: '/admin/courses', icon: Banknote, label: 'Fee Plans'},
         { href: '/admin/rooms', icon: BookOpen, label: 'Fee Invoices' },
+        { href: '/chat', icon: MessageSquare, label: 'Chat' },
     ],
     // A generic admin gets a comprehensive default set of links
     admin: [
