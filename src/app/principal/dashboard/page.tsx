@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowRight, MessageSquare, CheckSquare, Users, Percent, UserCheck, ShieldAlert, Megaphone } from 'lucide-react';
+import { ArrowRight, MessageSquare, CheckSquare, Users, Percent, ShieldAlert, Megaphone } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where, orderBy, limit, onSnapshot, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -83,7 +83,9 @@ export default function PrincipalDashboard() {
   const overallAttendance = useMemo(() => {
     if (!allAttendance || allAttendance.length === 0) return 0;
     const isPresentStatus = (status: string) => status === 'present' || status === 'accepted';
-    const countableRecords = allAttendance.filter(r => r.status === 'present' || r.status === 'absent' || r.status === 'accepted' || r.status === 'rejected');
+    const isCountableStatus = (status: string) => status === 'present' || status === 'absent' || status === 'accepted' || status === 'rejected';
+    
+    const countableRecords = allAttendance.filter(r => isCountableStatus(r.status));
     if(countableRecords.length === 0) return 0;
     const presentCount = countableRecords.filter(r => isPresentStatus(r.status)).length;
     return Math.round((presentCount / countableRecords.length) * 100);
@@ -121,7 +123,7 @@ export default function PrincipalDashboard() {
                          <div>
                             <CardTitle>Ongoing Classes</CardTitle>
                         </div>
-                        <Button size="sm" onClick={() => router.push('/principal/sessions')}>View All Sessions</Button>
+                        <Button size="sm" variant="outline" onClick={() => router.push('/principal/sessions')}>View All Sessions</Button>
                     </CardHeader>
                     <CardContent>
                         {isSessionsLoading ? <Skeleton className="h-40 w-full"/> : (
@@ -170,7 +172,7 @@ export default function PrincipalDashboard() {
                         <div>
                             <CardTitle>Communication Feed</CardTitle>
                         </div>
-                        <Button size="sm" onClick={() => router.push('/principal/chat')}>Open Chat Command</Button>
+                        <Button size="sm" variant="outline" onClick={() => router.push('/principal/chat')}>View All Messages</Button>
                     </CardHeader>
                     <CardContent>
                          {areMessagesLoading ? <Skeleton className="h-40 w-full"/> : (
