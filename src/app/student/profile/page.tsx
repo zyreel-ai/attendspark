@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -34,6 +35,7 @@ const DetailRow = ({ label, value }: { label: string; value?: string | null }) =
         </div>
     );
 };
+
 
 function ProfileSkeleton() {
     return (
@@ -169,6 +171,20 @@ export default function StudentProfilePage() {
                                         <DetailRow label="Section" value={studentProfile?.section} />
                                      </div>
                                 </div>
+                                <div className="space-y-3">
+                                    <h3 className="font-semibold text-lg mb-2">Device Security</h3>
+                                    <Link href="/student/settings" className="block">
+                                        <div className={cn("flex items-center justify-between p-3 rounded-lg border transition-colors", 
+                                            'bg-green-50 border-green-200 hover:bg-green-100'
+                                        )}>
+                                            <div className="flex items-center gap-3">
+                                                <Shield className="h-5 w-5 text-green-600" />
+                                                <p className="font-medium text-green-800">Device Status: Secure</p>
+                                            </div>
+                                            <Button variant="ghost" size="sm">Check Status</Button>
+                                        </div>
+                                    </Link>
+                                </div>
                             </div>
                         )}
                     </CardContent>
@@ -193,3 +209,4 @@ export default function StudentProfilePage() {
         </div>
     );
 }
+

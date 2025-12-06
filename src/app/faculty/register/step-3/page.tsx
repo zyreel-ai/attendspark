@@ -1,3 +1,4 @@
+
 'use client';
 import { Suspense, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -164,3 +165,4 @@ export default function FacultyProfileCompletionPage() {
         </Suspense>
     );
 }
+

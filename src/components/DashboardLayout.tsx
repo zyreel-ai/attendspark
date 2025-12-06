@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -133,11 +134,8 @@ export default function DashboardLayout({ children, userDesignation, userRole }:
       {showSidebar && <DesktopSidebar userDesignation={userDesignation} userRole={userRole} />}
       <div className="flex flex-col">
         {children}
-        {/* BottomNavigation is now independent and has its own logic to determine if it should render */}
         <BottomNavigation />
       </div>
     </div>
   );
 }
-
-    
