@@ -1,4 +1,3 @@
-
 'use strict';
 import {initializeApp} from 'firebase-admin/app';
 import {getFirestore, FieldValue} from 'firebase-admin/firestore';
@@ -83,12 +82,12 @@ exports.createUser = onCall(async (request) => {
     });
 
     const commonData: any = {
+        id: userRecord.uid,
         name: displayName,
         email: email,
         role: role,
         department: department || null,
         createdAt: FieldValue.serverTimestamp(),
-        id: userRecord.uid,
     };
     
     const publicData: any = { name: displayName, role: role, department: department || null };
@@ -537,6 +536,7 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
         const classId = context.params.classId;
         const newData = change.after.exists ? change.after.data() : null;
         
+        // Resolve all existing clashes involving this classId
         const clashQuery1 = db.collection('clashes').where('classId1', '==', classId).where('resolved', '==', false);
         const clashQuery2 = db.collection('clashes').where('classId2', '==', classId).where('resolved', '==', false);
         const [snap1, snap2] = await Promise.all([clashQuery1.get(), clashQuery2.get()]);
@@ -545,10 +545,12 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
         snap2.docs.forEach(doc => existingClashBatch.update(doc.ref, { resolved: true }));
         await existingClashBatch.commit();
         
+        // If the class was deleted or archived, we're done.
         if (!newData || newData.archived === true) {
             return;
         }
 
+        // Now check for new clashes
         const existingClassesSnap = await db.collection('timetable')
             .where('dayOfWeek', '==', newData.dayOfWeek)
             .where('department', '==', newData.department)
@@ -556,13 +558,14 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
             .get();
         
         const batch = db.batch();
-        const detectedClashes = new Map();
+        const detectedClashes = new Map<string, boolean>();
 
         for (const doc of existingClassesSnap.docs) {
             if (doc.id === classId) continue;
             const existingClass = doc.data();
             
             if (isOverlap(newData, existingClass)) {
+                // Faculty clash
                 if (newData.facultyId === existingClass.facultyId) {
                     const clashKey = ['Faculty', newData.facultyId, newData.dayOfWeek].sort().join('-');
                     if (!detectedClashes.has(clashKey)) {
@@ -579,6 +582,7 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         detectedClashes.set(clashKey, true);
                     }
                 }
+                // Room clash
                 if (newData.roomId === existingClass.roomId) {
                      const clashKey = ['Room', newData.roomId, newData.dayOfWeek].sort().join('-');
                      if (!detectedClashes.has(clashKey)) {
@@ -595,6 +599,7 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         detectedClashes.set(clashKey, true);
                     }
                 }
+                // Section clash
                  if (newData.year === existingClass.year && newData.section === existingClass.section) {
                      const clashKey = ['Section', newData.year, newData.section, newData.dayOfWeek].sort().join('-');
                      if (!detectedClashes.has(clashKey)) {

@@ -74,6 +74,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }:
     if (isOpen) {
       resetForm();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, user]);
 
   const handleSaveClick = () => {
@@ -187,7 +188,17 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }:
           {role === 'admin' && (
               <div className="space-y-2">
                   <Label htmlFor="designation">Designation</Label>
-                  <Input id="designation" value={designation} onChange={e => setDesignation(e.target.value)} placeholder="e.g., Principal, HOD, Dean" disabled={isSaving} />
+                   <Select value={designation} onValueChange={setDesignation} disabled={isSaving}>
+                      <SelectTrigger id="designation"><SelectValue placeholder="Select Designation" /></SelectTrigger>
+                      <SelectContent>
+                          <SelectItem value="Principal">Principal</SelectItem>
+                          <SelectItem value="Dean">Dean</SelectItem>
+                          <SelectItem value="HOD">HOD (Head of Department)</SelectItem>
+                          <SelectItem value="Accounts Clerk">Accounts Clerk</SelectItem>
+                          <SelectItem value="Managing Director">Managing Director</SelectItem>
+                           <SelectItem value="Admin">Generic Admin</SelectItem>
+                      </SelectContent>
+                  </Select>
               </div>
           )}
         </div>
