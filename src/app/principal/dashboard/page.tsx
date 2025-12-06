@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowRight, MessageSquare, CheckSquare, Users, Percent, UserCheck } from 'lucide-react';
+import { ArrowRight, MessageSquare, CheckSquare, Users, Percent, UserCheck, ShieldAlert, Megaphone } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,7 +14,6 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useEffect, useState, useMemo } from 'react';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { ShieldAlert } from 'lucide-react';
 
 
 interface ActiveSession {
@@ -76,7 +75,7 @@ export default function PrincipalDashboard() {
 
   // For overall stats
   const { data: allStudents } = useCollection(useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]));
-  const { data: allAttendance } = useCollection<AttendanceRecord>(useMemoFirebase(() => firestore ? collection(firestore, 'attendance') : null, [firestore]));
+  const { data: allAttendance } = useCollection<AttendanceRecord>(useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]));
 
 
   const isLoading = isSessionsLoading || isAlertsLoading || areMessagesLoading;
@@ -84,8 +83,10 @@ export default function PrincipalDashboard() {
   const overallAttendance = useMemo(() => {
     if (!allAttendance || allAttendance.length === 0) return 0;
     const isPresentStatus = (status: string) => status === 'present' || status === 'accepted';
-    const presentCount = allAttendance.filter(r => isPresentStatus(r.status)).length;
-    return Math.round((presentCount / allAttendance.length) * 100);
+    const countableRecords = allAttendance.filter(r => r.status === 'present' || r.status === 'absent' || r.status === 'accepted' || r.status === 'rejected');
+    if(countableRecords.length === 0) return 0;
+    const presentCount = countableRecords.filter(r => isPresentStatus(r.status)).length;
+    return Math.round((presentCount / countableRecords.length) * 100);
   }, [allAttendance]);
 
   return (
@@ -120,7 +121,7 @@ export default function PrincipalDashboard() {
                          <div>
                             <CardTitle>Ongoing Classes</CardTitle>
                         </div>
-                        <Button variant="outline" size="sm" onClick={() => router.push('/principal/sessions')}>View All Sessions</Button>
+                        <Button size="sm" onClick={() => router.push('/principal/sessions')}>View All Sessions</Button>
                     </CardHeader>
                     <CardContent>
                         {isSessionsLoading ? <Skeleton className="h-40 w-full"/> : (
@@ -169,7 +170,7 @@ export default function PrincipalDashboard() {
                         <div>
                             <CardTitle>Communication Feed</CardTitle>
                         </div>
-                        <Button variant="outline" size="sm" onClick={() => router.push('/principal/chat')}>Open Chat Command</Button>
+                        <Button size="sm" onClick={() => router.push('/principal/chat')}>Open Chat Command</Button>
                     </CardHeader>
                     <CardContent>
                          {areMessagesLoading ? <Skeleton className="h-40 w-full"/> : (
@@ -221,6 +222,18 @@ export default function PrincipalDashboard() {
                           )}
                      </CardContent>
                  </Card>
+
+                  <Card className="xl:col-span-2 animate-slideUpAndFade" style={{animationDelay: '500ms'}}>
+                    <CardHeader>
+                        <CardTitle>Quick Actions</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap gap-2">
+                        <Button onClick={() => router.push('/principal/chat')}><Megaphone className="mr-2 h-4 w-4"/> Send Notice</Button>
+                        <Button variant="outline" onClick={() => router.push('/principal/chat')}><MessageSquare className="mr-2 h-4 w-4"/> Chat with Dean/HODs</Button>
+                        <Button variant="outline" onClick={() => router.push('/principal/departments')}><Users className="mr-2 h-4 w-4"/> Review Departments</Button>
+                    </CardContent>
+                </Card>
+
             </div>
         </div>
       </main>
