@@ -10,7 +10,6 @@ import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where, orderBy, limit, onSnapshot, collectionGroup } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useEffect, useState, useMemo } from 'react';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -46,7 +45,7 @@ interface Room {
 interface AttendanceRecord {
     id: string;
     studentId: string;
-    status: 'present' | 'absent' | 'accepted' | 'rejected';
+    status: 'present' | 'absent' | 'accepted' | 'rejected' | 'pending';
 }
 
 
@@ -76,10 +75,8 @@ export default function PrincipalDashboard() {
   const { data: activeSessions, isLoading: isSessionsLoading } = useCollection<ActiveSession>(useMemoFirebase(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active'), limit(3)) : null, [firestore]));
   const { data: proxyAlerts, isLoading: isAlertsLoading } = useCollection<ProxyAlert>(useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending'), where('level', '==', 'Critical'), orderBy('timestamp', 'desc'), limit(3)) : null, [firestore]));
   
-  // A more robust query for the communication feed that mirrors the chat page logic
-  const { data: recentMessages, isLoading: areMessagesLoading, error: messagesError } = useCollection<Room>(useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms'), orderBy('lastMessageAt', 'desc'), limit(5)) : null, [firestore]));
+  const { data: recentMessages, isLoading: areMessagesLoading } = useCollection<Room>(useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms'), orderBy('lastMessageAt', 'desc'), limit(3)) : null, [firestore]));
 
-  // For overall stats
   const { data: allAttendance, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]));
 
 
@@ -177,8 +174,7 @@ export default function PrincipalDashboard() {
                         <Button asChild size="sm" variant="outline"><Link href='/principal/chat'>View All Messages</Link></Button>
                     </CardHeader>
                     <CardContent>
-                         {areMessagesLoading ? <Skeleton className="h-40 w-full"/> : (
-                             messagesError ? <div className="text-center text-muted-foreground py-10">You do not have permission to view all rooms.</div> : 
+                         {areMessagesLoading ? <Skeleton className="h-40 w-full"/> : ( 
                              recentMessages && recentMessages.length > 0 ? (
                                 <div className="space-y-3">
                                 {recentMessages.map((msg: any) => (

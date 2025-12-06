@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectLabel, SelectItem } from '../ui/select';
+import { Skeleton } from '../ui/skeleton';
 
 interface ComposeMessageDialogProps {
   isOpen: boolean;
@@ -27,6 +28,7 @@ interface UserProfile {
     name: string;
     department?: string;
     designation?: string;
+    role: string;
 }
 
 export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDialogProps) {
@@ -36,12 +38,13 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
   const [target, setTarget] = useState('');
   const [isSending, setIsSending] = useState(false);
 
-  const facultyQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'faculty')) : null, [firestore]);
-  const { data: faculty, isLoading: facultyLoading } = useCollection<UserProfile>(facultyQuery);
-
-  const adminsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'admin')) : null, [firestore]);
-  const { data: admins, isLoading: adminsLoading } = useCollection<UserProfile>(adminsQuery);
+  const usersQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles')) : null, [firestore]);
+  const { data: allUsers, isLoading } = useCollection<UserProfile>(usersQuery);
   
+  const admins = useMemo(() => allUsers?.filter(u => u.role === 'admin' && u.id !== user?.uid), [allUsers, user]);
+  const faculty = useMemo(() => allUsers?.filter(u => u.role === 'faculty'), [allUsers]);
+
+
   const handleSendMessage = async () => {
     if (!firestore || !user || !target || !message.trim()) {
       toast.error('Please select a recipient and enter a message.');
@@ -50,7 +53,6 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
     
     setIsSending(true);
 
-    // Target format: "type:id:name"
     const [type, id, name] = target.split(':');
 
     try {
@@ -61,7 +63,7 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
         if (type === 'user') {
             const members = [user.uid, id].sort();
             roomId = `direct_${members[0]}_${members[1]}`;
-            roomName = `Direct: ${user.displayName} & ${name}`;
+            roomName = `${user.displayName} & ${name}`;
             roomType = 'direct';
         } else {
             roomId = `role_${id}`;
@@ -73,17 +75,37 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
         await setDoc(roomRef, {
             name: roomName,
             type: roomType,
+            topic: roomType === 'role_broadcast' ? `Broadcast to ${name}` : 'Direct Message',
             createdBy: user.uid,
             createdAt: serverTimestamp(),
             lastMessage: message.trim(),
             lastMessageAt: serverTimestamp(),
         }, { merge: true });
 
+        // Add both users to the members subcollection for direct chats
+        if (type === 'user') {
+            const userMemberRef = doc(firestore, 'rooms', roomId, 'members', user.uid);
+            await setDoc(userMemberRef, {
+                userId: user.uid,
+                displayName: user.displayName,
+                role: 'member', // or 'admin' if the initiator should be admin
+                joinedAt: serverTimestamp()
+            }, { merge: true });
+            
+            const recipientMemberRef = doc(firestore, 'rooms', roomId, 'members', id);
+             await setDoc(recipientMemberRef, {
+                userId: id,
+                displayName: name,
+                role: 'member',
+                joinedAt: serverTimestamp()
+            }, { merge: true });
+        }
+
+
         const messagesCollection = collection(firestore, 'rooms', roomId, 'messages');
         await addDocumentNonBlocking(messagesCollection, {
             senderId: user.uid,
-            senderName: user.displayName || 'Principal',
-            senderRole: 'admin',
+            senderName: user.displayName || 'Admin',
             text: message.trim(),
             createdAt: serverTimestamp(),
         });
@@ -100,7 +122,6 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
     }
   };
 
-  const isLoading = facultyLoading || adminsLoading;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !isSending && onOpenChange(open)}>
@@ -114,11 +135,12 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
         <div className="py-4 space-y-4">
             <div className="space-y-2">
                 <Label htmlFor="recipient">Recipient</Label>
-                <Select value={target} onValueChange={setTarget} disabled={isSending || isLoading}>
+                {isLoading ? <Skeleton className="h-10 w-full" /> : (
+                <Select value={target} onValueChange={setTarget} disabled={isSending}>
                     <SelectTrigger id="recipient">
                         <SelectValue placeholder="Select a recipient..." />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="max-h-64">
                         <SelectGroup>
                             <SelectLabel>Broadcast to Roles</SelectLabel>
                             <SelectItem value="role:all_hods:All HODs">All HODs</SelectItem>
@@ -127,7 +149,7 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
                         </SelectGroup>
                          <SelectGroup>
                             <SelectLabel>Direct Message (Admins)</SelectLabel>
-                            {admins?.filter(a => a.id !== user?.uid).map(a => <SelectItem key={a.id} value={`user:${a.id}:${a.name}`}>{a.name} ({a.designation})</SelectItem>)}
+                            {admins?.map(a => <SelectItem key={a.id} value={`user:${a.id}:${a.name}`}>{a.name} ({a.designation})</SelectItem>)}
                         </SelectGroup>
                          <SelectGroup>
                             <SelectLabel>Direct Message (Faculty)</SelectLabel>
@@ -135,6 +157,7 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
                         </SelectGroup>
                     </SelectContent>
                 </Select>
+                )}
             </div>
             <div className="space-y-2">
                 <Label htmlFor="message-text">Message</Label>

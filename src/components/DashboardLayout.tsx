@@ -33,7 +33,7 @@ const navItemConfig: Record<string, NavItem[]> = {
     Dean: [
       { href: '/dean/dashboard', icon: TrendingUp, label: 'Overview' },
       { href: '/dean/defaulters', icon: UserX, label: 'Defaulters' },
-       { href: '/chat', icon: MessageSquare, label: 'Messages' },
+       { href: '/principal/chat', icon: MessageSquare, label: 'Messages' },
       { href: '/dean/eligibility', icon: GraduationCap, label: 'Eligibility' },
       { href: '/dean/approvals', icon: CheckSquare, label: 'Requests' },
       { href: '/dean/reports', icon: FileText, label: 'Reports' },
@@ -41,7 +41,7 @@ const navItemConfig: Record<string, NavItem[]> = {
     HOD: [
       { href: '/hod/dashboard', icon: Home, label: 'Home' },
       { href: '/hod/faculty', icon: Users, label: 'Faculty' },
-       { href: '/chat', icon: MessageSquare, label: 'Messages' },
+       { href: '/principal/chat', icon: MessageSquare, label: 'Messages' },
       { href: '/hod/students', icon: GraduationCap, label: 'Students' },
       { href: '/hod/alerts', icon: ShieldAlert, label: 'Alerts' },
       { href: '/hod/reports', icon: FileText, label: 'Reports' },
@@ -49,13 +49,13 @@ const navItemConfig: Record<string, NavItem[]> = {
     'Managing Director': [
         { href: '/md/dashboard', icon: TrendingUp, label: 'Overview' },
         { href: '/md/reports', icon: FileText, label: 'Reports' },
-        { href: '/chat', icon: MessageSquare, label: 'Messages' },
+        { href: '/principal/chat', icon: MessageSquare, label: 'Messages' },
         { href: '/md/broadcast', icon: Megaphone, label: 'Broadcast' },
     ],
     Professor: [
       { href: '/professor/dashboard', icon: Home, label: 'Dashboard' },
       { href: '/professor/analytics', icon: BarChart3, label: 'Dept. Analytics' },
-       { href: '/chat', icon: MessageSquare, label: 'Messages' },
+       { href: '/principal/chat', icon: MessageSquare, label: 'Messages' },
       { href: '/professor/faculty', icon: Users, label: 'Dept. Faculty' },
       { href: '/professor/students', icon: GraduationCap, label: 'Dept. Students' },
       { href: '/professor/approvals', icon: CheckSquare, label: 'Approvals' },
@@ -66,7 +66,7 @@ const navItemConfig: Record<string, NavItem[]> = {
         { href: '/admin/timetable', icon: Calendar, label: 'Master Timetable' },
         { href: '/admin/sessions', icon: Monitor, label: 'Live Sessions' },
         { href: '/admin/diagnostics', icon: SlidersHorizontal, label: 'Diagnostics' },
-        { href: '/chat', icon: MessageSquare, label: 'Messages' },
+        { href: '/principal/chat', icon: MessageSquare, label: 'Messages' },
     ],
 };
 
@@ -108,7 +108,7 @@ function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string
                             href={item.href}
                             className={cn(
                                 'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-                                pathname.startsWith(item.href) && 'bg-muted text-primary'
+                                (pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))) && 'bg-muted text-primary'
                             )}
                         >
                             <item.icon className="h-4 w-4" />
@@ -126,6 +126,7 @@ function Header({ userDesignation, userRole }: { userDesignation: string, userRo
     const { user } = useUser();
     const router = useRouter();
     const auth = useAuth();
+    const pathname = usePathname();
 
     const handleLogout = () => {
         if (!auth) return;
@@ -134,7 +135,15 @@ function Header({ userDesignation, userRole }: { userDesignation: string, userRo
         });
     }
 
-    const profileLink = `/${userRole}/profile`;
+    const getProfileLink = () => {
+        const segments = pathname.split('/');
+        if(segments.length > 1 && segments[1]) {
+            return `/${segments[1]}/profile`;
+        }
+        return `/${userRole}/profile`; // Fallback
+    }
+    
+    const profileLink = getProfileLink();
 
     return (
         <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-6">

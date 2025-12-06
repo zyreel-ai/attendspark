@@ -2,11 +2,11 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-// Redirect to the main chat layout
+// Redirect to the main admin chat layout
 export default function HODChatRedirect() {
     const router = useRouter();
     useEffect(() => {
-        router.replace('/chat');
+        router.replace('/principal/chat');
     }, [router]);
     return null;
 }

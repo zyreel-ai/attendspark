@@ -23,16 +23,23 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
+    
+    function isMember(roomId) {
+        return exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+    }
+    
+    function isRoomAdmin(roomId) {
+        let memberDoc = get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+        return memberDoc != null && memberDoc.data.isAdmin == true;
+    }
 
     // ===================================
     // User & Profile Collections
     // ===================================
     match /users/{userId} {
-      // Admins can manage any user doc. Users can manage their own.
       allow read, update, create: if isOwner(userId) || isRole('admin');
       allow delete: if isRole('admin');
 
-      // Device subcollection is written by server functions, readable by owner/admin.
       match /devices/{deviceId} {
         allow read: if isOwner(userId) || isRole('admin');
         allow write: if false; 
@@ -40,34 +47,24 @@ service cloud.firestore {
     }
     
     match /public_profiles/{userId} {
-      // Any signed-in user can read public profiles (for names, etc.).
       allow read: if isSignedIn();
-      // Only the owner or an admin can write to a public profile.
       allow write: if isOwner(userId) || isRole('admin');
     }
 
     match /device_index/{deviceId} {
-      // Admins can read the index to find a device owner.
       allow read: if isRole('admin');
-      // Only server functions can create/update the index.
       allow write: if false;
     }
 
     // ===================================
     // Foundational Data Collections
     // ===================================
-    match /rooms/{roomId} {
-      allow read: if isSignedIn();
-      allow write: if isRole('admin'); // Only admins manage rooms
-    }
-
     match /courses/{courseId} {
       allow read: if isSignedIn();
-      allow write: if isRole('admin'); // Only admins manage courses
+      allow write: if isRole('admin');
     }
 
     match /enrollments/{enrollmentId} {
-      // Admins can read all. Students can read their own enrollments.
       allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
       allow write: if isRole('admin');
     }
@@ -77,20 +74,16 @@ service cloud.firestore {
     // ===================================
     match /timetable/{classId} {
       allow read: if isSignedIn();
-      // Admins or the assigned faculty can manage a class schedule.
       allow create, update: if isRole('admin') || (isRole('faculty') && request.resource.data.facultyId == request.auth.uid);
       allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
     }
     
     match /sessions/{sessionId} {
-      allow create: if false; // Can only be created by server functions
+      allow create: if false;
       allow read: if isSignedIn();
-      // Admins or the assigned faculty can update (e.g., end) a session.
       allow update: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
       allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
 
-      // Attendance records are written by server functions.
-      // Readable by admins, faculty of the session, or the student who owns the record.
       match /attendance/{attendanceId} {
         allow read: if isRole('admin') || (isRole('faculty') && get(/databases/$(database)/documents/sessions/$(sessionId)).data.facultyId == request.auth.uid) || (isSignedIn() && attendanceId == request.auth.uid);
         allow create, update, delete: if false; 
@@ -98,22 +91,57 @@ service cloud.firestore {
     }
 
     // ===================================
-    // System & Logging Collections
+    // Chat & System Collections
     // ===================================
+    match /rooms/{roomId} {
+      // General read access to the room document itself
+      allow read: if isMember(roomId) || isRole('admin');
+      // Only admins can list all rooms, create rooms or update/delete them directly.
+      allow list, create, update, delete: if isRole('admin');
+
+        match /members/{memberId} {
+            // Can read member list if you are a member or an admin
+            allow read: if isMember(roomId) || isRole('admin');
+            // Can add a member if you are a room admin or a global admin
+            // Also, allow users to add themselves if they are not already a member
+            allow create: if isRoomAdmin(roomId) || isRole('admin') || (request.resource.data.userId == request.auth.uid && !exists(path));
+            // Only room admins or the user themselves can update (e.g. mute settings)
+            allow update: if isRoomAdmin(roomId) || memberId == request.auth.uid;
+            // Only room admins or global admins can remove members
+            allow delete: if isRoomAdmin(roomId) || isRole('admin');
+        }
+
+        match /messages/{messageId} {
+            // Can read messages if you are a member of the room or an admin
+            allow read: if isMember(roomId) || isRole('admin');
+            // Allow creating a message if you are already a member, or if you are an admin (to initiate chats)
+            allow create: if (isMember(roomId) || isRole('admin')) && request.resource.data.senderId == request.auth.uid;
+            // Allow users to edit their own messages
+            allow update: if isMember(roomId) && request.resource.data.senderId == request.auth.uid;
+            // Allow deletion by message sender, room admin, or global admin
+            allow delete: if isRoomAdmin(roomId) || (isMember(roomId) && resource.data.senderId == request.auth.uid) || isRole('admin');
+        }
+    }
+
+     match /attachments/{attachmentId} {
+      allow read, create: if isSignedIn();
+      allow update, delete: if isRole('admin');
+    }
+
     match /Proxy_Alerts/{alertId} {
         allow get, list: if isRole('admin') || 
                           (isRole('student') && resource.data.studentId == request.auth.uid);
         allow write: if isRole('admin');
     }
 
-    match /config/{docId} {
-      allow read: if isSignedIn();
-      allow write: if isRole('admin'); // Only admins manage system config
-    }
-
     match /audit_logs/{logId} {
       allow read: if isRole('admin');
       allow write: if false; // Server-only
+    }
+    
+    match /config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isRole('admin');
     }
     
     // ===================================
@@ -125,8 +153,8 @@ service cloud.firestore {
                   (isRole('student') && resource.data.studentId == request.auth.uid);
       
       allow list: if isRole('admin') || 
-                  (isRole('faculty') && request.query.where.facultyId == request.auth.uid) ||
-                  (isRole('student') && request.query.where.studentId == request.auth.uid);
+                   (isRole('faculty') && request.query.where.facultyId == request.auth.uid) ||
+                   (isRole('student') && request.query.where.studentId == request.auth.uid);
     }
   }
 }
