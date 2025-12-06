@@ -1,3 +1,4 @@
+
 'use strict';
 import {initializeApp} from 'firebase-admin/app';
 import {getFirestore, FieldValue} from 'firebase-admin/firestore';
@@ -11,17 +12,23 @@ import * as functions from 'firebase-functions';
 import {logger} from 'firebase-functions';
 import Razorpay from 'razorpay';
 import {createHmac} from 'crypto';
+import * as jwt from 'jsonwebtoken';
 
 // Initialize Firebase Admin SDK
 initializeApp();
 const db = getFirestore();
 const auth = getAuth();
 
-// Initialize Razorpay
+
+// IMPORTANT: Set these in your Firebase environment
+// firebase functions:config:set razorpay.key_id="YOUR_KEY_ID"
+// firebase functions:config:set razorpay.key_secret="YOUR_KEY_SECRET"
+// firebase functions:config:set jwt.secret="A_VERY_SECURE_SECRET_KEY"
 const razorpay = new Razorpay({
     key_id: functions.config().razorpay?.key_id,
     key_secret: functions.config().razorpay?.key_secret,
 });
+const JWT_SECRET = functions.config().jwt?.secret;
 
 /**
  * Validates the Firebase ID token for callable functions.
@@ -280,6 +287,165 @@ exports.submitFeeAdjustmentRequest = onCall(async (request) => {
 // =======================================================
 //  Attendance & Session Management
 // =======================================================
+function generateCode(length = 6) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let result = '';
+    for (let i = 0; i < length; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return result;
+}
+
+exports.startSession = onCall(async (request) => {
+    const facultyId = await validateToken(request);
+    const { scheduleId, ttlMinutes } = request.data;
+
+    if (!scheduleId || !ttlMinutes) {
+        throw new HttpsError('invalid-argument', 'Missing schedule ID or TTL.');
+    }
+    if (!JWT_SECRET) {
+        throw new HttpsError('internal', 'Server is not configured for signing tokens.');
+    }
+
+    const classDocRef = db.doc(`timetable/${scheduleId}`);
+    const classDocSnap = await classDocRef.get();
+    if (!classDocSnap.exists() || classDocSnap.data()?.facultyId !== facultyId) {
+        throw new HttpsError('permission-denied', 'You are not the faculty for this class.');
+    }
+    const classData = classDocSnap.data();
+
+    const codeText = generateCode();
+    const sessionId = db.collection('sessions').doc().id;
+    const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
+    
+    const tokenPayload = { sessionId, codeText, facultyId, scheduleId, exp: Math.floor(expiresAt.getTime() / 1000) };
+    const sig = jwt.sign(tokenPayload, JWT_SECRET);
+
+    await db.doc(`sessions/${sessionId}`).set({
+        scheduleId,
+        facultyId,
+        facultyName: classData?.facultyName,
+        subject: classData?.subject,
+        courseCode: classData?.courseCode,
+        department: classData?.department,
+        year: classData?.year,
+        section: classData?.section,
+        status: 'active',
+        mode: classData?.mode || 'qr+ultrasonic',
+        codeText,
+        sig,
+        issuedAt: FieldValue.serverTimestamp(),
+        expiresAt: expiresAt,
+    });
+    
+    return { ok: true, sessionId };
+});
+
+exports.regenerateCode = onCall(async (request) => {
+    const facultyId = await validateToken(request);
+    const { sessionId } = request.data;
+    if (!sessionId) throw new HttpsError('invalid-argument', 'Session ID is required.');
+    if (!JWT_SECRET) throw new HttpsError('internal', 'Server is not configured for signing tokens.');
+
+    const sessionRef = db.doc(`sessions/${sessionId}`);
+    const sessionSnap = await sessionRef.get();
+    if (!sessionSnap.exists() || sessionSnap.data()?.facultyId !== facultyId) {
+        throw new HttpsError('permission-denied', 'You do not own this session.');
+    }
+
+    const codeText = generateCode();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // New 10 minute expiry
+    const tokenPayload = { sessionId, codeText, facultyId, scheduleId: sessionSnap.data()?.scheduleId, exp: Math.floor(expiresAt.getTime() / 1000) };
+    const sig = jwt.sign(tokenPayload, JWT_SECRET);
+
+    await sessionRef.update({ codeText, sig, expiresAt });
+    return { ok: true };
+});
+
+exports.endSession = onCall(async (request) => {
+    const facultyId = await validateToken(request);
+    const { sessionId } = request.data;
+    if (!sessionId) throw new HttpsError('invalid-argument', 'Session ID is required.');
+
+    const sessionRef = db.doc(`sessions/${sessionId}`);
+    const sessionSnap = await sessionRef.get();
+    if (!sessionSnap.exists() || sessionSnap.data()?.facultyId !== facultyId) {
+        throw new HttpsError('permission-denied', 'You do not own this session.');
+    }
+    await sessionRef.update({ status: 'ended' });
+    return { ok: true };
+});
+
+
+exports.verifyAttendance = onCall(async (request) => {
+    const studentId = await validateToken(request);
+    const { qrJson, evidence } = request.data;
+    if (!qrJson || !evidence || !evidence.deviceId) {
+        throw new HttpsError('invalid-argument', 'Missing QR data or device evidence.');
+    }
+    if (!JWT_SECRET) {
+        throw new HttpsError('internal', 'Server is not configured to verify tokens.');
+    }
+
+    const studentDoc = await db.doc(`users/${studentId}`).get();
+    const studentProfile = studentDoc.data();
+
+    // 1. Verify Token Signature
+    let payload: jwt.JwtPayload | string;
+    try {
+        const qrData = JSON.parse(qrJson);
+        payload = jwt.verify(qrData.sig, JWT_SECRET) as jwt.JwtPayload;
+    } catch (e) {
+        throw new HttpsError('unauthenticated', 'Invalid QR code signature.');
+    }
+    
+    // 2. Basic Checks
+    const { sessionId } = payload;
+    if (!sessionId) throw new HttpsError('invalid-argument', 'Invalid token payload.');
+    
+    // 3. Verify Session Exists and is Active
+    const sessionRef = db.doc(`sessions/${sessionId}`);
+    const sessionSnap = await sessionRef.get();
+    if (!sessionSnap.exists() || sessionSnap.data()?.status !== 'active') {
+        throw new HttpsError('not-found', 'Session is not active or does not exist.');
+    }
+    const sessionData = sessionSnap.data();
+    
+    // 4. Proxy Detection (Simple Version)
+    if (studentProfile?.deviceBound && studentProfile.lastDeviceId && studentProfile.lastDeviceId !== evidence.deviceId) {
+         await db.collection('Proxy_Alerts').add({
+            studentId,
+            sessionId,
+            reason: "Device ID Mismatch",
+            level: 'Critical',
+            status: 'pending',
+            timestamp: FieldValue.serverTimestamp(),
+            evidence,
+            sessionInfo: { subject: sessionData?.subject, courseCode: sessionData?.courseCode }
+        });
+        throw new HttpsError('permission-denied', 'Device mismatch detected. Attendance rejected.');
+    }
+
+    // 5. Mark Attendance
+    const attendanceRef = db.doc(`sessions/${sessionId}/attendance/${studentId}`);
+    await attendanceRef.set({
+        studentId: studentId,
+        status: 'accepted',
+        timestamp: FieldValue.serverTimestamp(),
+        manual: false,
+        evidence,
+        facultyId: sessionData?.facultyId,
+        facultyName: sessionData?.facultyName,
+        subject: sessionData?.subject,
+        courseCode: sessionData?.courseCode,
+        department: sessionData?.department,
+    });
+    
+    // 6. Update student's last device ID
+    await db.doc(`users/${studentId}`).update({ lastDeviceId: evidence.deviceId });
+    
+    return { ok: true, message: "Attendance marked successfully!" };
+});
 
 exports.manualMark = onCall(async (request) => {
     const facultyId = await validateToken(request);
@@ -327,12 +493,11 @@ exports.manualMark = onCall(async (request) => {
             timestamp: now,
             manual: true,
             markedBy: facultyId,
-            // Denormalized data
             facultyId: facultyId,
             facultyName: classData.facultyName,
             subject: classData.subject,
             courseCode: classData.courseCode,
-            department: classData.department,
+            department: classData.department, // Denormalize department
         });
     }
 

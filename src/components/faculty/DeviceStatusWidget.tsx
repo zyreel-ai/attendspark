@@ -53,7 +53,7 @@ export default function DeviceStatusWidget() {
     return (
         <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-                <CardTitle className="text-base">Pre-Session Device Check</CardTitle>
+                <CardTitle className="text-base font-semibold">Pre-Session Device Check</CardTitle>
             </CardHeader>
             <CardContent className="p-2 pt-0 space-y-1">
                 <StatusItem icon={<Mic className="h-4 w-4" />} label="Microphone" status={micStatus} />
