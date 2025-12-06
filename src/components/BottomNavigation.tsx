@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { 
-    Home, CalendarCheck, User, ShieldAlert, Banknote, Users, BarChart3, MessageSquare, Monitor, FileText, CheckSquare, TrendingUp, UserX, GraduationCap, Megaphone, BookOpen, History, Edit, FileInput
+    Home, CalendarCheck, User, ShieldAlert, Banknote, Users, BarChart3, FileText, CheckSquare, TrendingUp, UserX, GraduationCap, History, FileInput, Monitor, Calendar
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -25,7 +25,7 @@ const navConfig: Record<string, { href: string; icon: React.ReactNode; label: st
     ],
     faculty: [
         { href: '/faculty/dashboard', icon: <Home className="h-5 w-5" />, label: 'Home' },
-        { href: '/faculty/attendance/session', icon: <Monitor className="h-5 w-5" />, label: 'Sessions' },
+        { href: '/faculty/timetable', icon: <Calendar className="h-5 w-5" />, label: 'Schedule' },
         { href: '/faculty/analytics', icon: <BarChart3 className="h-5 w-5" />, label: 'Analytics' },
         { href: '/faculty/profile', icon: <User className="h-5 w-5" />, label: 'Profile' },
     ],
@@ -57,6 +57,12 @@ const navConfig: Record<string, { href: string; icon: React.ReactNode; label: st
         { href: '/admin/ledger', icon: <History className="h-5 w-5" />, label: 'Ledger' },
         { href: '/admin/fee-approvals', icon: <CheckSquare className="h-5 w-5" />, label: 'Approvals' },
     ],
+     admin: [ // Fallback for generic admin
+        { href: '/admin/dashboard', icon: <Home className="h-5 w-5" />, label: 'Fee Dashboard' },
+        { href: '/admin/users', icon: <Users className="h-5 w-5" />, label: 'User Management' },
+        { href: '/admin/fee-plans', icon: <Banknote className="h-5 w-5" />, label: 'Fee Plans'},
+        { href: '/admin/invoices', icon: <FileText className="h-5 w-5" />, label: 'Fee Invoices' },
+    ],
 };
 
 export default function BottomNavigation() {
@@ -71,11 +77,6 @@ export default function BottomNavigation() {
     
     const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
-    const isDesktopRole = (designation?: string) => {
-        if (!designation) return false;
-        return ['Principal', 'Dean', 'HOD', 'Managing Director', 'Professor', 'Accounts Clerk'].includes(designation);
-    };
-
     if (isUserLoading || isProfileLoading) {
         return (
              <div className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t bg-background/95 backdrop-blur-sm md:hidden h-16">
@@ -85,13 +86,8 @@ export default function BottomNavigation() {
     }
 
     if (!userProfile) return null;
-
-    // Don't show bottom nav for desktop-first roles
-    if (isDesktopRole(userProfile.designation)) {
-        return null;
-    }
     
-    const navKey = userProfile.designation && navConfig[userProfile.designation] 
+    const navKey = (userProfile.designation && navConfig[userProfile.designation]) 
         ? userProfile.designation 
         : userProfile.role;
 

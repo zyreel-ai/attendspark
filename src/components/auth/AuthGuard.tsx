@@ -38,7 +38,7 @@ const dashboardPaths: { [key: string]: string } = {
     'professor': '/professor/dashboard',
     'admin': '/admin/dashboard',
     'student': '/student/home',
-    'faculty': '/faculty/home',
+    'faculty': '/faculty/dashboard',
 };
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
@@ -112,7 +112,13 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         return;
     }
     
-    const dashboardPath = dashboardPaths[expectedPathSegment] || `/${expectedPathSegment}/dashboard`;
+    const dashboardPath = dashboardPaths[expectedPathSegment];
+
+    if (!dashboardPath) {
+        router.replace('/login'); // Failsafe for missing dashboard path
+        return;
+    }
+
     const currentPathSegment = pathname.split('/')[1];
 
     // SCENARIO 5: User is on a page they shouldn't be on.

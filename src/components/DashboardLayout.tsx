@@ -4,8 +4,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
-    Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, SlidersHorizontal, 
-    FileText, CheckSquare, TrendingUp, Megaphone, UserX, GraduationCap, School, MessageSquare, User, LogOut, BookOpen, Banknote, History, Edit, FileInput
+    Home, Users, Calendar, BarChart3, ShieldAlert, Monitor, 
+    FileText, CheckSquare, TrendingUp, UserX, GraduationCap, User, LogOut, Banknote, History, FileInput, CalendarCheck, Briefcase, Landmark
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import BottomNavigation from '@/components/BottomNavigation';
@@ -28,8 +28,11 @@ const navItemConfig: Record<string, NavItem[]> = {
       { href: '/principal/dashboard', icon: Home, label: 'Home' },
       { href: '/principal/sessions', icon: Monitor, label: 'Live Sessions' },
       { href: '/principal/approvals', icon: CheckSquare, label: 'Approvals' },
-      { href: '/principal/emergency', icon: ShieldAlert, label: 'Emergency' },
+      { href: '/principal/proxy-alerts', icon: ShieldAlert, label: 'Alerts' },
       { href: '/principal/reports', icon: FileText, label: 'Reports' },
+      { href: '/principal/users', icon: Users, label: 'Users' },
+      { href: '/principal/timetable', icon: Calendar, label: 'Timetable' },
+      { href: '/principal/chat', icon: MessageSquare, label: 'Chat' },
     ],
     Dean: [
       { href: '/dean/dashboard', icon: TrendingUp, label: 'Overview' },
@@ -40,37 +43,29 @@ const navItemConfig: Record<string, NavItem[]> = {
     ],
     HOD: [
       { href: '/hod/dashboard', icon: Home, label: 'Home' },
-      { href: '/hod/timetable', icon: Calendar, label: 'Timetable' },
-      { href: '/hod/faculty', icon: Users, label: 'Faculty' },
+      { href: '/hod/timetable', icon: CalendarCheck, label: 'Timetable' },
+      { href: '/hod/faculty', icon: Briefcase, label: 'Faculty' },
       { href: '/hod/students', icon: GraduationCap, label: 'Students' },
-      { href: '/hod/profile', icon: User, label: 'Profile' },
+      { href: '/hod/alerts', icon: ShieldAlert, label: 'Alerts' },
     ],
     'Accounts Clerk': [
         { href: '/admin/dashboard', icon: Home, label: 'Home' },
-        { href: '/admin/fees', icon: Banknote, label: 'Fees'},
+        { href: '/admin/fee-plans', icon: Banknote, label: 'Fee Plans'},
+        { href: '/admin/invoices', icon: FileText, label: 'Invoices' },
         { href: '/admin/offline-payment', icon: FileInput, label: 'Offline' },
         { href: '/admin/ledger', icon: History, label: 'Ledger' },
-        { href: '/admin/fee-approvals', icon: CheckSquare, label: 'Approvals' },
     ],
-    student: [
-        { href: '/student/home', icon: Home, label: 'Home' },
-        { href: '/student/attendance', icon: CheckSquare, label: 'Attendance' },
-        { href: '/student/fees', icon: Banknote, label: 'Fees' },
-        { href: '/student/requests', icon: FileText, label: 'Requests' },
-        { href: '/student/profile', icon: User, label: 'Profile' },
-    ],
-    faculty: [
-        { href: '/faculty/home', icon: Home, label: 'Home' },
-        { href: '/faculty/sessions', icon: Monitor, label: 'Sessions' },
-        { href: '/faculty/attendance', icon: BarChart3, label: 'Attendance' },
-        { href: '/faculty/reminders', icon: Megaphone, label: 'Reminders' },
-        { href: '/faculty/profile', icon: User, label: 'Profile' },
+    'Managing Director': [
+        { href: '/md/dashboard', icon: TrendingUp, label: 'Summary' },
+        { href: '/md/reports', icon: BarChart3, label: 'Reports' },
+        { href: '/md/broadcast', icon: Megaphone, label: 'Broadcast' },
+        { href: '/md/chat', icon: MessageSquare, label: 'Messages' },
     ],
     admin: [ // Fallback for generic admin
         { href: '/admin/dashboard', icon: Home, label: 'Fee Dashboard' },
-        { href: '/admin/users', icon: Users, label: 'User Management' },
+        { href: '/admin/users', icon: Users, label: 'Users' },
         { href: '/admin/fee-plans', icon: Banknote, label: 'Fee Plans'},
-        { href: '/admin/invoices', icon: BookOpen, label: 'Fee Invoices' },
+        { href: '/admin/invoices', icon: FileText, label: 'Fee Invoices' },
     ],
 };
 
@@ -92,8 +87,8 @@ function DesktopSidebar({ navItems, userDesignation }: { navItems: NavItem[], us
         <div className="flex h-full max-h-screen flex-col gap-2">
             <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
                 <Link href={dashboardLink} className="flex items-center gap-2 font-semibold">
-                    <School className="h-6 w-6" />
-                    <span>AttendSpark</span>
+                    <Landmark className="h-6 w-6" />
+                    <span className="font-bold">AttendSpark ✨</span>
                 </Link>
             </div>
             <div className="flex-1 overflow-y-auto">
@@ -119,7 +114,7 @@ function DesktopSidebar({ navItems, userDesignation }: { navItems: NavItem[], us
   );
 }
 
-function Header({ userDesignation, userRole }: { userDesignation: string, userRole: string }) {
+function Header({ userDesignation }: { userDesignation: string }) {
     const { user } = useUser();
     const router = useRouter();
     const auth = useAuth();
@@ -137,15 +132,15 @@ function Header({ userDesignation, userRole }: { userDesignation: string, userRo
         if(segments.length > 1 && segments[1]) {
             return `/${segments[1]}/profile`;
         }
-        return `/${userRole}/profile`; // Fallback
+        return '/'; // Fallback
     }
     
     const profileLink = getProfileLink();
 
     return (
-        <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-6">
+        <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-6 sticky top-0 z-40">
             <div className="w-full flex-1">
-                 <h1 className="text-lg font-semibold md:text-xl capitalize hidden md:block">{userDesignation}</h1>
+                 <h1 className="text-lg font-semibold md:text-xl">AttendSpark ✨</h1>
             </div>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -160,7 +155,7 @@ function Header({ userDesignation, userRole }: { userDesignation: string, userRo
                 <DropdownMenuContent align="end">
                     <DropdownMenuLabel>
                         <p>{user?.displayName}</p>
-                        <p className="text-xs text-muted-foreground font-normal">{user?.email}</p>
+                        <p className="text-xs text-muted-foreground font-normal">{userDesignation}</p>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
@@ -177,25 +172,19 @@ function Header({ userDesignation, userRole }: { userDesignation: string, userRo
     )
 }
 
-const isDesktopRole = (userDesignation: string) => {
-    return ['Principal', 'Dean', 'HOD', 'Managing Director', 'Professor', 'Accounts Clerk', 'admin'].includes(userDesignation);
-};
-
 export default function DashboardLayout({ children, userDesignation, userRole }: { children: React.ReactNode, userDesignation: string, userRole: string }) {
   
   if (!userRole) {
       return <div className="flex items-center justify-center min-h-screen">Access Denied</div>;
   }
   
-  // Determine which nav items to use based on designation, falling back to role.
   const navItems = navItemConfig[userDesignation] || navItemConfig[userRole] || [];
-  const showSidebar = isDesktopRole(userDesignation);
   
   return (
-    <div className={cn("grid min-h-screen w-full", showSidebar && "md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]")}>
-      {showSidebar && <DesktopSidebar navItems={navItems} userDesignation={userDesignation} />}
+    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+      <DesktopSidebar navItems={navItems} userDesignation={userDesignation} />
       <div className="flex flex-col">
-        {showSidebar && <Header userDesignation={userDesignation} userRole={userRole} />}
+        <Header userDesignation={userDesignation} />
         {children}
         <BottomNavigation />
       </div>

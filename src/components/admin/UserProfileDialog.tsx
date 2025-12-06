@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import type { User } from '@/app/admin/users/page';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Badge } from '../ui/badge';
 
 interface UserProfileDialogProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ interface UserProfileDialogProps {
 }
 
 const getInitials = (name: string) => {
+    if (!name) return '??';
     const names = name.split(' ');
     if (names.length > 1) {
         return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
@@ -34,7 +36,7 @@ const DetailRow = ({ label, value }: { label: string; value?: string | number | 
         <div>
             <p className="text-sm font-medium text-muted-foreground">{label}</p>
             {Array.isArray(value) 
-                ? <p className="text-base">{value.join(', ')}</p>
+                ? <div className="flex flex-wrap gap-1 mt-1">{value.map(v => <Badge key={v} variant="secondary">{v}</Badge>)}</div>
                 : <p className="text-base">{value}</p>
             }
         </div>
@@ -74,21 +76,13 @@ export function UserProfileDialog({ isOpen, onOpenChange, user }: UserProfileDia
                 </>
             )}
 
-            {user.role === 'faculty' && (
+            {(user.role === 'faculty' || user.role === 'admin') && (
                  <>
                     <h4 className="font-semibold text-lg border-b pb-2 mt-4">Professional Information</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <DetailRow label="Department" value={user.department} />
-                        <DetailRow label="Courses Handled" value={user.courses} />
-                    </div>
-                </>
-            )}
-             {user.role === 'admin' && (
-                 <>
-                    <h4 className="font-semibold text-lg border-b pb-2 mt-4">Administrative Information</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <DetailRow label="Department" value={user.department} />
                         <DetailRow label="Designation" value={user.designation} />
+                        <DetailRow label="Courses Handled" value={user.courses} />
                     </div>
                 </>
             )}

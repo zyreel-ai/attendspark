@@ -1,14 +1,14 @@
+
 'use client';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Paperclip, Send, Clock, BarChart, History } from 'lucide-react';
+import { Paperclip, Send, Clock, History } from 'lucide-react';
 import { toast } from 'sonner';
+import { Switch } from '@/components/ui/switch';
 
 const sentHistory = [
     { id: 1, title: "Campus Holiday Declared", date: "2024-08-01 10:00 AM", reach: "98%", read: "95%" },

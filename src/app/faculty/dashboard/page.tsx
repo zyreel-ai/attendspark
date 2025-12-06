@@ -11,7 +11,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart3, Edit } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { Skeleton } from '@/components/ui/skeleton';
-import BottomNavigation from '@/components/BottomNavigation';
 import { StartSessionDialog } from '@/components/faculty/StartSessionDialog';
 import DeviceStatusWidget from '@/components/faculty/DeviceStatusWidget';
 import { cn } from '@/lib/utils';
