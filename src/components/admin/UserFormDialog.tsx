@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect } from 'react';
 import {
@@ -33,6 +32,7 @@ export interface NewUserPayload {
   department: string;
   year?: string;
   section?: string;
+  designation?: string;
 }
 
 interface UserFormDialogProps {
@@ -53,6 +53,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }:
   const [department, setDepartment] = useState('');
   const [year, setYear] = useState('');
   const [section, setSection] = useState('');
+  const [designation, setDesignation] = useState('');
 
   const isEditing = !!user;
 
@@ -66,6 +67,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }:
       setDepartment(user.department || '');
       setYear(user.year || '');
       setSection(user.section || '');
+      setDesignation(user.designation || '');
       setPassword(''); // Clear password field in edit mode
     } else if (isOpen) {
       // Reset for new user
@@ -78,6 +80,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }:
       setDepartment('');
       setYear('');
       setSection('');
+      setDesignation('');
     }
   }, [isOpen, user]);
 
@@ -105,6 +108,7 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }:
       department,
       year: role === 'student' ? year : undefined,
       section: role === 'student' ? section.toUpperCase() : undefined,
+      designation: role === 'admin' ? designation : undefined,
     };
     
     onSave(payload);
@@ -188,6 +192,12 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }:
                 </div>
              </div>
           )}
+          {role === 'admin' && (
+              <div className="space-y-2">
+                  <Label htmlFor="designation">Designation</Label>
+                  <Input id="designation" value={designation} onChange={e => setDesignation(e.target.value)} placeholder="e.g., Principal, HOD, Dean" disabled={isSaving} />
+              </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={handleCancel} disabled={isSaving}>Cancel</Button>
@@ -199,3 +209,4 @@ export function UserFormDialog({ isOpen, onOpenChange, user, onSave, isSaving }:
     </Dialog>
   );
 }
+

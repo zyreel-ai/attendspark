@@ -10,13 +10,24 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function getUserData(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data;
+    }
+    
     function getUserRole(userId) {
-      // Use the private user document to get the authoritative role.
-      return get(/databases/$(database)/documents/users/$(userId)).data.role;
+      return getUserData(userId).role;
+    }
+    
+     function getUserDesignation(userId) {
+      return getUserData(userId).designation;
     }
 
     function isRole(role) {
       return isSignedIn() && getUserRole(request.auth.uid) == role;
+    }
+    
+    function isDesignation(designation) {
+        return isSignedIn() && getUserDesignation(request.auth.uid) == designation;
     }
     
     function isOwner(userId) {
@@ -60,25 +71,8 @@ service cloud.firestore {
     // Foundational Data Collections
     // ===================================
     match /rooms/{roomId} {
-      allow read: if isSignedIn() && (isMember(roomId) || isRole('admin') || isRole('dean'));
-      allow list: if isRole('admin'); // Only admins can list all rooms
-      allow create: if isSignedIn() && (isRole('admin') || isRole('dean') || isRole('faculty'));
-      allow update, delete: if isSignedIn() && (isRoomAdmin(roomId) || isRole('admin'));
-
-        match /members/{memberId} {
-            allow read: if isMember(roomId) || isRole('admin') || isRole('dean');
-            allow create: if isRoomAdmin(roomId) || isRole('admin') || (request.resource.data.userId == request.auth.uid && !exists(path));
-            allow update: if isRoomAdmin(roomId) || memberId == request.auth.uid; // Admins or self-update (e.g., mute)
-            allow delete: if isRoomAdmin(roomId) || isRole('admin');
-        }
-
-        match /messages/{messageId} {
-            allow read: if isMember(roomId) || isRole('admin') || isRole('dean');
-            // Allow creating a message if the user is already a member OR if they are an admin (to initiate chats)
-            allow create: if (isMember(roomId) || isRole('admin')) && request.resource.data.senderId == request.auth.uid;
-            allow update: if isMember(roomId) && request.resource.data.senderId == request.auth.uid; // Only sender can edit
-            allow delete: if isRoomAdmin(roomId) || (isMember(roomId) && resource.data.senderId == request.auth.uid) || isRole('admin');
-        }
+      allow read: if isSignedIn();
+      allow write: if isRole('admin');
     }
 
     match /courses/{courseId} {
@@ -95,20 +89,25 @@ service cloud.firestore {
     // Timetable & Session Collections
     // ===================================
     match /timetable/{classId} {
-      allow read: if isSignedIn();
-      allow create, update: if isRole('admin') || (isRole('faculty') && request.resource.data.facultyId == request.auth.uid);
-      allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
+        allow read: if isSignedIn();
+        // Allow create/update/delete if user is an admin OR an HOD for that department.
+        allow write: if isRole('admin') || (isDesignation('HOD') && request.resource.data.department == getUserData(request.auth.uid).department);
+    }
+    
+    match /clashes/{clashId} {
+        allow read: if isRole('admin') || isDesignation('HOD');
+        allow write: if false; // Server-only writes
     }
     
     match /sessions/{sessionId} {
-      allow create: if false;
+      allow create: if false; // Cloud function only
       allow read: if isSignedIn();
       allow update: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
       allow delete: if isRole('admin') || (isRole('faculty') && resource.data.facultyId == request.auth.uid);
 
       match /attendance/{attendanceId} {
         allow read: if isRole('admin') || (isRole('faculty') && get(/databases/$(database)/documents/sessions/$(sessionId)).data.facultyId == request.auth.uid) || (isSignedIn() && attendanceId == request.auth.uid);
-        allow create, update, delete: if false; 
+        allow create, update, delete: if false; // Cloud function only
       }
     }
 
@@ -156,3 +155,4 @@ service cloud.firestore {
     }
   }
 }
+

@@ -7,7 +7,7 @@ import {
   HttpsError,
   CallableRequest,
 } from 'firebase-functions/v2/https';
-import {onDocumentCreated} from 'firebase-functions/v2/firestore';
+import {onDocumentWritten} from 'firebase-functions/v2/firestore';
 import {logger} from 'firebase-functions';
 import {verify} from 'jsonwebtoken';
 import {createHmac, randomBytes} from 'crypto';
@@ -36,13 +36,92 @@ async function validateToken(request: CallableRequest) {
 }
 
 // =======================================================
+//  Timetable Automation Functions
+// =======================================================
+
+exports.onTimetableChange = onDocumentWritten('timetable/{classId}', async (event) => {
+    const classId = event.params.classId;
+    const classData = event.data?.after.data();
+    const beforeData = event.data?.before.data();
+
+    // If the document was deleted, we might want to handle cleanup. For now, we'll focus on create/update.
+    if (!classData) {
+        logger.info(`Timetable class ${classId} was deleted. No action taken.`);
+        return;
+    }
+    
+    // --- 1. Clash Detection ---
+    const { dayOfWeek, startTime, endTime, facultyId, roomId, section, department, year } = classData;
+    
+    // Check for faculty clash
+    const facultyClashQuery = await db.collection('timetable')
+      .where('dayOfWeek', '==', dayOfWeek)
+      .where('facultyId', '==', facultyId)
+      .where('startTime', '<', endTime) // Check for overlapping times
+      .get();
+      
+    // Check for room clash
+    const roomClashQuery = await db.collection('timetable')
+      .where('dayOfWeek', '==', dayOfWeek)
+      .where('roomId', '==', roomId)
+      .where('startTime', '<', endTime)
+      .get();
+      
+    // Check for section clash
+     const sectionClashQuery = await db.collection('timetable')
+      .where('dayOfWeek', '==', dayOfWeek)
+      .where('department', '==', department)
+      .where('year', '==', year)
+      .where('section', '==', section)
+      .where('startTime', '<', endTime)
+      .get();
+      
+    const clashPromises: Promise<any>[] = [];
+    
+    const checkAndLogClash = (querySnapshot: FirebaseFirestore.QuerySnapshot, type: string) => {
+        querySnapshot.forEach(doc => {
+            // Ensure we are not clashing with the same document and that the times truly overlap
+            if (doc.id !== classId && doc.data().endTime > startTime) {
+                const clash = {
+                    classId: classId,
+                    conflictingClassId: doc.id,
+                    type: type,
+                    message: `${type.charAt(0).toUpperCase() + type.slice(1)} conflict for ${type === 'faculty' ? classData.facultyName : type === 'room' ? classData.roomCode : `Sec ${section}`} at ${startTime}`,
+                    department: department,
+                    resolved: false,
+                    detectedAt: FieldValue.serverTimestamp(),
+                };
+                clashPromises.push(db.collection('clashes').add(clash));
+            }
+        });
+    };
+    
+    checkAndLogClash(facultyClashQuery, 'faculty');
+    checkAndLogClash(roomClashQuery, 'room');
+    checkAndLogClash(sectionClashQuery, 'section');
+    
+    if (clashPromises.length > 0) {
+        logger.warn(`Detected ${clashPromises.length} clashes for class ${classId}.`);
+        await Promise.all(clashPromises);
+    }
+
+    // --- 2. Real-time Propagation (Simplified for this example) ---
+    // In a full system, you would query for all students in the section and update their personal timetables.
+    // For now, we'll log that the propagation would happen.
+    logger.info(`Propagating changes for timetable entry ${classId} to faculty ${facultyId} and students in ${department} ${year}-${section}.`);
+
+    return;
+});
+
+
+// =======================================================
 //  Chat System Functions
 // =======================================================
 
-exports.onMessageCreate = onDocumentCreated('rooms/{roomId}/messages/{messageId}', async (event) => {
-    const snap = event.data;
+exports.onMessageCreate = onDocumentWritten('rooms/{roomId}/messages/{messageId}', async (event) => {
+    const snap = event.data?.after;
     if (!snap) {
-        console.log("No data associated with the event");
+        console.log("No data associated with the event (likely a delete).");
         return;
     }
     const message = snap.data();
@@ -56,7 +135,6 @@ exports.onMessageCreate = onDocumentCreated('rooms/{roomId}/messages/{messageId}
     });
 
     // 2. Increment unread counters and send notifications (simulated)
-    // In a real app, this would query members, check their online status, and send FCM.
     logger.info(`New message in room ${roomId}. Sending notifications...`);
 
 
@@ -386,3 +464,4 @@ exports.createUser = onCall(async (request) => {
 
     return { ok: true, uid: userRecord.uid };
 });
+

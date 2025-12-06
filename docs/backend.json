@@ -157,7 +157,7 @@
     },
     "TimetableClass": {
       "title": "TimetableClass",
-      "description": "A scheduled class in the master timetable. Renamed from 'schedules'.",
+      "description": "A scheduled class in the master timetable.",
       "type": "object",
       "properties": {
         "courseId": {"type": "string"},
@@ -183,7 +183,12 @@
         },
         "archived": {
           "type": "boolean"
-        }
+        },
+        "status": {
+            "type": "string",
+            "enum": ["active", "cancelled", "substitution", "draft", "pending_approval"]
+        },
+        "updatedAt": {"type": "string", "format": "date-time"}
       },
       "required": [
         "courseId",
@@ -200,6 +205,21 @@
         "year",
         "section"
       ]
+    },
+     "TimetableClash": {
+        "title": "TimetableClash",
+        "description": "A record of a scheduling conflict detected by the system.",
+        "type": "object",
+        "properties": {
+            "classId": {"type": "string"},
+            "conflictingClassId": {"type": "string"},
+            "type": {"type": "string", "enum": ["faculty", "room", "section"]},
+            "message": {"type": "string"},
+            "department": {"type": "string"},
+            "resolved": {"type": "boolean"},
+            "detectedAt": {"type": "string", "format": "date-time"}
+        },
+        "required": ["classId", "type", "message", "department", "detectedAt"]
     },
     "AttendanceSession": {
       "title": "AttendanceSession",
@@ -466,7 +486,15 @@
           "schema": {
             "$ref": "#/entities/TimetableClass"
           },
-          "description": "The master timetable for all classes. Replaces 'schedules'."
+          "description": "The master timetable for all classes."
+        }
+      },
+      {
+        "path": "/clashes/{clashId}",
+        "definition": {
+          "entityName": "TimetableClash",
+          "schema": { "$ref": "#/entities/TimetableClash" },
+          "description": "Logs of detected scheduling conflicts."
         }
       },
       {
@@ -586,8 +614,6 @@
         }
       }
     ],
-    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. The new device_index collection provides a fast, server-side lookup to prevent device sharing, a core part of the anti-proxy logic. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session. A new 'messages' collection has been added to support direct messaging between admin roles. Added collections for a full real-time chat system: 'rooms' (with a 'members' subcollection), 'attachments', and 'audit_logs'."
+    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. The new device_index collection provides a fast, server-side lookup to prevent device sharing, a core part of the anti-proxy logic. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session. A new 'messages' collection has been added to support direct messaging between admin roles. Added collections for a full real-time chat system: 'rooms' (with a 'members' subcollection), 'attachments', and 'audit_logs'. Added 'clashes' collection to log timetable conflicts."
   }
 }
-
-    
