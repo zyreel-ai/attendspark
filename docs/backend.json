@@ -199,14 +199,14 @@
     },
     "AuditLog": {
         "title": "AuditLog",
-        "description": "A record of an important system or user action.",
+        "description": "An immutable record of a significant system or user action.",
         "type": "object",
         "properties": {
-            "action": { "type": "string" },
-            "actorId": { "type": "string" },
-            "targetType": { "type": "string" },
-            "targetId": { "type": "string" },
-            "meta": { "type": "object" },
+            "action": { "type": "string", "description": "A machine-readable key for the action, e.g., 'user.create', 'payment.captured'." },
+            "actorId": { "type": "string", "description": "The UID of the user who performed the action." },
+            "targetType": { "type": "string", "description": "The type of entity being affected, e.g., 'user', 'invoice'."},
+            "targetId": { "type": "string", "description": "The ID of the entity being affected." },
+            "meta": { "type": "object", "description": "A flexible object containing additional context about the event." },
             "createdAt": { "type": "string", "format": "date-time" }
         },
         "required": ["action", "actorId", "createdAt"]

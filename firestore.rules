@@ -107,7 +107,9 @@ service cloud.firestore {
     // ===================================
     match /audit_logs/{logId} {
       allow read: if isRole('admin');
-      allow write: if false; // Server-only
+      // No one can update or delete audit logs, they are immutable.
+      // Writes are only allowed from backend/cloud functions.
+      allow write: if false;
     }
   }
 }

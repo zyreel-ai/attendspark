@@ -66,6 +66,17 @@ exports.createUser = onCall(async (request) => {
     const batch = db.batch();
     const userRef = db.doc(`users/${userRecord.uid}`);
     const publicRef = db.doc(`public_profiles/${userRecord.uid}`);
+    
+    // Create Audit Log
+    const auditLogRef = db.collection('audit_logs').doc();
+    batch.set(auditLogRef, {
+        action: 'user.create',
+        actorId: adminUid,
+        targetType: 'user',
+        targetId: userRecord.uid,
+        meta: { displayName, email, role },
+        createdAt: FieldValue.serverTimestamp()
+    });
 
     const commonData = {
         name: displayName,
