@@ -7,10 +7,11 @@ import { collection, query, where, orderBy, getFunctions, httpsCallable } from '
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Banknote, CheckCircle, Clock, XCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, Banknote, CheckCircle, Clock, XCircle, Loader2, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import BottomNavigation from '@/components/BottomNavigation';
 import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 
 declare global {
     interface Window {
@@ -196,10 +197,19 @@ export default function StudentFeesPage() {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
-                <Button variant="outline" size="sm" onClick={() => router.push('/student/dashboard')} className="mb-4">
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to Dashboard
-                </Button>
+                 <div className="flex items-center justify-between mb-4">
+                    <Button variant="outline" size="sm" onClick={() => router.push('/student/dashboard')}>
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Back to Dashboard
+                    </Button>
+                     <Button variant="secondary" size="sm" asChild>
+                        <Link href="/student/fees/adjustments">
+                            <FileText className="mr-2 h-4 w-4" />
+                            Request Concession
+                        </Link>
+                    </Button>
+                </div>
+
 
                 <div className="space-y-6">
                     {isLoading && Array.from({ length: 3 }).map((_, i) => (
@@ -223,3 +233,5 @@ export default function StudentFeesPage() {
         </div>
     );
 }
+
+    

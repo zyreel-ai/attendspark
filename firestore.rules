@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -97,9 +96,9 @@ service cloud.firestore {
     }
     
     match /fee_adjustments/{adjustmentId} {
-       allow read: if isRole('admin');
+       allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
        // Students can create requests, admins can approve/reject.
-       allow create: if isRole('admin') || (isRole('student') && request.resource.data.studentId == request.auth.uid);
+       allow create: if isRole('student') && request.resource.data.studentId == request.auth.uid;
        allow update: if isRole('admin');
     }
 
@@ -114,3 +113,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

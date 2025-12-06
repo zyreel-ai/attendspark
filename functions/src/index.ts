@@ -1,4 +1,3 @@
-
 'use strict';
 import {initializeApp} from 'firebase-admin/app';
 import {getFirestore, FieldValue} from 'firebase-admin/firestore';
@@ -261,3 +260,37 @@ exports.razorpayWebhook = functions.https.onRequest(async (req, res) => {
 
     res.status(200).send('OK');
 });
+
+/**
+ * Handles submission of a fee adjustment request from a student.
+ */
+exports.submitFeeAdjustmentRequest = onCall(async (request) => {
+    const studentUid = await validateToken(request);
+    const { requestType, reason } = request.data;
+    
+    if (!requestType || !reason) {
+        throw new HttpsError('invalid-argument', 'Request type and reason are required.');
+    }
+    
+    try {
+        const adjustmentRef = db.collection('fee_adjustments').doc();
+        await adjustmentRef.set({
+            studentId: studentUid,
+            requestType,
+            reason,
+            status: 'Pending',
+            currentApprover: 'Dean',
+            createdAt: FieldValue.serverTimestamp(),
+            requestedBy: studentUid
+        });
+        
+        // In a real app, you would also trigger a notification to the Dean here.
+
+        return { ok: true, id: adjustmentRef.id };
+    } catch (error) {
+        logger.error('Fee adjustment submission failed:', error);
+        throw new HttpsError('internal', 'Could not submit fee adjustment request.');
+    }
+});
+
+    

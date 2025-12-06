@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "User": {
@@ -186,17 +185,20 @@
         "description": "A record for concessions, fines, or refunds.",
         "type": "object",
         "properties": {
-            "invoiceId": {"type": "string"},
             "studentId": {"type": "string"},
-            "type": {"type": "string", "enum": ["concession", "fine", "refund"]},
-            "amount": {"type": "number"},
+            "requestType": {"type": "string", "enum": ["Concession", "Installment", "Fine", "Refund"]},
             "reason": {"type": "string"},
-            "status": {"type": "string", "enum": ["pending", "approved", "rejected"]},
+            "documents": {
+              "type": "array",
+              "items": {"type": "string"}
+            },
+            "status": {"type": "string", "enum": ["Pending", "Approved", "Rejected", "In Progress"]},
+            "currentApprover": {"type": "string", "enum": ["Dean", "Principal", "Accountant"]},
             "requestedBy": {"type": "string"},
             "approvedBy": {"type": "string"},
             "createdAt": {"type": "string", "format": "date-time"}
         },
-        "required": ["invoiceId", "studentId", "type", "amount", "reason", "status", "createdAt"]
+        "required": ["studentId", "requestType", "reason", "status", "createdAt"]
     },
     "AuditLog": {
         "title": "AuditLog",
@@ -256,3 +258,5 @@
     "reasoning": "Data model updated to support a comprehensive Fee Management System. Added entities for FeePlan, FeeInvoice, FeePayment, FeeReceipt, and FeeAdjustment. This structure separates fee templates from individual invoices and payment records, which is crucial for scalability and auditing."
   }
 }
+
+    
