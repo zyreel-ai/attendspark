@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -62,6 +63,19 @@ service cloud.firestore {
     match /timetable/{classId} {
         allow read: if isSignedIn();
         allow write: if isRole('admin') || isDesignation('HOD');
+    }
+
+    match /sessions/{sessionId} {
+      allow read: if isSignedIn();
+      // Only faculty can create sessions, and only the owner faculty can update them.
+      allow create: if isRole('faculty'); 
+      allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid;
+    }
+
+    match /sessions/{sessionId}/attendance/{studentId} {
+      allow read: if isSignedIn();
+      // Allow students to create their own record, and faculty to create/update any for that session
+      allow write: if (isRole('student') && isOwner(studentId)) || (isRole('faculty') && get(/databases/$(database)/documents/sessions/$(sessionId)).data.facultyId == request.auth.uid);
     }
     
     match /clashes/{clashId} {

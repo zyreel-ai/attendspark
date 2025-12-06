@@ -298,10 +298,10 @@ function generateCode(length = 6) {
 
 exports.startSession = onCall(async (request) => {
     const facultyId = await validateToken(request);
-    const { scheduleId, roomId, ttlMinutes } = request.data;
+    const { scheduleId, ttlMinutes } = request.data;
 
-    if (!scheduleId || !roomId || !ttlMinutes) {
-        throw new HttpsError('invalid-argument', 'Missing schedule, room, or TTL.');
+    if (!scheduleId || !ttlMinutes) {
+        throw new HttpsError('invalid-argument', 'Missing schedule ID or TTL.');
     }
     if (!JWT_SECRET) {
         throw new HttpsError('internal', 'Server is not configured for signing tokens.');
@@ -335,7 +335,7 @@ exports.startSession = onCall(async (request) => {
         codeText,
         sig,
         issuedAt: FieldValue.serverTimestamp(),
-        expiresAt: FieldValue.serverTimestamp(),
+        expiresAt: expiresAt,
     });
     
     return { ok: true, sessionId };
