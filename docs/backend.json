@@ -157,6 +157,8 @@
             "invoiceId": {"type": "string"},
             "studentId": {"type": "string"},
             "gateway": {"type": "string", "enum": ["razorpay", "stripe", "manual"]},
+            "gatewayPaymentId": { "type": "string" },
+            "gatewayOrderId": { "type": "string" },
             "gatewayStatus": {"type": "string"},
             "amount": {"type": "number"},
             "currency": {"type": "string"},

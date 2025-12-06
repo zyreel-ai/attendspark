@@ -79,22 +79,25 @@ service cloud.firestore {
     
     match /fee_invoices/{invoiceId} {
       allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
-      allow write: if isRole('admin');
+      allow write: if isRole('admin'); // Only admins can create/modify invoices directly.
     }
 
     match /fee_payments/{paymentId} {
       allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
-      allow create: if isRole('student') && request.resource.data.studentId == request.auth.uid; // Client can initiate payment record
-      allow update: if false; // Only cloud function can update (verify)
+      // Students can create a payment document to initiate a transaction, but can't tamper with it.
+      allow create: if isRole('student') && request.resource.data.studentId == request.auth.uid;
+      // All updates must be done server-side after verification.
+      allow update, delete: if false; 
     }
 
     match /fee_receipts/{receiptId} {
        allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
-       allow write: if false; // Server-only
+       allow write: if false; // Receipts are server-generated only.
     }
     
     match /fee_adjustments/{adjustmentId} {
        allow read: if isRole('admin');
+       // Students can create requests, admins can approve/reject.
        allow create: if isRole('admin') || (isRole('student') && request.resource.data.studentId == request.auth.uid);
        allow update: if isRole('admin');
     }

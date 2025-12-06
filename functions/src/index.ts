@@ -1,5 +1,5 @@
 'use strict';
-import {initializeApp, App} from 'firebase-admin/app';
+import {initializeApp} from 'firebase-admin/app';
 import {getFirestore, FieldValue} from 'firebase-admin/firestore';
 import {getAuth} from 'firebase-admin/auth';
 import {
@@ -7,18 +7,27 @@ import {
   HttpsError,
   CallableRequest,
 } from 'firebase-functions/v2/https';
-import {onDocumentWritten} from 'firebase-functions/v2/firestore';
+import * as functions from 'firebase-functions';
 import {logger} from 'firebase-functions';
-import {verify} from 'jsonwebtoken';
-import {createHmac, randomBytes} from 'crypto';
+import Razorpay from 'razorpay';
+import {createHmac} from 'crypto';
 
 // Initialize Firebase Admin SDK
 initializeApp();
 const db = getFirestore();
 const auth = getAuth();
 
+// Initialize Razorpay
+// IMPORTANT: Set these in your Firebase environment
+// firebase functions:config:set razorpay.key_id="YOUR_KEY_ID"
+// firebase functions:config:set razorpay.key_secret="YOUR_KEY_SECRET"
+const razorpay = new Razorpay({
+    key_id: functions.config().razorpay?.key_id,
+    key_secret: functions.config().razorpay?.key_secret,
+});
+
 /**
- * Validates the Firebase ID token.
+ * Validates the Firebase ID token for callable functions.
  */
 async function validateToken(request: CallableRequest) {
   if (!request.auth) {
@@ -34,10 +43,6 @@ async function validateToken(request: CallableRequest) {
 //  User Management
 // =======================================================
 
-/**
- * Creates a new Firebase user and corresponding Firestore documents.
- * Intended to be called by an administrator.
- */
 exports.createUser = onCall(async (request) => {
     const adminUid = await validateToken(request);
     const adminUser = await auth.getUser(adminUid);
@@ -50,17 +55,14 @@ exports.createUser = onCall(async (request) => {
         throw new HttpsError('invalid-argument', 'Missing required user information.');
     }
 
-    // Create Firebase Auth user
     const userRecord = await auth.createUser({
         email,
         password,
         displayName,
     });
     
-    // Set custom claims for role-based access
     await auth.setCustomUserClaims(userRecord.uid, { role });
 
-    // Create Firestore documents
     const batch = db.batch();
     const userRef = db.doc(`users/${userRecord.uid}`);
     const publicRef = db.doc(`public_profiles/${userRecord.uid}`);
@@ -90,4 +92,143 @@ exports.createUser = onCall(async (request) => {
     await batch.commit();
 
     return { ok: true, uid: userRecord.uid };
+});
+
+// =======================================================
+//  Fee & Payment Management
+// =======================================================
+
+/**
+ * Creates a Razorpay order for a given invoice.
+ */
+exports.createRazorpayOrder = onCall(async (request) => {
+    const studentUid = await validateToken(request);
+    const { invoiceId, amount } = request.data; // amount in INR
+
+    if (!invoiceId || !amount) {
+        throw new HttpsError('invalid-argument', 'Invoice ID and amount are required.');
+    }
+
+    const invoiceRef = db.doc(`fee_invoices/${invoiceId}`);
+    const invoiceSnap = await invoiceRef.get();
+
+    if (!invoiceSnap.exists() || invoiceSnap.data()?.studentId !== studentUid) {
+        throw new HttpsError('not-found', 'Invoice not found or does not belong to the user.');
+    }
+
+    const options = {
+        amount: amount * 100, // Razorpay expects amount in paise
+        currency: 'INR',
+        receipt: `receipt_invoice_${invoiceId}`,
+        notes: {
+            invoiceId: invoiceId,
+            studentId: studentUid
+        }
+    };
+
+    try {
+        const order = await razorpay.orders.create(options);
+        return { orderId: order.id, keyId: functions.config().razorpay?.key_id };
+    } catch (error) {
+        logger.error('Razorpay order creation failed:', error);
+        throw new HttpsError('internal', 'Could not create payment order.');
+    }
+});
+
+/**
+ * Verifies a payment signature after client-side completion.
+ */
+exports.verifyPaymentSignature = onCall(async (request) => {
+    await validateToken(request);
+    const { order_id, payment_id, signature } = request.data;
+    
+    const body = order_id + "|" + payment_id;
+    const expectedSignature = createHmac('sha256', functions.config().razorpay.key_secret)
+                                .update(body.toString())
+                                .digest('hex');
+
+    if (expectedSignature === signature) {
+        return { status: "success" };
+    } else {
+        throw new HttpsError('invalid-argument', 'Invalid payment signature.');
+    }
+});
+
+
+/**
+ * Handles Razorpay webhook events to update payment status securely.
+ */
+exports.razorpayWebhook = functions.https.onRequest(async (req, res) => {
+    const secret = functions.config().razorpay.key_secret;
+    const signature = req.headers['x-razorpay-signature'];
+
+    if (!signature) {
+        return res.status(400).send('Signature missing.');
+    }
+
+    const shasum = createHmac('sha256', secret);
+    shasum.update(JSON.stringify(req.body));
+    const digest = shasum.digest('hex');
+
+    if (digest !== signature) {
+        logger.warn('Webhook signature mismatch');
+        return res.status(403).send('Invalid signature');
+    }
+
+    const event = req.body;
+    logger.info('Received Razorpay webhook:', event);
+    
+    if (event.event === 'payment.captured') {
+        const paymentEntity = event.payload.payment.entity;
+        const invoiceId = paymentEntity.notes.invoiceId;
+        const studentId = paymentEntity.notes.studentId;
+        const amountPaid = paymentEntity.amount / 100;
+
+        const batch = db.batch();
+        
+        // 1. Create payment document
+        const paymentRef = db.collection('fee_payments').doc(paymentEntity.id);
+        batch.set(paymentRef, {
+            invoiceId,
+            studentId,
+            gateway: 'razorpay',
+            gatewayPaymentId: paymentEntity.id,
+            gatewayOrderId: paymentEntity.order_id,
+            gatewayStatus: paymentEntity.status,
+            amount: amountPaid,
+            currency: paymentEntity.currency,
+            createdAt: FieldValue.serverTimestamp(),
+            verified: true,
+            gatewayPayload: paymentEntity
+        });
+
+        // 2. Update invoice
+        const invoiceRef = db.doc(`fee_invoices/${invoiceId}`);
+        const invoiceSnap = await invoiceRef.get();
+        if (invoiceSnap.exists()) {
+            const invoiceData = invoiceSnap.data()!;
+            const newAmountPaid = (invoiceData.amountPaid || 0) + amountPaid;
+            const newStatus = newAmountPaid >= invoiceData.amountDue ? 'paid' : 'partial';
+
+            batch.update(invoiceRef, {
+                amountPaid: newAmountPaid,
+                status: newStatus
+            });
+            
+             // 3. Create receipt
+            const receiptRef = db.collection('fee_receipts').doc();
+            batch.set(receiptRef, {
+                paymentId: paymentEntity.id,
+                invoiceId: invoiceId,
+                studentId: studentId,
+                amount: amountPaid,
+                createdAt: FieldValue.serverTimestamp()
+            });
+        }
+        
+        await batch.commit();
+        logger.info(`Successfully processed payment ${paymentEntity.id} for invoice ${invoiceId}`);
+    }
+
+    res.status(200).send('OK');
 });
