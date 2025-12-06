@@ -96,12 +96,11 @@ exports.createUser = onCall(async (request) => {
         commonData.rollNo = roleId;
         publicData.year = year;
         publicData.section = section;
-    } else if (role === 'admin' && designation) {
-        commonData.designation = designation;
-        publicData.designation = designation;
-    } else if (role === 'faculty' && designation) {
-        commonData.designation = designation;
-        publicData.designation = designation;
+    } else if (role === 'admin' || role === 'faculty') {
+        if (designation) {
+            commonData.designation = designation;
+            publicData.designation = designation;
+        }
     }
 
     batch.set(userRef, commonData);
@@ -294,6 +293,10 @@ exports.submitFeeAdjustmentRequest = onCall(async (request) => {
     }
 });
 
+// =======================================================
+//  Attendance & Session Management
+// =======================================================
+
 /**
  * Creates a manual attendance session and marks students.
  */
@@ -469,7 +472,3 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
             await batch.commit();
         }
     });
-
-
-
-    

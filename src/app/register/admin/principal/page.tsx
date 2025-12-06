@@ -100,7 +100,7 @@ const Step2 = () => {
       }).catch((error) => {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP.');
-        setupRecaptcha();
+        setupRecaptcha(); // Reset on failure
       }).finally(() => {
         setLoading(false);
       });
@@ -240,5 +240,3 @@ export default function PrincipalRegistrationPage() {
         </Suspense>
     )
 }
-
-    
