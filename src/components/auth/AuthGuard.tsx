@@ -1,4 +1,3 @@
-
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -65,6 +64,13 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       const { role, designation } = userProfile;
       const userKey = designation && rolePathMapping[designation] ? designation : role;
       const expectedPath = rolePathMapping[userKey];
+      
+      if (!expectedPath) {
+          // Fallback for an unhandled role/designation
+          router.replace('/login');
+          return;
+      }
+
       const dashboardPath = `/${expectedPath}/dashboard`;
       
       const isOnboardingPage = isStudentOnboarding || isFacultyOnboarding;

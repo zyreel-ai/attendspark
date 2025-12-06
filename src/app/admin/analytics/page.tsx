@@ -19,7 +19,7 @@ interface AttendanceRecord {
     sessionId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
     timestamp?: { toDate: () => Date };
-    // These fields are expected to be on the record from the cloud function
+    // These fields are now denormalized from the cloud function
     facultyId: string;
     facultyName: string;
     subject: string;
