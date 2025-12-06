@@ -1,7 +1,8 @@
+
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useUser, useMemoFirebase, useCollectionGroup } from '@/firebase';
-import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, BarChart2, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -19,11 +20,10 @@ const COLORS = ['#4CAF50', '#F44336']; // Green for present, Red for absent
 interface AttendanceRecord {
     id: string;
     studentId: string;
-    sessionId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
     facultyId: string;
-    subject: string;
-    courseCode: string;
+    subject?: string;
+    courseCode?: string;
     timestamp?: { toDate: () => Date };
 }
 
@@ -63,20 +63,18 @@ export default function AnalyticsPage() {
     const sessionsQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(
-            collection(firestore, 'sessions'), 
+            collection(firestore, 'attendance_sessions'), 
             where('facultyId', '==', user.uid),
             where('status', '==', 'ended'),
             orderBy('issuedAt', 'desc')
         );
     }, [firestore, user?.uid]);
     const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
-
+    
+    // Fetch all attendance records FOR THIS FACULTY using a collection group query
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
-        return query(
-            collection(firestore, 'attendance'),
-            where('facultyId', '==', user.uid)
-        );
+        return query(collectionGroup(firestore, 'students'), where('facultyId', '==', user.uid));
     }, [firestore, user?.uid]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
@@ -116,7 +114,7 @@ export default function AnalyticsPage() {
         attendanceRecords.forEach(record => {
             if (!isCountableStatus(record.status) || !record.courseCode) return;
             if (!classStats[record.courseCode]) {
-                classStats[record.courseCode] = { present: 0, total: 0, subject: record.subject, courseCode: record.courseCode };
+                classStats[record.courseCode] = { present: 0, total: 0, subject: record.subject || 'Unknown', courseCode: record.courseCode };
             }
             classStats[record.courseCode].total++;
             if (isPresentStatus(record.status)) {
@@ -209,7 +207,7 @@ export default function AnalyticsPage() {
 
     return (
         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 pb-20 animate-fadeIn">
+            <main className="flex-1 overflow-y-auto pb-20 p-4 md:p-8 animate-fadeIn">
                  <div className="flex items-center justify-between">
                  <Button variant="outline" size="sm" onClick={() => router.push('/faculty/dashboard')}>
                     <ArrowLeft className="mr-2 h-4 w-4" />

@@ -433,7 +433,13 @@ exports.verifyAttendance = onCall(async (request) => {
         status: 'accepted',
         timestamp: FieldValue.serverTimestamp(),
         manual: false,
-        evidence
+        evidence,
+        // Denormalize key info for analytics
+        facultyId: sessionData?.facultyId,
+        facultyName: sessionData?.facultyName,
+        subject: sessionData?.subject,
+        courseCode: sessionData?.courseCode,
+        department: sessionData?.department,
     });
     
     // 6. Update student's last device ID
@@ -486,10 +492,16 @@ exports.manualMark = onCall(async (request) => {
         const attendanceRef = sessionRef.collection('students').doc(record.studentId);
         batch.set(attendanceRef, {
             studentId: record.studentId,
-            status: record.status,
+            status: record.status, // 'present' or 'absent'
             timestamp: now,
             manual: true,
             markedBy: facultyId,
+            // Denormalize for analytics
+            facultyId: facultyId,
+            facultyName: classData.facultyName,
+            subject: classData.subject,
+            courseCode: classData.courseCode,
+            department: classData.department,
         });
     }
 
@@ -635,5 +647,3 @@ exports.onNewChatMessage = functions.firestore
             lastMessageAt: messageData.createdAt || FieldValue.serverTimestamp(),
         });
     });
-
-    

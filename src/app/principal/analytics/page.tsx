@@ -1,7 +1,8 @@
+
 'use client';
 import { useMemo, useState, useEffect } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, collectionGroup } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase, useCollectionGroup } from '@/firebase';
+import { collection, query } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Download, Percent, Users, BookOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,10 +17,8 @@ const COLORS = ['#4CAF50', '#F44336']; // Green for present, Red for absent
 interface AttendanceRecord {
     id: string;
     studentId: string;
-    sessionId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
     timestamp?: { toDate: () => Date };
-    // These fields are now denormalized from the cloud function
     facultyId: string;
     facultyName: string;
     subject: string;
@@ -52,7 +51,7 @@ export default function AnalyticsPage() {
     }, []);
 
     // Use collectionGroup to query all attendance records across all sessions
-    const attendanceQuery = useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]);
+    const attendanceQuery = useMemoFirebase(() => firestore ? query(collectionGroup(firestore, 'students')) : null, [firestore]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
     const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'public_profiles') : null, [firestore]);

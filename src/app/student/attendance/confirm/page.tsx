@@ -71,7 +71,7 @@ function ConfirmAttendance() {
   
   const sessionDocRef = useMemoFirebase(() => {
       if (!firestore || !qrData) return null;
-      return doc(firestore, 'sessions', qrData.sessionId);
+      return doc(firestore, 'attendance_sessions', qrData.sessionId);
   }, [firestore, qrData]);
 
   const { data: sessionDoc, isLoading: isSessionLoading } = useDoc<SessionDoc>(sessionDocRef);
