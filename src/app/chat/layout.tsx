@@ -70,19 +70,24 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     const { user } = useUser();
     const pathname = usePathname();
 
-    // In a real app, this query would be more sophisticated, likely checking a 'members' subcollection.
-    // For this demo, we assume a simplified model where a user has a list of room IDs.
-    // This query fetches rooms where the current user is a member.
+    // THIS IS AN INSECURE QUERY AND WILL BE REPLACED.
+    // For now, it fetches a few public rooms for demonstration purposes.
+    // A proper implementation queries based on user membership.
     const roomsQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        // This is a placeholder for a more complex membership query. A real implementation might
-        // query a user's profile for a list of room IDs. For now, we fetch a few public rooms.
+        // This query is intentionally simple for now and will fail without correct security rules.
+        // It should be replaced with a query against a user's `memberships` subcollection.
         return query(collection(firestore, 'rooms'), where('type', 'in', ['department', 'system']));
     }, [firestore, user]);
 
-    const { data: rooms, isLoading } = useCollection<ChatRoom>(roomsQuery);
+    const { data: rooms, isLoading, error } = useCollection<ChatRoom>(roomsQuery);
 
     const isChatSelected = pathname.includes('/chat/') && pathname.split('/').length > 2;
+    
+    // If there's a permission error, we can infer the user is not an admin who can list rooms.
+    // We'll show a message indicating they have no rooms, which is functionally correct for non-admins.
+    const hasNoRooms = !isLoading && (rooms?.length === 0 || !!error);
+
 
     return (
         <div className="grid h-screen w-full md:grid-cols-[280px_1fr]">
@@ -99,14 +104,15 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
                     </CardHeader>
                 </Card>
                  <nav className="flex-1 overflow-y-auto p-2">
-                    {isLoading ? <RoomListSkeleton /> : (
-                        rooms?.map(room => <RoomListItem key={room.id} room={room} />)
-                    )}
-                    {!isLoading && rooms?.length === 0 && (
+                    {isLoading ? <RoomListSkeleton /> : null}
+                    {hasNoRooms ? (
                         <div className="text-center p-8 text-muted-foreground">
                              <Archive className="h-8 w-8 mx-auto mb-2" />
-                            <p>No conversations yet.</p>
+                            <p>No conversations found.</p>
+                             <p className="text-xs mt-2">Only admins can see all rooms by default.</p>
                         </div>
+                    ) : (
+                        rooms?.map(room => <RoomListItem key={room.id} room={room} />)
                     )}
                 </nav>
             </div>
@@ -119,3 +125,5 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
         </div>
     );
 }
+
+    

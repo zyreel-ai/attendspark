@@ -59,6 +59,7 @@ service cloud.firestore {
     // ===================================
     match /rooms/{roomId} {
       allow read: if isSignedIn() && (isMember(roomId) || isRole('admin') || isRole('dean'));
+      allow list: if isRole('admin'); // Only admins can list all rooms
       allow create: if isSignedIn() && (isRole('admin') || isRole('dean') || isRole('faculty'));
       allow update, delete: if isSignedIn() && (isRoomAdmin(roomId) || isRole('admin'));
 
@@ -152,3 +153,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

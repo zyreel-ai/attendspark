@@ -349,6 +349,20 @@
         },
         "required": ["senderId", "senderName", "createdAt"]
     },
+     "ChatMember": {
+        "title": "ChatMember",
+        "description": "Represents a user's membership and role within a specific chat room.",
+        "type": "object",
+        "properties": {
+            "userId": {"type": "string"},
+            "role": {"type": "string", "enum": ["admin", "member"]},
+            "displayName": {"type": "string"},
+            "joinedAt": {"type": "string", "format": "date-time"},
+            "unreadCount": {"type": "number"},
+            "isMuted": {"type": "boolean"}
+        },
+        "required": ["userId", "role", "displayName", "joinedAt"]
+    },
     "ChatAttachment": {
         "title": "ChatAttachment",
         "description": "Metadata for a file shared in a chat.",
@@ -509,6 +523,14 @@
                 "schema": { "$ref": "#/entities/ChatMessage" },
                 "description": "Individual messages within this chat room."
               }
+            },
+            {
+              "path": "members/{memberId}",
+              "definition": {
+                "entityName": "ChatMember",
+                "schema": { "$ref": "#/entities/ChatMember" },
+                "description": "Membership information for users in this room."
+              }
             }
           ]
         }
@@ -564,7 +586,7 @@
         }
       }
     ],
-    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. The new device_index collection provides a fast, server-side lookup to prevent device sharing, a core part of the anti-proxy logic. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session. A new 'messages' collection has been added to support direct messaging between admin roles. Added collections for a full real-time chat system: 'rooms', 'attachments', and 'audit_logs'."
+    "reasoning": "A private /users collection stores sensitive data, while a parallel /public_profiles collection stores data that needs to be readable across the app (like names for rosters), solving permission issues while maintaining security. The new device_index collection provides a fast, server-side lookup to prevent device sharing, a core part of the anti-proxy logic. Foundational collections like rooms and courses are added for data integrity. The sessions collection now includes a subcollection for attendance records to properly scope data per-session. A new 'messages' collection has been added to support direct messaging between admin roles. Added collections for a full real-time chat system: 'rooms' (with a 'members' subcollection), 'attachments', and 'audit_logs'."
   }
 }
 

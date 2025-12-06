@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { ComposeMessageDialog } from '@/components/principal/ComposeMessageDialog';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { serverTimestamp } from 'firebase/firestore';
 
 interface ChatRoom {
     id: string;
@@ -96,8 +98,10 @@ const MessageBubble = ({ message }: { message: ChatMessage }) => {
 
 export default function PrincipalChatPage() {
     const firestore = useFirestore();
+    const { user } = useUser();
     const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
     const [isComposeOpen, setIsComposeOpen] = useState(false);
+    const [newMessage, setNewMessage] = useState('');
 
     const roomsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms'), orderBy('lastMessageAt', 'desc')) : null, [firestore]);
     const { data: rooms, isLoading: roomsLoading } = useCollection<ChatRoom>(roomsQuery);
@@ -127,6 +131,27 @@ export default function PrincipalChatPage() {
             return acc;
         }, {} as Record<string, ChatRoom[]>);
     }, [rooms]);
+
+    const handleSendMessage = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!firestore || !user || !selectedRoomId || !newMessage.trim()) return;
+
+        const messagesCollection = collection(firestore, 'rooms', selectedRoomId, 'messages');
+        
+        try {
+            await addDocumentNonBlocking(messagesCollection, {
+                senderId: user.uid,
+                senderName: user.displayName || 'Principal',
+                senderRole: 'admin',
+                text: newMessage.trim(),
+                createdAt: serverTimestamp(),
+            });
+            setNewMessage('');
+        } catch (error) {
+            console.error("Error sending message:", error);
+            toast.error("Failed to send message.");
+        }
+    };
 
     return (
         <main className="flex flex-1 flex-col p-4 md:p-6 animate-fadeIn">
@@ -165,10 +190,15 @@ export default function PrincipalChatPage() {
                          {!messagesLoading && messages?.length === 0 && <div className="text-center text-muted-foreground p-16">No messages yet.</div>}
                     </CardContent>
                     <CardContent className="p-4 border-t">
-                        <form className="flex items-center gap-2">
+                        <form onSubmit={handleSendMessage} className="flex items-center gap-2">
                             <Button variant="ghost" size="icon" type="button"><Paperclip className="h-5 w-5" /></Button>
-                            <Input autoComplete="off" placeholder="Type a message..." />
-                            <Button type="submit"><Send className="h-5 w-5" /></Button>
+                            <Input 
+                                autoComplete="off" 
+                                placeholder="Type a message..." 
+                                value={newMessage}
+                                onChange={(e) => setNewMessage(e.target.value)}
+                            />
+                            <Button type="submit" disabled={!newMessage.trim()}><Send className="h-5 w-5" /></Button>
                         </form>
                     </CardContent>
                 </Card>
@@ -177,3 +207,5 @@ export default function PrincipalChatPage() {
         </main>
     );
 }
+
+    
