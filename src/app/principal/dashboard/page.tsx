@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertTriangle, ArrowRight, MessageSquare, Megaphone, CheckSquare } from 'lucide-react';
+import { ShieldAlert, ArrowRight, MessageSquare, Megaphone, CheckSquare } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
