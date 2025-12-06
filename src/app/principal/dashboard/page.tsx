@@ -5,14 +5,17 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ShieldAlert, ArrowRight, MessageSquare, Megaphone, CheckSquare, Users, Percent, UserCheck } from 'lucide-react';
+import { ArrowRight, MessageSquare, CheckSquare, Users, Percent, UserCheck } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
 import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ShieldAlert } from 'lucide-react';
+
 
 interface ActiveSession {
     id: string;
