@@ -28,7 +28,7 @@ const navItemConfig: Record<string, NavItem[]> = {
     Dean: [
       { href: '/dean/dashboard', icon: TrendingUp, label: 'Overview' },
       { href: '/dean/defaulters', icon: UserX, label: 'Defaulters' },
-       { href: '/dean/chat', icon: MessageSquare, label: 'Messages' },
+       { href: '/chat', icon: MessageSquare, label: 'Messages' },
       { href: '/dean/eligibility', icon: GraduationCap, label: 'Eligibility' },
       { href: '/dean/approvals', icon: CheckSquare, label: 'Requests' },
       { href: '/dean/reports', icon: FileText, label: 'Reports' },
@@ -36,7 +36,7 @@ const navItemConfig: Record<string, NavItem[]> = {
     HOD: [
       { href: '/hod/dashboard', icon: Home, label: 'Home' },
       { href: '/hod/faculty', icon: Users, label: 'Faculty' },
-       { href: '/hod/chat', icon: MessageSquare, label: 'Messages' },
+       { href: '/chat', icon: MessageSquare, label: 'Messages' },
       { href: '/hod/students', icon: GraduationCap, label: 'Students' },
       { href: '/hod/alerts', icon: ShieldAlert, label: 'Alerts' },
       { href: '/hod/reports', icon: FileText, label: 'Reports' },
@@ -44,13 +44,13 @@ const navItemConfig: Record<string, NavItem[]> = {
     'Managing Director': [
         { href: '/md/dashboard', icon: TrendingUp, label: 'Overview' },
         { href: '/md/reports', icon: FileText, label: 'Reports' },
-        { href: '/md/chat', icon: MessageSquare, label: 'Messages' },
+        { href: '/chat', icon: MessageSquare, label: 'Messages' },
         { href: '/md/broadcast', icon: Megaphone, label: 'Broadcast' },
     ],
     Professor: [
       { href: '/professor/dashboard', icon: Home, label: 'Dashboard' },
       { href: '/professor/analytics', icon: BarChart3, label: 'Dept. Analytics' },
-       { href: '/professor/chat', icon: MessageSquare, label: 'Messages' },
+       { href: '/chat', icon: MessageSquare, label: 'Messages' },
       { href: '/professor/faculty', icon: Users, label: 'Dept. Faculty' },
       { href: '/professor/students', icon: GraduationCap, label: 'Dept. Students' },
       { href: '/professor/approvals', icon: CheckSquare, label: 'Approvals' },
@@ -61,7 +61,7 @@ const navItemConfig: Record<string, NavItem[]> = {
         { href: '/admin/timetable', icon: Calendar, label: 'Master Timetable' },
         { href: '/admin/sessions', icon: Monitor, label: 'Live Sessions' },
         { href: '/admin/diagnostics', icon: SlidersHorizontal, label: 'Diagnostics' },
-        { href: '/admin/chat', icon: MessageSquare, label: 'Messages' },
+        { href: '/chat', icon: MessageSquare, label: 'Messages' },
     ],
 };
 

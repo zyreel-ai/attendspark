@@ -58,8 +58,23 @@ service cloud.firestore {
     // Foundational Data Collections
     // ===================================
     match /rooms/{roomId} {
-      allow read: if isSignedIn();
-      allow write: if isRole('admin');
+      allow read: if isSignedIn() && (isMember(roomId) || isRole('admin') || isRole('dean'));
+      allow create: if isSignedIn() && (isRole('admin') || isRole('dean') || isRole('faculty'));
+      allow update, delete: if isSignedIn() && (isRoomAdmin(roomId) || isRole('admin'));
+
+        match /members/{memberId} {
+            allow read: if isMember(roomId) || isRole('admin') || isRole('dean');
+            allow create: if isRoomAdmin(roomId) || (request.resource.data.userId == request.auth.uid) || isRole('admin'); // Admins or self-add
+            allow update: if isRoomAdmin(roomId) || memberId == request.auth.uid; // Admins or self-update (e.g., mute)
+            allow delete: if isRoomAdmin(roomId) || isRole('admin');
+        }
+
+        match /messages/{messageId} {
+            allow read: if isMember(roomId) || isRole('admin') || isRole('dean');
+            allow create: if isMember(roomId) && request.resource.data.senderId == request.auth.uid;
+            allow update: if isMember(roomId) && request.resource.data.senderId == request.auth.uid; // Only sender can edit
+            allow delete: if isRoomAdmin(roomId) || (isMember(roomId) && resource.data.senderId == request.auth.uid) || isRole('admin');
+        }
     }
 
     match /courses/{courseId} {
@@ -94,35 +109,13 @@ service cloud.firestore {
     }
 
     // ===================================
-    // Chat Collections
+    // Chat & System Collections
     // ===================================
-     match /rooms/{roomId} {
-        allow read: if isSignedIn() && (isMember(roomId) || isRole('admin'));
-        allow create: if isSignedIn() && (request.resource.data.type == 'direct' || isRole('admin') || isRole('faculty'));
-        allow update, delete: if isSignedIn() && isRoomAdmin(roomId);
-
-        match /members/{memberId} {
-            allow read: if isMember(roomId);
-            allow create: if isRoomAdmin(roomId) || (request.resource.data.userId == request.auth.uid); // Admins or self-add
-            allow update: if isRoomAdmin(roomId) || memberId == request.auth.uid; // Admins or self-update (e.g., mute)
-            allow delete: if isRoomAdmin(roomId);
-        }
-
-        match /messages/{messageId} {
-            allow read: if isMember(roomId);
-            allow create: if isMember(roomId) && request.resource.data.senderId == request.auth.uid;
-            allow update: if isMember(roomId) && request.resource.data.senderId == request.auth.uid; // Only sender can edit
-            allow delete: if isRoomAdmin(roomId) || (isMember(roomId) && resource.data.senderId == request.auth.uid);
-        }
-    }
      match /attachments/{attachmentId} {
       allow read, create: if isSignedIn();
       allow update, delete: if isRole('admin');
     }
 
-    // ===================================
-    // System & Logging Collections
-    // ===================================
     match /Proxy_Alerts/{alertId} {
         allow get, list: if isRole('admin') || 
                           (isRole('student') && resource.data.studentId == request.auth.uid);
@@ -159,5 +152,3 @@ service cloud.firestore {
     }
   }
 }
-
-    

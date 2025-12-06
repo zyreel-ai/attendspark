@@ -4,9 +4,10 @@ import { useRouter } from 'next/navigation';
 import WelcomeCard from '@/components/WelcomeCard';
 import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, UserX, CheckSquare, ShieldAlert } from 'lucide-react';
+import { Users, UserX, CheckSquare, ShieldAlert, MessageSquare } from 'lucide-react';
 import { collection, query, collectionGroup, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
 
 
 interface StudentProfile {
@@ -113,6 +114,23 @@ export default function DeanDashboard() {
                             </CardContent>
                         </Card>
                     </div>
+                </CardContent>
+            </Card>
+
+             <Card>
+                <CardHeader>
+                    <CardTitle>Quick Actions</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-2">
+                    <Button variant="outline" onClick={() => router.push('/chat')}>
+                        <MessageSquare className="mr-2 h-4 w-4"/> Message All HODs
+                    </Button>
+                     <Button variant="outline" onClick={() => router.push('/dean/approvals')}>
+                        <CheckSquare className="mr-2 h-4 w-4"/> Review Requests
+                    </Button>
+                    <Button variant="outline" onClick={() => router.push('/dean/defaulters')}>
+                        <UserX className="mr-2 h-4 w-4"/> Open Defaulters Room
+                    </Button>
                 </CardContent>
             </Card>
 
