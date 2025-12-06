@@ -21,6 +21,7 @@ type NavItem = {
     label: string;
 };
 
+// Centralized navigation configuration. This is now the single source of truth.
 const navItemConfig: Record<string, NavItem[]> = {
     Principal: [
       { href: '/principal/dashboard', icon: Home, label: 'Home' },
@@ -68,8 +69,7 @@ const navItemConfig: Record<string, NavItem[]> = {
         { href: '/admin/rooms', icon: BookOpen, label: 'Fee Invoices' },
         { href: '/chat', icon: MessageSquare, label: 'Chat' },
     ],
-    // A generic admin gets a comprehensive default set of links
-    admin: [
+    admin: [ // Generic admin fallback
         { href: '/admin/dashboard', icon: Home, label: 'Fee Dashboard' },
         { href: '/admin/users', icon: Users, label: 'User Management' },
         { href: '/admin/courses', icon: Banknote, label: 'Fee Plans'},
@@ -79,9 +79,22 @@ const navItemConfig: Record<string, NavItem[]> = {
         { href: '/admin/diagnostics', icon: SlidersHorizontal, label: 'Diagnostics' },
         { href: '/chat', icon: MessageSquare, label: 'Messages' },
     ],
+     student: [
+        { href: '/student/dashboard', icon: Home, label: 'Home' },
+        { href: '/student/timetable', icon: Calendar, label: 'Classes' },
+        { href: '/student/fees', icon: Banknote, label: 'My Fees' },
+        { href: '/student/profile', icon: User, label: 'Profile' },
+    ],
+    faculty: [
+        { href: '/faculty/dashboard', icon: Home, label: 'Dashboard' },
+        { href: '/faculty/timetable', icon: Calendar, label: 'Timetable' },
+        { href: '/chat', icon: MessageSquare, label: 'Messages' },
+        { href: '/faculty/analytics', icon: BarChart3, label: 'Analytics' },
+        { href: '/faculty/profile', icon: User, label: 'Profile' },
+    ],
 };
 
-const getInitials = (name: string) => {
+const getInitials = (name: string | null | undefined): string => {
     if (!name) return '??';
     const names = name.split(' ');
     if (names.length > 1) {
@@ -90,16 +103,9 @@ const getInitials = (name: string) => {
     return name.substring(0, 2).toUpperCase();
 };
 
-
-function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string, userRole: string }) {
+function DesktopSidebar({ navItems, userDesignation }: { navItems: NavItem[], userDesignation: string }) {
   const pathname = usePathname();
-  const navItems = navItemConfig[userDesignation] || navItemConfig[userRole] || [];
-  
-  if (navItems.length === 0) {
-      return null;
-  }
-  
-  const dashboardLink = navItems[0].href;
+  const dashboardLink = navItems.length > 0 ? navItems[0].href : '/';
 
   return (
     <div className="hidden border-r bg-muted/40 md:block">
@@ -119,7 +125,7 @@ function DesktopSidebar({ userDesignation, userRole }: { userDesignation: string
                             href={item.href}
                             className={cn(
                                 'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-                                (pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href) && item.href.split('/').length > 2)) && 'bg-muted text-primary'
+                                (pathname === item.href || (item.href !== '/' && pathname.startsWith(`${item.href}/`))) && 'bg-muted text-primary'
                             )}
                         >
                             <item.icon className="h-4 w-4" />
@@ -158,10 +164,8 @@ function Header({ userDesignation, userRole }: { userDesignation: string, userRo
 
     return (
         <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-6">
-            {/* This is a placeholder for a potential mobile nav trigger */}
-            <div className="w-full flex-1"></div>
             <div className="w-full flex-1">
-                 <h1 className="text-lg font-semibold md:text-xl capitalize">{userDesignation}</h1>
+                 <h1 className="text-lg font-semibold md:text-xl capitalize hidden md:block">{userDesignation}</h1>
             </div>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -193,11 +197,9 @@ function Header({ userDesignation, userRole }: { userDesignation: string, userRo
     )
 }
 
-const hasDesktopSidebar = (userRole: string, userDesignation: string) => {
-    if (userRole === 'admin') return true;
-    if (userRole === 'faculty' && userDesignation === 'Professor') return true;
-    return false;
-}
+const isDesktopRole = (userDesignation: string) => {
+    return ['Principal', 'Dean', 'HOD', 'Managing Director', 'Professor', 'Accounts Clerk', 'admin'].includes(userDesignation);
+};
 
 export default function DashboardLayout({ children, userDesignation, userRole }: { children: React.ReactNode, userDesignation: string, userRole: string }) {
   
@@ -205,11 +207,13 @@ export default function DashboardLayout({ children, userDesignation, userRole }:
       return <div className="flex items-center justify-center min-h-screen">Access Denied</div>;
   }
   
-  const showSidebar = hasDesktopSidebar(userRole, userDesignation);
+  // Determine which nav items to use based on designation, falling back to role.
+  const navItems = navItemConfig[userDesignation] || navItemConfig[userRole] || [];
+  const showSidebar = isDesktopRole(userDesignation);
   
   return (
     <div className={cn("grid min-h-screen w-full", showSidebar && "md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]")}>
-      {showSidebar && <DesktopSidebar userDesignation={userDesignation} userRole={userRole} />}
+      {showSidebar && <DesktopSidebar navItems={navItems} userDesignation={userDesignation} />}
       <div className="flex flex-col">
         {showSidebar && <Header userDesignation={userDesignation} userRole={userRole} />}
         {children}

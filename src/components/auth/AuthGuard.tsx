@@ -22,11 +22,10 @@ const rolePathMapping: { [key: string]: string } = {
     'HOD': 'hod',
     'Managing Director': 'md',
     'Professor': 'professor',
-    'Accounts Clerk': 'admin', // Accounts Clerk uses the /admin path
-    // Roles without a special path fall back to the base role path
+    'Accounts Clerk': 'admin',
     'student': 'student',
     'faculty': 'faculty',
-    'admin': 'admin',
+    'admin': 'admin', // Fallback for general admin
 };
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
@@ -65,10 +64,12 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       }
       
       const { role, designation } = userProfile;
-      const expectedPath = (designation && rolePathMapping[designation]) || rolePathMapping[role];
+      // Prioritize designation for routing, fall back to role.
+      const userKey = designation && rolePathMapping[designation] ? designation : role;
+      const expectedPath = rolePathMapping[userKey];
       const dashboardPath = `/${expectedPath}/dashboard`;
       
-      // If user is somewhere they shouldn't be (e.g., public page, another role's page), redirect them.
+      // If user is on a page they shouldn't be (public, another role's, etc.), redirect them.
       const isOnboardingPage = isStudentOnboarding || isFacultyOnboarding;
       if (isPublic || isRegistering || isOnboardingPage) {
         router.replace(dashboardPath);
@@ -76,18 +77,15 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       }
       
       // --- ROUTE GUARDING ---
-      // Check if the current page path belongs to the user's role.
       const currentTopLevelPath = pathname.split('/')[1];
+
+      // Allow all authenticated users (especially admins/faculty) to access the unified chat module
+      if (currentTopLevelPath === 'chat') {
+        return; 
+      }
+      
       if (currentTopLevelPath !== expectedPath) {
-          // Special case: Allow all admin sub-roles to access /chat, as it's a shared module.
-          if (role === 'admin' && currentTopLevelPath === 'chat') {
-            // This is allowed.
-          } else if (role === 'faculty' && currentTopLevelPath === 'chat') {
-            // This is allowed for faculty too.
-          }
-          else {
-              router.replace(dashboardPath);
-          }
+          router.replace(dashboardPath);
       }
 
     } else if (user && !userProfile) { // Authenticated but no profile (mid-registration)

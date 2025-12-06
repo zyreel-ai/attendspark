@@ -73,20 +73,20 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     const pathname = usePathname();
     const [isComposeOpen, setIsComposeOpen] = useState(false);
 
-    // THIS IS AN INSECURE QUERY AND WILL BE REPLACED.
-    // For now, it fetches a few public rooms for demonstration purposes.
-    // A proper implementation queries based on user membership.
+    // Queries rooms where the current user is a member.
     const roomsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'rooms'), orderBy('lastMessageAt', 'desc'));
-    }, [firestore]);
+        if (!firestore || !user) return null;
+        return query(
+            collection(firestore, 'rooms'), 
+            where('memberIds', 'array-contains', user.uid),
+            orderBy('lastMessageAt', 'desc')
+        );
+    }, [firestore, user]);
 
     const { data: rooms, isLoading, error } = useCollection<ChatRoom>(roomsQuery);
 
     const isChatSelected = pathname.includes('/chat/') && pathname.split('/').length > 2;
     
-    // If there's a permission error, we can infer the user is not an admin who can list rooms.
-    // We'll show a message indicating they have no rooms, which is functionally correct for non-admins.
     const hasNoRooms = !isLoading && (rooms?.length === 0 || !!error);
 
 
@@ -100,7 +100,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
                  <Card className="rounded-none border-x-0 border-t-0">
                     <CardHeader className="flex flex-row items-center justify-between p-4">
                         <h2 className="text-lg font-semibold">Conversations</h2>
-                         {user?.uid && ( // Assuming only admins/specific roles should see this
+                         {user?.uid && ( 
                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsComposeOpen(true)}>
                                 <Plus className="h-4 w-4" />
                              </Button>
@@ -113,7 +113,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
                         <div className="text-center p-8 text-muted-foreground">
                              <Archive className="h-8 w-8 mx-auto mb-2" />
                             <p>No conversations found.</p>
-                             <p className="text-xs mt-2">Only admins can see all rooms by default.</p>
+                             <p className="text-xs mt-2">Start a new message to begin.</p>
                         </div>
                     ) : (
                         rooms?.map(room => <RoomListItem key={room.id} room={room} />)

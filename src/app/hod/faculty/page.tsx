@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TrendingUp, TrendingDown, UserCheck, UserX } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, where, collectionGroup } from 'firebase/firestore';
+import { collection, query, where, collectionGroup, doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface UserProfile {
@@ -43,7 +43,7 @@ export default function HODFacultyPage() {
 
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || facultyIds.length === 0) return null;
-        // Firestore 'in' query has a limit of 30 items. For larger departments, this needs pagination.
+        // Firestore 'in' query has a limit of 30 items.
         return query(collectionGroup(firestore, 'attendance'), where('facultyId', 'in', facultyIds.slice(0,30)));
     }, [firestore, facultyIds]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
@@ -56,10 +56,9 @@ export default function HODFacultyPage() {
             const total = records.length;
             const attendance = total > 0 ? Math.round((present / total) * 100) : 100;
             // Mocking other stats for now
-            const classesTaken = total; 
-            const syllabusCompletion = 90 + Math.floor(Math.random() * 10);
+            const syllabusCompletion = 85 + Math.floor(Math.random() * 15);
             const perfScore = Math.round(attendance * 0.7 + syllabusCompletion * 0.3);
-            return { ...f, attendance, classesTaken, syllabusCompletion, perfScore };
+            return { ...f, attendance, syllabusCompletion, perfScore };
         }).sort((a,b) => b.perfScore - a.perfScore);
     }, [faculty, attendanceRecords]);
 
@@ -78,7 +77,7 @@ export default function HODFacultyPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                  <Card>
-                    <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Avg. Faculty Attendance</CardTitle></CardHeader>
+                    <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Avg. Class Attendance</CardTitle></CardHeader>
                     <CardContent>{isLoading ? <Skeleton className="h-8 w-12"/> : <div className="text-2xl font-bold">{avgAttendance}%</div>}</CardContent>
                 </Card>
                 <Card>
@@ -105,7 +104,7 @@ export default function HODFacultyPage() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Faculty Name</TableHead>
-                                    <TableHead>Attendance</TableHead>
+                                    <TableHead>Avg. Attendance</TableHead>
                                     <TableHead>Syllabus Completion</TableHead>
                                     <TableHead>Overall Score</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>

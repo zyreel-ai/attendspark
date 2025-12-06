@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, updateDocumentNonBlocking, addDocumentNonBlocking, useUser, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, updateDocumentNonBlocking, addDocumentNonBlocking, useUser, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, query, where, doc, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -104,7 +104,7 @@ export default function HODTimetablePage() {
     
     const facultyQuery = useMemoFirebase(() => {
       if(!department) return null;
-      return query(collection(firestore, 'public_profiles'), where('department', '==', department));
+      return query(collection(firestore, 'public_profiles'), where('department', '==', department), where('role', '==', 'faculty'));
     }, [department]);
     const { data: faculty, isLoading: isFacultyLoading } = useCollection<{ id: string; name: string; }>(facultyQuery);
 
@@ -138,8 +138,9 @@ export default function HODTimetablePage() {
         if (editingClass) {
             updateDocumentNonBlocking(doc(firestore, 'timetable', editingClass.id), finalData);
         } else {
-            addDocumentNonBlocking(collection(firestore, 'timetable'), { ...finalData, archived: false, status: 'active' });
+            addDocumentNonBlocking(collection(firestore, 'timetable'), { ...finalData, archived: false });
         }
+        toast.success(`Class "${finalData.subject}" has been ${editingClass ? 'updated' : 'created'}.`);
         setIsFormDialogOpen(false);
     };
 
@@ -179,7 +180,7 @@ export default function HODTimetablePage() {
                         </CardHeader>
                         <CardContent>
                              <div className="max-h-40 overflow-y-auto space-y-2">
-                            {clashes.map(clash => (
+                            {clashes.map((clash: any) => (
                                 <Alert key={clash.id} variant="destructive" className="bg-white">
                                     <AlertTriangle className="h-4 w-4" />
                                     <AlertTitle className="text-sm">{clash.message}</AlertTitle>

@@ -82,7 +82,6 @@ const DepartmentCard = ({ dept, onMessage }: { dept: DepartmentData, onMessage: 
 
 export default function PrincipalDepartmentsPage() {
     const firestore = useFirestore();
-    const [sortBy, setSortBy] = useState('attendance');
     const [isMessageDialogOpen, setIsMessageDialogOpen] = useState(false);
     const [messagingTarget, setMessagingTarget] = useState<{ hodId: string, hodName: string } | null>(null);
 
@@ -96,8 +95,7 @@ export default function PrincipalDepartmentsPage() {
         if (!profiles || !attendanceRecords) return [];
 
         const departments: Record<string, { name: string; hod?: string; hodId?: string, studentIds: Set<string>; facultyCount: number; studentCount: number; }> = {};
-        const hods: Record<string, {name: string, id: string}> = {};
-
+        
         profiles.forEach(p => {
             if (p.department) {
                 if (!departments[p.department]) {
@@ -111,21 +109,18 @@ export default function PrincipalDepartmentsPage() {
                     departments[p.department].facultyCount++;
                 }
                 if (p.designation === 'HOD') {
-                    hods[p.department] = {name: p.name, id: p.id};
+                    departments[p.department].hod = p.name;
+                    departments[p.department].hodId = p.id;
                 }
             }
         });
         
-        Object.keys(departments).forEach(deptName => {
-            if(hods[deptName]) {
-                departments[deptName].hod = hods[deptName].name;
-                departments[deptName].hodId = hods[deptName].id;
-            }
-        });
-
         const deptStats: Record<string, { present: number; total: number }> = {};
+        
+        const profileMap = new Map(profiles.map(p => [p.id, p]));
+
         attendanceRecords.forEach(rec => {
-            const studentProfile = profiles.find(p => p.id === rec.studentId);
+            const studentProfile = profileMap.get(rec.studentId);
             if (!studentProfile || !studentProfile.department || !isCountableStatus(rec.status)) return;
             
             const dept = studentProfile.department;

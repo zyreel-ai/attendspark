@@ -61,34 +61,31 @@ export default function AnalyticsPage() {
 
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
-        // Correctly query the 'attendance' collection group for records where facultyId matches.
         return query(collectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
     }, [firestore, user?.uid]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     
-    // Fetch all users to map student IDs to names.
-    const allUsersQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
-    const { data: allStudents, isLoading: isStudentsLoading } = useCollection<PublicProfile>(allUsersQuery);
+    // Fetch all student profiles to map IDs to names later.
+    const allStudentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
+    const { data: allStudents, isLoading: isStudentsLoading } = useCollection<PublicProfile>(allStudentsQuery);
 
     const userMap = useMemo(() => {
         if (!allStudents) return new Map();
         return new Map(allStudents.map(u => [u.id, u]));
     }, [allStudents]);
     
-    // Fetch all classes taught by this faculty member
     const classesQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(collection(firestore, 'timetable'), where('facultyId', '==', user.uid), where('archived', '!=', true));
     }, [firestore, user?.uid]);
     const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
 
-    // Fetch all *ended* sessions started by this faculty member
     const sessionsQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(
             collection(firestore, 'sessions'), 
             where('facultyId', '==', user.uid),
-            where('status', '==', 'ended'), // Correctly query for ended sessions
+            where('status', '==', 'ended'),
             orderBy('issuedAt', 'desc')
         );
     }, [firestore, user?.uid]);
@@ -133,7 +130,7 @@ export default function AnalyticsPage() {
     }, [attendanceRecords, classes]);
     
     const statsByStudent = useMemo(() => {
-        if (!attendanceRecords || !allStudents) return [];
+        if (!attendanceRecords || !userMap.size) return [];
         const studentStats: Record<string, { present: number; total: number; name: string, id: string }> = {};
 
         attendanceRecords.forEach(record => {
@@ -155,7 +152,7 @@ export default function AnalyticsPage() {
             ...stats,
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         })).sort((a, b) => a.name.localeCompare(b.name));
-    }, [attendanceRecords, allStudents, userMap]);
+    }, [attendanceRecords, userMap]);
 
     const chartData = [
         { name: 'Present', value: overallStats.present },
@@ -171,7 +168,7 @@ export default function AnalyticsPage() {
     };
     
     const exportToCsv = () => {
-        if (!attendanceRecords || !allStudents) {
+        if (!attendanceRecords || !userMap.size) {
             toast.error("Data not loaded yet.");
             return;
         }
@@ -199,7 +196,6 @@ export default function AnalyticsPage() {
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement("a");
         const url = URL.createObjectURL(blob);
-        link.setAttribute("href", url);
         link.setAttribute("download", `attendance_export_${user?.displayName || 'faculty'}.csv`);
         document.body.appendChild(link);
         link.click();

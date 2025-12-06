@@ -1,8 +1,7 @@
-
 'use client';
 import { useState, useMemo } from 'react';
 import { useFirestore, useUser, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp, doc, setDoc, query, where } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, setDoc, query, writeBatch } from 'firebase/firestore';
 import {
   Dialog,
   DialogContent,
@@ -45,7 +44,6 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
   const admins = useMemo(() => allUsers?.filter(u => u.role === 'admin' && u.id !== user?.uid), [allUsers, user]);
   const faculty = useMemo(() => allUsers?.filter(u => u.role === 'faculty'), [allUsers]);
 
-
   const handleSendMessage = async () => {
     if (!firestore || !user || !target || !message.trim()) {
       toast.error('Please select a recipient and enter a message.');
@@ -60,20 +58,27 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
         let roomId: string;
         let roomName: string;
         let roomType: string;
+        let memberIds: string[] = [];
 
         if (type === 'user') {
             const members = [user.uid, id].sort();
             roomId = `direct_${members[0]}_${members[1]}`;
             roomName = `${user.displayName} & ${name}`;
             roomType = 'direct';
+            memberIds = [user.uid, id];
         } else {
             roomId = `role_${id}`;
             roomName = name;
             roomType = 'role_broadcast';
+            // For broadcasts, we would need to get all user IDs for that role
+            // This is a complex query, for now we will just set the room. A function would handle distribution.
+            memberIds = [user.uid]; // Only sender initially
         }
 
         const roomRef = doc(firestore, 'rooms', roomId);
-        await setDoc(roomRef, {
+        const batch = writeBatch(firestore);
+
+        batch.set(roomRef, {
             name: roomName,
             type: roomType,
             topic: roomType === 'role_broadcast' ? `Broadcast to ${name}` : 'Direct Message',
@@ -81,35 +86,20 @@ export function ComposeMessageDialog({ isOpen, onOpenChange }: ComposeMessageDia
             createdAt: serverTimestamp(),
             lastMessage: message.trim(),
             lastMessageAt: serverTimestamp(),
+            memberIds: memberIds
         }, { merge: true });
 
-        // Add both users to the members subcollection for direct chats
-        if (type === 'user') {
-            const userMemberRef = doc(firestore, 'rooms', roomId, 'members', user.uid);
-            await setDoc(userMemberRef, {
-                userId: user.uid,
-                displayName: user.displayName,
-                role: 'member', // or 'admin' if the initiator should be admin
-                joinedAt: serverTimestamp()
-            }, { merge: true });
-            
-            const recipientMemberRef = doc(firestore, 'rooms', roomId, 'members', id);
-             await setDoc(recipientMemberRef, {
-                userId: id,
-                displayName: name,
-                role: 'member',
-                joinedAt: serverTimestamp()
-            }, { merge: true });
-        }
-
-
         const messagesCollection = collection(firestore, 'rooms', roomId, 'messages');
-        await addDocumentNonBlocking(messagesCollection, {
+        // Need to create a new doc ref for the batch
+        const newMessageRef = doc(messagesCollection);
+        batch.set(newMessageRef, {
             senderId: user.uid,
             senderName: user.displayName || 'Admin',
             text: message.trim(),
             createdAt: serverTimestamp(),
         });
+        
+        await batch.commit();
 
         toast.success(`Message sent to ${name}.`);
         setMessage('');
