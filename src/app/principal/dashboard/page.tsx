@@ -28,6 +28,7 @@ interface ProxyAlert {
     studentId: string;
     sessionInfo?: {
         subject: string;
+        courseCode: string;
     };
     timestamp: {
         toDate: () => Date;
@@ -73,15 +74,14 @@ export default function PrincipalDashboard() {
   const { data: activeSessions, isLoading: isSessionsLoading } = useCollection<ActiveSession>(useMemoFirebase(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active')) : null, [firestore]));
   const { data: proxyAlerts, isLoading: isAlertsLoading } = useCollection<ProxyAlert>(useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending'), where('level', '==', 'Critical'), orderBy('timestamp', 'desc'), limit(3)) : null, [firestore]));
   
-  // This is the corrected query. It fetches a limited set of recent rooms, which is more secure and performant.
-  const { data: recentMessages, isLoading: areMessagesLoading } = useCollection<Room>(useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms'), orderBy('lastMessageAt', 'desc'), limit(5)) : null, [firestore]));
+  const { data: recentMessages, isLoading: areMessagesLoading, error: messagesError } = useCollection<Room>(useMemoFirebase(() => firestore ? query(collection(firestore, 'rooms'), orderBy('lastMessageAt', 'desc'), limit(5)) : null, [firestore]));
 
   // For overall stats
   const { data: allStudents } = useCollection(useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]));
-  const { data: allAttendance } = useCollection<AttendanceRecord>(useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]));
+  const { data: allAttendance, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]));
 
 
-  const isLoading = isSessionsLoading || isAlertsLoading || areMessagesLoading;
+  const isLoading = isSessionsLoading || isAlertsLoading || areMessagesLoading || isAttendanceLoading;
   
   const overallAttendance = useMemo(() => {
     if (!allAttendance || allAttendance.length === 0) return 0;
@@ -107,15 +107,15 @@ export default function PrincipalDashboard() {
                 <CardContent className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Live Attendance</CardTitle><Percent className="h-4 w-4 text-muted-foreground" /></CardHeader>
-                        <CardContent><div className="text-2xl font-bold">{overallAttendance}%</div></CardContent>
+                        <CardContent>{isAttendanceLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{overallAttendance}%</div>}</CardContent>
                     </Card>
                      <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Active Proxy Alerts</CardTitle><ShieldAlert className="h-4 w-4 text-muted-foreground" /></CardHeader>
-                        <CardContent><div className="text-2xl font-bold">{proxyAlerts?.length ?? 0}</div></CardContent>
+                        <CardContent>{isAlertsLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{proxyAlerts?.length ?? 0}</div>}</CardContent>
                     </Card>
                      <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Faculty Engagement</CardTitle><UserCheck className="h-4 w-4 text-muted-foreground" /></CardHeader>
-                        <CardContent><div className="text-2xl font-bold">{activeSessions?.length ?? 0} Live Classes</div></CardContent>
+                        <CardContent>{isSessionsLoading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{activeSessions?.length ?? 0} Live Classes</div>}</CardContent>
                     </Card>
                 </CardContent>
             </Card>
@@ -173,12 +173,13 @@ export default function PrincipalDashboard() {
                  <Card className="animate-slideUpAndFade" style={{animationDelay: '300ms'}}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0">
                         <div>
-                            <CardTitle>Communication Feed</CardTitle>
+                            <CardTitle>Recent Communications</CardTitle>
                         </div>
                         <Button size="sm" variant="outline" onClick={() => router.push('/principal/chat')}>View All Messages</Button>
                     </CardHeader>
                     <CardContent>
                          {areMessagesLoading ? <Skeleton className="h-40 w-full"/> : (
+                             messagesError ? <div className="text-center text-muted-foreground py-10">You do not have permission to view all rooms.</div> : 
                              recentMessages && recentMessages.length > 0 ? (
                                 <div className="space-y-3">
                                 {recentMessages.map((msg: any) => (
