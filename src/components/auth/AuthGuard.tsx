@@ -105,7 +105,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     // SCENARIO 5: User is on a page they shouldn't be on.
     // This includes public pages (now that they are logged in) or pages for a different role.
     // Redirect them to their correct dashboard.
-    const isOnboardingComplete = (userProfile.role === 'student' && userProfile.deviceBound) || (userProfile.role === 'faculty' && userProfile.department);
+    const isOnboardingComplete = (userProfile.role === 'student' && userProfile.deviceBound) || (userProfile.role === 'faculty' && !!userProfile.department);
     
     // If user is on a public page, registration page, or an onboarding page they've already completed
     if (isPublicRoute || isRegistering || (isStudentOnboarding && isOnboardingComplete) || currentPathSegment !== expectedPathSegment) {

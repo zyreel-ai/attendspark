@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -74,10 +73,9 @@ export default function HODAlertsPage() {
         toast.success(`Alert has been ${resolution}.`);
     }
 
-    const pendingAlerts = alerts?.filter(a => a.status === 'pending') || [];
-    const criticalAlerts = pendingAlerts.filter(a => a.level === 'Critical').length || 0;
-    const warningAlerts = pendingAlerts.filter(a => a.level === 'Medium').length || 0;
-
+    const pendingAlerts = useMemo(() => alerts?.filter(a => a.status === 'pending') || [], [alerts]);
+    const criticalAlerts = useMemo(() => pendingAlerts.filter(a => a.level === 'Critical').length || 0, [pendingAlerts]);
+    const warningAlerts = useMemo(() => pendingAlerts.filter(a => a.level === 'Medium').length || 0, [pendingAlerts]);
 
     return (
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8 animate-fadeIn">

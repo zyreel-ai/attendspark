@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,6 +20,7 @@ interface AttendanceRecord {
     id: string;
     facultyId: string;
     status: 'present' | 'absent' | 'accepted' | 'rejected';
+    department?: string;
 }
 
 const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
@@ -40,13 +40,10 @@ export default function HODFacultyPage() {
     }, [firestore, hodDepartment]);
     const { data: faculty, isLoading: facultyLoading } = useCollection<UserProfile>(facultyQuery);
 
-    const facultyIds = useMemo(() => faculty?.map(f => f.id) || [], [faculty]);
-
     const attendanceQuery = useMemoFirebase(() => {
-        if (!firestore || facultyIds.length === 0) return null;
-        // Firestore 'in' query has a limit of 30 items.
-        return query(collectionGroup(firestore, 'attendance'), where('facultyId', 'in', facultyIds.slice(0,30)));
-    }, [firestore, facultyIds]);
+        if (!firestore || !hodDepartment) return null;
+        return query(collectionGroup(firestore, 'attendance'), where('department', '==', hodDepartment));
+    }, [firestore, hodDepartment]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
     const facultyStats = useMemo(() => {

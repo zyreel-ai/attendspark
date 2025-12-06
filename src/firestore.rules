@@ -65,7 +65,7 @@ service cloud.firestore {
     }
     
     match /clashes/{clashId} {
-        allow read: if isRole('admin') || isDesignation('HOD');
+        allow read: if isSignedIn();
         allow write: if false; // Server-only writes
     }
 
@@ -101,10 +101,28 @@ service cloud.firestore {
        allow create: if isRole('student') && request.resource.data.studentId == request.auth.uid;
        allow update: if isRole('admin');
     }
+    
+    // ===================================
+    // Rooms & Chat
+    // ===================================
+    match /rooms/{roomId} {
+        allow read: if isMember(roomId);
+        allow write: if isRoomAdmin(roomId); // Only admins can change room details
+    }
+    
+    match /rooms/{roomId}/messages/{messageId} {
+        allow read, create: if isMember(roomId);
+        allow update, delete: if false; // Messages are immutable
+    }
 
     // ===================================
-    // System & Other Collections
+    // Configuration & System Collections
     // ===================================
+     match /config/{configId} {
+        allow read: if isSignedIn();
+        allow write: if isRole('admin');
+     }
+     
     match /audit_logs/{logId} {
       allow read: if isRole('admin');
       // No one can update or delete audit logs, they are immutable.

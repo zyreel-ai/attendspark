@@ -83,6 +83,7 @@ export function ClassFormDialog({
     if (isOpen) {
       resetForm();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, classData]);
 
   const handleSaveClick = () => {
