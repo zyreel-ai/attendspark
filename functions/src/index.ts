@@ -386,5 +386,3 @@ exports.createUser = onCall(async (request) => {
 
     return { ok: true, uid: userRecord.uid };
 });
-
-    

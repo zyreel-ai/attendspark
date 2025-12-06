@@ -1,7 +1,7 @@
 'use client';
 
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -74,11 +74,9 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     // For now, it fetches a few public rooms for demonstration purposes.
     // A proper implementation queries based on user membership.
     const roomsQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
-        // This query is intentionally simple for now and will fail without correct security rules.
-        // It should be replaced with a query against a user's `memberships` subcollection.
-        return query(collection(firestore, 'rooms'), where('type', 'in', ['department', 'system']));
-    }, [firestore, user]);
+        if (!firestore) return null;
+        return query(collection(firestore, 'rooms'), orderBy('lastMessageAt', 'desc'));
+    }, [firestore]);
 
     const { data: rooms, isLoading, error } = useCollection<ChatRoom>(roomsQuery);
 
@@ -125,5 +123,3 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
         </div>
     );
 }
-
-    
