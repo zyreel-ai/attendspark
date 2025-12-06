@@ -47,8 +47,9 @@ function ProfileCompletionForm() {
     }, [user]);
 
     const handleAddCourse = () => {
-        if (courseInput && !courses.includes(courseInput)) {
-            setCourses([...courses, courseInput]);
+        const trimmedInput = courseInput.trim();
+        if (trimmedInput && !courses.includes(trimmedInput)) {
+            setCourses([...courses, trimmedInput]);
             setCourseInput('');
         }
     };
@@ -165,4 +166,3 @@ export default function FacultyProfileCompletionPage() {
         </Suspense>
     );
 }
-
