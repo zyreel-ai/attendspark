@@ -83,12 +83,12 @@ exports.createUser = onCall(async (request) => {
     });
 
     const commonData: any = {
+        id: userRecord.uid,
         name: displayName,
         email: email,
         role: role,
         department: department || null,
         createdAt: FieldValue.serverTimestamp(),
-        id: userRecord.uid,
     };
     
     const publicData: any = { name: displayName, role: role, department: department || null };
@@ -421,12 +421,13 @@ exports.verifyAttendance = onCall(async (request) => {
             status: 'pending',
             timestamp: FieldValue.serverTimestamp(),
             evidence,
-            sessionInfo: { subject: sessionData?.subject, courseCode: sessionData?.courseCode }
+            sessionInfo: { subject: sessionData?.subject, courseCode: sessionData?.courseCode },
+            department: sessionData?.department, // Denormalize department
         });
         throw new HttpsError('permission-denied', 'Device mismatch detected. Attendance rejected.');
     }
 
-    // 5. Mark Attendance
+    // 5. Mark Attendance in Sub-Collection
     const attendanceRef = db.doc(`sessions/${sessionId}/attendance/${studentId}`);
     await attendanceRef.set({
         studentId: studentId,
@@ -434,6 +435,7 @@ exports.verifyAttendance = onCall(async (request) => {
         timestamp: FieldValue.serverTimestamp(),
         manual: false,
         evidence,
+        // Denormalize key info for analytics
         facultyId: sessionData?.facultyId,
         facultyName: sessionData?.facultyName,
         subject: sessionData?.subject,
@@ -551,7 +553,6 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
 
         const existingClassesSnap = await db.collection('timetable')
             .where('dayOfWeek', '==', newData.dayOfWeek)
-            .where('department', '==', newData.department)
             .where('archived', '!=', true)
             .get();
         
@@ -617,4 +618,24 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
         if (detectedClashes.size > 0) {
             await batch.commit();
         }
+    });
+
+// =======================================================
+//  Chat Management
+// =======================================================
+
+exports.onNewChatMessage = functions.firestore
+    .document('/rooms/{roomId}/messages/{messageId}')
+    .onCreate(async (snap, context) => {
+        const { roomId } = context.params;
+        const messageData = snap.data();
+
+        if (!messageData) return;
+
+        const roomRef = db.doc(`rooms/${roomId}`);
+        
+        return roomRef.update({
+            lastMessage: messageData.text,
+            lastMessageAt: messageData.createdAt || FieldValue.serverTimestamp(),
+        });
     });

@@ -19,6 +19,7 @@ interface ProxyAlert {
     level: 'Low' | 'Medium' | 'Critical';
     status: 'pending' | 'approved' | 'denied';
     timestamp: { toDate: () => Date };
+    department?: string;
 }
 
 interface UserProfile {
@@ -52,18 +53,17 @@ export default function HODAlertsPage() {
         return query(collection(firestore, 'public_profiles'), where('department', '==', hodDepartment), where('role', '==', 'student'));
     }, [firestore, hodDepartment]);
     const { data: studentProfiles, isLoading: profilesLoading } = useCollection<UserProfile>(studentProfilesQuery);
-
-    const studentIdsInDept = useMemo(() => studentProfiles?.map(s => s.id) || [], [studentProfiles]);
+    
     const studentNameMap = useMemo(() => new Map(studentProfiles?.map(s => [s.id, s.name]) || []), [studentProfiles]);
 
     const alertsQuery = useMemoFirebase(() => {
-        if (!firestore || studentIdsInDept.length === 0) return null;
-        return query(collection(firestore, 'Proxy_Alerts'), where('studentId', 'in', studentIdsInDept.slice(0, 30)));
-    }, [firestore, studentIdsInDept]);
+        if (!firestore || !hodDepartment) return null;
+        return query(collection(firestore, 'Proxy_Alerts'), where('department', '==', hodDepartment));
+    }, [firestore, hodDepartment]);
     
     const { data: alerts, isLoading: alertsLoading } = useCollection<ProxyAlert>(alertsQuery);
 
-    const isLoading = hodProfileLoading || profilesLoading || (studentIdsInDept.length > 0 && alertsLoading);
+    const isLoading = hodProfileLoading || profilesLoading || alertsLoading;
     
     const handleResolve = (alertId: string, resolution: 'approved' | 'denied') => {
         if (!firestore) return;
