@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -128,7 +129,7 @@ service cloud.firestore {
     // ===================================
     match /rooms/{roomId} {
         // Corrected rule: Allow list if the query explicitly asks for rooms where the user is a member.
-        allow list: if isSignedIn() && request.query.get("where", [[]])[0] == ["memberIds", "array-contains", request.auth.uid];
+        allow list: if isSignedIn() && request.query.where.get("memberIds") != null && request.auth.uid in request.query.where.get("memberIds");
         allow get: if isMember(roomId);
         // Allow creation by any signed-in user, but only admins can change room details
         allow create: if isSignedIn(); 
