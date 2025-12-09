@@ -80,9 +80,10 @@ service cloud.firestore {
     }
     
     match /Proxy_Alerts/{alertId} {
-      allow read: if isRole('admin');
+      // Allow admins and specific designations to read proxy alerts
+      allow read: if isRole('admin') || isDesignation('Principal') || isDesignation('HOD');
       allow create: if false; // Server-only writes
-      allow update: if isRole('admin'); // Admins can resolve alerts
+      allow update: if isRole('admin') || isDesignation('Principal') || isDesignation('HOD');
     }
     
     match /clashes/{clashId} {

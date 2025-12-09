@@ -63,7 +63,7 @@ export default function AnalyticsPage() {
     const sessionsQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(
-            collection(firestore, 'attendance_sessions'), 
+            collection(firestore, 'sessions'), 
             where('facultyId', '==', user.uid),
             where('status', '==', 'ended'),
             orderBy('issuedAt', 'desc')
@@ -71,10 +71,9 @@ export default function AnalyticsPage() {
     }, [firestore, user?.uid]);
     const { data: sessions, isLoading: isSessionsLoading } = useCollection<ClassSession>(sessionsQuery);
     
-    // Fetch all attendance records FOR THIS FACULTY using a collection group query
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
-        return query(collectionGroup(firestore, 'students'), where('facultyId', '==', user.uid));
+        return query(useCollectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
     }, [firestore, user?.uid]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     

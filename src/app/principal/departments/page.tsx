@@ -89,7 +89,7 @@ export default function PrincipalDepartmentsPage() {
     const profilesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles')) : null, [firestore]);
     const { data: profiles, isLoading: profilesLoading } = useCollection<PublicProfile>(profilesQuery);
     
-    const attendanceQuery = useMemoFirebase(() => firestore ? useCollectionGroup(firestore, 'students') : null, [firestore]);
+    const attendanceQuery = useMemoFirebase(() => firestore ? query(collectionGroup(firestore, 'attendance')) : null, [firestore]);
     const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
     const departmentData = useMemo((): DepartmentData[] => {
