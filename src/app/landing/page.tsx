@@ -3,27 +3,11 @@
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import Image from 'next/image';
-import { GraduationCap, Briefcase, Shield } from 'lucide-react';
-import { useUser } from '@/firebase';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
 
 export default function LandingPage() {
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
-
-  // This useEffect is no longer needed as AuthGuard handles all redirection logic.
-  // Keeping this component clean and focused on its primary purpose.
-  /*
-  useEffect(() => {
-    if (!isUserLoading && user) {
-        router.push('/student/dashboard');
-    }
-  }, [user, isUserLoading, router]);
-  */
 
   return (
-    <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 relative overflow-hidden">
+    <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 relative overflow-hidden aurora-background">
       
       <div className="z-10 flex flex-col items-center max-w-6xl w-full px-4">
         
@@ -47,9 +31,6 @@ export default function LandingPage() {
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 animate-slideUpAndFade" style={{ animationDelay: '400ms' }}>
               <Link href="/login" passHref>
                 <Button size="lg" className="w-full sm:w-auto transition-transform duration-200 hover:-translate-y-1 hover:shadow-lg">Log In & Get Started</Button>
-              </Link>
-              <Link href="/register" passHref>
-                <Button size="lg" variant="outline" className="w-full sm:w-auto transition-transform duration-200 hover:-translate-y-1 hover:shadow-lg">Register Your Account</Button>
               </Link>
             </div>
         </div>

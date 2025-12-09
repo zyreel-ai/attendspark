@@ -34,20 +34,14 @@ export default function LoginPage() {
   
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
 
-  // Set up reCAPTCHA on component mount
   const setupRecaptcha = useCallback(() => {
     if (!auth || !recaptchaContainerRef.current) return;
     
-    // Cleanup previous instance if it exists
-    if (window.recaptchaVerifier) {
-      window.recaptchaVerifier.clear();
-    }
+    window.recaptchaVerifier?.clear();
 
     const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
       'size': 'invisible',
-      'callback': () => {
-        // reCAPTCHA solved, allow signInWithPhoneNumber.
-      },
+      'callback': () => {},
       'expired-callback': () => {
         toast.info("reCAPTCHA expired. Please try sending the OTP again.");
       }
@@ -65,9 +59,7 @@ export default function LoginPage() {
 
   const onSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !auth || !firestore) {
-      return;
-    }
+    if (loading || !auth || !firestore) return;
     
     const appVerifier = window.recaptchaVerifier || setupRecaptcha();
     if (!appVerifier) {
@@ -79,12 +71,10 @@ export default function LoginPage() {
 
     try {
         const formattedPhoneNumber = `+91${phone}`;
-        
         const confirmationResult = await signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier);
         confirmationResultRef.current = confirmationResult;
         setShowOtp(true);
         toast.success('OTP sent successfully!');
-
     } catch (error: any) {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
@@ -96,7 +86,7 @@ export default function LoginPage() {
 
   const onOtpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || otp.length !== 6 || !confirmationResultRef.current || !firestore) {
+    if (loading || otp.length !== 6 || !confirmationResultRef.current) {
         if (!confirmationResultRef.current) {
             toast.error("Verification session expired. Please try sending an OTP again.");
             setShowOtp(false);
@@ -107,35 +97,22 @@ export default function LoginPage() {
     setLoading(true);
     confirmationResultRef.current.confirm(otp)
       .then(async (result) => {
-        const user = result.user;
-        const userDocRef = doc(firestore, 'users', user.uid);
-        const userDocSnap = await getDoc(userDocRef);
-
-        if (userDocSnap.exists()) {
-            toast.success(`Logged in successfully! Redirecting...`);
-            // The AuthGuard will handle the final redirection logic.
-            // We just need to navigate to a generic authenticated route.
-            router.push(`/student/dashboard`); 
-        } else {
-             toast.error("User profile not found. Please complete registration.");
-             router.push('/register');
-        }
+        toast.success(`Logged in successfully! Redirecting...`);
+        router.push(`/student/dashboard`); 
       }).catch((error) => {
         console.error("OTP Error:", error);
+        toast.error(error.code === 'auth/code-expired' ? 'The verification code has expired. Please send a new one.' : 'Invalid OTP. Please try again.');
         if (error.code === 'auth/code-expired') {
-            toast.error('The verification code has expired. Please send a new one.');
-            setShowOtp(false);
-            setOtp('');
-        } else {
-            toast.error('Invalid OTP. Please try again.');
+          setShowOtp(false);
+          setOtp('');
         }
+      }).finally(() => {
         setLoading(false);
       });
-      // No finally block here, as redirection handles the state change
   };
 
   return (
-    <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 relative overflow-hidden">
+    <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 relative overflow-hidden aurora-background">
         <div id="recaptcha-container" ref={recaptchaContainerRef}></div>
         
         <Link href="/landing" passHref>
@@ -208,14 +185,6 @@ export default function LoginPage() {
                             </div>
                         </form>
                     )}
-                </CardContent>
-                 <CardContent className="animate-slideUpAndFade" style={{ animationDelay: '300ms' }}>
-                    <p className="text-center text-sm text-muted-foreground">
-                        Don't have an account?{' '}
-                        <Link href="/register" className="underline font-semibold hover:text-primary">
-                            Register Now
-                        </Link>
-                    </p>
                 </CardContent>
             </Card>
         </div>

@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -32,14 +31,8 @@
   * {
     @apply border-border;
   }
-  html, body {
-    background: #8fb2f2;
-    background: linear-gradient(178deg, rgba(143, 178, 242, 1) 0%, rgba(196, 213, 242, 1) 64%, rgba(247, 247, 247, 1) 99%);
-    height: 100%;
-    background-attachment: fixed;
-  }
   body {
-    @apply text-foreground;
+    @apply bg-background text-foreground;
   }
 }
 
