@@ -37,6 +37,22 @@
 }
 
 @layer utilities {
+  /* Aurora Background Animation */
+  @keyframes aurora {
+    from {
+      background-position: 50% 50%, 50% 50%;
+    }
+    to {
+      background-position: 350% 50%, 350% 50%;
+    }
+  }
+  .aurora-background {
+      animation: aurora 60s infinite linear;
+      background:
+        radial-gradient(ellipse 200% 200% at 200% 0%, hsl(var(--primary) / 0.1), transparent),
+        radial-gradient(ellipse 200% 200% at 0% 100%, hsl(var(--accent) / 0.1), transparent);
+  }
+
   @keyframes slideUpAndFade {
     from {
       opacity: 0;

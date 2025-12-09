@@ -1,4 +1,3 @@
-
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -34,7 +33,7 @@ const dashboardPaths: { [key: string]: string } = {
     'dean': '/dean/dashboard',
     'hod': '/hod/dashboard',
     'md': '/md/dashboard',
-    'professor': 'professor/dashboard',
+    'professor': '/professor/dashboard',
     'admin': '/admin/dashboard', // Also for Accounts Clerk
     'student': '/student/home',
     'faculty': '/faculty/dashboard',

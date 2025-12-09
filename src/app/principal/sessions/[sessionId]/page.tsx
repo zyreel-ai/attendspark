@@ -1,4 +1,3 @@
-
 'use client';
 import { useMemo, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -103,6 +102,9 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
             const records: AttendanceRecord[] = [];
             snapshot.forEach(doc => records.push({ id: doc.id, studentId: doc.id, ...doc.data() } as AttendanceRecord));
             setLiveAttendance(records);
+        }, (error) => {
+            console.error("Error listening to attendance:", error);
+            toast.error("Failed to load live attendance data.");
         });
         return () => unsubscribe();
     }, [firestore, sessionId]);
@@ -129,7 +131,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
     if (!session && !isLoading) {
         return (
             <div className="flex min-h-screen flex-col items-center justify-center p-4">
-                <Card className="w-full max-w-md text-center p-6">
+                <Card className="w-full max-w-md text-center p-6 animate-fadeIn">
                     <CardHeader>
                         <CardTitle>Session Not Found</CardTitle>
                     </CardHeader>

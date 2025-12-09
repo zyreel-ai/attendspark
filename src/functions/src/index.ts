@@ -1,4 +1,3 @@
-
 'use strict';
 import {initializeApp} from 'firebase-admin/app';
 import {getFirestore, FieldValue} from 'firebase-admin/firestore';
@@ -421,7 +420,8 @@ exports.verifyAttendance = onCall(async (request) => {
             status: 'pending',
             timestamp: FieldValue.serverTimestamp(),
             evidence,
-            sessionInfo: { subject: sessionData?.subject, courseCode: sessionData?.courseCode }
+            sessionInfo: { subject: sessionData?.subject, courseCode: sessionData?.courseCode },
+            department: sessionData?.department, // Denormalize department
         });
         throw new HttpsError('permission-denied', 'Device mismatch detected. Attendance rejected.');
     }
@@ -595,13 +595,13 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         detectedClashes.set(clashKey, true);
                     }
                 }
-                 if (newData.year === existingClass.year && newData.section === existingClass.section) {
-                     const clashKey = ['Section', newData.year, newData.section, newData.dayOfWeek].sort().join('-');
+                 if (newData.year === existingClass.year && newData.section === existingClass.section && newData.department === existingClass.department) {
+                     const clashKey = ['Section', newData.department, newData.year, newData.section, newData.dayOfWeek].sort().join('-');
                      if (!detectedClashes.has(clashKey)) {
                         const clashRef = db.collection('clashes').doc();
                         batch.set(clashRef, {
                             type: 'Section',
-                            message: `Section ${newData.section} (${newData.year} Year) has two classes scheduled.`,
+                            message: `Section ${newData.section} (${newData.year} Year, ${newData.department}) has two classes scheduled.`,
                             classId1: classId,
                             classId2: doc.id,
                             department: newData.department,
