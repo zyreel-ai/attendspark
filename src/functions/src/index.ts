@@ -1,3 +1,4 @@
+
 'use strict';
 import {initializeApp} from 'firebase-admin/app';
 import {getFirestore, FieldValue} from 'firebase-admin/firestore';
@@ -386,8 +387,8 @@ exports.verifyAttendance = onCall(async (request) => {
         throw new HttpsError('internal', 'Server is not configured to verify tokens.');
     }
 
-    const studentDoc = await db.doc(`users/${studentId}`).get();
-    const studentProfile = studentDoc.data();
+    // Verify against new deviceBindings collection
+    const deviceBindingDoc = await db.doc(`deviceBindings/${studentId}`).get();
 
     // 1. Verify Token Signature
     let payload: jwt.JwtPayload | string;
@@ -410,8 +411,8 @@ exports.verifyAttendance = onCall(async (request) => {
     }
     const sessionData = sessionSnap.data();
     
-    // 4. Proxy Detection (Simple Version)
-    if (studentProfile?.deviceBound && studentProfile.lastDeviceId && studentProfile.lastDeviceId !== evidence.deviceId) {
+    // 4. Proxy Detection (Device Binding Check)
+    if (deviceBindingDoc.exists() && deviceBindingDoc.data()?.deviceId !== evidence.deviceId) {
          await db.collection('Proxy_Alerts').add({
             studentId,
             sessionId,
@@ -421,7 +422,7 @@ exports.verifyAttendance = onCall(async (request) => {
             timestamp: FieldValue.serverTimestamp(),
             evidence,
             sessionInfo: { subject: sessionData?.subject, courseCode: sessionData?.courseCode },
-            department: sessionData?.department, // Denormalize department
+            department: sessionData?.department,
         });
         throw new HttpsError('permission-denied', 'Device mismatch detected. Attendance rejected.');
     }
@@ -442,8 +443,8 @@ exports.verifyAttendance = onCall(async (request) => {
         department: sessionData?.department,
     });
     
-    // 6. Update student's last device ID
-    await db.doc(`users/${studentId}`).update({ lastDeviceId: evidence.deviceId });
+    // Note: We no longer update the student's last device ID in the user doc.
+    // The binding is immutable in the deviceBindings collection.
     
     return { ok: true, message: "Attendance marked successfully!" };
 });
@@ -595,8 +596,8 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         detectedClashes.set(clashKey, true);
                     }
                 }
-                 if (newData.department === existingClass.department && newData.year === existingClass.year && newData.section === existingClass.section) {
-                     const clashKey = ['Section', newData.year, newData.section, newData.dayOfWeek, newData.department].sort().join('-');
+                 if (newData.year === existingClass.year && newData.section === existingClass.section) {
+                     const clashKey = ['Section', newData.year, newData.section, newData.dayOfWeek].sort().join('-');
                      if (!detectedClashes.has(clashKey)) {
                         const clashRef = db.collection('clashes').doc();
                         batch.set(clashRef, {

@@ -2,8 +2,8 @@
 'use client';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, updateDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useUser, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { doc, serverTimestamp } from 'firebase/firestore';
 import { getDeviceFingerprint } from '@/lib/device-fingerprint';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/LoadingSpinner';
@@ -27,16 +27,18 @@ export default function StudentOnboardingPage() {
                 });
 
                 const deviceId = await getDeviceFingerprint();
-                const userDocRef = doc(firestore, 'users', user.uid);
-                const deviceDocRef = doc(firestore, `users/${user.uid}/devices`, deviceId);
-
-                // This action is now done in the cloud function, but we can optimistically update the UI
-                await updateDocumentNonBlocking(userDocRef, { deviceBound: true });
-                await updateDocumentNonBlocking(deviceDocRef, { 
-                    boundOn: new Date().toISOString(),
-                    lastUsed: new Date().toISOString(),
+                
+                // Write to the new top-level deviceBindings collection
+                const deviceBindingRef = doc(firestore, 'deviceBindings', user.uid);
+                await setDocumentNonBlocking(deviceBindingRef, { 
+                    deviceId: deviceId,
+                    boundOn: serverTimestamp(),
                     userAgent: navigator.userAgent 
-                });
+                }, { merge: false }); // Use merge:false to enforce create-only rule
+
+                // We also update the main user doc to reflect binding is complete for the AuthGuard
+                const userDocRef = doc(firestore, 'users', user.uid);
+                await setDocumentNonBlocking(userDocRef, { deviceBound: true }, { merge: true });
 
                 toast.success("Device Secured!", {
                     description: "You will be redirected to your dashboard."
@@ -44,14 +46,21 @@ export default function StudentOnboardingPage() {
 
                 // Give toast a moment to be seen
                 setTimeout(() => {
-                    router.replace('/student/dashboard');
+                    router.replace('/student/home');
                 }, 1500);
 
-            } catch (error) {
+            } catch (error: any) {
                 console.error("Device binding failed:", error);
-                toast.error("Device binding failed", {
-                    description: "Please try refreshing the page. If the issue persists, contact support."
-                });
+                 if (error.code === 'permission-denied') {
+                     toast.warning("Device Already Secured", {
+                         description: "This account is already bound to a device. Redirecting..."
+                     });
+                      setTimeout(() => router.replace('/student/home'), 2000);
+                 } else {
+                    toast.error("Device binding failed", {
+                        description: "Please try refreshing the page. If the issue persists, contact support."
+                    });
+                }
             }
         };
 

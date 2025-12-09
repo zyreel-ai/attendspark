@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -43,13 +44,23 @@ service cloud.firestore {
     // ===================================
     match /users/{userId} {
       allow read, update: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId);
+      allow create: if isOwner(userId); // Prevents users from overwriting each other
       allow delete: if isAdmin();
     }
     
     match /public_profiles/{userId} {
       allow read: if isSignedIn();
       allow write: if isOwner(userId) || isAdmin();
+    }
+
+    match /deviceBindings/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      // Allow create only once
+      allow create: if request.auth != null && request.auth.uid == uid;
+      // Prevent student from ever changing the deviceId field
+      allow update: if request.auth != null
+                    && request.auth.uid == uid
+                    && resource.data.deviceId == request.resource.data.deviceId;
     }
 
     // ===================================
@@ -121,18 +132,14 @@ service cloud.firestore {
     // Rooms & Chat
     // ===================================
     match /rooms/{roomId} {
-        allow read: if isSignedIn() && (
-            (request.query.keys().hasOnly(['where', 'limit', 'orderBy']) && request.query.where.get('memberIds') != null && request.auth.uid in request.query.where.get('memberIds')) ||
-            (resource.data.memberIds.hasAny([request.auth.uid]))
-        );
-        allow write: if false; 
+        allow list: if isSignedIn() && request.query.where.get("memberIds") != null && request.auth.uid in request.query.where.get("memberIds");
+        allow get: if exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+        allow create: if isSignedIn(); 
+        allow update: if get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.isAdmin == true || isAdmin(); 
     }
     
     match /rooms/{roomId}/messages/{messageId} {
-        allow read: if isSignedIn() && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
-        allow create: if isSignedIn() 
-                      && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
-                      && request.resource.data.senderId == request.auth.uid;
+        allow read, create: if exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
         allow update, delete: if false;
     }
 

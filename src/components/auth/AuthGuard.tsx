@@ -1,3 +1,4 @@
+
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -8,7 +9,7 @@ import { doc } from 'firebase/firestore';
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
   designation?: 'Principal' | 'Dean' | 'HOD' | 'Managing Director' | 'Professor' | 'Accounts Clerk';
-  deviceBound?: boolean;
+  deviceBound?: boolean; // This field on the user doc now serves as a quick check
   department?: string;
 }
 
