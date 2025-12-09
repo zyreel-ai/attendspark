@@ -118,7 +118,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     
     // 6. If the user is on a path that doesn't match their role, redirect them to their correct dashboard
     const currentPathSegment = pathname.split('/')[1];
-    if (isProfileComplete && currentPathSegment && currentPathSegment !== expectedPathSegment) {
+    if (isProfileComplete && currentPathSegment && currentPathSegment !== expectedPathSegment && currentPathSegment !== 'chat') {
         router.replace(dashboardPath);
     }
 

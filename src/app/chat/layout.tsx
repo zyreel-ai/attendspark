@@ -1,7 +1,7 @@
 'use client';
 
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -71,36 +71,22 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     const { user } = useUser();
     const pathname = usePathname();
     const [isComposeOpen, setIsComposeOpen] = useState(false);
-    const [rooms, setRooms] = useState<ChatRoom[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
 
-    useEffect(() => {
-        if (!firestore || !user) return;
+    const roomsQuery = useMemoFirebase(() => {
+        if (!firestore || !user?.uid) return null;
+        return query(
+            collection(firestore, 'rooms'),
+            where('memberIds', 'array-contains', user.uid),
+            orderBy('lastMessageAt', 'desc')
+        );
+    }, [firestore, user?.uid]);
 
-        const fetchRooms = async () => {
-            setIsLoading(true);
-            try {
-                // Since Firestore doesn't support querying based on subcollection existence directly in rules,
-                // we first fetch the user's memberships, then fetch the room documents.
-                // This is a common pattern for many-to-many relationships.
-                const memberQuery = query(collection(firestore, 'rooms'), where('memberIds', 'array-contains', user.uid), orderBy('lastMessageAt', 'desc'));
-                const querySnapshot = await getDocs(memberQuery);
-                const userRooms = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ChatRoom));
-                setRooms(userRooms);
-            } catch (error) {
-                console.error("Error fetching chat rooms:", error);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchRooms();
-    }, [firestore, user]);
+    const { data: rooms, isLoading } = useCollection<ChatRoom>(roomsQuery);
 
 
     const isChatSelected = pathname.includes('/chat/') && pathname.split('/').length > 2;
     
-    const hasNoRooms = !isLoading && rooms.length === 0;
+    const hasNoRooms = !isLoading && rooms?.length === 0;
 
     return (
         <>
