@@ -115,7 +115,7 @@ export default function LoginPage() {
             toast.success(`Logged in successfully! Redirecting...`);
             // The AuthGuard will handle the final redirection logic.
             // We just need to navigate to a generic authenticated route.
-            router.push(`/student/home`); 
+            router.push(`/student/dashboard`); 
         } else {
              toast.error("User profile not found. Please complete registration.");
              router.push('/register');

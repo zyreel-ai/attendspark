@@ -15,6 +15,7 @@ interface UserProfile {
 
 const publicRoutes = ['/login', '/register', '/landing'];
 const registrationFlows = ['/register/student', '/register/faculty', '/register/admin', '/faculty/register/step-3', '/register/admin/principal', '/register/admin/dean', '/register/admin/hod', '/register/admin/managing-director'];
+const onboardingFlows = ['/student/onboarding', '/faculty/register/step-3'];
 
 const rolePathMapping: { [key: string]: string } = {
     'Principal': 'principal',
@@ -33,8 +34,8 @@ const dashboardPaths: { [key: string]: string } = {
     'dean': '/dean/dashboard',
     'hod': '/hod/dashboard',
     'md': '/md/dashboard',
-    'professor': '/professor/dashboard',
-    'admin': '/admin/dashboard',
+    'professor': 'professor/dashboard',
+    'admin': '/admin/dashboard', // Also for Accounts Clerk
     'student': '/student/home',
     'faculty': '/faculty/dashboard',
 };
@@ -56,7 +57,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
-  const isStudentOnboarding = pathname === '/student/onboarding';
+  const isOnboarding = onboardingFlows.some(route => pathname.startsWith(route));
 
   useEffect(() => {
     if (isLoading) {
@@ -81,13 +82,13 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     
     // 3. Handle role-specific onboarding flows
     const isStudentIncomplete = userProfile.role === 'student' && !userProfile.deviceBound;
-    if (isStudentIncomplete && !isStudentOnboarding) {
+    if (isStudentIncomplete && !isOnboarding) {
         router.replace('/student/onboarding');
         return;
     }
 
     const isFacultyIncomplete = userProfile.role === 'faculty' && !userProfile.department;
-    if (isFacultyIncomplete && !pathname.startsWith('/faculty/register/step-3')) {
+    if (isFacultyIncomplete && !isOnboarding) {
         router.replace('/faculty/register/step-3');
         return;
     }
@@ -100,14 +101,14 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     const dashboardPath = expectedPathSegment ? dashboardPaths[expectedPathSegment] : null;
 
     if (!dashboardPath) {
-        // Fallback for an unknown role/designation combo
+        // Fallback for an unknown role/designation combo, redirect to login to be safe.
         router.replace('/login'); 
         return;
     }
 
-    // 5. Redirect authenticated users away from public/onboarding pages to their dashboard
-    const isOnboardingComplete = (userProfile.role === 'student' && userProfile.deviceBound) || (userProfile.role === 'faculty' && !!userProfile.department);
-    if (isPublicRoute || isRegistering || (isStudentOnboarding && isOnboardingComplete)) {
+    // 5. Redirect fully authenticated users away from public/onboarding pages to their dashboard
+    const isProfileComplete = !isStudentIncomplete && !isFacultyIncomplete;
+    if (isProfileComplete && (isPublicRoute || isRegistering || isOnboarding)) {
         if(pathname !== dashboardPath) {
           router.replace(dashboardPath);
         }
@@ -116,11 +117,11 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     
     // 6. If the user is on a path that doesn't match their role, redirect them to their correct dashboard
     const currentPathSegment = pathname.split('/')[1];
-    if (currentPathSegment && currentPathSegment !== expectedPathSegment) {
+    if (isProfileComplete && currentPathSegment && currentPathSegment !== expectedPathSegment) {
         router.replace(dashboardPath);
     }
 
-  }, [user, userProfile, isLoading, router, pathname, isPublicRoute, isRegistering, isStudentOnboarding]);
+  }, [user, userProfile, isLoading, router, pathname, isPublicRoute, isRegistering, isOnboarding]);
 
   if (isLoading && !isPublicRoute && !isRegistering) {
     return (
