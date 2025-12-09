@@ -1,15 +1,14 @@
-
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { doc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
   designation?: 'Principal' | 'Dean' | 'HOD' | 'Managing Director' | 'Professor' | 'Accounts Clerk';
-  deviceBound?: boolean; // This field on the user doc now serves as a quick check
+  deviceBound?: boolean;
   department?: string;
 }
 

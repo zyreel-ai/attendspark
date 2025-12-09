@@ -43,18 +43,16 @@ function AdminSessionDetailSkeleton() {
         <div className="flex min-h-screen w-full flex-col animate-pulse">
             <main className="flex-1 p-4 md:p-8">
                 <Skeleton className="h-9 w-40 mb-4" />
-                <Card>
-                    <CardHeader>
-                        <Skeleton className="h-8 w-48" />
+                 <div className="mb-6">
+                    <CardHeader className="p-0">
+                        <Skeleton className="h-8 w-64" />
                     </CardHeader>
-                    <CardContent>
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
-                            <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
-                            <Card><CardHeader><Skeleton className="h-6 w-24" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
-                        </div>
-                    </CardContent>
-                </Card>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3 mb-6">
+                    <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                    <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                    <Card><CardHeader><Skeleton className="h-6 w-24" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                </div>
                  <div className="grid md:grid-cols-2 gap-6 mt-6">
                     <Card><CardHeader><Skeleton className="h-8 w-40" /></CardHeader><CardContent className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></CardContent></Card>
                     <Card><CardHeader><Skeleton className="h-8 w-40" /></CardHeader><CardContent className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></CardContent></Card>
@@ -152,44 +150,42 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back to All Sessions
                 </Button>
-                <Card className="animate-slideUpAndFade">
-                    <CardHeader>
-                        <CardTitle>Live Session Details</CardTitle>
+                 <div className="mb-6">
+                    <CardHeader className="p-0">
+                        <CardTitle>Live Session: {session.subject}</CardTitle>
                     </CardHeader>
-                    <CardContent>
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <Card>
-                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                    <CardTitle className="text-sm font-medium">Present</CardTitle>
-                                    <UserCheck className="h-4 w-4 text-muted-foreground" />
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="text-2xl font-bold text-green-600">{presentStudents.length}</div>
-                                </CardContent>
-                            </Card>
-                            <Card>
-                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                    <CardTitle className="text-sm font-medium">Absent</CardTitle>
-                                    <UserX className="h-4 w-4 text-muted-foreground" />
-                                </CardHeader>
-                                <CardContent>
-                                     <div className="text-2xl font-bold text-red-600">{absentStudents.length}</div>
-                                </CardContent>
-                            </Card>
-                             <Card>
-                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                    <CardTitle className="text-sm font-medium">Total Roster</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                     <div className="text-2xl font-bold">{studentRoster?.length ?? 0}</div>
-                                </CardContent>
-                            </Card>
-                        </div>
-                    </CardContent>
-                </Card>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3 mb-6">
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Present</CardTitle>
+                            <UserCheck className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold text-green-600">{presentStudents.length}</div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Absent</CardTitle>
+                            <UserX className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                             <div className="text-2xl font-bold text-red-600">{absentStudents.length}</div>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Total Roster</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             <div className="text-2xl font-bold">{studentRoster?.length ?? 0}</div>
+                        </CardContent>
+                    </Card>
+                </div>
 
                 <div className="grid md:grid-cols-2 gap-6 mt-6">
-                    <Card className="animate-slideUpAndFade" style={{animationDelay: '100ms'}}>
+                    <Card>
                         <CardHeader><CardTitle className="text-green-600">Present Students</CardTitle></CardHeader>
                         <CardContent className="max-h-[400px] overflow-y-auto">
                              <Table>
@@ -216,7 +212,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
                             </Table>
                         </CardContent>
                     </Card>
-                     <Card className="animate-slideUpAndFade" style={{animationDelay: '200ms'}}>
+                     <Card>
                         <CardHeader><CardTitle className="text-red-600">Absent Students</CardTitle></CardHeader>
                         <CardContent className="max-h-[400px] overflow-y-auto">
                             <Table>

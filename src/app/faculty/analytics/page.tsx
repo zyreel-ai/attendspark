@@ -41,13 +41,6 @@ interface PublicProfile {
     role: 'student' | 'faculty' | 'admin';
 }
 
-interface TimetableClass {
-    id:string;
-    subject: string;
-    courseCode: string;
-    facultyId: string;
-}
-
 export default function AnalyticsPage() {
     const router = useRouter();
     const firestore = useFirestore();
