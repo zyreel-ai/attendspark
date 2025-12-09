@@ -74,6 +74,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     // 2. Handle users with incomplete profiles (missing role)
     if (!userProfile?.role) {
       if (!isRegistering) {
+        // This might happen if doc creation fails. Send to a safe place.
         router.replace('/register');
       }
       return;

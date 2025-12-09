@@ -1,7 +1,7 @@
 'use client';
 
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Archive, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ComposeMessageDialog } from '@/components/principal/ComposeMessageDialog';
 
 interface ChatRoom {
@@ -62,7 +62,6 @@ function RoomListItem({ room }: { room: ChatRoom }) {
                 </div>
                 <p className="text-xs truncate">{room.lastMessage || `New ${room.type} room created.`}</p>
             </div>
-            {/* Unread badge can be added here */}
         </Link>
     );
 }
@@ -72,23 +71,36 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     const { user } = useUser();
     const pathname = usePathname();
     const [isComposeOpen, setIsComposeOpen] = useState(false);
+    const [rooms, setRooms] = useState<ChatRoom[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
-    // This query is now secure and matches the updated Firestore rules.
-    const roomsQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
-        return query(
-            collection(firestore, 'rooms'), 
-            where('memberIds', 'array-contains', user.uid),
-            orderBy('lastMessageAt', 'desc')
-        );
+    useEffect(() => {
+        if (!firestore || !user) return;
+
+        const fetchRooms = async () => {
+            setIsLoading(true);
+            try {
+                // Since Firestore doesn't support querying based on subcollection existence directly in rules,
+                // we first fetch the user's memberships, then fetch the room documents.
+                // This is a common pattern for many-to-many relationships.
+                const memberQuery = query(collection(firestore, 'rooms'), where('memberIds', 'array-contains', user.uid), orderBy('lastMessageAt', 'desc'));
+                const querySnapshot = await getDocs(memberQuery);
+                const userRooms = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ChatRoom));
+                setRooms(userRooms);
+            } catch (error) {
+                console.error("Error fetching chat rooms:", error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchRooms();
     }, [firestore, user]);
 
-    const { data: rooms, isLoading, error } = useCollection<ChatRoom>(roomsQuery);
 
     const isChatSelected = pathname.includes('/chat/') && pathname.split('/').length > 2;
     
-    const hasNoRooms = !isLoading && (rooms?.length === 0 || !!error);
-
+    const hasNoRooms = !isLoading && rooms.length === 0;
 
     return (
         <>
