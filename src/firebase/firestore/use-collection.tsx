@@ -34,6 +34,7 @@ export function useCollection<T = any>(
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
+    // This check now only runs in the development environment.
     if (process.env.NODE_ENV === 'development') {
       if (memoizedQuery && !(memoizedQuery as any).__memo) {
         console.warn(
@@ -64,10 +65,6 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (snapshotError: FirestoreError) => {
-
-        // -----------------------------------
-        // FIXED: SAFE, ERROR-FREE PATH ACCESS
-        // -----------------------------------
         const safePath =
           (memoizedQuery as any)?._query?.path?.canonicalString?.() ??
           "unknown-path";
