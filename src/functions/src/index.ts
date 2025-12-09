@@ -70,6 +70,7 @@ exports.createUser = onCall(async (request) => {
     const batch = db.batch();
     const userRef = db.doc(`users/${userRecord.uid}`);
     const publicRef = db.doc(`public_profiles/${userRecord.uid}`);
+    const userRolesRef = db.doc(`userRoles/${userRecord.uid}`);
     
     const auditLogRef = db.collection('audit_logs').doc();
     batch.set(auditLogRef, {
@@ -91,6 +92,7 @@ exports.createUser = onCall(async (request) => {
     };
     
     const publicData: any = { name: displayName, role: role, department: department || null };
+    const roleData: any = { role, department: department || null };
 
     if (role === 'student') {
         commonData.year = year;
@@ -102,11 +104,13 @@ exports.createUser = onCall(async (request) => {
         if (designation) {
             commonData.designation = designation;
             publicData.designation = designation;
+            roleData.designation = designation;
         }
     }
 
     batch.set(userRef, commonData);
     batch.set(publicRef, publicData);
+    batch.set(userRolesRef, roleData);
     
     await batch.commit();
 
@@ -638,3 +642,5 @@ exports.onNewChatMessage = functions.firestore
             lastMessageAt: messageData.createdAt || FieldValue.serverTimestamp(),
         });
     });
+
+    
