@@ -69,7 +69,7 @@ service cloud.firestore {
     match /sessions/{sessionId} {
       allow read: if isSignedIn();
       allow create: if isRole('faculty');
-      allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid; // Only the owner faculty can update (e.g., end session)
+      allow update: if isRole('faculty') && get(/databases/$(database)/documents/sessions/$(sessionId)).data.facultyId == request.auth.uid;
     }
 
     match /sessions/{sessionId}/attendance/{studentId} {
@@ -127,7 +127,7 @@ service cloud.firestore {
     // Rooms & Chat
     // ===================================
     match /rooms/{roomId} {
-        allow list: if isSignedIn() && request.query.where.get('memberIds').hasAny([request.auth.uid]);
+        allow list: if isSignedIn() && request.query.where.get("memberIds") != null && request.auth.uid in request.query.where.get("memberIds");
         allow get: if isMember(roomId);
         // Allow creation by any signed-in user, but only admins can change room details
         allow create: if isSignedIn(); 

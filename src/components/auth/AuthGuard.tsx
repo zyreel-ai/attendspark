@@ -90,6 +90,8 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         router.replace('/faculty/register/step-3');
         return;
     }
+    
+    const isProfileComplete = !isStudentIncomplete && !isFacultyIncomplete;
 
     // 4. Determine the correct dashboard path for the authenticated user
     const userRoleKey = (userProfile.designation && rolePathMapping[userProfile.designation]) 
@@ -105,7 +107,6 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     }
 
     // 5. Redirect fully authenticated users away from public/onboarding pages to their dashboard
-    const isProfileComplete = !isStudentIncomplete && !isFacultyIncomplete;
     if (isProfileComplete && (isPublicRoute || isRegistering || isOnboarding)) {
         if(pathname !== dashboardPath) {
           router.replace(dashboardPath);
