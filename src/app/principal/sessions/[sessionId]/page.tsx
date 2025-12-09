@@ -72,7 +72,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 
     const [liveAttendance, setLiveAttendance] = useState<AttendanceRecord[]>([]);
 
-    const sessionDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'attendance_sessions', sessionId) : null, [firestore, sessionId]);
+    const sessionDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'sessions', sessionId) : null, [firestore, sessionId]);
     const { data: session, isLoading: isSessionLoading } = useDoc<ClassSession>(sessionDocRef);
     
     useEffect(() => {
@@ -98,7 +98,7 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 
     useEffect(() => {
         if (!firestore || !sessionId) return;
-        const q = query(collection(firestore, `attendance_sessions/${sessionId}/students`));
+        const q = query(collection(firestore, `sessions/${sessionId}/attendance`));
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const records: AttendanceRecord[] = [];
             snapshot.forEach(doc => records.push({ id: doc.id, studentId: doc.id, ...doc.data() } as AttendanceRecord));
