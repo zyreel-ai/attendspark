@@ -10,24 +10,24 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function getUserData(userId) {
-      return get(/databases/$(database)/documents/users/$(userId)).data;
+    function userDocExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
     }
-    
+
     function getUserRole(userId) {
-      return getUserData(userId).role;
+      return userDocExists(userId) ? get(/databases/$(database)/documents/users/$(userId)).data.role : null;
     }
     
      function getUserDesignation(userId) {
-      return getUserData(userId).designation;
+      return userDocExists(userId) ? get(/databases/$(database)/documents/users/$(userId)).data.designation : null;
     }
 
     function isRole(role) {
-      return isSignedIn() && getUserRole(request.auth.uid) == role;
+      return isSignedIn() && userDocExists(request.auth.uid) && getUserRole(request.auth.uid) == role;
     }
     
     function isDesignation(designation) {
-        return isSignedIn() && getUserDesignation(request.auth.uid) == designation;
+        return isSignedIn() && userDocExists(request.auth.uid) && getUserDesignation(request.auth.uid) == designation;
     }
     
     function isOwner(userId) {
@@ -35,7 +35,7 @@ service cloud.firestore {
     }
     
     function isMember(roomId) {
-        return exists(/databases/$(database)/documents/rooms/$(roomId)) && (get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds.hasAny([request.auth.uid]));
+        return isSignedIn() && exists(/databases/$(database)/documents/rooms/$(roomId)) && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds;
     }
     
     function isRoomAdmin(roomId) {
@@ -70,13 +70,6 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create: if isRole('faculty');
       allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid; // Only the owner faculty can update (e.g., end session)
-    }
-
-    match /attendance_sessions/{sessionId} {
-      allow read: if isSignedIn();
-      allow create: if isRole('faculty');
-      allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid;
-      allow delete: if isRole('admin');
     }
 
     match /sessions/{sessionId}/attendance/{studentId} {
@@ -134,16 +127,15 @@ service cloud.firestore {
     // Rooms & Chat
     // ===================================
     match /rooms/{roomId} {
-        // Allow reads for queries with 'array-contains'
-        allow list: if isSignedIn() && request.query.get('where', [['memberIds', 'array-contains', request.auth.uid]])[0][2] == request.auth.uid;
-        allow get: if isMember(roomId);
+        allow list: if isSignedIn() && request.auth.uid in request.query.where.memberIds;
+        allow get: if isSignedIn() && request.auth.uid in resource.data.memberIds;
         // Allow creation by any signed-in user, but only admins can change room details
         allow create: if isSignedIn(); 
         allow update: if isRoomAdmin(roomId) || isRole('admin'); 
     }
     
     match /rooms/{roomId}/messages/{messageId} {
-        allow read, create: if isMember(roomId);
+        allow read, create: if isSignedIn() && get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds.hasAny([request.auth.uid]);
         allow update, delete: if false; // Messages are immutable
     }
 
