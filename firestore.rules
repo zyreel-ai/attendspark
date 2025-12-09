@@ -10,24 +10,24 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function getUserData(userId) {
-      return get(/databases/$(database)/documents/users/$(userId)).data;
+    function userDocExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
     }
-    
+
     function getUserRole(userId) {
-      return getUserData(userId).role;
+      return userDocExists(userId) ? get(/databases/$(database)/documents/users/$(userId)).data.role : null;
     }
     
      function getUserDesignation(userId) {
-      return getUserData(userId).designation;
+      return userDocExists(userId) ? get(/databases/$(database)/documents/users/$(userId)).data.designation : null;
     }
 
     function isRole(role) {
-      return isSignedIn() && getUserRole(request.auth.uid) == role;
+      return isSignedIn() && userDocExists(request.auth.uid) && getUserRole(request.auth.uid) == role;
     }
     
     function isDesignation(designation) {
-        return isSignedIn() && getUserDesignation(request.auth.uid) == designation;
+        return isSignedIn() && userDocExists(request.auth.uid) && getUserDesignation(request.auth.uid) == designation;
     }
     
     function isOwner(userId) {
@@ -35,7 +35,7 @@ service cloud.firestore {
     }
     
     function isMember(roomId) {
-        return exists(/databases/$(database)/documents/rooms/$(roomId)) && (get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds.hasAny([request.auth.uid]));
+        return isSignedIn() && exists(/databases/$(database)/documents/rooms/$(roomId)) && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds;
     }
     
     function isRoomAdmin(roomId) {
@@ -47,9 +47,12 @@ service cloud.firestore {
     // User & Profile Collections
     // ===================================
     match /users/{userId} {
-      allow read, update: if isOwner(userId) || isRole('admin');
-      // Allow any signed-in user to create their own user document during registration
-      allow create: if isSignedIn();
+      allow read: if isOwner(userId) || isRole('admin');
+      // Allow user to create their own doc during registration
+      allow create: if isOwner(userId);
+      // Allow updates if user is owner OR if an admin is updating but NOT changing the role/designation.
+      allow update: if isOwner(userId) || 
+                    (isRole('admin') && !( 'role' in request.resource.data && request.resource.data.role != resource.data.role ) && !( 'designation' in request.resource.data && request.resource.data.designation != resource.data.designation ));
       allow delete: if isRole('admin');
     }
     
@@ -69,7 +72,7 @@ service cloud.firestore {
     match /sessions/{sessionId} {
       allow read: if isSignedIn();
       allow create: if isRole('faculty');
-      allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid; // Only the owner faculty can update (e.g., end session)
+      allow update: if isRole('faculty') && get(/databases/$(database)/documents/sessions/$(sessionId)).data.facultyId == request.auth.uid;
     }
 
     match /sessions/{sessionId}/attendance/{studentId} {
@@ -127,7 +130,8 @@ service cloud.firestore {
     // Rooms & Chat
     // ===================================
     match /rooms/{roomId} {
-        allow list: if isSignedIn() && 'memberIds' in request.query.get("where", [[]])[0] && request.query.get("where", [[]])[0][2] == request.auth.uid;
+        // Corrected rule: Allow list if the query explicitly asks for rooms where the user is a member.
+        allow list: if isSignedIn() && request.query.where.get("memberIds") != null && request.auth.uid in request.query.where.get("memberIds");
         allow get: if isMember(roomId);
         // Allow creation by any signed-in user, but only admins can change room details
         allow create: if isSignedIn(); 
