@@ -5,7 +5,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import WelcomeCard from '@/components/WelcomeCard';
-import { useFirestore, useCollection, useUser, useMemoFirebase, useDoc, useCollectionGroup } from '@/firebase';
+import { useFirestore, useCollection, useUser, useMemoFirebase, useDoc } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Users, ShieldAlert, Percent, Calendar, AlertTriangle, UserX } from 'lucide-react';
 import { collection, query, where, doc, orderBy } from 'firebase/firestore';
@@ -59,16 +59,16 @@ export default function HODDashboard() {
   const studentIds = useMemo(() => students?.map(s => s.id) || [], [students]);
 
   const attendanceQuery = useMemoFirebase(() => {
-    if (!firestore || !hodDepartment) return null;
-    return query(useCollectionGroup(firestore, 'students'), where('department', '==', hodDepartment));
-  }, [firestore, hodDepartment]);
+    if (!firestore || studentIds.length === 0) return null;
+    return query(collection(firestore, 'attendance'), where('studentId', 'in', studentIds));
+  }, [firestore, studentIds]);
   const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
 
   const alertsQuery = useMemoFirebase(() => {
-    if (!firestore || studentIds.length === 0) return null;
-    return query(collection(firestore, 'Proxy_Alerts'), where('studentId', 'in', studentIds.slice(0, 30)), where('status', '==', 'pending'));
-  }, [firestore, studentIds]);
+    if (!firestore || !hodDepartment) return null;
+    return query(collection(firestore, 'Proxy_Alerts'), where('department', '==', hodDepartment), where('status', '==', 'pending'));
+  }, [firestore, hodDepartment]);
   const { data: alerts, isLoading: alertsLoading } = useCollection(alertsQuery);
 
   const todaysClassesQuery = useMemoFirebase(() => {

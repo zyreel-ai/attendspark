@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import WelcomeCard from '@/components/WelcomeCard';
-import { useFirestore, useCollection, useUser, useMemoFirebase, useCollectionGroup } from '@/firebase';
+import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { UserX, CheckSquare, ShieldAlert, MessageSquare } from 'lucide-react';
 import { collection, query, where } from 'firebase/firestore';
@@ -33,7 +33,12 @@ export default function DeanDashboard() {
   const studentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'public_profiles'), where('role', '==', 'student')) : null, [firestore]);
   const { data: allStudents, isLoading: studentsLoading } = useCollection<StudentProfile>(studentsQuery);
 
-  const attendanceQuery = useMemoFirebase(() => firestore ? useCollectionGroup(firestore, 'students') : null, [firestore]);
+  const studentIds = useMemo(() => allStudents?.map(s => s.id) || [], [allStudents]);
+
+  const attendanceQuery = useMemoFirebase(() => {
+    if (!firestore || studentIds.length === 0) return null;
+    return query(collection(firestore, 'attendance'), where('studentId', 'in', studentIds));
+  }, [firestore, studentIds]);
   const { data: attendanceRecords, isLoading: attendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
 
 
