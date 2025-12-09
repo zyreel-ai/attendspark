@@ -97,11 +97,14 @@ function AdminSessionDetailPage({ params }: { params: { sessionId: string } }) {
 
     useEffect(() => {
         if (!firestore || !sessionId) return;
-        const q = query(collection(firestore, 'attendance'), where('sessionId', '==', sessionId));
+        const q = query(collection(firestore, `sessions/${sessionId}/attendance`));
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const records: AttendanceRecord[] = [];
-            snapshot.forEach(doc => records.push({ id: doc.id, ...doc.data() } as AttendanceRecord));
+            snapshot.forEach(doc => records.push({ id: doc.id, studentId: doc.id, ...doc.data() } as AttendanceRecord));
             setLiveAttendance(records);
+        }, (error) => {
+            console.error("Error listening to attendance:", error);
+            toast.error("Failed to load live attendance data.");
         });
         return () => unsubscribe();
     }, [firestore, sessionId]);

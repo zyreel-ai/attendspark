@@ -169,7 +169,7 @@ export default function AnalyticsPage() {
             const recordsForStudent = attendanceRecords.filter(r => r.studentId === s.id && isCountableStatus(r.status));
             const present = recordsForStudent.filter(r => isPresentStatus(r.status)).length;
             const total = recordsForStudent.length;
-            const percentage = total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
+            const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
             return { ...s, present, total, percentage };
         }).sort((a, b) => a.name.localeCompare(b.name));
     }, [attendanceRecords, users]);

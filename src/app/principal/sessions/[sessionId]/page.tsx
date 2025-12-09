@@ -43,18 +43,16 @@ function AdminSessionDetailSkeleton() {
         <div className="flex min-h-screen w-full flex-col animate-pulse">
             <main className="flex-1 p-4 md:p-8">
                 <Skeleton className="h-9 w-40 mb-4" />
-                <Card>
-                    <CardHeader>
-                        <Skeleton className="h-8 w-48" />
+                <div className="mb-6">
+                    <CardHeader className="p-0">
+                        <Skeleton className="h-8 w-64" />
                     </CardHeader>
-                    <CardContent>
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
-                            <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
-                            <Card><CardHeader><Skeleton className="h-6 w-24" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
-                        </div>
-                    </CardContent>
-                </Card>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3 mb-6">
+                    <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                    <Card><CardHeader><Skeleton className="h-6 w-20" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                    <Card><CardHeader><Skeleton className="h-6 w-24" /></CardHeader><CardContent><Skeleton className="h-8 w-12" /></CardContent></Card>
+                </div>
                  <div className="grid md:grid-cols-2 gap-6 mt-6">
                     <Card><CardHeader><Skeleton className="h-8 w-40" /></CardHeader><CardContent className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></CardContent></Card>
                     <Card><CardHeader><Skeleton className="h-8 w-40" /></CardHeader><CardContent className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></CardContent></Card>
