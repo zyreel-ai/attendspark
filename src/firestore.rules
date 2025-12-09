@@ -127,8 +127,8 @@ service cloud.firestore {
     // Rooms & Chat
     // ===================================
     match /rooms/{roomId} {
-        allow list: if isSignedIn() && request.auth.uid in request.query.filters.memberIds;
-        allow get: if isSignedIn() && request.auth.uid in resource.data.memberIds;
+        allow list: if isSignedIn() && request.query.where.get('memberIds').hasAny([request.auth.uid]);
+        allow get: if isMember(roomId);
         // Allow creation by any signed-in user, but only admins can change room details
         allow create: if isSignedIn(); 
         allow update: if isRoomAdmin(roomId) || isRole('admin'); 

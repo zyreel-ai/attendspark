@@ -21,7 +21,7 @@ const rolePathMapping: { [key: string]: string } = {
     'Dean': 'dean',
     'HOD': 'hod',
     'Managing Director': 'md',
-    'Professor': 'professor',
+    'Professor': 'faculty', // Professor role uses the faculty dashboard
     'Accounts Clerk': 'admin',
     'student': 'student',
     'faculty': 'faculty',
@@ -33,10 +33,9 @@ const dashboardPaths: { [key: string]: string } = {
     'dean': '/dean/dashboard',
     'hod': '/hod/dashboard',
     'md': '/md/dashboard',
-    'professor': '/professor/dashboard',
     'admin': '/admin/dashboard', // Also for Accounts Clerk
     'student': '/student/home',
-    'faculty': '/faculty/dashboard',
+    'faculty': '/faculty/dashboard', // Also for Professor
 };
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
@@ -87,7 +86,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     }
 
     const isFacultyIncomplete = userProfile.role === 'faculty' && !userProfile.department;
-    if (isFacultyIncomplete && !pathname.startsWith('/faculty/register/step-3')) {
+    if (isFacultyIncomplete && !pathname.startsWith('/faculty/register')) {
         router.replace('/faculty/register/step-3');
         return;
     }
