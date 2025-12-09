@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   useFirestore,
@@ -8,7 +9,7 @@ import {
   useMemoFirebase,
   useAuth
 } from '@/firebase';
-import { collection, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, writeBatch } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Button } from '@/components/ui/button';
 import {
@@ -69,13 +70,6 @@ export default function UserManagementPage() {
   const initialTab = searchParams.get('tab') || 'all';
   const [activeTab, setActiveTab] = useState(initialTab);
   
-  useEffect(() => {
-    const tab = searchParams.get('tab');
-    if (tab && ['all', 'student', 'faculty', 'admin'].includes(tab)) {
-      setActiveTab(tab);
-    }
-  }, [searchParams]);
-
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'users');
