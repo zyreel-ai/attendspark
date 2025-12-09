@@ -127,7 +127,7 @@ service cloud.firestore {
     // Rooms & Chat
     // ===================================
     match /rooms/{roomId} {
-        allow list: if isSignedIn() && request.auth.uid in request.query.where.memberIds;
+        allow list: if isSignedIn() && request.auth.uid in request.query.filters.memberIds;
         allow get: if isSignedIn() && request.auth.uid in resource.data.memberIds;
         // Allow creation by any signed-in user, but only admins can change room details
         allow create: if isSignedIn(); 
@@ -135,7 +135,7 @@ service cloud.firestore {
     }
     
     match /rooms/{roomId}/messages/{messageId} {
-        allow read, create: if isSignedIn() && get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds.hasAny([request.auth.uid]);
+        allow read, create: if isMember(roomId);
         allow update, delete: if false; // Messages are immutable
     }
 

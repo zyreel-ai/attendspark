@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useUser, useMemoFirebase, useCollectionGroup } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where, orderBy, collectionGroup } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, BarChart2, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -72,7 +72,7 @@ export default function AnalyticsPage() {
     
     const attendanceQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
-        return query(useCollectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
+        return query(collectionGroup(firestore, 'attendance'), where('facultyId', '==', user.uid));
     }, [firestore, user?.uid]);
     const { data: attendanceRecords, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(attendanceQuery);
     

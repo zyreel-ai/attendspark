@@ -87,7 +87,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     }
 
     const isFacultyIncomplete = userProfile.role === 'faculty' && !userProfile.department;
-    if (isFacultyIncomplete && !isOnboarding) {
+    if (isFacultyIncomplete && !pathname.startsWith('/faculty/register/step-3')) {
         router.replace('/faculty/register/step-3');
         return;
     }
