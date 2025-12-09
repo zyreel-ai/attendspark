@@ -62,7 +62,7 @@ const Step2 = () => {
 
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
-
+  
   const setupRecaptcha = useCallback(() => {
     if (!auth || !recaptchaContainerRef.current) return null;
     
@@ -90,7 +90,7 @@ const Step2 = () => {
         setLoading(false);
         return;
     }
-
+    
     const formattedPhoneNumber = `+91${formData.phone}`;
     signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier)
       .then((confirmationResult) => {
@@ -135,6 +135,9 @@ const Step2 = () => {
           designation: 'Principal',
         };
         batch.set(publicProfileRef, publicProfileData, { merge: true });
+        
+        const userRolesRef = doc(firestore, 'userRoles', user.uid);
+        batch.set(userRolesRef, { role: 'admin', designation: 'Principal' });
 
         await batch.commit();
 

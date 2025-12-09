@@ -136,6 +136,9 @@ const Step2 = () => {
         };
         batch.set(publicProfileRef, publicProfileData, { merge: true });
 
+        const userRolesRef = doc(firestore, 'userRoles', user.uid);
+        batch.set(userRolesRef, { role: 'admin', designation: 'Managing Director' });
+
         await batch.commit();
 
         toast.success('Management account created! Please log in.');

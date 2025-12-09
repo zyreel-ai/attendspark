@@ -1,5 +1,4 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -13,7 +12,7 @@ service cloud.firestore {
     }
     
     function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data;
     }
 
     function isRole(role) {
@@ -23,22 +22,26 @@ service cloud.firestore {
      function isDesignation(designation) {
         return isSignedIn() && getUserData().designation == designation;
     }
+    
+    match /userRoles/{userId} {
+      allow create: if isOwner(userId) || isRole('admin');
+      allow read: if isSignedIn();
+      allow update, delete: if isRole('admin');
+    }
 
     //--------------------------------------------
     // USERS COLLECTION
     //--------------------------------------------
-    // Any signed-in user can read any user's profile to check roles.
-    // Writes are still restricted.
     match /users/{userId} {
       allow create: if isOwner(userId);
-      allow read: if isSignedIn();
+      allow read: if isOwner(userId) || isRole('admin');
       allow update: if isOwner(userId);
       allow delete: if isRole('admin');
     }
     
     match /public_profiles/{userId} {
       allow read: if isSignedIn();
-      allow write: if isOwner(userId);
+      allow write: if isOwner(userId) || isRole('admin');
     }
     
     match /deviceBindings/{bindingId} {
@@ -90,6 +93,16 @@ service cloud.firestore {
     match /timetable/{classId} {
       allow read: if isSignedIn();
       allow write: if isRole('admin') || isDesignation('HOD');
+    }
+    
+    match /courses/{courseId} {
+        allow read: if isSignedIn();
+        allow write: if isRole('admin') || isDesignation('Principal');
+    }
+    
+     match /rooms/{roomId} {
+        allow read: if isSignedIn();
+        allow write: if isRole('admin') || isDesignation('Principal');
     }
 
     //--------------------------------------------

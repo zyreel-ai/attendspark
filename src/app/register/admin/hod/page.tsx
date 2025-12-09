@@ -157,6 +157,9 @@ const Step2 = () => {
           department: formData.department,
         };
         batch.set(publicProfileRef, publicProfileData, { merge: true });
+        
+        const userRolesRef = doc(firestore, 'userRoles', user.uid);
+        batch.set(userRolesRef, { role: 'admin', designation: 'HOD', department: formData.department });
 
         await batch.commit();
 
