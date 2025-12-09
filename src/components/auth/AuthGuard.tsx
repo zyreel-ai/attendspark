@@ -13,7 +13,7 @@ interface UserProfile {
   department?: string;
 }
 
-const publicRoutes = ['/', '/login', '/register'];
+const publicRoutes = ['/login', '/register', '/landing'];
 const registrationFlows = ['/register/student', '/register/faculty', '/register/admin', '/faculty/register/step-3', '/register/admin/principal', '/register/admin/dean', '/register/admin/hod', '/register/admin/managing-director'];
 const onboardingFlows = ['/student/onboarding'];
 
@@ -55,7 +55,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   const isLoading = isUserLoading || (user && isProfileLoading);
   
-  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
+  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
   const isOnboarding = onboardingFlows.some(route => pathname.startsWith(route));
 
@@ -66,9 +66,6 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
     // 1. Handle unauthenticated users
     if (!user) {
-      // If user is not logged in and not on a public/registration route, do nothing.
-      // Next.js will render the page. If they try to access a protected route,
-      // this effect will re-run on the client and redirect, but the initial load is handled.
       if (!isPublicRoute && !isRegistering) {
         router.replace('/');
       }
