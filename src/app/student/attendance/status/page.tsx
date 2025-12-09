@@ -1,3 +1,4 @@
+
 'use client';
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
@@ -72,26 +73,30 @@ function StatusPageContent() {
     }
     setIsLoading(false);
 
+    // This block handles the polling for payment status updates.
     if (paymentStatusData && JSON.parse(paymentStatusData).status === 'processing') {
         const interval = setInterval(() => {
             const updatedStatusJSON = localStorage.getItem('paymentStatusRedirect');
             if (updatedStatusJSON) {
-                const updatedStatus = JSON.parse(updatedStatusJSON);
-                if(updatedStatus.status !== 'processing') {
-                    setStatus(updatedStatus);
-                    localStorage.removeItem('paymentStatusRedirect');
-                    clearInterval(interval);
-                }
+                try {
+                    const updatedStatus = JSON.parse(updatedStatusJSON);
+                    if(updatedStatus.status !== 'processing') {
+                        setStatus(updatedStatus);
+                        localStorage.removeItem('paymentStatusRedirect');
+                        clearInterval(interval);
+                    }
+                } catch {} // Ignore parsing errors on intermediate states
             }
-        }, 2000);
+        }, 2000); // Poll every 2 seconds
 
+        // Timeout to prevent indefinite polling
         const timeout = setTimeout(() => {
             clearInterval(interval);
             if (localStorage.getItem('paymentStatusRedirect')) {
                 setStatus({ status: 'failure', message: 'Verification is taking longer than expected. Please check your payments page shortly.' });
                  localStorage.removeItem('paymentStatusRedirect');
             }
-        }, 30000);
+        }, 30000); // 30 second timeout
         
         return () => {
             clearInterval(interval);
@@ -121,7 +126,7 @@ function StatusPageContent() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background/80 p-4 animate-fadeIn">
       <Card className="w-full max-w-md text-center animate-slideUpAndFade">
         <CardHeader>
-          <CardTitle>{status.status === 'processing' ? 'Payment Processing' : 'Transaction Status'}</CardTitle>
+          <CardTitle>{status.status === 'processing' ? 'Payment Processing' : (status.status === 'success' ? 'Status' : 'Transaction Status')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
           {renderContent()}
