@@ -1,9 +1,10 @@
+
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 
 interface UserProfile {
   role?: 'student' | 'faculty' | 'admin';
@@ -12,9 +13,9 @@ interface UserProfile {
   department?: string;
 }
 
-const publicRoutes = ['/login', '/register'];
+const publicRoutes = ['/', '/login', '/register'];
 const registrationFlows = ['/register/student', '/register/faculty', '/register/admin', '/faculty/register/step-3', '/register/admin/principal', '/register/admin/dean', '/register/admin/hod', '/register/admin/managing-director'];
-const onboardingFlows = ['/student/onboarding', '/faculty/register/step-3'];
+const onboardingFlows = ['/student/onboarding'];
 
 const rolePathMapping: { [key: string]: string } = {
     'Principal': 'principal',
@@ -54,7 +55,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   const isLoading = isUserLoading || (user && isProfileLoading);
   
-  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || pathname === '/';
+  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
   const isRegistering = registrationFlows.some(route => pathname.startsWith(route));
   const isOnboarding = onboardingFlows.some(route => pathname.startsWith(route));
 
@@ -65,11 +66,16 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
     // 1. Handle unauthenticated users
     if (!user) {
+      // If user is not logged in and not on a public/registration route, do nothing.
+      // Next.js will render the page. If they try to access a protected route,
+      // this effect will re-run on the client and redirect, but the initial load is handled.
       if (!isPublicRoute && !isRegistering) {
         router.replace('/');
       }
       return;
     }
+
+    // --- At this point, user is authenticated ---
 
     // 2. Handle users with incomplete profiles (missing role)
     if (!userProfile?.role) {
@@ -95,7 +101,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     
     const isProfileComplete = !isStudentIncomplete && !isFacultyIncomplete;
 
-    // 4. Determine the correct dashboard path for the authenticated user
+    // 4. Determine the correct dashboard path for the authenticated, fully-profiled user
     const userRoleKey = (userProfile.designation && rolePathMapping[userProfile.designation]) 
         ? userProfile.designation 
         : userProfile.role;
@@ -108,22 +114,21 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         return;
     }
 
-    // 5. Redirect fully authenticated users away from public/onboarding pages to their dashboard
+    // 5. Redirect fully authenticated and profiled users away from public/onboarding pages
     if (isProfileComplete && (isPublicRoute || isRegistering || isOnboarding)) {
-        if(pathname !== dashboardPath) {
-          router.replace(dashboardPath);
-        }
+        router.replace(dashboardPath);
         return;
     }
     
-    // 6. If the user is on a path that doesn't match their role, redirect them to their correct dashboard
+    // 6. Enforce role-based routing for authenticated users on protected pages
     const currentPathSegment = pathname.split('/')[1];
-    if (isProfileComplete && currentPathSegment && currentPathSegment !== expectedPathSegment && currentPathSegment !== 'chat') {
+    if (isProfileComplete && currentPathSegment && currentPathSegment !== 'chat' && currentPathSegment !== expectedPathSegment) {
         router.replace(dashboardPath);
     }
 
   }, [user, userProfile, isLoading, router, pathname, isPublicRoute, isRegistering, isOnboarding]);
 
+  // Render a loading spinner only for protected routes while authentication is being checked.
   if (isLoading && !isPublicRoute && !isRegistering) {
     return (
       <div className="flex min-h-screen items-center justify-center">
