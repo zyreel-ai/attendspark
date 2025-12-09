@@ -48,9 +48,12 @@ service cloud.firestore {
     // User & Profile Collections
     // ===================================
     match /users/{userId} {
-      allow read, update: if isOwner(userId) || isRole('admin');
-      // Allow any signed-in user to create their own user document during registration
-      allow create: if isSignedIn();
+      allow read: if isOwner(userId) || isRole('admin');
+      // Allow user to create their own doc during registration
+      allow create: if isOwner(userId);
+      // Allow updates if user is owner OR if an admin is updating but NOT changing the role/designation.
+      allow update: if isOwner(userId) || 
+                    (isRole('admin') && !( 'role' in request.resource.data && request.resource.data.role != resource.data.role ) && !( 'designation' in request.resource.data && request.resource.data.designation != resource.data.designation ));
       allow delete: if isRole('admin');
     }
     
