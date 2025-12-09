@@ -40,6 +40,15 @@ export function useCollection<T = any>(
       setError(null);
       return;
     }
+    
+    // This guard prevents queries with invalid paths, which cause security rule errors.
+    const safePath = (memoizedQuery as any)?._query?.path?.canonicalString?.();
+    if (!safePath || safePath === "/") {
+        setData(null);
+        setIsLoading(false);
+        setError(null);
+        return;
+    }
 
     setIsLoading(true);
     setError(null);
@@ -56,9 +65,6 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (snapshotError: FirestoreError) => {
-        const safePath =
-          (memoizedQuery as any)?._query?.path?.canonicalString?.() ??
-          "unknown-path";
 
         let contextualError: Error | null = null;
 

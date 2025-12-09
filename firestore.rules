@@ -2,129 +2,55 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // ===================================
-    // Helper Functions
-    // ===================================
+
+    // Helper functions
     function isSignedIn() {
       return request.auth != null;
     }
 
-    function isRole(role) {
-      return isSignedIn() && request.auth.token.role == role;
-    }
-
-    function isStudent() {
-      return isRole('student');
-    }
-    
-    function isFaculty() {
-      return isRole('faculty');
-    }
-    
-    function isHOD() {
-      return isRole('hod');
-    }
-    
-    function isDean() {
-      return isRole('dean');
-    }
-    
-    function isAdmin() {
-      return isRole('admin');
-    }
-    
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-    
-    // ===================================
-    // User & Profile Collections
-    // ===================================
+
+    //--------------------------------------------
+    // USERS COLLECTION
+    //--------------------------------------------
     match /users/{userId} {
-      allow read, update: if isOwner(userId) || isAdmin();
+
       allow create: if isOwner(userId);
-      allow delete: if isAdmin();
+
+      allow read, update, delete: if isOwner(userId);
     }
     
     match /public_profiles/{userId} {
       allow read: if isSignedIn();
-      allow write: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId);
     }
 
-    // ===================================
-    // Timetable & Session Collections
-    // ===================================
-    match /timetable/{doc} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isFaculty() || isHOD() || isAdmin();
-    }
-    
-    match /sessions/{sessionId} {
-      allow read: if isSignedIn();
-      allow create: if isFaculty();
-      allow update: if isFaculty() && get(/databases/$(database)/documents/sessions/$(sessionId)).data.facultyId == request.auth.uid;
+    //--------------------------------------------
+    // ROLE-BASED COLLECTIONS
+    //--------------------------------------------
+    match /students/{studentId} {
+      allow read, write: if isOwner(studentId);
     }
 
-    match /sessions/{sessionId}/attendance/{studentId} {
-        allow read: if isSignedIn();
-        allow write: if (isStudent() && isOwner(studentId)) || isFaculty();
+    match /faculty/{facultyId} {
+      allow read, write: if isOwner(facultyId);
     }
 
-    match /attendance/{attId} {
-      allow read: if isSignedIn();
-      allow create, update: if isFaculty() || isAdmin();
-    }
-    
-    match /Proxy_Alerts/{alertId} {
-      allow read: if isAdmin() || isHOD() || isDean();
-      allow create: if false; 
-      allow update: if isAdmin() || isHOD() || isDean();
-    }
-    
-    match /clashes/{clashId} {
-        allow read: if isSignedIn();
-        allow write: if false;
+    match /parents/{parentId} {
+      allow read, write: if isOwner(parentId);
     }
 
-    // ===================================
-    // Fee Management Collections
-    // ===================================
-    match /fees_plans/{planId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
-    }
-    
-    match /fee_invoices/{invoiceId} {
-      allow read: if isAdmin() || (isStudent() && resource.data.studentId == request.auth.uid);
-      allow write: if isAdmin();
-    }
-
-    match /fee_payments/{paymentId} {
-      allow read: if isAdmin() || (isStudent() && resource.data.studentId == request.auth.uid);
-      allow create: if isStudent() && request.resource.data.studentId == request.auth.uid;
-      allow update, delete: if false; 
-    }
-
-    match /fee_receipts/{receiptId} {
-       allow read: if isAdmin() || (isStudent() && resource.data.studentId == request.auth.uid);
-       allow write: if false;
-    }
-    
-    match /fee_adjustments/{adjustmentId} {
-       allow read: if isAdmin() || (isStudent() && resource.data.studentId == request.auth.uid);
-       allow create: if isStudent() && request.resource.data.studentId == request.auth.uid;
-       allow update: if isAdmin();
-    }
-    
-    // ===================================
-    // Rooms & Chat
-    // ===================================
+    //--------------------------------------------
+    // CHAT ROOMS
+    //--------------------------------------------
     match /rooms/{roomId} {
-        allow list: if isSignedIn() && request.query.where.get("memberIds") != null && request.auth.uid in request.query.where.get("memberIds");
-        allow get: if exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
-        allow create: if isSignedIn(); 
-        allow update: if get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.isAdmin == true || isAdmin(); 
+      allow read: if isSignedIn() &&
+        request.query.whereField == "memberIds";
+
+      allow write: if isSignedIn() &&
+        request.resource.data.memberIds.hasAny([request.auth.uid]);
     }
     
     match /rooms/{roomId}/messages/{messageId} {
@@ -132,17 +58,94 @@ service cloud.firestore {
         allow update, delete: if false;
     }
 
-    // ===================================
-    // Configuration & System Collections
-    // ===================================
+
+    //--------------------------------------------
+    // ATTENDANCE
+    //--------------------------------------------
+     match /sessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create: if hasRole('faculty');
+      allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid;
+    }
+
+    match /sessions/{sessionId}/attendance/{studentId} {
+        allow read: if isSignedIn();
+        allow write: if (isRole('student') && isOwner(studentId)) || isRole('faculty');
+    }
+
+    match /attendance/{attId} {
+      allow read, write: if isSignedIn();
+    }
+    
+    match /Proxy_Alerts/{alertId} {
+      allow read: if isRole('admin') || isDesignation('HOD') || isDesignation('Dean');
+      allow create: if false; 
+      allow update: if isRole('admin') || isDesignation('HOD') || isDesignation('Dean');
+    }
+    
+    match /clashes/{clashId} {
+        allow read: if isSignedIn();
+        allow write: if false;
+    }
+
+    //--------------------------------------------
+    // TIMETABLE
+    //--------------------------------------------
+    match /timetable/{classId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+
+    //--------------------------------------------
+    // FEES
+    //--------------------------------------------
+    match /fees_plans/{planId} {
+      allow read: if isSignedIn();
+      allow write: if isRole('admin');
+    }
+    
+    match /fee_invoices/{invoiceId} {
+      allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+      allow write: if isRole('admin');
+    }
+
+    match /fee_payments/{paymentId} {
+      allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+      allow create: if isRole('student') && request.resource.data.studentId == request.auth.uid;
+      allow update, delete: if false; 
+    }
+
+    match /fee_receipts/{receiptId} {
+       allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+       allow write: if false;
+    }
+    
+    match /fee_adjustments/{adjustmentId} {
+       allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+       allow create: if isRole('student') && request.resource.data.studentId == request.auth.uid;
+       allow update: if isRole('admin');
+    }
+    
+    //--------------------------------------------
+    // MISC
+    //--------------------------------------------
      match /config/{configId} {
         allow read: if isSignedIn();
-        allow write: if isAdmin();
+        allow write: if isRole('admin');
      }
      
     match /audit_logs/{logId} {
-      allow read: if isAdmin();
+      allow read: if isRole('admin');
       allow write: if false;
     }
+    
+    function isRole(role) {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+    
+     function isDesignation(designation) {
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.designation == designation;
+    }
+
   }
 }
