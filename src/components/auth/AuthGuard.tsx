@@ -21,7 +21,7 @@ const rolePathMapping: { [key: string]: string } = {
     'Dean': 'dean',
     'HOD': 'hod',
     'Managing Director': 'md',
-    'Professor': 'faculty', // Professor role uses the faculty dashboard
+    'Professor': 'professor',
     'Accounts Clerk': 'admin',
     'student': 'student',
     'faculty': 'faculty',
@@ -33,9 +33,10 @@ const dashboardPaths: { [key: string]: string } = {
     'dean': '/dean/dashboard',
     'hod': '/hod/dashboard',
     'md': '/md/dashboard',
-    'admin': '/admin/dashboard', // Also for Accounts Clerk
+    'professor': '/professor/dashboard',
+    'admin': '/admin/dashboard',
     'student': '/student/home',
-    'faculty': '/faculty/dashboard', // Also for Professor
+    'faculty': '/faculty/dashboard',
 };
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
