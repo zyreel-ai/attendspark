@@ -109,19 +109,18 @@ const ClassCard = ({ classData, activeSessionMap }: { classData: Class, activeSe
     };
 
     const getButtonState = () => {
-         if (classData.dayOfWeek !== daysOfWeek[new Date().getDay()]) {
-            return { disabled: true, label: `On ${classData.dayOfWeek}`};
-        }
-        // If a session is active from the DB, it's live
         if (isSessionActive) {
-             return { disabled: false, label: 'Mark Attendance' };
+            return { disabled: false, label: 'Mark Attendance' };
+        }
+        if (classData.dayOfWeek !== daysOfWeek[new Date().getDay()]) {
+           return { disabled: true, label: `On ${classData.dayOfWeek}`};
         }
         
         switch (status) {
             case 'upcoming':
                 return { disabled: true, label: `Starts at ${classData.startTime}`};
-            case 'live': // This is a fallback if the live session doc hasn't been read yet
-                return { disabled: false, label: 'Mark Attendance' };
+            case 'live':
+                return { disabled: true, label: 'Waiting for Faculty' }; // Session is not yet active in DB
             case 'completed':
                 return { disabled: true, label: 'Class Over' };
             default:
@@ -209,7 +208,7 @@ export default function StudentTimetablePage() {
 
     const activeSessionsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        return query(collection(firestore, 'attendance_sessions'), where('status', '==', 'active'));
+        return query(collection(firestore, 'sessions'), where('status', '==', 'active'));
     }, [firestore]);
     const { data: activeSessions, isLoading: areSessionsLoading } = useCollection<ActiveSession>(activeSessionsQuery);
 
