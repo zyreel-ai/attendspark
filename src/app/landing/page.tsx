@@ -12,13 +12,15 @@ export default function LandingPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
+  // This useEffect is no longer needed as AuthGuard handles all redirection logic.
+  // Keeping this component clean and focused on its primary purpose.
+  /*
   useEffect(() => {
     if (!isUserLoading && user) {
-        // If user is logged in, AuthGuard will handle redirection.
-        // We can preemptively push them to a known route to trigger it.
         router.push('/student/dashboard');
     }
   }, [user, isUserLoading, router]);
+  */
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 relative overflow-hidden">

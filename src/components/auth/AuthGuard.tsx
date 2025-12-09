@@ -63,6 +63,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       return; 
     }
 
+    // 1. Handle unauthenticated users
     if (!user) {
       if (!isPublicRoute && !isRegistering) {
         router.replace('/landing');
@@ -70,6 +71,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       return;
     }
 
+    // 2. Handle users with incomplete profiles (missing role)
     if (!userProfile?.role) {
       if (!isRegistering) {
         router.replace('/register');
@@ -77,37 +79,34 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
       return;
     }
     
+    // 3. Handle role-specific onboarding flows
     const isStudentIncomplete = userProfile.role === 'student' && !userProfile.deviceBound;
-    const isFacultyIncomplete = userProfile.role === 'faculty' && !userProfile.department;
-
     if (isStudentIncomplete && !isStudentOnboarding) {
         router.replace('/student/onboarding');
         return;
     }
+
+    const isFacultyIncomplete = userProfile.role === 'faculty' && !userProfile.department;
     if (isFacultyIncomplete && !pathname.startsWith('/faculty/register/step-3')) {
         router.replace('/faculty/register/step-3');
         return;
     }
 
-    const userRoleKey = (userProfile.designation && rolePathMapping[userProfile.designation]) ? userProfile.designation : userProfile.role;
+    // 4. Determine the correct dashboard path for the authenticated user
+    const userRoleKey = (userProfile.designation && rolePathMapping[userProfile.designation]) 
+        ? userProfile.designation 
+        : userProfile.role;
     const expectedPathSegment = rolePathMapping[userRoleKey];
-
-    if (!expectedPathSegment) {
-        router.replace('/login'); 
-        return;
-    }
-    
-    const dashboardPath = dashboardPaths[expectedPathSegment];
+    const dashboardPath = expectedPathSegment ? dashboardPaths[expectedPathSegment] : null;
 
     if (!dashboardPath) {
+        // Fallback for an unknown role/designation combo
         router.replace('/login'); 
         return;
     }
 
-    const currentPathSegment = pathname.split('/')[1];
-
+    // 5. Redirect authenticated users away from public/onboarding pages to their dashboard
     const isOnboardingComplete = (userProfile.role === 'student' && userProfile.deviceBound) || (userProfile.role === 'faculty' && !!userProfile.department);
-    
     if (isPublicRoute || isRegistering || (isStudentOnboarding && isOnboardingComplete)) {
         if(pathname !== dashboardPath) {
           router.replace(dashboardPath);
@@ -115,7 +114,8 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
         return;
     }
     
-    // This condition was too broad. It should only redirect if the path segment is defined and doesn't match.
+    // 6. If the user is on a path that doesn't match their role, redirect them to their correct dashboard
+    const currentPathSegment = pathname.split('/')[1];
     if (currentPathSegment && currentPathSegment !== expectedPathSegment) {
         router.replace(dashboardPath);
     }
