@@ -595,7 +595,7 @@ exports.onTimetableChange = functions.firestore.document('/timetable/{classId}')
                         detectedClashes.set(clashKey, true);
                     }
                 }
-                 if (newData.year === existingClass.year && newData.section === existingClass.section && newData.department === existingClass.department) {
+                 if (newData.department === existingClass.department && newData.year === existingClass.year && newData.section === existingClass.section) {
                      const clashKey = ['Section', newData.department, newData.year, newData.section, newData.dayOfWeek].sort().join('-');
                      if (!detectedClashes.has(clashKey)) {
                         const clashRef = db.collection('clashes').doc();
