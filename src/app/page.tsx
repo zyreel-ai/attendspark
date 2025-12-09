@@ -1,16 +1,24 @@
 
 'use client';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
-/**
- * This is the root page of the application.
- * The AuthGuard will handle all redirection logic based on authentication state.
- * This component just shows a loading spinner while the guard makes its decision.
- */
-export default function RootRouterPage() {
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <LoadingSpinner />
-    </div>
-  );
+// This is the root page.
+// The AuthGuard in the layout will handle redirecting the user to the appropriate page.
+// This component provides a fallback loading state.
+export default function RootPage() {
+    const router = useRouter();
+
+    useEffect(() => {
+        // Fallback redirect in case AuthGuard has issues or is delayed.
+        // This ensures the user is never stuck on a blank loading screen.
+        router.replace('/landing');
+    }, [router]);
+
+    return (
+        <div className="flex h-screen w-full items-center justify-center">
+            <LoadingSpinner />
+        </div>
+    );
 }
