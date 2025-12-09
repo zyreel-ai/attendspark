@@ -65,7 +65,8 @@ exports.createUser = onCall(async (request) => {
         displayName,
     });
     
-    await auth.setCustomUserClaims(userRecord.uid, { role });
+    const claims = { role, designation: designation || null };
+    await auth.setCustomUserClaims(userRecord.uid, claims);
 
     const batch = db.batch();
     const userRef = db.doc(`users/${userRecord.uid}`);
@@ -446,9 +447,6 @@ exports.verifyAttendance = onCall(async (request) => {
         department: sessionData?.department,
     });
     
-    // Note: We no longer update the student's last device ID in the user doc.
-    // The binding is immutable in the deviceBindings collection.
-    
     return { ok: true, message: "Attendance marked successfully!" };
 });
 
@@ -642,5 +640,3 @@ exports.onNewChatMessage = functions.firestore
             lastMessageAt: messageData.createdAt || FieldValue.serverTimestamp(),
         });
     });
-
-    
