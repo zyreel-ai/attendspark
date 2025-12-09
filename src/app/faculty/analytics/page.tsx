@@ -84,13 +84,7 @@ export default function AnalyticsPage() {
         return new Map(allStudents.map(u => [u.id, u]));
     }, [allStudents]);
     
-    const classesQuery = useMemoFirebase(() => {
-        if (!firestore || !user?.uid) return null;
-        return query(collection(firestore, 'timetable'), where('facultyId', '==', user.uid), where('archived', '!=', true));
-    }, [firestore, user?.uid]);
-    const { data: classes, isLoading: isClassesLoading } = useCollection<TimetableClass>(classesQuery);
-
-    const isLoading = isAttendanceLoading || isStudentsLoading || isClassesLoading || isSessionsLoading;
+    const isLoading = isAttendanceLoading || isStudentsLoading || isSessionsLoading;
 
     const isPresentStatus = (status: AttendanceRecord['status']) => status === 'present' || status === 'accepted';
     const isCountableStatus = (status: AttendanceRecord['status']) => isPresentStatus(status) || status === 'absent' || status === 'rejected';
@@ -106,7 +100,7 @@ export default function AnalyticsPage() {
     }, [attendanceRecords]);
 
     const statsByClass = useMemo(() => {
-        if (!attendanceRecords || !classes) return [];
+        if (!attendanceRecords) return [];
         const classStats: Record<string, { present: number; total: number; subject: string; courseCode: string }> = {};
 
         attendanceRecords.forEach(record => {
@@ -126,7 +120,7 @@ export default function AnalyticsPage() {
             percentage: stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
         })).sort((a,b) => b.percentage - a.percentage);
 
-    }, [attendanceRecords, classes]);
+    }, [attendanceRecords]);
     
     const statsByStudent = useMemo(() => {
         if (!attendanceRecords || !userMap.size) return [];
@@ -236,10 +230,10 @@ export default function AnalyticsPage() {
                     </Card>
                      <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">My Classes</CardTitle>
+                            <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
                         </CardHeader>
                         <CardContent>
-                             {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{classes?.length || 0}</div>}
+                             {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{sessions?.length || 0}</div>}
                         </CardContent>
                     </Card>
                 </div>
