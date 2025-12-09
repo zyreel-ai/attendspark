@@ -73,7 +73,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     const pathname = usePathname();
     const [isComposeOpen, setIsComposeOpen] = useState(false);
 
-    // Queries rooms where the current user is a member. This query now matches the security rules.
+    // This query is now secure and matches the updated Firestore rules.
     const roomsQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
         return query(
