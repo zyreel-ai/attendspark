@@ -12,7 +12,7 @@ interface UserProfile {
   department?: string;
 }
 
-const publicRoutes = ['/login', '/register', '/landing'];
+const publicRoutes = ['/login', '/register'];
 const registrationFlows = ['/register/student', '/register/faculty', '/register/admin', '/faculty/register/step-3', '/register/admin/principal', '/register/admin/dean', '/register/admin/hod', '/register/admin/managing-director'];
 const onboardingFlows = ['/student/onboarding', '/faculty/register/step-3'];
 
@@ -66,7 +66,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     // 1. Handle unauthenticated users
     if (!user) {
       if (!isPublicRoute && !isRegistering) {
-        router.replace('/landing');
+        router.replace('/');
       }
       return;
     }
