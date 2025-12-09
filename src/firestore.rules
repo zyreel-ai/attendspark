@@ -121,13 +121,11 @@ service cloud.firestore {
     // Rooms & Chat
     // ===================================
     match /rooms/{roomId} {
-        // A user can LIST rooms if their query is constrained to rooms they are a member of.
-        // A user can GET a room if their UID is in the memberIds array of that specific document.
         allow read: if isSignedIn() && (
             (request.query.keys().hasOnly(['where', 'limit', 'orderBy']) && request.query.where.get('memberIds') != null && request.auth.uid in request.query.where.get('memberIds')) ||
             (resource.data.memberIds.hasAny([request.auth.uid]))
         );
-        allow write: if false; // Room creation/updates should be handled by a Cloud Function for security.
+        allow write: if false; 
     }
     
     match /rooms/{roomId}/messages/{messageId} {

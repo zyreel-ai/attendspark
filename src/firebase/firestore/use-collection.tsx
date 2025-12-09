@@ -34,15 +34,6 @@ export function useCollection<T = any>(
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
-    // This check now only runs in the development environment.
-    if (process.env.NODE_ENV === 'development') {
-      if (memoizedQuery && !(memoizedQuery as any).__memo) {
-        console.warn(
-          'useCollection was passed a query that was not created with useMemoFirebase. This will cause infinite loops.'
-        );
-      }
-    }
-
     if (!memoizedQuery) {
       setData(null);
       setIsLoading(false);
