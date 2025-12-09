@@ -73,6 +73,13 @@ service cloud.firestore {
       allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid; // Only the owner faculty can update (e.g., end session)
     }
 
+    match /attendance_sessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create: if isRole('faculty');
+      allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid;
+      allow delete: if isRole('admin');
+    }
+
     match /sessions/{sessionId}/attendance/{studentId} {
         allow read: if isSignedIn();
         // Students can mark their own attendance; Faculty can do it for them (manual entry)

@@ -3,7 +3,7 @@
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser, useCollectionGroup } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ArrowRight, MessageSquare, CheckSquare, Users, Percent, ShieldAlert, Megaphone, UserCheck, BookOpen } from 'lucide-react';
 import WelcomeCard from '@/components/WelcomeCard';
@@ -55,7 +55,7 @@ function RealtimeAttendeeCount({ sessionId }: { sessionId: string }) {
 
     useEffect(() => {
         if (!firestore) return;
-        const attRef = collection(firestore, `attendance_sessions/${sessionId}/students`);
+        const attRef = collection(firestore, `sessions/${sessionId}/attendance`);
         const unsubscribe = onSnapshot(attRef, (snapshot) => {
             const presentCount = snapshot.docs.filter(doc => {
                 const data = doc.data();
@@ -76,12 +76,12 @@ export default function PrincipalDashboard() {
   const { user } = useUser();
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   
-  const { data: activeSessions, isLoading: isSessionsLoading } = useCollection<ActiveSession>(useMemoFirebase(() => firestore ? query(collection(firestore, 'attendance_sessions'), where('status', '==', 'active'), limit(3)) : null, [firestore]));
+  const { data: activeSessions, isLoading: isSessionsLoading } = useCollection<ActiveSession>(useMemoFirebase(() => firestore ? query(collection(firestore, 'sessions'), where('status', '==', 'active'), limit(3)) : null, [firestore]));
   const { data: proxyAlerts, isLoading: isAlertsLoading } = useCollection<ProxyAlert>(useMemoFirebase(() => firestore ? query(collection(firestore, 'Proxy_Alerts'), where('status', '==', 'pending'), where('level', '==', 'Critical'), orderBy('timestamp', 'desc'), limit(3)) : null, [firestore]));
   
   const { data: recentMessages, isLoading: areMessagesLoading } = useCollection<Room>(useMemoFirebase(() => firestore && user ? query(collection(firestore, 'rooms'), where('memberIds', 'array-contains', user.uid), orderBy('lastMessageAt', 'desc'), limit(3)) : null, [firestore, user]));
 
-  const { data: allAttendance, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(useMemoFirebase(() => firestore ? collectionGroup(firestore, 'students') : null, [firestore]));
+  const { data: allAttendance, isLoading: isAttendanceLoading } = useCollection<AttendanceRecord>(useMemoFirebase(() => firestore ? collectionGroup(firestore, 'attendance') : null, [firestore]));
 
 
   const isLoading = isSessionsLoading || isAlertsLoading || areMessagesLoading || isAttendanceLoading;

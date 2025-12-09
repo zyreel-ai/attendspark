@@ -1,11 +1,12 @@
+
 'use client';
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { useFirestore, useCollection, useUser, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, orderBy, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Check, X, Clock, UserCheck } from 'lucide-react';
+import { Check, X, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import WelcomeCard from '@/components/WelcomeCard';
 
@@ -17,13 +18,13 @@ interface AttendanceSession {
     issuedAt: { toDate: () => Date };
     year: string;
     section: string;
+    department: string;
 }
 
 interface UserProfile {
     id: string;
     role: string;
     designation: string;
-    // Assuming a class incharge is tied to a specific class
     year?: string;
     section?: string;
     department?: string;
@@ -33,27 +34,27 @@ export default function ClassInchargeDashboard() {
     const { user } = useUser();
     const firestore = useFirestore();
 
-    const profileQuery = useMemoFirebase(() => firestore && user ? query(collection(firestore, 'users'), where('__name__', '==', user.uid)) : null, [firestore, user]);
-    const { data: profile, isLoading: profileLoading } = useCollection<UserProfile>(profileQuery);
-    const inchargeProfile = useMemo(() => profile?.[0], [profile]);
-
+    const profileQuery = useMemoFirebase(() => firestore && user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+    const { data: profile, isLoading: profileLoading } = useDoc<UserProfile>(profileQuery);
+    
     const sessionsQuery = useMemoFirebase(() => {
-        if (!inchargeProfile) return null;
+        if (!firestore || !profile?.department || !profile.year || !profile.section) return null;
         return query(
-            collection(firestore, 'attendance_sessions'),
-            where('department', '==', inchargeProfile.department),
-            where('year', '==', inchargeProfile.year),
-            where('section', '==', inchargeProfile.section),
-            where('status', '==', 'closed'),
+            collection(firestore, 'sessions'),
+            where('department', '==', profile.department),
+            where('year', '==', profile.year),
+            where('section', '==', profile.section),
+            where('status', '==', 'ended'), // In-charge approves 'ended' sessions
             orderBy('issuedAt', 'desc')
         );
-    }, [firestore, inchargeProfile]);
+    }, [firestore, profile]);
     const { data: sessions, isLoading: sessionsLoading } = useCollection<AttendanceSession>(sessionsQuery);
 
-    const handleAction = (sessionId: string, action: 'approve' | 'reject') => {
-        toast.info(`Marking session ${action === 'approve' ? 'approved' : 'rejected'}...`);
-        // In a real app, you would call a cloud function to securely update this.
-        // updateDocumentNonBlocking(doc(firestore, 'attendance_sessions', sessionId), { status: action === 'approve' ? 'approved_by_incharge' : 'rejected_by_incharge' });
+    const handleAction = (sessionId: string, action: 'approved_by_incharge' | 'rejected_by_incharge') => {
+        if (!firestore) return;
+        const sessionRef = doc(firestore, 'sessions', sessionId);
+        updateDocumentNonBlocking(sessionRef, { status: action });
+        toast.success(`Session has been marked as ${action === 'approved_by_incharge' ? 'Approved' : 'Rejected'}.`);
     }
 
     const isLoading = profileLoading || sessionsLoading;
@@ -84,8 +85,8 @@ export default function ClassInchargeDashboard() {
                                     </p>
                                 </div>
                                 <div className="flex gap-2 mt-4 sm:mt-0">
-                                    <Button variant="outline" onClick={() => handleAction(session.id, 'reject')}><X className="mr-2 h-4 w-4" /> Reject</Button>
-                                    <Button onClick={() => handleAction(session.id, 'approve')}><Check className="mr-2 h-4 w-4" /> Approve</Button>
+                                    <Button variant="outline" onClick={() => handleAction(session.id, 'rejected_by_incharge')}><X className="mr-2 h-4 w-4" /> Reject</Button>
+                                    <Button onClick={() => handleAction(session.id, 'approved_by_incharge')}><Check className="mr-2 h-4 w-4" /> Approve</Button>
                                 </div>
                             </Card>
                         ))}
