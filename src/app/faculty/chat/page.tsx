@@ -2,7 +2,8 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-// Redirect to the main chat layout
+// This page is a redirect handler. It ensures that any user trying to access this specific path
+// is correctly forwarded to the unified chat interface.
 export default function FacultyChatRedirect() {
     const router = useRouter();
     useEffect(() => {

@@ -2,11 +2,12 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-// Redirect to the main admin chat layout
+// This page is a redirect handler. It ensures that any user trying to access this specific path
+// is correctly forwarded to the unified chat interface.
 export default function DeanChatRedirect() {
     const router = useRouter();
     useEffect(() => {
-        router.replace('/principal/chat');
+        router.replace('/chat');
     }, [router]);
     return null;
 }
