@@ -1,4 +1,5 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -10,150 +11,128 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-
-    function hasRole(role) {
-      return isSignedIn() && request.auth.token.role == role;
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
-    function hasAnyRole(roles) {
-      return isSignedIn() && request.auth.token.role in roles;
+    function isRole(role) {
+      return isSignedIn() && getUserData().role == role;
+    }
+    
+     function isDesignation(designation) {
+        return isSignedIn() && getUserData().designation == designation;
     }
 
-    // Users: Strict ownership. Only create own user doc, only update allowed fields.
+    //--------------------------------------------
+    // USERS COLLECTION
+    //--------------------------------------------
+    // Any signed-in user can read any user's profile to check roles.
+    // Writes are still restricted.
     match /users/{userId} {
       allow create: if isOwner(userId);
-
-      allow read: if isSignedIn() && (isOwner(userId) || hasAnyRole(['admin','principal','hod']) ||
-        (hasRole('faculty') && resource.data.department == request.auth.token.department));
-
-      // Prevent escalations: role cannot be changed by user
-      function safeUpdate() {
-        return request.resource.data.role == resource.data.role &&
-               !('customClaims' in request.resource.data);
-      }
-
-      allow update: if (isOwner(userId) && safeUpdate()) || hasRole('admin') || hasRole('principal');
-        
-      allow delete: if hasRole('admin') || (isOwner(userId) && request.time - resource.data.createdAt < duration.value(1, 'h'));
+      allow read: if isSignedIn();
+      allow update: if isOwner(userId);
+      allow delete: if isRole('admin');
     }
-
+    
     match /public_profiles/{userId} {
       allow read: if isSignedIn();
-      allow write: if isOwner(userId) || hasAnyRole(['admin', 'principal']);
+      allow write: if isOwner(userId);
+    }
+    
+    match /deviceBindings/{bindingId} {
+      allow create: if isSignedIn() && isOwner(bindingId);
+      allow read: if isSignedIn() && (isOwner(bindingId) || isRole('admin'));
+      allow update: if false; 
+      allow delete: if isRole('admin') || isOwner(bindingId);
     }
 
-    // Rooms (chat rooms). Only members can read/list & write messages.
+    //--------------------------------------------
+    // CHAT ROOMS
+    //--------------------------------------------
     match /rooms/{roomId} {
-      allow create: if isSignedIn() && request.resource.data.memberIds is list && request.auth.uid in request.resource.data.memberIds;
       allow read: if isSignedIn() && request.auth.uid in resource.data.memberIds;
-
-      // Only members can update membership changes; admin can manage all
-      allow update: if isSignedIn() && (
-        hasRole('admin') ||
-        (request.auth.uid in resource.data.memberIds && request.auth.uid in request.resource.data.memberIds)
-      );
-
-      allow delete: if hasRole('admin') || (isOwner(roomId) && false);
-
-      // Messages subcollection
-      match /messages/{messageId} {
-        allow create: if isSignedIn() && request.auth.uid == request.resource.data.senderId
-          && request.resource.data.createdAt == request.time
-          && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds;
-
-        allow read: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds;
-        allow delete, update: if hasRole('admin') || request.auth.uid == resource.data.senderId;
-      }
+      allow create, update: if isSignedIn() && request.auth.uid in request.resource.data.memberIds;
+    }
+    
+    match /rooms/{roomId}/messages/{messageId} {
+        allow read, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds;
+        allow update, delete: if false;
     }
 
-    // Sessions: faculty create sessions; HOD/Principal/Admin can read; student can view if enrolled
-    match /sessions/{sessionId} {
-      allow create: if isSignedIn() && hasRole('faculty')
-        && request.resource.data.facultyId == request.auth.uid
-        && request.resource.data.issuedAt == request.time;
 
+    //--------------------------------------------
+    // ATTENDANCE & TIMETABLE
+    //--------------------------------------------
+     match /sessions/{sessionId} {
       allow read: if isSignedIn();
-
-      allow update: if isSignedIn() && (
-        request.auth.uid == resource.data.facultyId || hasAnyRole(['admin','principal'])
-      );
-
-      allow delete: if hasAnyRole(['admin','principal']);
+      allow create: if isRole('faculty');
+      allow update: if isRole('faculty') && resource.data.facultyId == request.auth.uid;
     }
 
-    // Timetables: managed by HOD + Admin
-    match /timetable/{timetableId} {
-      allow create, update, delete: if isSignedIn() && hasAnyRole(['hod','admin','principal']);
-      allow read: if isSignedIn();
+    match /sessions/{sessionId}/attendance/{studentId} {
+        allow read: if isSignedIn();
+        allow write: if (isRole('student') && isOwner(studentId)) || isRole('faculty');
+    }
+
+    match /Proxy_Alerts/{alertId} {
+      allow read: if isRole('admin') || isDesignation('HOD') || isDesignation('Dean');
+      allow create: if false; 
+      allow update: if isRole('admin') || isDesignation('HOD') || isDesignation('Dean');
     }
     
     match /clashes/{clashId} {
         allow read: if isSignedIn();
         allow write: if false;
     }
-
-    // Attendance: writes come from verified server-side Cloud Function or bound device tokens
-    match /sessions/{sessionId}/attendance/{studentId} {
-        allow create: if isSignedIn() && (
-            // Server-side functions must set an admin claim for manual marking
-            request.auth.token.admin == true ||
-            // Or student can create their own record if session is active
-            (isOwner(studentId) && get(/databases/$(database)/documents/sessions/$(sessionId)).data.status == 'active')
-          );
-      // Students can read their own attendance; faculty/HOD/Admin can read relevant class
-      allow read: if isSignedIn() && (
-        isOwner(studentId) ||
-        hasAnyRole(['faculty','hod','admin','principal','dean'])
-      );
-
-      allow update: if hasAnyRole(['admin','principal']) || false;
-      allow delete: if hasRole('admin');
+    
+    match /timetable/{classId} {
+      allow read: if isSignedIn();
+      allow write: if isRole('admin') || isDesignation('HOD');
     }
 
-    // Payments & Invoices: only allowed operations by accountant role + owner (student) read
-    match /fee_payments/{paymentId} {
-      allow create: if isSignedIn() && (hasAnyRole(['admin']) || isOwner(request.resource.data.studentId));
-      allow read: if isSignedIn() && (isOwner(resource.data.studentId) || hasAnyRole(['admin','principal']));
-      allow update, delete: if hasAnyRole(['admin']);
+    //--------------------------------------------
+    // FEES
+    //--------------------------------------------
+    match /fees_plans/{planId} {
+      allow read: if isSignedIn();
+      allow write: if isRole('admin');
     }
-
+    
     match /fee_invoices/{invoiceId} {
-      allow create: if isSignedIn() && hasAnyRole(['admin']);
-      allow read: if isSignedIn() && (isOwner(resource.data.studentId) || hasAnyRole(['admin','principal']));
-      allow update, delete: if hasAnyRole(['admin']);
+      allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+      allow write: if isRole('admin');
     }
 
-     match /fee_receipts/{receiptId} {
-       allow read: if isSignedIn() && (isOwner(resource.data.studentId) || hasAnyRole(['admin','principal']));
-       allow write: if false; // server-side only
+    match /fee_payments/{paymentId} {
+      allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+      allow create: if isRole('student') && request.resource.data.studentId == request.auth.uid;
+      allow update, delete: if false; 
     }
 
-    // Device bindings: user only can create their own device binding; admin can remove
-    match /deviceBindings/{bindingId} {
-      allow create: if isSignedIn() && isOwner(bindingId);
-      allow read: if isSignedIn() && (isOwner(bindingId) || hasRole('admin'));
-      allow update: if false; // Immutable
-      allow delete: if hasRole('admin') || isOwner(bindingId);
+    match /fee_receipts/{receiptId} {
+       allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+       allow write: if false;
     }
     
     match /fee_adjustments/{adjustmentId} {
-       allow read: if isSignedIn() && (isOwner(resource.data.studentId) || hasAnyRole(['admin','principal', 'dean']));
-       allow create: if isOwner(request.resource.data.studentId);
-       allow update: if hasAnyRole(['admin','principal','dean']);
+       allow read: if isRole('admin') || (isRole('student') && resource.data.studentId == request.auth.uid);
+       allow create: if isRole('student') && request.resource.data.studentId == request.auth.uid;
+       allow update: if isRole('admin') || isDesignation('Dean') || isDesignation('Principal');
     }
-
-    // Departments & Roles (readable by all signed in users)
-    match /departments/{doc} { allow read: if isSignedIn(); allow write: if hasRole('admin'); }
-    match /roles/{doc} { allow read: if isSignedIn(); allow write: if hasRole('admin'); }
-
-    // Admin logs: write only by server/admin; read by admin
+    
+    //--------------------------------------------
+    // MISC
+    //--------------------------------------------
+     match /config/{configId} {
+        allow read: if isSignedIn();
+        allow write: if isRole('admin');
+     }
+     
     match /audit_logs/{logId} {
-      allow create: if hasRole('admin') || (isSignedIn() && request.auth.token.admin == true);
-      allow read: if hasAnyRole(['admin', 'principal']);
-      allow delete: if false;
+      allow read: if isRole('admin');
+      allow write: if false;
     }
-
-    // Feature flags: admin only writes
-    match /featureFlags/{flagId} { allow read: if isSignedIn(); allow write: if hasRole('admin'); }
   }
 }
