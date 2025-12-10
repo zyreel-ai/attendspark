@@ -3,9 +3,8 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useFirestore } from '@/firebase';
+import { useAuth, useFirestore, useUser } from '@/firebase';
 import { ConfirmationResult, signInWithPhoneNumber, RecaptchaVerifier } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -27,7 +26,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showOtp, setShowOtp] = useState(false);
   const auth = useAuth();
-  const firestore = useFirestore();
+  const { user } = useUser();
   const router = useRouter();
 
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
@@ -55,11 +54,20 @@ export default function LoginPage() {
       setupRecaptcha();
     }
   }, [auth, setupRecaptcha]);
+  
+  useEffect(() => {
+    // If the user is already logged in, the AuthGuard will handle the redirect.
+    // This just prevents a logged-in user from seeing the login page at all.
+    if (user) {
+        // The AuthGuard will handle the correct redirect, we can push to a generic loading/home page.
+        router.replace('/'); 
+    }
+  }, [user, router]);
 
 
   const onSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !auth || !firestore) return;
+    if (loading || !auth) return;
     
     const appVerifier = window.recaptchaVerifier || setupRecaptcha();
     if (!appVerifier) {
@@ -95,10 +103,13 @@ export default function LoginPage() {
     }
 
     setLoading(true);
+    toast.info("Verifying OTP...");
     confirmationResultRef.current.confirm(otp)
       .then(async (result) => {
         toast.success(`Logged in successfully! Redirecting...`);
-        router.push(`/student/dashboard`); 
+        // On successful login, redirect to the root.
+        // The AuthGuard component will then handle redirecting the user to their correct dashboard.
+        router.push('/');
       }).catch((error) => {
         console.error("OTP Error:", error);
         toast.error(error.code === 'auth/code-expired' ? 'The verification code has expired. Please send a new one.' : 'Invalid OTP. Please try again.');

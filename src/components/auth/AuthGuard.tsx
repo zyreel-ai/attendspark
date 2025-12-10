@@ -15,7 +15,7 @@ interface UserProfile {
 
 const publicRoutes = ['/login', '/register', '/landing'];
 const registrationFlows = ['/register/student', '/register/faculty', '/register/admin', '/faculty/register/step-3', '/register/admin/principal', '/register/admin/dean', '/register/admin/hod', '/register/admin/managing-director'];
-const onboardingFlows = ['/student/onboarding', '/faculty/register/step-3'];
+const onboardingFlows = ['/student/onboarding'];
 
 const rolePathMapping: { [key: string]: string } = {
     'Principal': 'principal',
@@ -125,6 +125,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   }, [user, userProfile, isLoading, router, pathname, isPublicRoute, isRegistering, isOnboarding]);
 
+  // THIS IS THE CRITICAL FIX: While loading, show a spinner instead of returning nothing.
   if (isLoading && !isPublicRoute && !isRegistering) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -133,6 +134,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
+  // If we are on a public route, or if we have finished loading, we can render the children.
   return <>{children}</>;
 };
 
