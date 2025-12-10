@@ -386,10 +386,7 @@ exports.verifyAttendance = onCall(async (request) => {
     if (!JWT_SECRET) {
         throw new HttpsError('internal', 'Server is not configured to verify tokens.');
     }
-
-    const studentDoc = await db.doc(`users/${studentId}`).get();
-    const studentProfile = studentDoc.data();
-
+    
     // 1. Verify Token Signature
     let payload: jwt.JwtPayload | string;
     try {
@@ -411,8 +408,9 @@ exports.verifyAttendance = onCall(async (request) => {
     }
     const sessionData = sessionSnap.data();
     
-    // 4. Proxy Detection (Simple Version)
-    if (studentProfile?.deviceBound && studentProfile.lastDeviceId && studentProfile.lastDeviceId !== evidence.deviceId) {
+    // 4. Proxy Detection (Device Binding Check)
+    const deviceBindingDoc = await db.doc(`deviceBindings/${studentId}`).get();
+    if (deviceBindingDoc.exists() && deviceBindingDoc.data()?.deviceId !== evidence.deviceId) {
          await db.collection('Proxy_Alerts').add({
             studentId,
             sessionId,
@@ -422,7 +420,7 @@ exports.verifyAttendance = onCall(async (request) => {
             timestamp: FieldValue.serverTimestamp(),
             evidence,
             sessionInfo: { subject: sessionData?.subject, courseCode: sessionData?.courseCode },
-            department: sessionData?.department, // Denormalize department
+            department: sessionData?.department,
         });
         throw new HttpsError('permission-denied', 'Device mismatch detected. Attendance rejected.');
     }
@@ -443,8 +441,7 @@ exports.verifyAttendance = onCall(async (request) => {
         department: sessionData?.department,
     });
     
-    // 6. Update student's last device ID
-    await db.doc(`users/${studentId}`).update({ lastDeviceId: evidence.deviceId });
+    // Note: No need to update student's last device ID in the user doc.
     
     return { ok: true, message: "Attendance marked successfully!" };
 });

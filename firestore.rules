@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -50,6 +51,15 @@ service cloud.firestore {
     match /public_profiles/{userId} {
       allow read: if isSignedIn();
       allow write: if isOwner(userId) || isAdmin();
+    }
+    
+    match /deviceBindings/{userId} {
+        // A user can read their own binding document
+        allow read: if isOwner(userId);
+        // A user can only create their own binding document ONCE
+        allow create: if isOwner(userId) && !exists(/databases/$(database)/documents/deviceBindings/$(userId));
+        // No one can update or delete a device binding document to ensure immutability
+        allow update, delete: if false;
     }
 
     // ===================================
