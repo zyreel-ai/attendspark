@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -56,10 +55,10 @@ export default function LoginPage() {
   }, [auth, setupRecaptcha]);
   
   useEffect(() => {
-    // If the user is already logged in, the AuthGuard will handle the redirect.
-    // This just prevents a logged-in user from seeing the login page at all.
+    // The AuthGuard handles redirects. If a logged-in user lands here,
+    // they will be redirected away by the AuthGuard automatically.
+    // This effect is a good fallback but the primary logic is in AuthGuard.
     if (user) {
-        // The AuthGuard will handle the correct redirect, we can push to a generic loading/home page.
         router.replace('/'); 
     }
   }, [user, router]);

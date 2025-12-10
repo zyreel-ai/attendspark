@@ -1,4 +1,3 @@
-
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -125,7 +124,7 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   }, [user, userProfile, isLoading, router, pathname, isPublicRoute, isRegistering, isOnboarding]);
 
-  // THIS IS THE CRITICAL FIX: While loading, show a spinner instead of returning nothing.
+  // While loading, show a spinner on protected routes instead of returning null
   if (isLoading && !isPublicRoute && !isRegistering) {
     return (
       <div className="flex min-h-screen items-center justify-center">
