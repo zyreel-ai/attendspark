@@ -148,12 +148,6 @@ export const useFirebaseApp = (): FirebaseApp => {
 };
 
 /**
- * A marker type to ensure that a value passed to a hook has been memoized.
- * This is a development-time tool and has no runtime effect.
- */
-type Memoized<T> = T & { __memo?: boolean };
-
-/**
  * A wrapper around React's `useMemo` that adds a non-enumerable property
  * to object-based results. This allows hooks like `useCollection` to verify
  * at runtime (in development) that their inputs have been properly memoized,

@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useFirestore, useUser } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { ConfirmationResult, signInWithPhoneNumber, RecaptchaVerifier } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -25,7 +25,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showOtp, setShowOtp] = useState(false);
   const auth = useAuth();
-  const { user } = useUser();
   const router = useRouter();
 
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
@@ -35,11 +34,14 @@ export default function LoginPage() {
   const setupRecaptcha = useCallback(() => {
     if (!auth || !recaptchaContainerRef.current) return;
     
+    // Ensure previous verifier is cleared before creating a new one
     window.recaptchaVerifier?.clear();
 
     const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
       'size': 'invisible',
-      'callback': () => {},
+      'callback': () => {
+        // This callback is called when the reCAPTCHA is successfully solved.
+      },
       'expired-callback': () => {
         toast.info("reCAPTCHA expired. Please try sending the OTP again.");
       }
@@ -54,15 +56,6 @@ export default function LoginPage() {
     }
   }, [auth, setupRecaptcha]);
   
-  useEffect(() => {
-    // The AuthGuard handles redirects. If a logged-in user lands here,
-    // they will be redirected away by the AuthGuard automatically.
-    // This effect is a good fallback but the primary logic is in AuthGuard.
-    if (user) {
-        router.replace('/'); 
-    }
-  }, [user, router]);
-
 
   const onSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,7 +78,8 @@ export default function LoginPage() {
     } catch (error: any) {
         console.error("SMS Error:", error);
         toast.error(error.message || 'Failed to send OTP. Please check the number and try again.');
-        setupRecaptcha(); // Reset on failure
+        // It's crucial to reset the reCAPTCHA on failure.
+        setupRecaptcha();
     } finally {
         setLoading(false);
     }
@@ -106,8 +100,8 @@ export default function LoginPage() {
     confirmationResultRef.current.confirm(otp)
       .then(async (result) => {
         toast.success(`Logged in successfully! Redirecting...`);
-        // On successful login, redirect to the root.
-        // The AuthGuard component will then handle redirecting the user to their correct dashboard.
+        // On successful login, the AuthGuard will handle redirecting the user.
+        // We just need to push to a neutral, authenticated page like root.
         router.push('/');
       }).catch((error) => {
         console.error("OTP Error:", error);
