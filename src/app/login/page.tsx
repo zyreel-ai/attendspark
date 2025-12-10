@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -101,7 +102,7 @@ export default function LoginPage() {
       .then(async (result) => {
         toast.success(`Logged in successfully! Redirecting...`);
         // On successful login, the AuthGuard will handle redirecting the user.
-        // We just need to push to a neutral, authenticated page like root.
+        // We just need to push to a neutral, authenticated page like root, and the AuthGuard will take over.
         router.push('/');
       }).catch((error) => {
         console.error("OTP Error:", error);

@@ -1,3 +1,4 @@
+
 'use client';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -119,12 +120,14 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     // 6. If the user is on a path that doesn't match their role, redirect them to their correct dashboard
     const currentPathSegment = pathname.split('/')[1];
     if (isProfileComplete && currentPathSegment && currentPathSegment !== expectedPathSegment && currentPathSegment !== 'chat') {
-        router.replace(dashboardPath);
+        if (pathname !== dashboardPath) {
+            router.replace(dashboardPath);
+        }
     }
 
   }, [user, userProfile, isLoading, router, pathname, isPublicRoute, isRegistering, isOnboarding]);
 
-  // While loading, show a spinner on protected routes instead of returning null
+  // THIS IS THE KEY FIX: Never return null while loading on a protected route.
   if (isLoading && !isPublicRoute && !isRegistering) {
     return (
       <div className="flex min-h-screen items-center justify-center">
